@@ -14,152 +14,115 @@ using Nienow.Shinrikai.Vocabulary.Model;
 namespace Nienow.Shinrikai.Vocabulary
 {
     /// <summary>
-    /// Port de VocabularyManager.cs. O original vivia na Session do MVC (páginas, página atual,
-    /// assunto atual). Na API isso vira: <see cref="GenerateAsync"/> devolve todas as páginas já
-    /// embaralhadas e o cliente navega entre elas; <see cref="CheckAnswersAsync"/> corrige por
-    /// WordId e aplica a variação de fragmento (<see cref="FragmentVariation.ApplyVocabulary"/>).
+    /// Port de VocabularyManager.cs. O original guardava as páginas na Session do MVC; aqui
+    /// <see cref="GenerateAsync"/> devolve todas as páginas e o cliente navega entre elas.
     /// </summary>
     public sealed class VocabularyService(IVocabularyRepository repository, IMonitorStore monitors, TimeProvider? clock = null)
     {
-        private DateTime Now => (clock ?? TimeProvider.System).GetLocalNow().DateTime;
+        private readonly IVocabularyRepository _repository = repository;
+        private readonly IMonitorStore _monitors = monitors;
+        private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
-        public Task<IReadOnlyList<Subject>> GetSubjectsAsync(CancellationToken ct = default) => repository.GetSubjectsAsync(ct);
+        public Task<IReadOnlyList<Subject>> GetSubjectsAsync(CancellationToken ct = default) =>
+            _repository.GetSubjectsAsync(ct);
 
-        public Task<TWord?> GetWordAsync(int id, CancellationToken ct = default) => repository.GetWordAsync(id, ct);
+        public Task<TWord?> GetWordAsync(int id, CancellationToken ct = default) => _repository.GetWordAsync(id, ct);
 
-        public Task<TWord?> GetWordByKanaAsync(string kana, CancellationToken ct = default) => repository.GetWordByKanaAsync(kana, ct);
+        public Task<TWord?> GetWordByKanaAsync(string kana, CancellationToken ct = default) =>
+            _repository.GetWordByKanaAsync(kana, ct);
 
         public Task<byte[]?> GetMediaAsync(int wordId, VocabularyMedia media, int slot, CancellationToken ct = default) =>
-            repository.GetMediaAsync(wordId, media, slot, ct);
+            _repository.GetMediaAsync(wordId, media, slot, ct);
 
-        /// <summary>GenerateVocabulary + NextPage do original.</summary>
+        /// <summary>
+        /// GenerateVocabulary + NextPage do original: carrega o vocabulário do assunto (ou só as
+        /// palavras com erro pendente), embaralha e pagina de 10 em 10.
+        /// </summary>
         public async Task<VocabularySession?> GenerateAsync(int userId, int subjectId, bool toJapanese, bool useKanji, bool mistakes, Random? rng = null, CancellationToken ct = default)
         {
-            var subject = (await repository.GetSubjectsAsync(ct)).FirstOrDefault(s => s.Id == subjectId);
-            if (subject is null)
+            var subjects = await _repository.GetSubjectsAsync(ct);
+            var subject = subjects.FirstOrDefault(s => s.Id == subjectId);
+            if (subject == null)
                 return null;
 
             var words = mistakes
-                ? await repository.GetMistakesAsync(userId, subjectId, ct)
-                : await repository.GetVocabularyBySubjectAsync(subjectId, ct);
+                ? await _repository.GetMistakesAsync(userId, subjectId, ct)
+                : await _repository.GetVocabularyBySubjectAsync(subjectId, ct);
 
-            return BuildSession(subject.Name, words, toJapanese, useKanji, mistakes, rng ?? Random.Shared);
+            var random = rng ?? Random.Shared;
+            var shuffled = new List<TWord>(words);
+            shuffled.ShuffleList(random);
+
+            var items = new List<VocabularyItem>();
+            foreach (var word in shuffled)
+                items.Add(CreateItem(word, subject.Name, toJapanese, useKanji, random));
+
+            return new VocabularySession(subject.Name, toJapanese, mistakes, items.Paginate());
         }
 
-        /// <summary>
-        /// Embaralha e pagina de 10 em 10. O original sorteava índice a índice com um RandomNumber
-        /// próprio (semente por milissegundo); o efeito — ordem aleatória, páginas de 10 — é o mesmo.
-        /// </summary>
-        public static VocabularySession BuildSession(string subject, IEnumerable<TWord> words, bool toJapanese, bool useKanji, bool mistakes, Random rng)
-        {
-            var list = words.ToList();
-            list.ShuffleList(rng);
-            var pages = list.Select(w => ItemFor(w, subject, toJapanese, useKanji, rng)).Paginate();
-            return new VocabularySession(subject, toJapanese, mistakes, pages);
-        }
-
-        /// <summary>Enunciado + leitura em kana quando o enunciado é a forma em kanji.</summary>
-        public static VocabularyItem ItemFor(TWord word, string subject, bool toJapanese, bool useKanji, Random rng)
-        {
-            var prompt = PromptFor(word, subject, toJapanese, useKanji, rng);
-            var reading = !toJapanese && useKanji && prompt != word.Kana ? word.Kana : null;
-            return new VocabularyItem(word.ID, prompt, reading);
-        }
-
-        /// <summary>
-        /// Japonês → português: mostra o kana (ou, com <paramref name="useKanji"/>, a forma em kanji do
-        /// assunto). Português → japonês: sorteia uma das traduções do assunto.
-        /// </summary>
-        public static string PromptFor(TWord word, string subject, bool toJapanese, bool useKanji, Random rng)
-        {
-            if (!toJapanese)
-                return useKanji ? JapaneseForm(word, subject) : word.Kana ?? string.Empty;
-
-            var options = word.GetAllTranslatedWords(subject);
-            return options.Length == 0 ? string.Empty : options[rng.Next(options.Length)];
-        }
-
-        /// <summary>CheckAnswers do original + ManageMistake por palavra.</summary>
+        /// <summary>CheckAnswers do original: corrige cada resposta e aplica o ManageMistake.</summary>
         public async Task<IReadOnlyList<VocabularyResult>> CheckAnswersAsync(int userId, string subject, bool toJapanese, bool useKanji, IReadOnlyList<VocabularyAnswer> answers, CancellationToken ct = default)
         {
-            var words = (await repository.GetWordsAsync(answers.Select(a => a.WordId).ToList(), ct)).ToDictionary(w => w.ID);
-            var results = new List<VocabularyResult>(answers.Count);
-            foreach (var a in answers)
+            var ids = answers.Select(a => a.WordId).ToList();
+            var words = await _repository.GetWordsAsync(ids, ct);
+            var results = new List<VocabularyResult>();
+
+            foreach (var answer in answers)
             {
-                if (!words.TryGetValue(a.WordId, out var word))
+                var word = words.FirstOrDefault(w => w.ID == answer.WordId);
+                if (word == null)
                 {
-                    results.Add(new VocabularyResult(a.WordId, a.Prompt, a.Answer, Wrong: true, Expected: []));
+                    results.Add(new VocabularyResult(answer.WordId, answer.Prompt, answer.Answer, true, new string[0]));
                     continue;
                 }
 
-                var correct = Check(word, subject, toJapanese, useKanji, a.Answer);
-                await monitors.UpdateAsync(MonitorTables.Vocabulary, userId, word.ID, m => FragmentVariation.ApplyVocabulary(m, correct, Now), ct);
-                var expected = correct ? [] : toJapanese ? [useKanji ? JapaneseForm(word, subject) : word.Kana ?? string.Empty] : word.GetAllTranslatedWords(subject).Select(t => t.Trim()).ToArray();
-                results.Add(new VocabularyResult(word.ID, a.Prompt, a.Answer, !correct, expected));
+                var correct = Check(word, subject, toJapanese, useKanji, answer.Answer);
+                await ManageMistakeAsync(userId, word.ID, correct, ct);
+
+                var expected = correct ? new string[0] : ExpectedAnswers(word, subject, toJapanese, useKanji);
+                results.Add(new VocabularyResult(word.ID, answer.Prompt, answer.Answer, !correct, expected));
             }
+
             return results;
         }
 
         /// <summary>
-        /// Com <paramref name="useKanji"/> em português → japonês, a resposta deve ser a forma em kanji
-        /// do assunto (comparação exata, como no kana); palavras sem kanji continuam pedindo o kana.
-        /// Em japonês → português a comparação ignora acentos, maiúsculas e espaços nas pontas
-        /// ("impossivel" = "Impossível").
+        /// Português → japonês: comparação exata com o kana (ou com a forma em kanji, se
+        /// <paramref name="useKanji"/>), como no original. Japonês → português: ignora acentos,
+        /// maiúsculas e espaços nas pontas.
         /// </summary>
         public static bool Check(TWord word, string subject, bool toJapanese, bool useKanji, string? answer)
         {
             if (string.IsNullOrWhiteSpace(answer))
                 return false;
+
             if (toJapanese)
-                return useKanji ? answer.Equals(JapaneseForm(word, subject)) : word.CheckTranslatedWord(subject, answer, toJapanese);
+                return answer == JapaneseAnswer(word, subject, useKanji);
 
             var normalized = NormalizePortuguese(answer);
-            return word.GetAllTranslatedWords(subject).Any(t => NormalizePortuguese(t) == normalized);
+            foreach (var translation in word.GetAllTranslatedWords(subject))
+                if (NormalizePortuguese(translation) == normalized)
+                    return true;
+
+            return false;
         }
 
         /// <summary>
-        /// Remove acentos (decompõe e descarta as marcas combinantes), passa para minúsculas e apara.
-        /// Só para português: no japonês a decomposição separaria o dakuten (が → か + ゛).
-        /// </summary>
-        public static string NormalizePortuguese(string text)
-        {
-            var builder = new StringBuilder(text.Length);
-            foreach (var c in text.Trim().Normalize(NormalizationForm.FormD))
-                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-                    builder.Append(c);
-            return builder.ToString().Normalize(NormalizationForm.FormC).ToLowerInvariant();
-        }
-
-        /// <summary>Forma em kanji da possibilidade do assunto; sem kanji cadastrado, o kana.</summary>
-        public static string JapaneseForm(TWord word, string subject) =>
-            word.GetKanjiWords(subject).FirstOrDefault() ?? word.Kana ?? string.Empty;
-
-        /// <summary>
-        /// Validação do cadastro (VocabularyController.AddWord). A regra original para as possibilidades
-        /// 2 e 3 tinha condições contraditórias (na prática a 2 nunca era validada); aqui: se qualquer
-        /// campo de uma possibilidade foi preenchido, assunto e tradução dela são obrigatórios.
+        /// Validação do cadastro (VocabularyController.AddWord). A possibilidade 1 é obrigatória;
+        /// a 2 e a 3 exigem assunto e tradução quando algum campo delas foi preenchido.
         /// </summary>
         public static Response ValidateWord(TWord word)
         {
-            if (string.IsNullOrWhiteSpace(word.Kana)) return Response.Fail("Informe o kana.");
-            if (string.IsNullOrWhiteSpace(word.Romaji)) return Response.Fail("Informe o romaji.");
+            if (string.IsNullOrWhiteSpace(word.Kana))
+                return Response.Fail("Informe o kana.");
+            if (string.IsNullOrWhiteSpace(word.Romaji))
+                return Response.Fail("Informe o romaji.");
 
-            (int N, string? Kanji, int SubjectId, string? Translation)[] slots =
-            [
-                (1, word.KanjiWord1, word.SubjectID1, word.Word1),
-                (2, word.KanjiWord2, word.SubjectID2, word.Word2),
-                (3, word.KanjiWord3, word.SubjectID3, word.Word3),
-            ];
-            foreach (var (n, kanji, subjectId, translation) in slots)
-            {
-                // A possibilidade 1 é sempre obrigatória.
-                if (n > 1 && string.IsNullOrWhiteSpace(kanji) && subjectId <= 0 && string.IsNullOrWhiteSpace(translation))
-                    continue;
-                if (subjectId <= 0) return Response.Fail($"Informe o assunto da possibilidade {n}.");
-                if (string.IsNullOrWhiteSpace(translation)) return Response.Fail($"Informe a tradução da possibilidade {n}.");
-            }
+            var error = ValidatePossibility(1, word.KanjiWord1, word.SubjectID1, word.Word1)
+                ?? ValidatePossibility(2, word.KanjiWord2, word.SubjectID2, word.Word2)
+                ?? ValidatePossibility(3, word.KanjiWord3, word.SubjectID3, word.Word3);
 
-            return Response.Ok();
+            return error == null ? Response.Ok() : Response.Fail(error);
         }
 
         public async Task<Response> SaveWordAsync(TWord word, CancellationToken ct = default)
@@ -168,8 +131,85 @@ namespace Nienow.Shinrikai.Vocabulary
             if (!validation.OK)
                 return validation;
 
-            await (word.ID == 0 ? repository.AddWordAsync(word, ct) : repository.UpdateWordAsync(word, ct));
+            if (word.ID == 0)
+                await _repository.AddWordAsync(word, ct);
+            else
+                await _repository.UpdateWordAsync(word, ct);
+
             return Response.Ok();
+        }
+
+        /// <summary>
+        /// Enunciado da palavra. Português → japonês: sorteia uma das traduções do assunto.
+        /// Japonês → português: o kana, ou a forma em kanji com o kana como leitura (furigana).
+        /// </summary>
+        private static VocabularyItem CreateItem(TWord word, string subject, bool toJapanese, bool useKanji, Random rng)
+        {
+            if (toJapanese)
+            {
+                var translations = word.GetAllTranslatedWords(subject);
+                var prompt = translations.Length == 0 ? string.Empty : translations[rng.Next(translations.Length)];
+                return new VocabularyItem(word.ID, prompt);
+            }
+
+            var japanese = JapaneseAnswer(word, subject, useKanji);
+            var reading = japanese != word.Kana ? word.Kana : null;
+            return new VocabularyItem(word.ID, japanese, reading);
+        }
+
+        private static string[] ExpectedAnswers(TWord word, string subject, bool toJapanese, bool useKanji)
+        {
+            if (toJapanese)
+                return new[] { JapaneseAnswer(word, subject, useKanji) };
+
+            return word.GetAllTranslatedWords(subject).Select(t => t.Trim()).ToArray();
+        }
+
+        /// <summary>O kana; com <paramref name="useKanji"/>, a forma em kanji do assunto (sem kanji cadastrado, o kana).</summary>
+        private static string JapaneseAnswer(TWord word, string subject, bool useKanji)
+        {
+            if (useKanji)
+            {
+                var kanji = word.GetKanjiWords(subject).FirstOrDefault();
+                if (kanji != null)
+                    return kanji;
+            }
+
+            return word.Kana ?? string.Empty;
+        }
+
+        /// <summary>ManageMistake do original: técnica de variação de fragmento (4.1).</summary>
+        private Task ManageMistakeAsync(int userId, int wordId, bool correct, CancellationToken ct)
+        {
+            var now = _clock.GetLocalNow().DateTime;
+            return _monitors.UpdateAsync(MonitorTables.Vocabulary, userId, wordId, m => FragmentVariation.ApplyVocabulary(m, correct, now), ct);
+        }
+
+        /// <summary>
+        /// Remove acentos, passa para minúsculas e apara. Só para português: no japonês a
+        /// decomposição separaria o dakuten (が → か + ゛).
+        /// </summary>
+        private static string NormalizePortuguese(string text)
+        {
+            var builder = new StringBuilder(text.Length);
+            foreach (var c in text.Trim().Normalize(NormalizationForm.FormD))
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                    builder.Append(c);
+
+            return builder.ToString().Normalize(NormalizationForm.FormC).ToLowerInvariant();
+        }
+
+        private static string? ValidatePossibility(int number, string? kanji, int subjectId, string? translation)
+        {
+            var filled = !string.IsNullOrWhiteSpace(kanji) || subjectId > 0 || !string.IsNullOrWhiteSpace(translation);
+            if (number > 1 && !filled)
+                return null;
+            if (subjectId <= 0)
+                return $"Informe o assunto da possibilidade {number}.";
+            if (string.IsNullOrWhiteSpace(translation))
+                return $"Informe a tradução da possibilidade {number}.";
+
+            return null;
         }
     }
 }
