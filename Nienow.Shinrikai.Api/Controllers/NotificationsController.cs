@@ -17,9 +17,9 @@ namespace Nienow.Shinrikai.Api.Controllers
     [ApiController]
     [Authorize]
     [Route("api/notifications")]
-    public sealed class NotificationsController(IUserRepository users) : ControllerBase
+    public sealed class NotificationsController(UserService users) : ControllerBase
     {
-        private readonly IUserRepository _users = users;
+        private readonly UserService _users = users;
 
         [HttpGet("{id:int}")]
         public async Task<NotificationMessage> Get(int id, [FromQuery] bool force, CancellationToken ct)

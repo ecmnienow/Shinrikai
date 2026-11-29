@@ -22,6 +22,13 @@ namespace Nienow.Shinrikai.User
         public Task<TUser?> GetUserAsync(string login, CancellationToken ct = default) =>
             _repository.GetByLoginAsync(login, ct);
 
+        /// <summary>Mensagem de ajuda da tela; sem <paramref name="force"/>, só se o aluno ainda não clicou em "Entendi".</summary>
+        public Task<string> GetNotificationAsync(int userId, int notificationId, bool force, CancellationToken ct = default) =>
+            _repository.GetNotificationAsync(userId, notificationId, force, ct);
+
+        public Task DeclareUnderstandingAsync(int userId, int notificationId, CancellationToken ct = default) =>
+            _repository.DeclareUnderstandingAsync(userId, notificationId, ct);
+
         /// <summary>
         /// Confere a senha com PBKDF2 (o original comparava em texto puro, concatenado no SQL). Uma
         /// senha ainda em texto puro é aceita e trocada pelo hash no mesmo login.

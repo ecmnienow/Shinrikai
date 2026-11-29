@@ -96,8 +96,10 @@ namespace Nienow.Shinrikai.Vocabulary
             if (string.IsNullOrWhiteSpace(answer))
                 return false;
 
+            if (toJapanese && !useKanji)
+                return word.CheckTranslatedWord(subject, answer, true);
             if (toJapanese)
-                return answer == JapaneseAnswer(word, subject, useKanji);
+                return answer == JapaneseAnswer(word, subject, true);
 
             var normalized = NormalizePortuguese(answer);
             foreach (var translation in word.GetAllTranslatedWords(subject))
@@ -170,7 +172,7 @@ namespace Nienow.Shinrikai.Vocabulary
         {
             if (useKanji)
             {
-                var kanji = word.GetKanjiWords(subject).FirstOrDefault();
+                var kanji = word.GetAllKanjiWords(subject).FirstOrDefault();
                 if (kanji != null)
                     return kanji;
             }

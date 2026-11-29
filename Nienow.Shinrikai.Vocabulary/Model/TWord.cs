@@ -45,6 +45,23 @@ namespace Nienow.Shinrikai.Vocabulary.Model
 
         public bool CheckTranscriptedWord(string word) => word.Equals(Kana);
 
+        /// <summary>
+        /// Como no original: comparação exata (sem trim nem maiúsculas) com o kana (<paramref name="toJapanese"/>)
+        /// ou com qualquer tradução não vazia do assunto.
+        /// </summary>
+        public bool CheckTranslatedWord(string? subject, string word, bool toJapanese)
+        {
+            if (toJapanese)
+                return word.Equals(Kana);
+
+            foreach (var option in GetAllTranslatedWords(subject))
+                if (!string.IsNullOrEmpty(option) && word.Equals(option))
+                    return true;
+            return false;
+        }
+
+        public bool ContainsKanjiWord(string text) => FirstKanjiWordContaining(text) != null;
+
         /// <summary>Primeira forma em kanji que contém o texto (busca do dicionário), ou null.</summary>
         public string? FirstKanjiWordContaining(string text)
         {
@@ -55,10 +72,10 @@ namespace Nienow.Shinrikai.Vocabulary.Model
         }
 
         /// <summary>
-        /// GetAllKanjiWords do original: a forma em kanji da possibilidade do assunto (ou todas, sem
-        /// assunto). Vazio quando a possibilidade não tem kanji (o original devolvia [null]).
+        /// A forma em kanji da possibilidade do assunto (ou todas, sem assunto). Vazio quando a
+        /// possibilidade não tem kanji (o original devolvia [null]).
         /// </summary>
-        public string[] GetKanjiWords(string? subject)
+        public string[] GetAllKanjiWords(string? subject)
         {
             var candidates = string.IsNullOrEmpty(subject)
                 ? new[] { KanjiWord1, KanjiWord2, KanjiWord3 }

@@ -51,7 +51,7 @@ namespace Nienow.Shinrikai.Vocabulary
             var items = new List<VocabularyItem>();
             foreach (var word in words)
             {
-                var kanji = word.GetKanjiWords(subject);
+                var kanji = word.GetAllKanjiWords(subject);
                 if (kanji.Length > 0)
                     items.Add(new VocabularyItem(word.ID, kanji[rng.Next(kanji.Length)]));
             }

@@ -49,7 +49,8 @@ namespace Nienow.Shinrikai.Dictionary
             if (japanese)
             {
                 foreach (var word in words)
-                    AddIfFound(found, word, word.FirstKanjiWordContaining(term));
+                    if (word.ContainsKanjiWord(term))
+                        found.Add(new SearchWord(word.FirstKanjiWordContaining(term)!, word));
                 foreach (var word in words)
                     AddIfFound(found, word, word.Kana != null && word.Kana.Contains(term) ? word.Kana : null);
                 foreach (var word in words)
