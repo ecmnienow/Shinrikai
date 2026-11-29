@@ -3,7 +3,7 @@
 Fonte: <https://www.joyokanjikai.com/learning-japanese/complete-list-of-all-jlpt-n5-kanji-with-readings-meanings-examples/> (103 kanjis, 2 exemplos cada; 194 palavras sem repetição).
 Banco comparado: `database/data/SHINRIKAI_LEGADO.FDB` (357 kanjis, 1382 palavras, 37 assuntos).
 
-**Aplicado em 2026-11-22** (itens 1 a 5 e as correções do item 7; o item 8 só no local e no Docker) no banco do Azure (VM `vm-shinrikai-db`), no banco local `SHINRIKAI_LEGADO.FDB` e no banco do Docker (`shinrikai.fdb`, volume `shinrikai_firebird-data`), pelo script [database/import/kanjis-n5-joyokanjikai.sql](../database/import/kanjis-n5-joyokanjikai.sql). Resultado: 1425 palavras, 39 assuntos, 103 kanjis N5. Backups de antes (gbak) em `database/data/backup-2026-11-22-antes-n5/` (local e Docker) e em `/srv/firebird/backup-2026-11-22-antes-n5.fbk` na VM do Azure.
+**Aplicado em 2026-11-22** (itens 1 a 5 e as correções do item 7; o item 8 no local e no Docker, e no Azure só em 2026-11-28) no banco do Azure (VM `vm-shinrikai-db`), no banco local `SHINRIKAI_LEGADO.FDB` e no banco do Docker (`shinrikai.fdb`, volume `shinrikai_firebird-data`), pelo script [database/import/kanjis-n5-joyokanjikai.sql](../database/import/kanjis-n5-joyokanjikai.sql). Resultado: 1425 palavras, 39 assuntos, 103 kanjis N5. Backups de antes (gbak) em `database/data/backup-2026-11-22-antes-n5/` (local e Docker) e em `/srv/firebird/backup-2026-11-22-antes-n5.fbk` na VM do Azure.
 
 Convenções seguidas (as do cadastro do professor): um registro por kana, com homônimos e outros sentidos como forma 2/3; kana em hiragana (katakana só em estrangeirismo); romaji minúsculo com `ou`/`uu`; tradução em português, alternativas separadas por vírgula **sem espaço**; nível JLPT gravado como `N5`.
 
@@ -267,7 +267,7 @@ A página tem leituras que o banco não tem. O professor cadastrou só as leitur
 - ひゃく estava cadastrada duas vezes (#470 e #618, idênticas e sem monitor de aluno): #618 excluída.
 - 車: nível `n5` → `N5` (feito no item 2).
 
-## 8. Leituras exigidas por nível e leituras que faltavam (aplicado no local e no Docker)
+## 8. Leituras exigidas por nível e leituras que faltavam (aplicado no local e no Docker; no Azure em 2026-11-28)
 
 **Extensão ao sistema original.** Na Leitura de kanjis, o original pedia um campo por leitura cadastrada (até 3). Agora o sistema deduz, a partir das palavras de treino, qual leitura de cada kanji cada palavra usa (日曜日 = にち + よう + び, com sonorização e っ no fim). Uma leitura é exigida no nível L quando alguma palavra de nível ≤ L a usa. O nível da palavra é o mais alto entre os seus kanjis; kanji sem nível conta como N1.
 
@@ -304,6 +304,6 @@ Ficam sem divisão, de propósito, 36 palavras:
 - **Leitura especial (8):** 大人, 時計, 部屋, 上手, 一人, 二人, 明日, 今日. Não exigem leitura de nenhum kanji.
 - **Kanji não cadastrado (28 palavras, 27 kanjis):** 彼, 次, 机, 供, 私, 緒, 葉, 達, 有, 富, 士, 港, 俳, 優, 腕, 否, 定, 的, 路, 珍, 昔, 漫, 筆, 側, 河, 鼻, 性. Cadastrar esses kanjis (leituras, significado, exemplos) é trabalho de conteúdo à parte.
 
-Aplicado em 2026-11-22 no banco local e no Docker; backups de antes em `database/data/backup-2026-11-22-antes-leituras/`. **Azure: pendente.**
+Aplicado em 2026-11-22 no banco local e no Docker; backups de antes em `database/data/backup-2026-11-22-antes-leituras/`. No Azure, aplicado em 2026-11-28, logo antes de [database/import/kanji-palavras-n5.sql](../database/import/kanji-palavras-n5.sql) (backup em `/srv/firebird/backup-2026-11-28-antes-kanji-palavras.fbk`).
 
 Visto de passagem: #408 じょうず tem romaji `jousu` (deveria ser `jouzu`); não corrigido.
