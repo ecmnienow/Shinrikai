@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Nienow.DataBaseConn;
@@ -92,7 +94,7 @@ namespace Nienow.Shinrikai.Vocabulary
 
                 var correct = Check(word, subject, toJapanese, useKanji, a.Answer);
                 await monitors.UpdateAsync(MonitorTables.Vocabulary, userId, word.ID, m => FragmentVariation.ApplyVocabulary(m, correct, Now), ct);
-                var expected = correct ? [] : toJapanese ? [useKanji ? JapaneseForm(word, subject) : word.Kana ?? string.Empty] : word.GetAllTranslatedWords(subject);
+                var expected = correct ? [] : toJapanese ? [useKanji ? JapaneseForm(word, subject) : word.Kana ?? string.Empty] : word.GetAllTranslatedWords(subject).Select(t => t.Trim()).ToArray();
                 results.Add(new VocabularyResult(word.ID, a.Prompt, a.Answer, !correct, expected));
             }
             return results;
@@ -101,11 +103,32 @@ namespace Nienow.Shinrikai.Vocabulary
         /// <summary>
         /// Com <paramref name="useKanji"/> em português → japonês, a resposta deve ser a forma em kanji
         /// do assunto (comparação exata, como no kana); palavras sem kanji continuam pedindo o kana.
+        /// Em japonês → português a comparação ignora acentos, maiúsculas e espaços nas pontas
+        /// ("impossivel" = "Impossível").
         /// </summary>
-        public static bool Check(TWord word, string subject, bool toJapanese, bool useKanji, string? answer) =>
-            !string.IsNullOrWhiteSpace(answer) && (toJapanese && useKanji
-                ? answer.Equals(JapaneseForm(word, subject))
-                : word.CheckTranslatedWord(subject, answer, toJapanese));
+        public static bool Check(TWord word, string subject, bool toJapanese, bool useKanji, string? answer)
+        {
+            if (string.IsNullOrWhiteSpace(answer))
+                return false;
+            if (toJapanese)
+                return useKanji ? answer.Equals(JapaneseForm(word, subject)) : word.CheckTranslatedWord(subject, answer, toJapanese);
+
+            var normalized = NormalizePortuguese(answer);
+            return word.GetAllTranslatedWords(subject).Any(t => NormalizePortuguese(t) == normalized);
+        }
+
+        /// <summary>
+        /// Remove acentos (decompõe e descarta as marcas combinantes), passa para minúsculas e apara.
+        /// Só para português: no japonês a decomposição separaria o dakuten (が → か + ゛).
+        /// </summary>
+        public static string NormalizePortuguese(string text)
+        {
+            var builder = new StringBuilder(text.Length);
+            foreach (var c in text.Trim().Normalize(NormalizationForm.FormD))
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                    builder.Append(c);
+            return builder.ToString().Normalize(NormalizationForm.FormC).ToLowerInvariant();
+        }
 
         /// <summary>Forma em kanji da possibilidade do assunto; sem kanji cadastrado, o kana.</summary>
         public static string JapaneseForm(TWord word, string subject) =>

@@ -137,6 +137,25 @@ namespace Nienow.Shinrikai.Tests
         }
 
         [Theory]
+        [InlineData("impossivel", false)]
+        [InlineData("Impossível", false)]
+        [InlineData(" IMPOSSIVEL ", false)]
+        [InlineData("possível", true)]
+        [InlineData("ser bom", false)] // tradução depois da vírgula, com espaço
+        public void Japanese_to_portuguese_ignores_accents_case_and_padding(string answer, bool wrong)
+        {
+            var word = new TWord { ID = 1, Kana = "むり", Subject1 = "Animais", Word1 = "impossível, ser bom" };
+            Assert.Equal(!wrong, VocabularyService.Check(word, "Animais", toJapanese: false, useKanji: false, answer));
+        }
+
+        [Fact]
+        public void Japanese_normalization_does_not_apply_to_kana()
+        {
+            var word = new TWord { ID = 1, Kana = "かぎ", Subject1 = "Animais", Word1 = "chave" };
+            Assert.False(VocabularyService.Check(word, "Animais", toJapanese: true, useKanji: false, "かき"));
+        }
+
+        [Theory]
         [InlineData("", "r", 1, "w", false)]
         [InlineData("k", "", 1, "w", false)]
         [InlineData("k", "r", 0, "w", false)]
