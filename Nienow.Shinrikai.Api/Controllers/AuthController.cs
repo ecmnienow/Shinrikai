@@ -16,16 +16,19 @@ namespace Nienow.Shinrikai.Api.Controllers
     public sealed class AuthController(UserService users, JwtTokenService tokens, IMonitoringService monitoring)
         : ShinrikaiController(monitoring, "Logout")
     {
+        private readonly UserService _users = users;
+        private readonly JwtTokenService _tokens = tokens;
+
         [HttpPost("login")]
         [AllowAnonymous]
         public async Task<ActionResult<AuthenticatedUser>> Login(LoginRequest request, CancellationToken ct)
         {
-            var user = await users.LoginAsync(request.Username, request.Password, ct);
-            if (user is null)
+            var user = await _users.LoginAsync(request.Username, request.Password, ct);
+            if (user == null)
                 return Unauthorized(Core.Response.Fail("Usuário ou senha inválidos."));
 
             await Monitoring.AddAsync(user.ID, "Login", "Autenticacao", "Autenticado", null, ct);
-            return tokens.Issue(user);
+            return _tokens.Issue(user);
         }
 
         [HttpPost("signup")]
@@ -33,17 +36,26 @@ namespace Nienow.Shinrikai.Api.Controllers
         public async Task<ActionResult<Response>> SignUp(TUser user, CancellationToken ct)
         {
             user.Type = null; // nunca aceitar o papel vindo do cliente
-            var response = await users.SignUpAsync(user, ct);
-            if (response.OK && await users.GetUserAsync(user.Login!, ct) is { } created)
-                await Monitoring.AddAsync(created.ID, "SignUp", "Cadastro de usuario", user.Name, null, ct);
+            var response = await _users.SignUpAsync(user, ct);
+            if (response.OK)
+            {
+                var created = await _users.GetUserAsync(user.Login!, ct);
+                if (created != null)
+                    await Monitoring.AddAsync(created.ID, "SignUp", "Cadastro de usuario", user.Name, null, ct);
+            }
             return Result(response);
         }
 
         [HttpGet("me")]
-        public async Task<ActionResult<UserInfo>> Me(CancellationToken ct) =>
-            await users.GetUserAsync(User.Identity!.Name!, ct) is { } user ? UserInfo.From(user) : Unauthorized();
+        public async Task<ActionResult<UserInfo>> Me(CancellationToken ct)
+        {
+            var user = await _users.GetUserAsync(User.Identity!.Name!, ct);
+            if (user == null)
+                return Unauthorized();
+            return UserInfo.From(user);
+        }
 
-        /// <summary>JWT é stateless: o cliente descarta o token. Mantém o registro de interação do original.</summary>
+        /// <summary>JWT não tem estado: o cliente descarta o token. Mantém o registro de interação do original.</summary>
         [HttpPost("logout")]
         public async Task<IActionResult> Logout(CancellationToken ct)
         {

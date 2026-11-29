@@ -1,6 +1,7 @@
 // Ponto de entrada da API. Substitui Global.asax + App_Start + Web.config. Hospedagem: Kestrel (sem IIS).
 // Só atende /api (e /swagger em dev); a interface é servida pelo projeto Nienow.Shinrikai.Web.
 using System;
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
@@ -97,7 +98,10 @@ services.AddSwaggerGen(c =>
         BearerFormat = "JWT",
         In = ParameterLocation.Header,
     });
-    c.AddSecurityRequirement(document => new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] });
+    c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        { new OpenApiSecuritySchemeReference("Bearer", document), new List<string>() },
+    });
 });
 
 var app = builder.Build();

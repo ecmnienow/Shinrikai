@@ -5,14 +5,16 @@ namespace Nienow.Helper
 {
     public static class ExtensionMethods
     {
-        /// <summary>Fisher–Yates in-place (mesmo algoritmo do original, com <see cref="Random.Shared"/>).</summary>
+        /// <summary>Embaralha a lista no lugar (Fisher–Yates).</summary>
         public static IList<T> ShuffleList<T>(this IList<T> list, Random? rng = null)
         {
-            rng ??= Random.Shared;
+            var random = rng ?? Random.Shared;
             for (var n = list.Count - 1; n > 0; n--)
             {
-                var k = rng.Next(n + 1);
-                (list[k], list[n]) = (list[n], list[k]);
+                var k = random.Next(n + 1);
+                var temp = list[k];
+                list[k] = list[n];
+                list[n] = temp;
             }
             return list;
         }

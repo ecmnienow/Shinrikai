@@ -1,44 +1,34 @@
 using System;
-using Nienow.Helper;
 using Monitor = Nienow.Helper.Monitor;
 
 namespace Nienow.Shinrikai.Core.Adaptive
 {
     /// <summary>
-    /// Técnica 4.1 da monografia — <b>variação de fragmento</b>.
-    /// <para>
-    /// Cada item (palavra, kanji) tem um <see cref="Monitor.Counter"/>. Um erro coloca o contador em
-    /// <see cref="ResetCounter"/> (10) e o item passa a aparecer no modo "Refazer erradas"
-    /// (<c>COUNTER &gt; 0</c>); cada acerto o decrementa, e só ao zerar o item conta como sucesso.
-    /// </para>
-    /// <para>
-    /// Portado 1:1 dos <c>ManageMistake</c> originais, inclusive as pequenas diferenças entre
-    /// módulos (ver <see cref="ApplyTranscription"/> e <see cref="RegisterLackOfKnowledge"/>).
-    /// </para>
+    /// Técnica 4.1 — variação de fragmento. Um erro coloca o contador do item em 10 e o item passa a
+    /// aparecer em "Refazer erradas" (contador &gt; 0); cada acerto decrementa, e só ao zerar conta
+    /// como sucesso. Port 1:1 dos ManageMistake originais, inclusive as diferenças entre módulos.
     /// </summary>
     public static class FragmentVariation
     {
         public const int ResetCounter = 10;
 
-        /// <summary>VocabularyManager.ManageMistake — acerto com Counter &lt;= 1 zera e conta sucesso.</summary>
+        /// <summary>VocabularyManager.ManageMistake: acerto com contador &lt;= 1 zera e conta sucesso.</summary>
         public static Monitor ApplyVocabulary(Monitor monitor, bool correct, DateTime now) =>
-            Apply(monitor, correct, now, successThreshold: 1);
+            Apply(monitor, correct, now, 1);
 
-        /// <summary>KanjiManager.ManageMistake — idêntico ao de vocabulário.</summary>
-        public static Monitor ApplyKanji(Monitor monitor, bool correct, DateTime now) =>
-            Apply(monitor, correct, now, successThreshold: 1);
+        /// <summary>KanjiManager.ManageMistake: igual ao de vocabulário.</summary>
+        public static Monitor ApplyKanji(Monitor monitor, bool correct, DateTime now) => Apply(monitor, correct, now, 1);
 
         /// <summary>
-        /// TranscriptionManager.ManageMistake — <b>diferente</b> dos outros dois: o acerto só zera e
-        /// conta sucesso quando Counter já é &lt;= 0. Com Counter == 1 o acerto apenas decrementa
-        /// para 0, sem incrementar SuccessCounter. Mantido como no original.
+        /// TranscriptionManager.ManageMistake: diferente dos outros, só zera e conta sucesso com
+        /// contador &lt;= 0. Com contador 1 o acerto apenas decrementa. Mantido como no original.
         /// </summary>
         public static Monitor ApplyTranscription(Monitor monitor, bool correct, DateTime now) =>
-            Apply(monitor, correct, now, successThreshold: 0);
+            Apply(monitor, correct, now, 0);
 
         /// <summary>
-        /// TextManager.RegisterLackOfKnowledge — clique na palavra do stretchtext (o aluno não sabia).
-        /// Conta falha só se o contador estava exatamente em 0; sempre reinicia em 10.
+        /// TextManager.RegisterLackOfKnowledge: o aluno clicou na palavra do stretchtext. Conta falha
+        /// só se o contador estava em 0; sempre reinicia em 10.
         /// </summary>
         public static Monitor RegisterLackOfKnowledge(Monitor monitor)
         {
@@ -49,7 +39,7 @@ namespace Nienow.Shinrikai.Core.Adaptive
             return monitor;
         }
 
-        /// <summary>ExercisesManager.ManageMistake — exercícios só acumulam sucessos/falhas.</summary>
+        /// <summary>ExercisesManager.ManageMistake: exercícios só acumulam sucessos e falhas.</summary>
         public static Monitor ApplyExercise(Monitor monitor, bool correct, DateTime now)
         {
             if (correct)

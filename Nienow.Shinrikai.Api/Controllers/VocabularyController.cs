@@ -40,15 +40,28 @@ namespace Nienow.Shinrikai.Api.Controllers
         public IFormFile? Audio2 { get; set; }
         public IFormFile? Audio3 { get; set; }
 
-        public TWord ToWord() => new()
-        {
-            ID = ID, Kana = Kana, Romaji = Romaji,
-            SubjectID1 = SubjectID1, SubjectID2 = SubjectID2, SubjectID3 = SubjectID3,
-            KanjiWord1 = KanjiWord1, KanjiWord2 = KanjiWord2, KanjiWord3 = KanjiWord3,
-            Word1 = Word1, Word2 = Word2, Word3 = Word3,
-            Image1 = Image1.ReadBytes(), Image2 = Image2.ReadBytes(), Image3 = Image3.ReadBytes(),
-            Audio1 = Audio1.ReadBytes(), Audio2 = Audio2.ReadBytes(), Audio3 = Audio3.ReadBytes(),
-        };
+        public TWord ToWord() =>
+            new TWord
+            {
+                ID = ID,
+                Kana = Kana,
+                Romaji = Romaji,
+                SubjectID1 = SubjectID1,
+                SubjectID2 = SubjectID2,
+                SubjectID3 = SubjectID3,
+                KanjiWord1 = KanjiWord1,
+                KanjiWord2 = KanjiWord2,
+                KanjiWord3 = KanjiWord3,
+                Word1 = Word1,
+                Word2 = Word2,
+                Word3 = Word3,
+                Image1 = Image1.ReadBytes(),
+                Image2 = Image2.ReadBytes(),
+                Image3 = Image3.ReadBytes(),
+                Audio1 = Audio1.ReadBytes(),
+                Audio2 = Audio2.ReadBytes(),
+                Audio3 = Audio3.ReadBytes(),
+            };
     }
 
     /// <summary>Port de VocabularyController (estudo + cadastro).</summary>
@@ -56,19 +69,21 @@ namespace Nienow.Shinrikai.Api.Controllers
     public sealed class VocabularyController(VocabularyService vocabulary, IMonitoringService monitoring)
         : StudyController(monitoring, "Estudo de vocabulario")
     {
+        private readonly VocabularyService _vocabulary = vocabulary;
+
         /// <summary>
-        /// Assuntos (usado no estudo e no cadastro). O registro de "Pagina inicial" é feito pela tela
-        /// de estudo via /interactions, para o cadastro não contar como acesso ao estudo.
+        /// Assuntos (estudo e cadastro). A "Pagina inicial" é registrada pela tela de estudo via
+        /// /interactions, para o cadastro não contar como acesso ao estudo.
         /// </summary>
         [HttpGet("subjects")]
-        public Task<IReadOnlyList<Subject>> Subjects(CancellationToken ct) => vocabulary.GetSubjectsAsync(ct);
+        public Task<IReadOnlyList<Subject>> Subjects(CancellationToken ct) => _vocabulary.GetSubjectsAsync(ct);
 
-        /// <summary>GenerateVocabulary: devolve todas as páginas; o cliente faz Anterior/Próximo/Repetir.</summary>
+        /// <summary>Devolve todas as páginas; o cliente faz Anterior/Próximo/Repetir.</summary>
         [HttpPost("sessions")]
         public async Task<ActionResult<VocabularySession>> Generate(GenerateVocabularyRequest request, CancellationToken ct)
         {
-            var session = await vocabulary.GenerateAsync(User.UserId(), request.SubjectId, request.ToJapanese, request.UseKanji, request.Mistakes, ct: ct);
-            if (session is null)
+            var session = await _vocabulary.GenerateAsync(User.UserId(), request.SubjectId, request.ToJapanese, request.UseKanji, request.Mistakes, null, ct);
+            if (session == null)
                 return NotFound(Core.Response.Fail("Assunto não encontrado."));
 
             await Log("Gerar lista", session.Subject + (request.Mistakes ? " mistakes" : ""), ct);
@@ -81,7 +96,7 @@ namespace Nienow.Shinrikai.Api.Controllers
             if (!IsValidPage(request.Answers?.Count ?? 0))
                 return PageSizeError();
 
-            var results = await vocabulary.CheckAnswersAsync(User.UserId(), request.Subject, request.ToJapanese, request.UseKanji, request.Answers!, ct);
+            var results = await _vocabulary.CheckAnswersAsync(User.UserId(), request.Subject, request.ToJapanese, request.UseKanji, request.Answers, ct);
             await Log("Verificar respostas", results.Count(r => !r.Wrong) + " Acertos", ct);
             return Ok(results);
         }
@@ -90,17 +105,23 @@ namespace Nienow.Shinrikai.Api.Controllers
         public async Task<IActionResult> Media(int id, string media, int slot, CancellationToken ct)
         {
             var kind = media == "image" ? VocabularyMedia.Image : VocabularyMedia.Audio;
-            return await vocabulary.GetMediaAsync(id, kind, slot, ct) is { } bytes
-                ? File(bytes, kind == VocabularyMedia.Image ? "image/jpeg" : "audio/mpeg")
-                : NotFound();
+            var bytes = await _vocabulary.GetMediaAsync(id, kind, slot, ct);
+            if (bytes == null)
+                return NotFound();
+            return File(bytes, kind == VocabularyMedia.Image ? "image/jpeg" : "audio/mpeg");
         }
 
         // ---- Cadastro (Administrator, Teacher) ----
 
         [HttpGet("words/{id:int}")]
         [Authorize(Roles = Roles.ContentEditors)]
-        public async Task<ActionResult<TWord>> GetWord(int id, CancellationToken ct) =>
-            await vocabulary.GetWordAsync(id, ct) is { } word ? word : NotFound();
+        public async Task<ActionResult<TWord>> GetWord(int id, CancellationToken ct)
+        {
+            var word = await _vocabulary.GetWordAsync(id, ct);
+            if (word == null)
+                return NotFound();
+            return word;
+        }
 
         [HttpGet("words")]
         [Authorize(Roles = Roles.ContentEditors)]
@@ -108,13 +129,17 @@ namespace Nienow.Shinrikai.Api.Controllers
         {
             if (string.IsNullOrWhiteSpace(kana))
                 return BadRequest();
-            return await vocabulary.GetWordByKanaAsync(kana, ct) is { } word ? word : NotFound();
+
+            var word = await _vocabulary.GetWordByKanaAsync(kana, ct);
+            if (word == null)
+                return NotFound();
+            return word;
         }
 
         [HttpPost("words")]
         [Authorize(Roles = Roles.ContentEditors)]
         [RequestSizeLimit(MaxUploadBytes)]
         public async Task<ActionResult<Response>> SaveWord([FromForm] WordForm form, CancellationToken ct) =>
-            Result(await vocabulary.SaveWordAsync(form.ToWord(), ct));
+            Result(await _vocabulary.SaveWordAsync(form.ToWord(), ct));
     }
 }

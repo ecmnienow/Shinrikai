@@ -11,30 +11,35 @@ using Nienow.Shinrikai.User;
 namespace Nienow.Shinrikai.Api.Auth
 {
     /// <summary>
-    /// Ao iniciar a API, troca por hash PBKDF2 as senhas que ainda estão em texto puro (herdadas da base
-    /// original) e aumenta USR_PASS se preciso. Roda em segundo plano para não atrasar a subida; enquanto
-    /// isso, o login continua aceitando a senha antiga e já a converte. Se o banco ainda não respondeu
-    /// (a VM do Firebird pode subir depois do container), tenta de novo algumas vezes.
+    /// Ao iniciar a API, troca por hash as senhas ainda em texto puro (herdadas da base original).
+    /// Roda em segundo plano; enquanto isso, o login aceita a senha antiga e já a converte. Se o banco
+    /// ainda não respondeu (a VM do Firebird pode subir depois), tenta de novo algumas vezes.
     /// </summary>
-    public sealed class PasswordMigration(IServiceScopeFactory scopes, IConfiguration configuration, ILogger<PasswordMigration> logger)
-        : BackgroundService
+    public sealed class PasswordMigration(IServiceScopeFactory scopes, IConfiguration configuration, ILogger<PasswordMigration> logger) : BackgroundService
     {
         private const int Attempts = 5;
         private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(30);
 
+        private readonly IServiceScopeFactory _scopes = scopes;
+        private readonly IConfiguration _configuration = configuration;
+        private readonly ILogger<PasswordMigration> _logger = logger;
+
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            if (!ShinrikaiDB.IsConfigured(configuration.GetConnectionString("ShinrikaiDB")))
+            if (!ShinrikaiDB.IsConfigured(_configuration.GetConnectionString("ShinrikaiDB")))
                 return;
 
             for (var attempt = 1; attempt <= Attempts; attempt++)
             {
                 try
                 {
-                    await using var scope = scopes.CreateAsyncScope();
-                    var count = await scope.ServiceProvider.GetRequiredService<UserService>().HashPlainPasswordsAsync(stoppingToken);
-                    if (count > 0)
-                        logger.LogInformation("Senhas em texto puro convertidas para hash: {Count}.", count);
+                    using (var scope = _scopes.CreateScope())
+                    {
+                        var users = scope.ServiceProvider.GetRequiredService<UserService>();
+                        var count = await users.HashPlainPasswordsAsync(stoppingToken);
+                        if (count > 0)
+                            _logger.LogInformation("Senhas em texto puro convertidas para hash: {Count}.", count);
+                    }
                     return;
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -43,7 +48,7 @@ namespace Nienow.Shinrikai.Api.Auth
                 }
                 catch (Exception ex)
                 {
-                    logger.LogWarning(ex, "Migração das senhas para hash falhou (tentativa {Attempt} de {Attempts}).", attempt, Attempts);
+                    _logger.LogWarning(ex, "Migração das senhas para hash falhou (tentativa {Attempt} de {Attempts}).", attempt, Attempts);
                     if (attempt == Attempts)
                         return;
                     await Task.Delay(RetryDelay, stoppingToken);

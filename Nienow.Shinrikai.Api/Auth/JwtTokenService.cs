@@ -38,32 +38,36 @@ namespace Nienow.Shinrikai.Api.Auth
 
     public sealed record UserInfo(int Id, string? Login, string? Name, EJLPT Jlpt, string Role)
     {
-        public static UserInfo From(TUser user) => new(user.ID, user.Login, user.Name, user.JLPT, user.Role);
+        public static UserInfo From(TUser user) => new UserInfo(user.ID, user.Login, user.Name, user.JLPT, user.Role);
     }
 
     public sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider clock)
     {
+        private readonly JwtOptions _options = options.Value;
+        private readonly TimeProvider _clock = clock;
+
         public AuthenticatedUser Issue(TUser user)
         {
-            var o = options.Value;
-            var now = clock.GetUtcNow().UtcDateTime;
-            var expires = now.AddMinutes(o.ExpirationMinutes);
+            var now = _clock.GetUtcNow().UtcDateTime;
+            var expires = now.AddMinutes(_options.ExpirationMinutes);
+
+            var claims = new[]
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.ID.ToString()),
+                new Claim(ClaimTypes.Name, user.Login ?? string.Empty),
+                new Claim(ClaimTypes.GivenName, user.Name ?? string.Empty),
+                new Claim(ClaimTypes.Role, user.Role),
+                new Claim(ShinrikaiClaims.Jlpt, user.JLPT.ToString()),
+                new Claim(ShinrikaiClaims.SessionId, Guid.NewGuid().ToString("N")),
+            };
 
             var token = new JwtSecurityToken(
-                issuer: o.Issuer,
-                audience: o.Audience,
-                claims:
-                [
-                    new(ClaimTypes.NameIdentifier, user.ID.ToString()),
-                    new(ClaimTypes.Name, user.Login ?? string.Empty),
-                    new(ClaimTypes.GivenName, user.Name ?? string.Empty),
-                    new(ClaimTypes.Role, user.Role),
-                    new(ShinrikaiClaims.Jlpt, user.JLPT.ToString()),
-                    new(ShinrikaiClaims.SessionId, Guid.NewGuid().ToString("N")),
-                ],
-                notBefore: now,
-                expires: expires,
-                signingCredentials: new SigningCredentials(o.SigningKey(), SecurityAlgorithms.HmacSha256));
+                _options.Issuer,
+                _options.Audience,
+                claims,
+                now,
+                expires,
+                new SigningCredentials(_options.SigningKey(), SecurityAlgorithms.HmacSha256));
 
             return new AuthenticatedUser(new JwtSecurityTokenHandler().WriteToken(token), expires, UserInfo.From(user));
         }
@@ -75,7 +79,7 @@ namespace Nienow.Shinrikai.Api.Auth
             int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 
         public static EJLPT Jlpt(this ClaimsPrincipal user) =>
-            Enum.TryParse<EJLPT>(user.FindFirstValue(ShinrikaiClaims.Jlpt), out var lvl) ? lvl : EJLPT.None;
+            Enum.TryParse<EJLPT>(user.FindFirstValue(ShinrikaiClaims.Jlpt), out var level) ? level : EJLPT.None;
 
         public static string? SessionId(this ClaimsPrincipal user) => user.FindFirstValue(ShinrikaiClaims.SessionId);
     }

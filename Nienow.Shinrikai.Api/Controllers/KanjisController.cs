@@ -28,11 +28,17 @@ namespace Nienow.Shinrikai.Api.Controllers
         public string? Info { get; set; }
         public IFormFile? Image { get; set; }
 
-        public TKanji ToKanji() => new()
-        {
-            ID = ID, KanjiLetter = KanjiLetter?.Trim(), Kana = Kana, Romaji = Romaji, JLPT = JLPT, Info = Info,
-            Image = Image.ReadBytes(),
-        };
+        public TKanji ToKanji() =>
+            new TKanji
+            {
+                ID = ID,
+                KanjiLetter = KanjiLetter?.Trim(),
+                Kana = Kana,
+                Romaji = Romaji,
+                JLPT = JLPT,
+                Info = Info,
+                Image = Image.ReadBytes(),
+            };
     }
 
     /// <summary>Port de KanjisController (leitura de kanjis + cadastro).</summary>
@@ -40,14 +46,17 @@ namespace Nienow.Shinrikai.Api.Controllers
     public sealed class KanjisController(KanjiService kanjis, IMonitoringService monitoring)
         : StudyController(monitoring, "Leitura de kanjis")
     {
+        private readonly KanjiService _kanjis = kanjis;
+
         [HttpPost("sessions")]
         public async Task<ActionResult<KanjiSession>> Generate(GenerateKanjiRequest request, CancellationToken ct)
         {
-            if (JlptLevel.Normalize(request.Level) is not { } level || !KanjiLevels.All.Contains(level))
+            var level = JlptLevel.Normalize(request.Level);
+            if (KanjiLevels.IndexOf(level) < 0)
                 return BadRequest(Core.Response.Fail("Nível inválido."));
 
             await Log("Gerar lista", level + (request.Mistakes ? " mistakes" : ""), ct);
-            return await kanjis.GenerateAsync(User.UserId(), level, request.Mistakes, ct: ct);
+            return await _kanjis.GenerateAsync(User.UserId(), level!, request.Mistakes, null, ct);
         }
 
         [HttpPost("check")]
@@ -56,14 +65,19 @@ namespace Nienow.Shinrikai.Api.Controllers
             if (!IsValidPage(request.Answers?.Count ?? 0))
                 return PageSizeError();
 
-            var results = await kanjis.CheckAnswersAsync(User.UserId(), request.Answers!, request.Level, ct);
+            var results = await _kanjis.CheckAnswersAsync(User.UserId(), request.Answers, request.Level, ct);
             await Log("Verificar respostas", results.Count(r => !r.Wrong) + " Acertos", ct);
             return Ok(results);
         }
 
         [HttpGet("{id:int}/image")]
-        public async Task<IActionResult> Image(int id, CancellationToken ct) =>
-            await kanjis.GetImageAsync(id, ct) is { } bytes ? File(bytes, "image/jpeg") : NotFound();
+        public async Task<IActionResult> Image(int id, CancellationToken ct)
+        {
+            var bytes = await _kanjis.GetImageAsync(id, ct);
+            if (bytes == null)
+                return NotFound();
+            return File(bytes, "image/jpeg");
+        }
 
         // ---- Cadastro (Administrator, Teacher) ----
 
@@ -73,7 +87,11 @@ namespace Nienow.Shinrikai.Api.Controllers
         {
             if (string.IsNullOrWhiteSpace(letter))
                 return BadRequest();
-            return await kanjis.GetByLetterAsync(letter, ct) is { } kanji ? kanji : NotFound(Core.Response.Fail("Kanji não encontrado!"));
+
+            var kanji = await _kanjis.GetByLetterAsync(letter, ct);
+            if (kanji == null)
+                return NotFound(Core.Response.Fail("Kanji não encontrado!"));
+            return kanji;
         }
 
         [HttpGet("readings")]
@@ -82,13 +100,17 @@ namespace Nienow.Shinrikai.Api.Controllers
         {
             if (string.IsNullOrWhiteSpace(letter))
                 return BadRequest();
-            return await kanjis.GetReadingReportAsync(letter, ct) is { } report ? report : NotFound(Core.Response.Fail("Kanji não encontrado!"));
+
+            var report = await _kanjis.GetReadingReportAsync(letter, ct);
+            if (report == null)
+                return NotFound(Core.Response.Fail("Kanji não encontrado!"));
+            return report;
         }
 
         [HttpPost]
         [Authorize(Roles = Roles.ContentEditors)]
         [RequestSizeLimit(MaxUploadBytes)]
         public async Task<ActionResult<Response>> Save([FromForm] KanjiForm form, CancellationToken ct) =>
-            Result(await kanjis.SaveAsync(form.ToKanji(), ct));
+            Result(await _kanjis.SaveAsync(form.ToKanji(), ct));
     }
 }

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Nienow.DataBaseConn;
@@ -10,30 +9,54 @@ namespace Nienow.Shinrikai.Tests
     /// <summary>Tabelas de monitor em memória. Guarda cópias, como o banco (alterar o objeto lido não grava).</summary>
     public sealed class FakeMonitors : IMonitorStore
     {
-        public Dictionary<(string Table, int User, int Item), Monitor> Rows { get; } = [];
+        private readonly Dictionary<string, Monitor> _rows = new Dictionary<string, Monitor>();
 
-        public Monitor Get(MonitorTable table, int userId, int itemId) => Rows[(table.Table, userId, itemId)];
+        public int Count => _rows.Count;
 
-        public Task<Monitor?> GetAsync(MonitorTable table, int userId, int itemId, CancellationToken ct = default) =>
-            Task.FromResult(Rows.TryGetValue((table.Table, userId, itemId), out var m) ? Clone(m) : null);
+        /// <summary>O registro gravado, ou null.</summary>
+        public Monitor? Find(MonitorTable table, int userId, int itemId) =>
+            _rows.TryGetValue(Key(table, userId, itemId), out var monitor) ? monitor : null;
 
-        public Task<IReadOnlyDictionary<int, int>> GetCountersAsync(MonitorTable table, int userId, IReadOnlyList<int> itemIds, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyDictionary<int, int>>(Rows
-                .Where(r => r.Key.Table == table.Table && r.Key.User == userId && itemIds.Contains(r.Key.Item))
-                .ToDictionary(r => r.Key.Item, r => r.Value.Counter));
+        public Monitor Get(MonitorTable table, int userId, int itemId) => _rows[Key(table, userId, itemId)];
+
+        public Task<Monitor?> GetAsync(MonitorTable table, int userId, int itemId, CancellationToken ct = default)
+        {
+            var monitor = Find(table, userId, itemId);
+            return Task.FromResult(monitor == null ? null : Clone(monitor));
+        }
+
+        public Task<IReadOnlyDictionary<int, int>> GetCountersAsync(MonitorTable table, int userId, IReadOnlyList<int> itemIds, CancellationToken ct = default)
+        {
+            var counters = new Dictionary<int, int>();
+            foreach (var itemId in itemIds)
+            {
+                var monitor = Find(table, userId, itemId);
+                if (monitor != null)
+                    counters[itemId] = monitor.Counter;
+            }
+            return Task.FromResult<IReadOnlyDictionary<int, int>>(counters);
+        }
 
         public Task SaveAsync(MonitorTable table, Monitor monitor, CancellationToken ct = default)
         {
             if (monitor.IsNew)
-                monitor.ID = Rows.Count + 1;
-            Rows[(table.Table, monitor.UsrID, monitor.VcbID)] = Clone(monitor);
+                monitor.ID = _rows.Count + 1;
+            _rows[Key(table, monitor.UsrID, monitor.VcbID)] = Clone(monitor);
             return Task.CompletedTask;
         }
 
-        private static Monitor Clone(Monitor m) => new()
-        {
-            ID = m.ID, UsrID = m.UsrID, VcbID = m.VcbID, Counter = m.Counter,
-            FailCounter = m.FailCounter, SuccessCounter = m.SuccessCounter, LastHittedTime = m.LastHittedTime,
-        };
+        private static string Key(MonitorTable table, int userId, int itemId) => $"{table.Table}|{userId}|{itemId}";
+
+        private static Monitor Clone(Monitor m) =>
+            new Monitor
+            {
+                ID = m.ID,
+                UsrID = m.UsrID,
+                VcbID = m.VcbID,
+                Counter = m.Counter,
+                FailCounter = m.FailCounter,
+                SuccessCounter = m.SuccessCounter,
+                LastHittedTime = m.LastHittedTime,
+            };
     }
 }

@@ -12,21 +12,26 @@ namespace Nienow.Shinrikai.Api.Controllers
     /// <summary>
     /// Port de HomeController.GetNotification / DeclareUnderstanding: as janelas de "Ajuda" de cada
     /// tela (1 Transcrição, 3 Gramática, 4 Texto, 5 Exercícios, 6 Vocabulário, 7 Kanjis).
-    /// Sem <c>force</c>, só retorna mensagem se o aluno ainda não clicou em "Entendi".
+    /// Sem <c>force</c>, só retorna a mensagem se o aluno ainda não clicou em "Entendi".
     /// </summary>
     [ApiController]
     [Authorize]
     [Route("api/notifications")]
     public sealed class NotificationsController(IUserRepository users) : ControllerBase
     {
+        private readonly IUserRepository _users = users;
+
         [HttpGet("{id:int}")]
-        public async Task<NotificationMessage> Get(int id, [FromQuery] bool force, CancellationToken ct) =>
-            new(id, await users.GetNotificationAsync(User.UserId(), id, force, ct));
+        public async Task<NotificationMessage> Get(int id, [FromQuery] bool force, CancellationToken ct)
+        {
+            var message = await _users.GetNotificationAsync(User.UserId(), id, force, ct);
+            return new NotificationMessage(id, message);
+        }
 
         [HttpPost("{id:int}/understood")]
         public async Task<IActionResult> Understood(int id, CancellationToken ct)
         {
-            await users.DeclareUnderstandingAsync(User.UserId(), id, ct);
+            await _users.DeclareUnderstandingAsync(User.UserId(), id, ct);
             return NoContent();
         }
     }

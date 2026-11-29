@@ -26,7 +26,7 @@ namespace Nienow.Shinrikai.User
         private const int HashBytes = 32;
         private static readonly HashAlgorithmName Algorithm = HashAlgorithmName.SHA256;
 
-        public static bool IsHash(string? stored) => stored is not null && stored.StartsWith(Prefix, StringComparison.Ordinal);
+        public static bool IsHash(string? stored) => stored != null && stored.StartsWith(Prefix, StringComparison.Ordinal);
 
         public static string Hash(string password) => Hash(password, Iterations);
 
@@ -71,8 +71,8 @@ namespace Nienow.Shinrikai.User
         private static bool TryParse(string stored, out int iterations, out byte[] salt, out byte[] hash)
         {
             iterations = 0;
-            salt = hash = [];
-            var parts = stored[Prefix.Length..].Split('$');
+            salt = hash = new byte[0];
+            var parts = stored.Substring(Prefix.Length).Split('$');
             if (parts.Length != 3 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out iterations) || iterations <= 0)
                 return false;
             try

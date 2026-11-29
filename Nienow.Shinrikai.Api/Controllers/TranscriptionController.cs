@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Nienow.Shinrikai.Api.Auth;
-using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Monitoring;
 using Nienow.Shinrikai.Vocabulary;
 using Nienow.Shinrikai.Vocabulary.Model;
@@ -20,14 +19,16 @@ namespace Nienow.Shinrikai.Api.Controllers
     public sealed class TranscriptionController(TranscriptionService transcription, IMonitoringService monitoring)
         : StudyController(monitoring, "Transcricao de vocabulario")
     {
+        private readonly TranscriptionService _transcription = transcription;
+
         [HttpGet("subjects")]
-        public Task<IReadOnlyList<Subject>> Subjects(CancellationToken ct) => transcription.GetSubjectsAsync(ct);
+        public Task<IReadOnlyList<Subject>> Subjects(CancellationToken ct) => _transcription.GetSubjectsAsync(ct);
 
         [HttpPost("sessions")]
         public async Task<ActionResult<TranscriptionSession>> Generate(GenerateTranscriptionRequest request, CancellationToken ct)
         {
-            var session = await transcription.GenerateAsync(User.UserId(), request.SubjectId, request.Mistakes, ct: ct);
-            if (session is null)
+            var session = await _transcription.GenerateAsync(User.UserId(), request.SubjectId, request.Mistakes, null, ct);
+            if (session == null)
                 return NotFound(Core.Response.Fail("Assunto não encontrado."));
 
             await Log("Gerar lista", session.Subject + (request.Mistakes ? " mistakes" : ""), ct);
@@ -40,14 +41,14 @@ namespace Nienow.Shinrikai.Api.Controllers
             if (!IsValidPage(request.Answers?.Count ?? 0))
                 return PageSizeError();
 
-            var results = await transcription.CheckAnswersAsync(User.UserId(), request.Answers!, ct);
+            var results = await _transcription.CheckAnswersAsync(User.UserId(), request.Answers, ct);
             await Log("Verificar respostas", results.Count(r => !r.Wrong) + " Acertos", ct);
             return Ok(results);
         }
 
-        /// <summary>TranscriptionController.SearchKanjiWord — até 10 palavras com kanji (usado pelo editor de textos).</summary>
+        /// <summary>Até 10 palavras com kanji (usado pelo editor de textos).</summary>
         [HttpGet("kanji-words")]
         public Task<IReadOnlyList<TWord>> SearchKanjiWord([FromQuery] string? term, CancellationToken ct) =>
-            transcription.SearchKanjiWordAsync(term ?? string.Empty, ct);
+            _transcription.SearchKanjiWordAsync(term ?? string.Empty, ct);
     }
 }

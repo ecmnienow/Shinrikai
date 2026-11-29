@@ -16,19 +16,23 @@ namespace Nienow.Shinrikai.Api.Controllers
     public sealed class TextController(TextService texts, UserService users, IMonitoringService monitoring)
         : ShinrikaiController(monitoring, "Leitura de textos")
     {
+        private readonly TextService _texts = texts;
+        private readonly UserService _users = users;
+
         [HttpGet]
         public async Task<IReadOnlyList<TextListGroup>> List(CancellationToken ct)
         {
             await Log("Pagina inicial", null, ct);
-            return await texts.ListAsync(await CurrentLevelAsync(users, ct), ct);
+            var level = await CurrentLevelAsync(_users, ct);
+            return await _texts.ListAsync(level, ct);
         }
 
-        /// <summary>GetText: corpo com furigana escondida conforme o conhecimento do aluno.</summary>
+        /// <summary>Corpo com a furigana escondida conforme o conhecimento do aluno.</summary>
         [HttpGet("{id:int}")]
         public async Task<ActionResult<TText>> Get(int id, CancellationToken ct)
         {
-            var text = await texts.GetForReadingAsync(id, User.UserId(), ct);
-            if (text is null)
+            var text = await _texts.GetForReadingAsync(id, User.UserId(), ct);
+            if (text == null)
                 return NotFound();
 
             await Log("Selecao", id.ToString(), ct);
@@ -39,7 +43,7 @@ namespace Nienow.Shinrikai.Api.Controllers
         [HttpPost("{id:int}/knowledge")]
         public async Task<IActionResult> DeclareKnowledge(int id, CancellationToken ct)
         {
-            await texts.DeclareKnowledgeAsync(User.UserId(), id, ct);
+            await _texts.DeclareKnowledgeAsync(User.UserId(), id, ct);
             return NoContent();
         }
 
@@ -48,7 +52,7 @@ namespace Nienow.Shinrikai.Api.Controllers
         public async Task<IActionResult> RegisterLackOfKnowledge(int wordId, CancellationToken ct)
         {
             await Log("Desconhecimento de palavra", wordId.ToString(), ct);
-            await texts.RegisterLackOfKnowledgeAsync(User.UserId(), wordId, ct);
+            await _texts.RegisterLackOfKnowledgeAsync(User.UserId(), wordId, ct);
             return NoContent();
         }
 
@@ -56,12 +60,17 @@ namespace Nienow.Shinrikai.Api.Controllers
 
         [HttpGet("{id:int}/edit")]
         [Authorize(Roles = Roles.ContentEditors)]
-        public async Task<ActionResult<TText>> GetForEdit(int id, CancellationToken ct) =>
-            await texts.GetForEditingAsync(id, ct) is { } text ? text : NotFound();
+        public async Task<ActionResult<TText>> GetForEdit(int id, CancellationToken ct)
+        {
+            var text = await _texts.GetForEditingAsync(id, ct);
+            if (text == null)
+                return NotFound();
+            return text;
+        }
 
         [HttpPost]
         [Authorize(Roles = Roles.ContentEditors)]
         public async Task<ActionResult<Response>> Save(TextForm form, CancellationToken ct) =>
-            Result(await texts.SaveAsync(form, ct));
+            Result(await _texts.SaveAsync(form, ct));
     }
 }

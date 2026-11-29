@@ -15,7 +15,7 @@ namespace Nienow.Shinrikai.Tests
             Assert.DoesNotContain("minha", hash);
             Assert.True(PasswordHasher.Verify("minha senha ção", hash, out var rehash));
             Assert.False(rehash);
-            Assert.False(PasswordHasher.Verify("minha senha cao", hash, out _));
+            Assert.False(PasswordHasher.Verify("minha senha cao", hash, out rehash));
         }
 
         [Fact]
@@ -39,7 +39,7 @@ namespace Nienow.Shinrikai.Tests
         [Fact]
         public void Fewer_iterations_than_current_asks_for_rehash()
         {
-            var weak = PasswordHasher.Hash("12345", 1_000);
+            var weak = PasswordHasher.Hash("12345", 1000);
 
             Assert.True(PasswordHasher.Verify("12345", weak, out var rehash));
             Assert.True(rehash);

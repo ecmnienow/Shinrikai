@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Nienow.DataBaseConn;
-using Nienow.Shinrikai.User;
 using Nienow.Shinrikai.Vocabulary;
 using Nienow.Shinrikai.Vocabulary.Model;
 using Xunit;
@@ -13,65 +12,90 @@ namespace Nienow.Shinrikai.Tests
 {
     public class VocabularyServiceTests
     {
+        /// <summary>Vocabulário em memória; os erros do aluno vêm do <see cref="FakeMonitors"/>.</summary>
         private sealed class FakeRepository : IVocabularyRepository
         {
-            public List<Subject> Subjects { get; } = [new(1, "Animais"), new(2, "Comida")];
-            public List<TWord> Words { get; } = [];
-            public FakeMonitors Monitors { get; } = new();
+            public List<Subject> Subjects { get; } = new List<Subject> { new Subject(1, "Animais"), new Subject(2, "Comida") };
+            public List<TWord> Words { get; } = new List<TWord>();
+            public FakeMonitors Monitors { get; } = new FakeMonitors();
 
-            public VocabularyService Service() => new(this, Monitors);
+            public VocabularyService Service() => new VocabularyService(this, Monitors);
 
-            public Task<IReadOnlyList<Subject>> GetSubjectsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<Subject>>(Subjects);
+            public Task<IReadOnlyList<Subject>> GetSubjectsAsync(CancellationToken ct = default) =>
+                Task.FromResult<IReadOnlyList<Subject>>(Subjects);
+
             public Task<IReadOnlyList<TWord>> GetVocabularyBySubjectAsync(int subjectId, CancellationToken ct = default) =>
-                Task.FromResult<IReadOnlyList<TWord>>(Words.Where(w => w.SubjectID1 == subjectId || w.SubjectID2 == subjectId || w.SubjectID3 == subjectId).ToList());
-            public Task<IReadOnlyList<TWord>> GetMistakesAsync(int userId, int subjectId, CancellationToken ct = default) =>
-                Task.FromResult<IReadOnlyList<TWord>>(Words
-                    .Where(w => w.SubjectID1 == subjectId || w.SubjectID2 == subjectId || w.SubjectID3 == subjectId)
-                    .Where(w => Monitors.Rows.TryGetValue((MonitorTables.Vocabulary.Table, userId, w.ID), out var m) && m.Counter > 0).ToList());
-            public Task<IReadOnlyList<TWord>> GetAllAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<TWord>>(Words);
+                Task.FromResult<IReadOnlyList<TWord>>(OfSubject(subjectId).ToList());
+
+            public Task<IReadOnlyList<TWord>> GetMistakesAsync(int userId, int subjectId, CancellationToken ct = default)
+            {
+                var mistakes = OfSubject(subjectId).Where(w =>
+                {
+                    var monitor = Monitors.Find(MonitorTables.Vocabulary, userId, w.ID);
+                    return monitor != null && monitor.Counter > 0;
+                });
+                return Task.FromResult<IReadOnlyList<TWord>>(mistakes.ToList());
+            }
+
+            public Task<IReadOnlyList<TWord>> GetAllAsync(CancellationToken ct = default) =>
+                Task.FromResult<IReadOnlyList<TWord>>(Words);
+
             public Task<IReadOnlyList<TWord>> GetWordsAsync(IReadOnlyList<int> ids, CancellationToken ct = default) =>
                 Task.FromResult<IReadOnlyList<TWord>>(Words.Where(w => ids.Contains(w.ID)).ToList());
-            public Task<TWord?> GetWordAsync(int id, CancellationToken ct = default) => Task.FromResult(Words.FirstOrDefault(w => w.ID == id));
-            public Task<TWord?> GetWordByKanaAsync(string kana, CancellationToken ct = default) => Task.FromResult(Words.FirstOrDefault(w => w.Kana == kana));
-            public Task<byte[]?> GetMediaAsync(int wordId, VocabularyMedia media, int slot, CancellationToken ct = default) => Task.FromResult<byte[]?>(null);
-            public Task AddWordAsync(TWord word, CancellationToken ct = default) { Words.Add(word); return Task.CompletedTask; }
+
+            public Task<TWord?> GetWordAsync(int id, CancellationToken ct = default) =>
+                Task.FromResult(Words.FirstOrDefault(w => w.ID == id));
+
+            public Task<TWord?> GetWordByKanaAsync(string kana, CancellationToken ct = default) =>
+                Task.FromResult(Words.FirstOrDefault(w => w.Kana == kana));
+
+            public Task<byte[]?> GetMediaAsync(int wordId, VocabularyMedia media, int slot, CancellationToken ct = default) =>
+                Task.FromResult<byte[]?>(null);
+
+            public Task AddWordAsync(TWord word, CancellationToken ct = default)
+            {
+                Words.Add(word);
+                return Task.CompletedTask;
+            }
+
             public Task UpdateWordAsync(TWord word, CancellationToken ct = default) => Task.CompletedTask;
+
+            private IEnumerable<TWord> OfSubject(int subjectId) =>
+                Words.Where(w => w.SubjectID1 == subjectId || w.SubjectID2 == subjectId || w.SubjectID3 == subjectId);
         }
 
         private static FakeRepository Seed(int count = 25)
         {
             var repo = new FakeRepository();
             for (var i = 1; i <= count; i++)
-                repo.Words.Add(new TWord
-                {
-                    ID = i, Kana = $"かな{i}", SubjectID1 = 1, Subject1 = "Animais", Word1 = $"bicho{i},animal{i}",
-                });
+                repo.Words.Add(new TWord { ID = i, Kana = $"かな{i}", SubjectID1 = 1, Subject1 = "Animais", Word1 = $"bicho{i},animal{i}" });
             repo.Words.Add(new TWord { ID = 100, Kana = "りんご", SubjectID1 = 2, Subject1 = "Comida", Word1 = "maçã" });
             return repo;
         }
+
+        private static List<VocabularyItem> AllItems(VocabularySession session) => session.Pages.SelectMany(p => p).ToList();
 
         [Fact]
         public async Task Generate_pages_by_ten_with_all_words_of_the_subject()
         {
             var service = Seed().Service();
 
-            var session = await service.GenerateAsync(1, subjectId: 1, toJapanese: false, useKanji: false, mistakes: false, new Random(1));
+            var session = await service.GenerateAsync(1, 1, false, false, false, new Random(1));
 
             Assert.NotNull(session);
             Assert.Equal("Animais", session.Subject);
-            Assert.Equal([10, 10, 5], session.Pages.Select(p => p.Count));
-            Assert.Equal(Enumerable.Range(1, 25), session.Pages.SelectMany(p => p).Select(i => i.WordId).Order());
-            Assert.All(session.Pages.SelectMany(p => p), i => Assert.Equal($"かな{i.WordId}", i.Prompt));
+            Assert.Equal(new[] { 10, 10, 5 }, session.Pages.Select(p => p.Count));
+            Assert.Equal(Enumerable.Range(1, 25), AllItems(session).Select(i => i.WordId).OrderBy(id => id));
+            Assert.All(AllItems(session), i => Assert.Equal($"かな{i.WordId}", i.Prompt));
         }
 
         [Fact]
         public async Task Generate_to_japanese_prompts_with_a_translation()
         {
             var service = Seed(3).Service();
-            var session = await service.GenerateAsync(1, 1, toJapanese: true, useKanji: false, mistakes: false, new Random(1));
+            var session = await service.GenerateAsync(1, 1, true, false, false, new Random(1));
 
-            Assert.All(session!.Pages.SelectMany(p => p),
-                i => Assert.Contains(i.Prompt, new[] { $"bicho{i.WordId}", $"animal{i.WordId}" }));
+            Assert.All(AllItems(session!), i => Assert.Contains(i.Prompt, new[] { $"bicho{i.WordId}", $"animal{i.WordId}" }));
         }
 
         [Fact]
@@ -87,34 +111,36 @@ namespace Nienow.Shinrikai.Tests
             var repo = Seed(3);
             var service = repo.Service();
 
-            var results = await service.CheckAnswersAsync(userId: 7, "Animais", toJapanese: false, useKanji: false,
-            [
-                new(1, "かな1", "animal1"), // certo (segunda tradução)
-                new(2, "かな2", "errado"),
-                new(3, "かな3", ""),        // vazio conta como erro
-            ]);
+            var answers = new[]
+            {
+                new VocabularyAnswer(1, "かな1", "animal1"), // certo (segunda tradução)
+                new VocabularyAnswer(2, "かな2", "errado"),
+                new VocabularyAnswer(3, "かな3", ""),        // vazio conta como erro
+            };
+            var results = await service.CheckAnswersAsync(7, "Animais", false, false, answers);
 
-            Assert.Equal([false, true, true], results.Select(r => r.Wrong));
-            Assert.Equal(["bicho2", "animal2"], results[1].Expected);
+            Assert.Equal(new[] { false, true, true }, results.Select(r => r.Wrong));
+            Assert.Equal(new[] { "bicho2", "animal2" }, results[1].Expected);
             Assert.Empty(results[0].Expected);
 
             Assert.Equal(10, repo.Monitors.Get(MonitorTables.Vocabulary, 7, 2).Counter);
             Assert.Equal(0, repo.Monitors.Get(MonitorTables.Vocabulary, 7, 1).Counter);
             Assert.Equal(1, repo.Monitors.Get(MonitorTables.Vocabulary, 7, 1).SuccessCounter);
 
-            var mistakes = await service.GenerateAsync(7, 1, false, false, mistakes: true);
-            Assert.Equal([2, 3], mistakes!.Pages.SelectMany(p => p).Select(i => i.WordId).Order());
+            var mistakes = await service.GenerateAsync(7, 1, false, false, true);
+            Assert.Equal(new[] { 2, 3 }, AllItems(mistakes!).Select(i => i.WordId).OrderBy(id => id));
         }
 
         [Fact]
         public async Task Check_to_japanese_compares_with_kana_exactly()
         {
             var service = Seed(1).Service();
-            var results = await service.CheckAnswersAsync(1, "Animais", toJapanese: true, useKanji: false, [new(1, "bicho1", "かな1"), new(1, "bicho1", "かな1 ")]);
+            var answers = new[] { new VocabularyAnswer(1, "bicho1", "かな1"), new VocabularyAnswer(1, "bicho1", "かな1 ") };
+            var results = await service.CheckAnswersAsync(1, "Animais", true, false, answers);
 
             Assert.False(results[0].Wrong);
             Assert.True(results[1].Wrong); // comparação exata, como no original
-            Assert.Equal(["かな1"], results[1].Expected);
+            Assert.Equal(new[] { "かな1" }, results[1].Expected);
         }
 
         [Fact]
@@ -125,15 +151,20 @@ namespace Nienow.Shinrikai.Tests
             repo.Words.Add(new TWord { ID = 2, Kana = "ねこ", SubjectID1 = 1, Subject1 = "Animais", Word1 = "gato" }); // sem kanji
             var service = repo.Service();
 
-            var session = await service.GenerateAsync(1, 1, toJapanese: false, useKanji: true, mistakes: false, new Random(1));
-            var items = session!.Pages.SelectMany(p => p).OrderBy(i => i.WordId).ToList();
-            Assert.Equal(["犬", "ねこ"], items.Select(i => i.Prompt));
-            Assert.Equal(["いぬ", null], items.Select(i => i.Reading)); // furigana só no kanji
+            var session = await service.GenerateAsync(1, 1, false, true, false, new Random(1));
+            var items = AllItems(session!).OrderBy(i => i.WordId).ToList();
+            Assert.Equal(new[] { "犬", "ねこ" }, items.Select(i => i.Prompt));
+            Assert.Equal(new[] { "いぬ", null }, items.Select(i => i.Reading)); // furigana só no kanji
 
-            var results = await service.CheckAnswersAsync(1, "Animais", toJapanese: true, useKanji: true,
-                [new(1, "cachorro", "犬"), new(1, "cachorro", "いぬ"), new(2, "gato", "ねこ")]);
-            Assert.Equal([false, true, false], results.Select(r => r.Wrong));
-            Assert.Equal(["犬"], results[1].Expected);
+            var answers = new[]
+            {
+                new VocabularyAnswer(1, "cachorro", "犬"),
+                new VocabularyAnswer(1, "cachorro", "いぬ"),
+                new VocabularyAnswer(2, "gato", "ねこ"),
+            };
+            var results = await service.CheckAnswersAsync(1, "Animais", true, true, answers);
+            Assert.Equal(new[] { false, true, false }, results.Select(r => r.Wrong));
+            Assert.Equal(new[] { "犬" }, results[1].Expected);
         }
 
         [Theory]
@@ -145,14 +176,14 @@ namespace Nienow.Shinrikai.Tests
         public void Japanese_to_portuguese_ignores_accents_case_and_padding(string answer, bool wrong)
         {
             var word = new TWord { ID = 1, Kana = "むり", Subject1 = "Animais", Word1 = "impossível, ser bom" };
-            Assert.Equal(!wrong, VocabularyService.Check(word, "Animais", toJapanese: false, useKanji: false, answer));
+            Assert.Equal(!wrong, VocabularyService.Check(word, "Animais", false, false, answer));
         }
 
         [Fact]
         public void Japanese_normalization_does_not_apply_to_kana()
         {
             var word = new TWord { ID = 1, Kana = "かぎ", Subject1 = "Animais", Word1 = "chave" };
-            Assert.False(VocabularyService.Check(word, "Animais", toJapanese: true, useKanji: false, "かき"));
+            Assert.False(VocabularyService.Check(word, "Animais", true, false, "かき"));
         }
 
         [Theory]
@@ -161,8 +192,11 @@ namespace Nienow.Shinrikai.Tests
         [InlineData("k", "r", 0, "w", false)]
         [InlineData("k", "r", 1, "", false)]
         [InlineData("k", "r", 1, "w", true)]
-        public void Validate_word_required_fields(string kana, string romaji, int subject, string word, bool ok) =>
-            Assert.Equal(ok, VocabularyService.ValidateWord(new TWord { Kana = kana, Romaji = romaji, SubjectID1 = subject, Word1 = word }).OK);
+        public void Validate_word_required_fields(string kana, string romaji, int subject, string word, bool ok)
+        {
+            var result = VocabularyService.ValidateWord(new TWord { Kana = kana, Romaji = romaji, SubjectID1 = subject, Word1 = word });
+            Assert.Equal(ok, result.OK);
+        }
 
         [Fact]
         public void Validate_word_optional_slot_requires_subject_and_translation_when_used()
@@ -174,31 +208,5 @@ namespace Nienow.Shinrikai.Tests
             word.Word2 = "letra";
             Assert.True(VocabularyService.ValidateWord(word).OK);
         }
-
-        [Fact]
-        public void User_validation()
-        {
-            var user = new TUser { Name = "A", Email = "a@b.com", Login = "a", Password = "12345", RepeatPassword = "12345" };
-            Assert.True(UserService.Validate(user).OK);
-
-            user.RepeatPassword = "45678";
-            Assert.False(UserService.Validate(user).OK);
-
-            user.RepeatPassword = "12345";
-            user.Email = "invalido";
-            Assert.False(UserService.Validate(user).OK);
-
-            // Mínimo de 5 dígitos (regra da tela original, agora também no servidor).
-            user.Email = "a@b.com";
-            user.Password = user.RepeatPassword = "1234";
-            Assert.False(UserService.Validate(user).OK);
-        }
-
-        [Theory]
-        [InlineData("A", Roles.Administrator)]
-        [InlineData("T", Roles.Teacher)]
-        [InlineData("S", Roles.Student)]
-        [InlineData(null, Roles.Student)]
-        public void Roles_from_user_type(string? type, string role) => Assert.Equal(role, Roles.FromUserType(type));
     }
 }

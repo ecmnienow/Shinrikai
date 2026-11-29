@@ -16,8 +16,10 @@ namespace Nienow.Shinrikai.Tests
         [InlineData("", false)]
         [InlineData("   ", false)]
         [InlineData("Animais", true)]
-        public void Validate_requires_a_name(string? name, bool ok) =>
+        public void Validate_requires_a_name(string? name, bool ok)
+        {
             Assert.Equal(ok, SubjectService.Validate(name).OK);
+        }
 
         [Fact]
         public void Validate_limits_the_name_to_the_column_size()
@@ -60,7 +62,9 @@ namespace Nienow.Shinrikai.Tests
         public async Task Update_of_missing_subject_fails()
         {
             var repo = new FakeSubjects();
-            Assert.False((await new SubjectService(repo).SaveAsync(new Subject(99, "Novo"))).OK);
+            var response = await new SubjectService(repo).SaveAsync(new Subject(99, "Novo"));
+
+            Assert.False(response.OK);
             Assert.Empty(repo.Updated);
         }
 
@@ -78,31 +82,31 @@ namespace Nienow.Shinrikai.Tests
         public async Task Delete_removes_unused_subject()
         {
             var repo = new FakeSubjects();
-            Assert.True((await new SubjectService(repo).DeleteAsync(2)).OK);
-            Assert.Equal([2], repo.Deleted);
+            var response = await new SubjectService(repo).DeleteAsync(2);
+
+            Assert.True(response.OK);
+            Assert.Equal(new[] { 2 }, repo.Deleted);
         }
 
         /// <summary>Repositório em memória: 1 = Animais (com 3 palavras), 2 = Comida (sem palavras).</summary>
         private sealed class FakeSubjects : ISubjectRepository
         {
-            private readonly List<Subject> subjects = [new(1, "Animais"), new(2, "Comida")];
-            private readonly Dictionary<int, int> words = new() { [1] = 3 };
+            private readonly List<Subject> _subjects = new List<Subject> { new Subject(1, "Animais"), new Subject(2, "Comida") };
 
-            public List<Subject> Added { get; } = [];
-            public List<Subject> Updated { get; } = [];
-            public List<int> Deleted { get; } = [];
+            public List<Subject> Added { get; } = new List<Subject>();
+            public List<Subject> Updated { get; } = new List<Subject>();
+            public List<int> Deleted { get; } = new List<int>();
 
             public Task<IReadOnlyList<Subject>> GetAllAsync(CancellationToken ct = default) =>
-                Task.FromResult<IReadOnlyList<Subject>>(subjects);
+                Task.FromResult<IReadOnlyList<Subject>>(_subjects);
 
             public Task<Subject?> GetByIdAsync(int id, CancellationToken ct = default) =>
-                Task.FromResult(subjects.FirstOrDefault(s => s.Id == id));
+                Task.FromResult(_subjects.FirstOrDefault(s => s.Id == id));
 
             public Task<Subject?> GetByNameAsync(string name, CancellationToken ct = default) =>
-                Task.FromResult(subjects.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)));
+                Task.FromResult(_subjects.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)));
 
-            public Task<int> CountWordsAsync(int id, CancellationToken ct = default) =>
-                Task.FromResult(words.GetValueOrDefault(id));
+            public Task<int> CountWordsAsync(int id, CancellationToken ct = default) => Task.FromResult(id == 1 ? 3 : 0);
 
             public Task AddAsync(Subject subject, CancellationToken ct = default)
             {

@@ -17,16 +17,17 @@ namespace Nienow.Shinrikai.Api.Controllers
 
     /// <summary>Port de ExercisesController (resolução + cadastro).</summary>
     [Route("api/exercises")]
-    public sealed class ExercisesController(
-        ExercisesService exercises,
-        GrammarService grammar,
-        TextService texts,
-        UserService users,
-        IMonitoringService monitoring) : ShinrikaiController(monitoring, "Resolução de exercícios")
+    public sealed class ExercisesController(ExercisesService exercises, GrammarService grammar, TextService texts, UserService users, IMonitoringService monitoring)
+        : ShinrikaiController(monitoring, "Resolução de exercícios")
     {
         private const string BothContents = "Informe gramática ou texto, não os dois.";
 
-        /// <summary>Index(grammarId, textId): IDs na ordem adaptativa (técnica 4.4).</summary>
+        private readonly ExercisesService _exercises = exercises;
+        private readonly GrammarService _grammar = grammar;
+        private readonly TextService _texts = texts;
+        private readonly UserService _users = users;
+
+        /// <summary>IDs dos exercícios na ordem adaptativa (técnica 4.4).</summary>
         [HttpGet]
         public async Task<ActionResult<IReadOnlyList<int>>> List([FromQuery] int grammarId, [FromQuery] int textId, CancellationToken ct)
         {
@@ -34,15 +35,22 @@ namespace Nienow.Shinrikai.Api.Controllers
                 return BadRequest(Core.Response.Fail(BothContents));
 
             // O original registrava "Texto " + grammarId (bug); aqui vai o ID do texto.
-            await Log("Pagina inicial", grammarId > 0 ? "Gramática " + grammarId : textId > 0 ? "Texto " + textId : "Geral", ct);
-            return Ok(await exercises.ListAsync(await CurrentLevelAsync(users, ct), grammarId, textId, ct: ct));
+            var option = "Geral";
+            if (grammarId > 0)
+                option = $"Gramática {grammarId}";
+            else if (textId > 0)
+                option = $"Texto {textId}";
+            await Log("Pagina inicial", option, ct);
+
+            var level = await CurrentLevelAsync(_users, ct);
+            return Ok(await _exercises.ListAsync(level, grammarId, textId, null, ct));
         }
 
         [HttpGet("{id:int}")]
         public async Task<ActionResult<ExerciseQuestion>> Get(int id, CancellationToken ct)
         {
-            var question = await exercises.GetQuestionAsync(id, ct);
-            if (question is null)
+            var question = await _exercises.GetQuestionAsync(id, ct);
+            if (question == null)
                 return NotFound();
 
             await Log("Selecao", id.ToString(), ct);
@@ -52,36 +60,52 @@ namespace Nienow.Shinrikai.Api.Controllers
         [HttpPost("{id:int}/check")]
         public async Task<ActionResult<Response>> Check(int id, CheckExerciseRequest request, CancellationToken ct)
         {
-            var result = await exercises.CheckAnswerAsync(User.UserId(), id, request.Answer, ct);
-            if (result is null)
+            var result = await _exercises.CheckAnswerAsync(User.UserId(), id, request.Answer, ct);
+            if (result == null)
                 return NotFound();
 
-            await Log("Verifica resposta", "Questao " + id + ": " + result.OK, ct);
+            await Log("Verifica resposta", $"Questao {id}: {result.OK}", ct);
             return result;
         }
 
         // ---- Cadastro (Administrator, Teacher) ----
 
-        /// <summary>Register(id, grammarId, textId): exercício existente ou um novo já ligado ao conteúdo, com o nível dele.</summary>
+        /// <summary>Exercício existente, ou um novo já ligado ao conteúdo e com o nível dele.</summary>
         [HttpGet("edit")]
         [Authorize(Roles = Roles.ContentEditors)]
         public async Task<ActionResult<TExercise>> GetForEdit([FromQuery] int id, [FromQuery] int grammarId, [FromQuery] int textId, CancellationToken ct)
         {
             if (id != 0)
-                return await exercises.GetAsync(id, ct) is { } existing ? existing : NotFound();
+            {
+                var existing = await _exercises.GetAsync(id, ct);
+                if (existing == null)
+                    return NotFound();
+                return existing;
+            }
 
             if (grammarId > 0 && textId > 0)
                 return BadRequest(Core.Response.Fail(BothContents));
 
-            var level = grammarId > 0 ? (await grammar.GetAsync(grammarId, ct))?.Level
-                : textId > 0 ? (await texts.GetForEditingAsync(textId, ct))?.Level
-                : null;
-            return new TExercise { GrammarId = grammarId, TextId = textId, Level = level ?? EJLPT.None };
+            var level = EJLPT.None;
+            if (grammarId > 0)
+            {
+                var grammar = await _grammar.GetAsync(grammarId, ct);
+                if (grammar != null)
+                    level = grammar.Level;
+            }
+            else if (textId > 0)
+            {
+                var text = await _texts.GetForEditingAsync(textId, ct);
+                if (text != null)
+                    level = text.Level;
+            }
+
+            return new TExercise { GrammarId = grammarId, TextId = textId, Level = level };
         }
 
         [HttpPost]
         [Authorize(Roles = Roles.ContentEditors)]
         public async Task<ActionResult<Response>> Save(TExercise exercise, CancellationToken ct) =>
-            Result(await exercises.SaveAsync(exercise, ct));
+            Result(await _exercises.SaveAsync(exercise, ct));
     }
 }

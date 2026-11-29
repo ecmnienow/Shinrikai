@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Nienow.DataBaseConn;
@@ -15,7 +16,6 @@ using Nienow.Shinrikai.Text;
 using Nienow.Shinrikai.Vocabulary;
 using Nienow.Shinrikai.Vocabulary.Model;
 using Xunit;
-using Monitor = Nienow.Helper.Monitor;
 
 namespace Nienow.Shinrikai.Tests
 {
@@ -23,13 +23,13 @@ namespace Nienow.Shinrikai.Tests
     {
         public static IEnumerable<object[]> ReadingCases()
         {
-            string[] kanas = ["にち,じつ,ひ,か", "やま", "みず,すい"];
-            string?[] values = ["", "にち", "じつ", "ひ", "やま", "すい", "x"];
+            var kanas = new[] { "にち,じつ,ひ,か", "やま", "みず,すい" };
+            var values = new[] { "", "にち", "じつ", "ひ", "やま", "すい", "x" };
             foreach (var kana in kanas)
                 foreach (var a in values)
                     foreach (var b in values)
                         foreach (var c in values)
-                            yield return [kana, a ?? "", b ?? "", c ?? ""];
+                            yield return new object[] { kana, a, b, c };
         }
 
         [Theory]
@@ -61,15 +61,17 @@ namespace Nienow.Shinrikai.Tests
         public void Inputs_per_kanji_match_legacy(string kana, int expected)
         {
             Assert.Equal(LegacyOracleModules.KanjiInputs(kana), expected);
-            var session = KanjiService.BuildSession("N5", [new TKanji { ID = 1, KanjiLetter = "日", Kana = kana }], false, new Random(1));
+
+            var kanjis = new[] { new TKanji { ID = 1, KanjiLetter = "日", Kana = kana } };
+            var session = KanjiService.BuildSession("N5", kanjis, false, new Random(1));
             Assert.Equal(expected, session.Pages[0][0].Inputs);
         }
 
         [Fact]
         public void Levels_are_cumulative_and_N1_means_all()
         {
-            Assert.Equal(["N5"], KanjiLevels.Cumulative("N5"));
-            Assert.Equal(["N5", "N4", "N3"], KanjiLevels.Cumulative("n3"));
+            Assert.Equal(new[] { "N5" }, KanjiLevels.Cumulative("N5"));
+            Assert.Equal(new[] { "N5", "N4", "N3" }, KanjiLevels.Cumulative("n3"));
             Assert.Null(KanjiLevels.Cumulative("N1"));
             Assert.Throws<ArgumentException>(() => KanjiLevels.Cumulative("N9"));
         }
@@ -81,27 +83,36 @@ namespace Nienow.Shinrikai.Tests
         [InlineData("NONE", null)]
         [InlineData("", null)]
         [InlineData(null, null)]
-        public void Level_is_normalized(string? input, string? expected) => Assert.Equal(expected, JlptLevel.Normalize(input));
+        public void Level_is_normalized(string? input, string? expected)
+        {
+            Assert.Equal(expected, JlptLevel.Normalize(input));
+        }
 
         [Theory]
         [InlineData("n3", EJLPT.N1, EJLPT.N3)]
         [InlineData(null, EJLPT.N5, EJLPT.N5)]
         [InlineData("x", EJLPT.None, EJLPT.None)]
         [InlineData("9", EJLPT.None, EJLPT.None)]
-        public void Level_is_parsed(string? input, EJLPT fallback, EJLPT expected) => Assert.Equal(expected, JlptLevel.Parse(input, fallback));
+        public void Level_is_parsed(string? input, EJLPT fallback, EJLPT expected)
+        {
+            Assert.Equal(expected, JlptLevel.Parse(input, fallback));
+        }
 
         [Theory]
         [InlineData("日", true)]
         [InlineData("𠮷", true)] // fora do BMP: o original (Length == 1) recusava
         [InlineData("日本", false)]
         [InlineData("", false)]
-        public void Single_character(string text, bool expected) => Assert.Equal(expected, KanjiService.IsSingleCharacter(text));
+        public void Single_character(string text, bool expected)
+        {
+            Assert.Equal(expected, KanjiService.IsSingleCharacter(text));
+        }
     }
 
     public class GrammarTests
     {
-        private static TGrammar G(int id, EJLPT level, string? req = null) =>
-            new() { Index = id, Title = "G" + id, Level = level, RawRequisites = req };
+        private static TGrammar G(int id, EJLPT level, string? requisites = null) =>
+            new TGrammar { Index = id, Title = $"G{id}", Level = level, RawRequisites = requisites };
 
         [Fact]
         public void Map_unlocks_by_level_and_requisites()
@@ -117,9 +128,9 @@ namespace Nienow.Shinrikai.Tests
             // Aluno N5 que já leu o conteúdo 1.
             var map = GrammarService.BuildMap(grammars, new HashSet<int> { 1 }, new HashSet<int> { 2 }, EJLPT.N5);
 
-            Assert.Equal([EJLPT.N5, EJLPT.N4, EJLPT.N3], map.Select(g => g.Level));
+            Assert.Equal(new[] { EJLPT.N5, EJLPT.N4, EJLPT.N3 }, map.Select(g => g.Level));
             var n4 = map[1].Items;
-            Assert.Equal([2, 3], n4.Select(i => i.Id)); // liberados primeiro
+            Assert.Equal(new[] { 2, 3 }, n4.Select(i => i.Id)); // liberados primeiro
             Assert.True(n4[0].HasEnoughLevel);   // N4 = um acima + requisito cumprido
             Assert.False(n4[1].HasEnoughLevel);  // falta o requisito 2
             Assert.True(n4[0].HasExercises);
@@ -129,15 +140,16 @@ namespace Nienow.Shinrikai.Tests
         [Fact]
         public void Locked_items_go_after_unlocked_in_the_same_level()
         {
-            var map = GrammarService.BuildMap([G(1, EJLPT.N4, "009"), G(2, EJLPT.N4)], new HashSet<int>(), new HashSet<int>(), EJLPT.N5);
-            Assert.Equal([2, 1], map[0].Items.Select(i => i.Id));
+            var grammars = new[] { G(1, EJLPT.N4, "009"), G(2, EJLPT.N4) };
+            var map = GrammarService.BuildMap(grammars, new HashSet<int>(), new HashSet<int>(), EJLPT.N5);
+            Assert.Equal(new[] { 2, 1 }, map[0].Items.Select(i => i.Id));
         }
 
         [Fact]
         public void Requisites_are_padded_like_the_original()
         {
-            Assert.Equal("001;010", GrammarRepository.FormatRequisites([1, 10]));
-            Assert.Null(GrammarRepository.FormatRequisites([]));
+            Assert.Equal("001;010", GrammarRepository.FormatRequisites(new[] { 1, 10 }));
+            Assert.Null(GrammarRepository.FormatRequisites(new int[0]));
         }
     }
 
@@ -154,7 +166,7 @@ namespace Nienow.Shinrikai.Tests
             };
             var list = TextService.BuildList(texts, new HashSet<int> { 3 }, EJLPT.N5);
 
-            Assert.Equal([EJLPT.N5, EJLPT.N4, EJLPT.N3], list.Select(g => g.Level));
+            Assert.Equal(new[] { EJLPT.N5, EJLPT.N4, EJLPT.N3 }, list.Select(g => g.Level));
             Assert.True(list[0].Items[0].HasEnoughLevel);
             Assert.True(list[1].Items[0].HasEnoughLevel);  // N4 = um acima
             Assert.True(list[1].Items[0].HasExercises);
@@ -167,20 +179,34 @@ namespace Nienow.Shinrikai.Tests
             Assert.Equal("ab", TextService.RemoveInvalidElements("a<ruby></ruby><ruby><rb></rb></ruby>b<ruby><rt></rt></ruby>"));
         }
 
+        /// <summary>Repositório com um único texto; cada leitura devolve uma cópia.</summary>
         private sealed class FakeTexts(TText text) : ITextRepository
         {
-            public Task<IReadOnlyList<TText>> ListAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<TText>>([text]);
+            private readonly TText _text = text;
+
+            public Task<IReadOnlyList<TText>> ListAsync(CancellationToken ct = default) =>
+                Task.FromResult<IReadOnlyList<TText>>(new List<TText> { _text });
+
             public Task<TText?> GetAsync(int id, CancellationToken ct = default) =>
-                Task.FromResult<TText?>(new TText { Index = text.Index, Title = text.Title, Level = text.Level, Body = text.Body });
-            public Task<IReadOnlySet<int>> GetTextsWithExercisesAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlySet<int>>(new HashSet<int>());
-            public Task AddAsync(string title, string? level, string body, CancellationToken ct = default) => Task.CompletedTask;
-            public Task UpdateAsync(int id, string title, string? level, string body, CancellationToken ct = default) => Task.CompletedTask;
+                Task.FromResult<TText?>(new TText { Index = _text.Index, Title = _text.Title, Level = _text.Level, Body = _text.Body });
+
+            public Task<IReadOnlySet<int>> GetTextsWithExercisesAsync(CancellationToken ct = default) =>
+                Task.FromResult<IReadOnlySet<int>>(new HashSet<int>());
+
+            public Task AddAsync(string title, string? level, string body, CancellationToken ct = default) =>
+                Task.CompletedTask;
+
+            public Task UpdateAsync(int id, string title, string? level, string body, CancellationToken ct = default) =>
+                Task.CompletedTask;
         }
 
         private sealed class NoKnowledge : IKnowledgeStore
         {
-            public Task DeclareAsync(KnowledgeTable table, int userId, int itemId, DateTime now, CancellationToken ct = default) => Task.CompletedTask;
-            public Task<IReadOnlySet<int>> GetDeclaredAsync(KnowledgeTable table, int userId, CancellationToken ct = default) => Task.FromResult<IReadOnlySet<int>>(new HashSet<int>());
+            public Task DeclareAsync(KnowledgeTable table, int userId, int itemId, DateTime now, CancellationToken ct = default) =>
+                Task.CompletedTask;
+
+            public Task<IReadOnlySet<int>> GetDeclaredAsync(KnowledgeTable table, int userId, CancellationToken ct = default) =>
+                Task.FromResult<IReadOnlySet<int>>(new HashSet<int>());
         }
 
         [Fact]
@@ -190,20 +216,21 @@ namespace Nienow.Shinrikai.Tests
             var monitors = new FakeMonitors();
             var service = new TextService(new FakeTexts(new TText { Index = 1, Title = "t", Body = body }), new NoKnowledge(), monitors);
 
-            // Nunca clicou: escondida (UnknownStatus). A notação antiga vira <ruby>.
-            var first = await service.GetForReadingAsync(1, userId: 5);
+            // Nunca clicou: escondida. A notação antiga vira <ruby>.
+            var first = await service.GetForReadingAsync(1, 5);
             Assert.Contains("<ruby><rb>日本語</rb><rt>にほんご</rt></ruby>", first!.Body);
             Assert.Contains("<rt style=\"display: none;\">ねこ</rt>", first.Body);
 
-            // Clicou: contador 10 em TRL_MONITOR → furigana visível.
+            // Clicou: contador 10 em TRL_MONITOR, furigana visível.
             await service.RegisterLackOfKnowledgeAsync(5, 7);
-            Assert.Equal(10, monitors.Rows[("TRL_MONITOR", 5, 7)].Counter);
-            Assert.Equal(1, monitors.Rows[("TRL_MONITOR", 5, 7)].FailCounter); // contador estava em 0
-            var second = await service.GetForReadingAsync(1, userId: 5);
+            var monitor = monitors.Get(MonitorTables.Transcription, 5, 7);
+            Assert.Equal(10, monitor.Counter);
+            Assert.Equal(1, monitor.FailCounter); // contador estava em 0
+            var second = await service.GetForReadingAsync(1, 5);
             Assert.Contains("<rt>ねこ</rt>", second!.Body);
 
             // Para outro aluno continua escondida.
-            var other = await service.GetForReadingAsync(1, userId: 6);
+            var other = await service.GetForReadingAsync(1, 6);
             Assert.Contains("<rt style=\"display: none;\">ねこ</rt>", other!.Body);
         }
     }
@@ -212,27 +239,55 @@ namespace Nienow.Shinrikai.Tests
     {
         private sealed class FakeExercises : IExerciseRepository
         {
-            public List<TExercise> Items { get; } = [];
+            public List<TExercise> Items { get; } = new List<TExercise>();
 
+            public Task<IReadOnlyList<ExerciseLevel>> ListAllAsync(CancellationToken ct = default) =>
+                Levels(Items.Where(e => e.TextId == 0));
 
-            public Task<IReadOnlyList<(int Id, EJLPT Level)>> ListAllAsync(CancellationToken ct = default) =>
-                Task.FromResult<IReadOnlyList<(int, EJLPT)>>(Items.Where(e => e.TextId == 0).Select(e => (e.ID, e.Level)).ToList());
-            public Task<IReadOnlyList<(int Id, EJLPT Level)>> ListAsync(int grammarId, int textId, CancellationToken ct = default) =>
-                Task.FromResult<IReadOnlyList<(int, EJLPT)>>(Items
-                    .Where(e => grammarId > 0 ? e.GrammarId == grammarId : e.TextId == textId)
-                    .Select(e => (e.ID, e.Level)).ToList());
-            public Task<TExercise?> GetAsync(int id, CancellationToken ct = default) => Task.FromResult(Items.FirstOrDefault(e => e.ID == id));
-            public Task AddAsync(TExercise exercise, CancellationToken ct = default) { Items.Add(exercise); return Task.CompletedTask; }
+            public Task<IReadOnlyList<ExerciseLevel>> ListAsync(int grammarId, int textId, CancellationToken ct = default)
+            {
+                if (grammarId > 0)
+                    return Levels(Items.Where(e => e.GrammarId == grammarId));
+                return Levels(Items.Where(e => e.TextId == textId));
+            }
+
+            public Task<TExercise?> GetAsync(int id, CancellationToken ct = default) =>
+                Task.FromResult(Items.FirstOrDefault(e => e.ID == id));
+
+            public Task AddAsync(TExercise exercise, CancellationToken ct = default)
+            {
+                Items.Add(exercise);
+                return Task.CompletedTask;
+            }
+
             public Task UpdateAsync(TExercise exercise, CancellationToken ct = default) => Task.CompletedTask;
+
+            private static Task<IReadOnlyList<ExerciseLevel>> Levels(IEnumerable<TExercise> exercises) =>
+                Task.FromResult<IReadOnlyList<ExerciseLevel>>(exercises.Select(e => new ExerciseLevel(e.ID, e.Level)).ToList());
         }
 
-        private static ExercisesService Service(FakeExercises repo, FakeMonitors? monitors = null) => new(repo, monitors ?? new FakeMonitors());
+        private static ExercisesService Service(FakeExercises repo, FakeMonitors? monitors = null) =>
+            new ExercisesService(repo, monitors ?? new FakeMonitors());
 
         private static FakeExercises Seed()
         {
             var repo = new FakeExercises();
             for (var i = 1; i <= 15; i++)
-                repo.Items.Add(new TExercise { ID = i, GrammarId = i <= 5 ? 1 : 0, TextId = i > 12 ? 9 : 0, Level = EJLPT.N5, Question = "q", Option1 = "a", Option2 = "b", Option3 = "c", Option4 = "d", RightAnswer = 2 });
+            {
+                repo.Items.Add(new TExercise
+                {
+                    ID = i,
+                    GrammarId = i <= 5 ? 1 : 0,
+                    TextId = i > 12 ? 9 : 0,
+                    Level = EJLPT.N5,
+                    Question = "q",
+                    Option1 = "a",
+                    Option2 = "b",
+                    Option3 = "c",
+                    Option4 = "d",
+                    RightAnswer = 2,
+                });
+            }
             repo.Items.Add(new TExercise { ID = 99, GrammarId = 1, Level = EJLPT.N2, RightAnswer = 1 });
             return repo;
         }
@@ -249,7 +304,7 @@ namespace Nienow.Shinrikai.Tests
         public async Task Grammar_list_filters_by_level()
         {
             var ids = await Service(Seed()).ListAsync(EJLPT.N5, 1, 0, new Random(3));
-            Assert.Equal([1, 2, 3, 4, 5], ids.Order());
+            Assert.Equal(new[] { 1, 2, 3, 4, 5 }, ids.OrderBy(id => id));
         }
 
         [Fact]
@@ -261,24 +316,27 @@ namespace Nienow.Shinrikai.Tests
         [Fact]
         public async Task Check_answer_feeds_monitor_and_tells_the_right_option_text()
         {
-            var repo = Seed();
             var monitors = new FakeMonitors();
-            var service = Service(repo, monitors);
+            var service = Service(Seed(), monitors);
 
-            Assert.True((await service.CheckAnswerAsync(4, 1, 2))!.OK);
+            var right = await service.CheckAnswerAsync(4, 1, 2);
+            Assert.True(right!.OK);
+
             var wrong = await service.CheckAnswerAsync(4, 1, 3);
             Assert.False(wrong!.OK);
             Assert.Contains("\"b\"", wrong.Message);
+
             var monitor = monitors.Get(MonitorTables.Exercise, 4, 1);
-            Assert.Equal((1, 1), (monitor.SuccessCounter, monitor.FailCounter));
+            Assert.Equal(1, monitor.SuccessCounter);
+            Assert.Equal(1, monitor.FailCounter);
         }
 
         [Fact]
         public async Task Question_does_not_leak_the_right_answer()
         {
-            var q = await Service(Seed()).GetQuestionAsync(1);
-            Assert.Equal(4, q!.Options.Count);
-            Assert.DoesNotContain("RightAnswer", System.Text.Json.JsonSerializer.Serialize(q));
+            var question = await Service(Seed()).GetQuestionAsync(1);
+            Assert.Equal(4, question!.Options.Count);
+            Assert.DoesNotContain("RightAnswer", JsonSerializer.Serialize(question));
         }
 
         [Theory]
@@ -286,38 +344,41 @@ namespace Nienow.Shinrikai.Tests
         [InlineData("q", "", 1, false)]
         [InlineData("q", "a", 0, false)]
         [InlineData("q", "a", 4, true)]
-        public void Validation(string question, string option, int right, bool ok) =>
-            Assert.Equal(ok, ExercisesService.Validate(new TExercise { Question = question, Option1 = option, Option2 = "b", Option3 = "c", Option4 = "d", RightAnswer = right }).OK);
+        public void Validation(string question, string option, int right, bool ok)
+        {
+            var exercise = new TExercise { Question = question, Option1 = option, Option2 = "b", Option3 = "c", Option4 = "d", RightAnswer = right };
+            Assert.Equal(ok, ExercisesService.Validate(exercise).OK);
+        }
     }
 
     public class DictionaryTests
     {
         private static readonly TWord[] Words =
-        [
-            new() { ID = 1, Kana = "ねこ", Romaji = "neko", KanjiWord1 = "猫", Subject1 = "Animais", Word1 = "gato,felino" },
-            new() { ID = 2, Kana = "こねこ", Romaji = "koneko", KanjiWord1 = "子猫", Subject1 = "Animais", Word1 = "gatinho" },
-            new() { ID = 3, Kana = "いぬ", Romaji = "inu", KanjiWord1 = null, Subject1 = "Animais", Word1 = "cachorro" },
-        ];
+        {
+            new TWord { ID = 1, Kana = "ねこ", Romaji = "neko", KanjiWord1 = "猫", Subject1 = "Animais", Word1 = "gato,felino" },
+            new TWord { ID = 2, Kana = "こねこ", Romaji = "koneko", KanjiWord1 = "子猫", Subject1 = "Animais", Word1 = "gatinho" },
+            new TWord { ID = 3, Kana = "いぬ", Romaji = "inu", KanjiWord1 = null, Subject1 = "Animais", Word1 = "cachorro" },
+        };
 
         [Fact]
         public void Exact_then_prefix_then_contains()
         {
             var result = DictionaryService.Search(Words, "ねこ", ESearchType.Japanese);
-            Assert.Equal(["ねこ", "こねこ"], result.Results.Select(r => r.FoundTerm));
+            Assert.Equal(new[] { "ねこ", "こねこ" }, result.Results.Select(r => r.FoundTerm));
         }
 
         [Fact]
         public void Portuguese_search_finds_first_matching_translation()
         {
             var result = DictionaryService.Search(Words, "gat", ESearchType.Portuguese);
-            Assert.Equal(["gatinho", "gato"], result.Results.Select(r => r.FoundTerm));
+            Assert.Equal(new[] { "gatinho", "gato" }, result.Results.Select(r => r.FoundTerm));
         }
 
         [Fact]
         public void General_search_includes_kanji_and_ignores_missing_fields()
         {
             var result = DictionaryService.Search(Words, "猫", ESearchType.General);
-            Assert.Equal(["猫", "子猫"], result.Results.Select(r => r.FoundTerm));
+            Assert.Equal(new[] { "猫", "子猫" }, result.Results.Select(r => r.FoundTerm));
             Assert.Empty(DictionaryService.Search(Words, "猫", ESearchType.Portuguese).Results);
         }
     }
@@ -335,14 +396,17 @@ namespace Nienow.Shinrikai.Tests
             var session = TranscriptionService.BuildSession("Animais", words, false, new Random(1));
 
             var item = Assert.Single(session.Pages.SelectMany(p => p));
-            Assert.Equal((1, "猫"), (item.WordId, item.Prompt));
+            Assert.Equal(1, item.WordId);
+            Assert.Equal("猫", item.Prompt);
         }
 
         [Theory]
         [InlineData("ねこ", true)]
         [InlineData("ねこ ", false)]
         [InlineData("", false)]
-        public void Check_is_exact_against_kana(string answer, bool ok) =>
+        public void Check_is_exact_against_kana(string answer, bool ok)
+        {
             Assert.Equal(ok, TranscriptionService.Check(new TWord { Kana = "ねこ" }, answer));
+        }
     }
 }

@@ -10,7 +10,38 @@ namespace Nienow.Shinrikai.Tests
 {
     public sealed class UserProfileTests
     {
-        private static TProfileUpdate Valid() => new() { Name = "Ana", Email = "ana@b.com", Sex = ESex.Female, JLPT = EJLPT.N4 };
+        private static TProfileUpdate Valid() =>
+            new TProfileUpdate { Name = "Ana", Email = "ana@b.com", Sex = ESex.Female, JLPT = EJLPT.N4 };
+
+        [Fact]
+        public void User_validation()
+        {
+            var user = new TUser { Name = "A", Email = "a@b.com", Login = "a", Password = "12345", RepeatPassword = "12345" };
+            Assert.True(UserService.Validate(user).OK);
+
+            user.RepeatPassword = "45678";
+            Assert.False(UserService.Validate(user).OK);
+
+            user.RepeatPassword = "12345";
+            user.Email = "invalido";
+            Assert.False(UserService.Validate(user).OK);
+
+            // Mínimo de 5 dígitos (regra da tela original, agora também no servidor).
+            user.Email = "a@b.com";
+            user.Password = "1234";
+            user.RepeatPassword = "1234";
+            Assert.False(UserService.Validate(user).OK);
+        }
+
+        [Theory]
+        [InlineData("A", Roles.Administrator)]
+        [InlineData("T", Roles.Teacher)]
+        [InlineData("S", Roles.Student)]
+        [InlineData(null, Roles.Student)]
+        public void Roles_from_user_type(string? type, string role)
+        {
+            Assert.Equal(role, Roles.FromUserType(type));
+        }
 
         [Fact]
         public void Validate_profile_without_password_change()
@@ -48,10 +79,10 @@ namespace Nienow.Shinrikai.Tests
             var response = await new UserService(repo).UpdateProfileAsync("ana", Valid());
 
             Assert.True(response.OK);
-            var (id, saved, hash) = Assert.Single(repo.Updates);
-            Assert.Equal(1, id);
-            Assert.False(saved.ChangesPassword);
-            Assert.Null(hash);
+            var update = Assert.Single(repo.Updates);
+            Assert.Equal(1, update.UserId);
+            Assert.False(update.Profile.ChangesPassword);
+            Assert.Null(update.Hash);
         }
 
         [Fact]
@@ -61,15 +92,16 @@ namespace Nienow.Shinrikai.Tests
             var profile = Valid();
             profile.Email = "bia@b.com";
 
-            Assert.False((await new UserService(repo).UpdateProfileAsync("ana", profile)).OK);
+            var response = await new UserService(repo).UpdateProfileAsync("ana", profile);
+            Assert.False(response.OK);
             Assert.Empty(repo.Updates);
         }
 
         [Fact]
         public async Task Update_keeps_own_email()
         {
-            var repo = new FakeUsers();
-            Assert.True((await new UserService(repo).UpdateProfileAsync("ana", Valid())).OK);
+            var response = await new UserService(new FakeUsers()).UpdateProfileAsync("ana", Valid());
+            Assert.True(response.OK);
         }
 
         [Theory]
@@ -80,10 +112,13 @@ namespace Nienow.Shinrikai.Tests
             var repo = new FakeUsers();
             var profile = Valid();
             profile.CurrentPassword = current;
-            profile.NewPassword = profile.RepeatPassword = "nova123";
+            profile.NewPassword = "nova123";
+            profile.RepeatPassword = "nova123";
 
-            Assert.Equal(ok, (await new UserService(repo).UpdateProfileAsync("ana", profile)).OK);
+            var response = await new UserService(repo).UpdateProfileAsync("ana", profile);
+            Assert.Equal(ok, response.OK);
             Assert.Equal(ok ? 1 : 0, repo.Updates.Count);
+
             if (ok)
                 Assert.True(PasswordHasher.Verify("nova123", repo.Updates[0].Hash, out _));
         }
@@ -109,7 +144,9 @@ namespace Nienow.Shinrikai.Tests
             var repo = new FakeUsers();
             var user = new TUser { Name = "Caio", Email = "caio@b.com", Login = "caio", Password = "segredo", RepeatPassword = "segredo" };
 
-            Assert.True((await new UserService(repo).SignUpAsync(user)).OK);
+            var response = await new UserService(repo).SignUpAsync(user);
+            Assert.True(response.OK);
+
             var stored = repo.Password(3);
             Assert.True(PasswordHasher.IsHash(stored));
             Assert.DoesNotContain("segredo", stored);
@@ -131,53 +168,70 @@ namespace Nienow.Shinrikai.Tests
             Assert.Equal(0, await service.HashPlainPasswordsAsync());
         }
 
+        private sealed class ProfileUpdateCall
+        {
+            public int UserId { get; set; }
+            public TProfileUpdate Profile { get; set; } = new TProfileUpdate();
+            public string? Hash { get; set; }
+        }
+
         /// <summary>Usuários em memória; as senhas começam em texto puro, como na base original.</summary>
         private sealed class FakeUsers : IUserRepository
         {
-            private readonly List<(TUser User, string Password)> users =
-            [
-                (new TUser { ID = 1, Login = "ana", Name = "Ana", Email = "ana@b.com", Type = "T" }, "senha1"),
-                (new TUser { ID = 2, Login = "bia", Name = "Bia", Email = "bia@b.com" }, "senha2"),
-            ];
+            private readonly List<TUser> _users = new List<TUser>
+            {
+                new TUser { ID = 1, Login = "ana", Name = "Ana", Email = "ana@b.com", Type = "T" },
+                new TUser { ID = 2, Login = "bia", Name = "Bia", Email = "bia@b.com" },
+            };
 
-            public List<(int Id, TProfileUpdate Profile, string? Hash)> Updates { get; } = [];
+            private readonly Dictionary<int, string> _passwords = new Dictionary<int, string> { { 1, "senha1" }, { 2, "senha2" } };
+
+            public List<ProfileUpdateCall> Updates { get; } = new List<ProfileUpdateCall>();
             public bool ColumnEnsured { get; private set; }
 
-            public string Password(int id) => users.Single(u => u.User.ID == id).Password;
+            public string Password(int id) => _passwords[id];
 
             public Task<TUser?> GetByLoginAsync(string login, CancellationToken ct = default) =>
-                Task.FromResult(users.Select(u => u.User).FirstOrDefault(u => u.Login == login));
+                Task.FromResult(_users.FirstOrDefault(u => u.Login == login));
 
             public Task<TUser?> GetByEmailAsync(string email, CancellationToken ct = default) =>
-                Task.FromResult(users.Select(u => u.User).FirstOrDefault(u => u.Email == email));
+                Task.FromResult(_users.FirstOrDefault(u => u.Email == email));
 
-            public Task<string?> GetStoredPasswordAsync(string login, CancellationToken ct = default) =>
-                Task.FromResult<string?>(users.FirstOrDefault(u => u.User.Login == login).Password);
+            public Task<string?> GetStoredPasswordAsync(string login, CancellationToken ct = default)
+            {
+                var user = _users.FirstOrDefault(u => u.Login == login);
+                return Task.FromResult(user == null ? null : _passwords[user.ID]);
+            }
 
             public Task UpdateProfileAsync(int userId, TProfileUpdate profile, string? newPasswordHash, CancellationToken ct = default)
             {
-                Updates.Add((userId, profile, newPasswordHash));
+                Updates.Add(new ProfileUpdateCall { UserId = userId, Profile = profile, Hash = newPasswordHash });
                 return Task.CompletedTask;
             }
 
             public Task SignUpAsync(TUser user, string passwordHash, CancellationToken ct = default)
             {
-                user.ID = users.Max(u => u.User.ID) + 1;
-                users.Add((user, passwordHash));
+                user.ID = _users.Max(u => u.ID) + 1;
+                _users.Add(user);
+                _passwords[user.ID] = passwordHash;
                 return Task.CompletedTask;
             }
 
             public Task ReplacePasswordAsync(int userId, string expected, string passwordHash, CancellationToken ct = default)
             {
-                var i = users.FindIndex(u => u.User.ID == userId && u.Password == expected);
-                if (i >= 0)
-                    users[i] = (users[i].User, passwordHash);
+                if (_passwords.ContainsKey(userId) && _passwords[userId] == expected)
+                    _passwords[userId] = passwordHash;
                 return Task.CompletedTask;
             }
 
-            public Task<IReadOnlyList<(int UserId, string Stored)>> GetPlainPasswordsAsync(CancellationToken ct = default) =>
-                Task.FromResult<IReadOnlyList<(int UserId, string Stored)>>(
-                    [.. users.Where(u => !PasswordHasher.IsHash(u.Password)).Select(u => (u.User.ID, u.Password))]);
+            public Task<IReadOnlyList<PlainPassword>> GetPlainPasswordsAsync(CancellationToken ct = default)
+            {
+                var plain = _passwords
+                    .Where(p => !PasswordHasher.IsHash(p.Value))
+                    .Select(p => new PlainPassword(p.Key, p.Value))
+                    .ToList();
+                return Task.FromResult<IReadOnlyList<PlainPassword>>(plain);
+            }
 
             public Task EnsurePasswordColumnAsync(CancellationToken ct = default)
             {
@@ -185,9 +239,11 @@ namespace Nienow.Shinrikai.Tests
                 return Task.CompletedTask;
             }
 
-            public Task<string> GetNotificationAsync(int userId, int notificationId, bool force, CancellationToken ct = default) => Task.FromResult("");
+            public Task<string> GetNotificationAsync(int userId, int notificationId, bool force, CancellationToken ct = default) =>
+                Task.FromResult("");
 
-            public Task DeclareUnderstandingAsync(int userId, int notificationId, CancellationToken ct = default) => Task.CompletedTask;
+            public Task DeclareUnderstandingAsync(int userId, int notificationId, CancellationToken ct = default) =>
+                Task.CompletedTask;
         }
     }
 }
