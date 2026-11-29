@@ -55,7 +55,7 @@ namespace Nienow.Shinrikai.Tests
         {
             var service = Seed().Service();
 
-            var session = await service.GenerateAsync(1, subjectId: 1, toJapanese: false, mistakes: false, new Random(1));
+            var session = await service.GenerateAsync(1, subjectId: 1, toJapanese: false, useKanji: false, mistakes: false, new Random(1));
 
             Assert.NotNull(session);
             Assert.Equal("Animais", session.Subject);
@@ -68,7 +68,7 @@ namespace Nienow.Shinrikai.Tests
         public async Task Generate_to_japanese_prompts_with_a_translation()
         {
             var service = Seed(3).Service();
-            var session = await service.GenerateAsync(1, 1, toJapanese: true, mistakes: false, new Random(1));
+            var session = await service.GenerateAsync(1, 1, toJapanese: true, useKanji: false, mistakes: false, new Random(1));
 
             Assert.All(session!.Pages.SelectMany(p => p),
                 i => Assert.Contains(i.Prompt, new[] { $"bicho{i.WordId}", $"animal{i.WordId}" }));
@@ -78,7 +78,7 @@ namespace Nienow.Shinrikai.Tests
         public async Task Unknown_subject_returns_null()
         {
             var service = Seed().Service();
-            Assert.Null(await service.GenerateAsync(1, 999, false, false));
+            Assert.Null(await service.GenerateAsync(1, 999, false, false, false));
         }
 
         [Fact]
@@ -87,7 +87,7 @@ namespace Nienow.Shinrikai.Tests
             var repo = Seed(3);
             var service = repo.Service();
 
-            var results = await service.CheckAnswersAsync(userId: 7, "Animais", toJapanese: false,
+            var results = await service.CheckAnswersAsync(userId: 7, "Animais", toJapanese: false, useKanji: false,
             [
                 new(1, "かな1", "animal1"), // certo (segunda tradução)
                 new(2, "かな2", "errado"),
@@ -102,7 +102,7 @@ namespace Nienow.Shinrikai.Tests
             Assert.Equal(0, repo.Monitors.Get(MonitorTables.Vocabulary, 7, 1).Counter);
             Assert.Equal(1, repo.Monitors.Get(MonitorTables.Vocabulary, 7, 1).SuccessCounter);
 
-            var mistakes = await service.GenerateAsync(7, 1, false, mistakes: true);
+            var mistakes = await service.GenerateAsync(7, 1, false, false, mistakes: true);
             Assert.Equal([2, 3], mistakes!.Pages.SelectMany(p => p).Select(i => i.WordId).Order());
         }
 
@@ -110,11 +110,30 @@ namespace Nienow.Shinrikai.Tests
         public async Task Check_to_japanese_compares_with_kana_exactly()
         {
             var service = Seed(1).Service();
-            var results = await service.CheckAnswersAsync(1, "Animais", toJapanese: true, [new(1, "bicho1", "かな1"), new(1, "bicho1", "かな1 ")]);
+            var results = await service.CheckAnswersAsync(1, "Animais", toJapanese: true, useKanji: false, [new(1, "bicho1", "かな1"), new(1, "bicho1", "かな1 ")]);
 
             Assert.False(results[0].Wrong);
             Assert.True(results[1].Wrong); // comparação exata, como no original
             Assert.Equal(["かな1"], results[1].Expected);
+        }
+
+        [Fact]
+        public async Task Use_kanji_prompts_and_checks_the_kanji_form_of_the_subject()
+        {
+            var repo = new FakeRepository();
+            repo.Words.Add(new TWord { ID = 1, Kana = "いぬ", SubjectID1 = 1, Subject1 = "Animais", Word1 = "cachorro", KanjiWord1 = "犬" });
+            repo.Words.Add(new TWord { ID = 2, Kana = "ねこ", SubjectID1 = 1, Subject1 = "Animais", Word1 = "gato" }); // sem kanji
+            var service = repo.Service();
+
+            var session = await service.GenerateAsync(1, 1, toJapanese: false, useKanji: true, mistakes: false, new Random(1));
+            var items = session!.Pages.SelectMany(p => p).OrderBy(i => i.WordId).ToList();
+            Assert.Equal(["犬", "ねこ"], items.Select(i => i.Prompt));
+            Assert.Equal(["いぬ", null], items.Select(i => i.Reading)); // furigana só no kanji
+
+            var results = await service.CheckAnswersAsync(1, "Animais", toJapanese: true, useKanji: true,
+                [new(1, "cachorro", "犬"), new(1, "cachorro", "いぬ"), new(2, "gato", "ねこ")]);
+            Assert.Equal([false, true, false], results.Select(r => r.Wrong));
+            Assert.Equal(["犬"], results[1].Expected);
         }
 
         [Theory]

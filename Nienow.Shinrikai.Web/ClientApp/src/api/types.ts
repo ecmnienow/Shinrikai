@@ -50,6 +50,8 @@ export interface Subject {
 export interface VocabularyItem {
   wordId: number
   prompt: string
+  /** Leitura em kana mostrada sobre o kanji (furigana), quando o enunciado está em kanji. */
+  reading?: string | null
 }
 
 export interface VocabularyResult {

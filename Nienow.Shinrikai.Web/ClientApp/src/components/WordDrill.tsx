@@ -57,7 +57,12 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
           const r = drill.resultOf(item)
           return (
             <div key={item.wordId} className={`word-row ${r ? (r.wrong ? 'wrong' : 'right') : ''}`}>
-              <span className="prompt" lang={promptLang}>{item.prompt}</span>
+              <span className="prompt" lang={promptLang}>
+                {/* Furigana só depois de corrigir, para não entregar a leitura antes. */}
+                {item.reading
+                  ? <ruby>{item.prompt}{drill.results !== null && <rt>{item.reading}</rt>}</ruby>
+                  : item.prompt}
+              </span>
               <input
                 lang={answerLang}
                 value={drill.answers[item.wordId] ?? ''}

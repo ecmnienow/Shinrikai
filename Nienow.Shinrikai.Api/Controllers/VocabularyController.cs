@@ -14,9 +14,9 @@ using Nienow.Shinrikai.Vocabulary.Model;
 
 namespace Nienow.Shinrikai.Api.Controllers
 {
-    public sealed record GenerateVocabularyRequest(int SubjectId, bool ToJapanese, bool Mistakes);
+    public sealed record GenerateVocabularyRequest(int SubjectId, bool ToJapanese, bool Mistakes, bool UseKanji = false);
 
-    public sealed record CheckVocabularyRequest(string Subject, bool ToJapanese, IReadOnlyList<VocabularyAnswer> Answers);
+    public sealed record CheckVocabularyRequest(string Subject, bool ToJapanese, IReadOnlyList<VocabularyAnswer> Answers, bool UseKanji = false);
 
     /// <summary>Formulário de cadastro: campos do TWord + até 3 imagens e 3 áudios.</summary>
     public sealed class WordForm
@@ -67,7 +67,7 @@ namespace Nienow.Shinrikai.Api.Controllers
         [HttpPost("sessions")]
         public async Task<ActionResult<VocabularySession>> Generate(GenerateVocabularyRequest request, CancellationToken ct)
         {
-            var session = await vocabulary.GenerateAsync(User.UserId(), request.SubjectId, request.ToJapanese, request.Mistakes, ct: ct);
+            var session = await vocabulary.GenerateAsync(User.UserId(), request.SubjectId, request.ToJapanese, request.UseKanji, request.Mistakes, ct: ct);
             if (session is null)
                 return NotFound(Core.Response.Fail("Assunto não encontrado."));
 
@@ -81,7 +81,7 @@ namespace Nienow.Shinrikai.Api.Controllers
             if (!IsValidPage(request.Answers?.Count ?? 0))
                 return PageSizeError();
 
-            var results = await vocabulary.CheckAnswersAsync(User.UserId(), request.Subject, request.ToJapanese, request.Answers!, ct);
+            var results = await vocabulary.CheckAnswersAsync(User.UserId(), request.Subject, request.ToJapanese, request.UseKanji, request.Answers!, ct);
             await Log("Verificar respostas", results.Count(r => !r.Wrong) + " Acertos", ct);
             return Ok(results);
         }

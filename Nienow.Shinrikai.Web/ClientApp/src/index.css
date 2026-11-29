@@ -129,6 +129,8 @@ button[aria-pressed='true'] { background: var(--surface-2); border-color: var(--
 /* ---- Estudo em lista (vocabulário, transcrição) ---- */
 .word-row { display: grid; grid-template-columns: minmax(6rem, 30%) 1fr; gap: 0.5rem; align-items: center; }
 .word-row .prompt { text-align: right; font-size: 1.05rem; overflow-wrap: anywhere; }
+/* Kanji do enunciado (com furigana) um pouco maior; o furigana acompanha (rt = 0.55em). */
+.word-row .prompt ruby { font-size: 1.25em; }
 .word-row .expected { grid-column: 2; font-size: 0.85rem; color: var(--err); }
 .word-row.right input { border-color: var(--ok); background: var(--ok-bg); }
 .word-row.wrong input { border-color: var(--err); background: var(--err-bg); }

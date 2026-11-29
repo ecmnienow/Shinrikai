@@ -85,8 +85,11 @@ namespace Nienow.Shinrikai.Vocabulary.Model
                 : SlotOf(subject).Words?.Split(',') ?? [];
     }
 
-    /// <summary>Item a ser respondido no exercício de tradução.</summary>
-    public record VocabularyItem(int WordId, string Prompt);
+    /// <summary>
+    /// Item a ser respondido no exercício de tradução. <paramref name="Reading"/> é a leitura em kana
+    /// mostrada sobre o kanji (furigana) quando o enunciado está em kanji; nulo nos demais casos.
+    /// </summary>
+    public record VocabularyItem(int WordId, string Prompt, string? Reading = null);
 
     /// <summary>Resposta enviada pelo aluno.</summary>
     public record VocabularyAnswer(int WordId, string Prompt, string? Answer);
