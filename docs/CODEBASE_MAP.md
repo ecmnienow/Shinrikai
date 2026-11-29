@@ -69,15 +69,15 @@ Directory.Build.props           net10.0, Nullable on, ImplicitUsings OFF, LangVe
 global.json                     SDK 10.0.100, rollForward latestFeature
 .editorconfig                   namespaces em bloco, usings fora do namespace, System primeiro
 Nienow.Helper/                  Monitor (POCO de contadores), ExtensionMethods (ShuffleList)
-Nienow.Shinrikai.Core/          Enums.cs (EJLPT, EMode, ESex, Response) + Adaptive/ (algoritmos puros)
-Nienow.DataBaseConn/            conexão Firebird, helpers ADO.NET parametrizados, stores de monitor/conhecimento
-Nienow.Shinrikai.User/          UserModule.cs — login, cadastro, papéis, notificações de ajuda
-Nienow.Shinrikai.Vocabulary/    TWord, VocabularyRepository/Service, TranscriptionModule
-Nienow.Shinrikai.Kanji/         KanjiModule.cs
-Nienow.Shinrikai.Grammar/       GrammarModule.cs — mapa adaptativo
-Nienow.Shinrikai.Text/          TextModule.cs — leitura com stretchtext
-Nienow.Shinrikai.Exercises/     ExercisesModule.cs — ordenação adaptativa
-Nienow.Shinrikai.Dictionary/    DictionaryModule.cs — busca em memória sobre o vocabulário
+Nienow.Shinrikai.Core/          Enums.cs (EJLPT, ESex), Response.cs, Paging.cs + Adaptive/ (algoritmos puros)
+Nienow.DataBaseConn/            conexão Firebird, helpers ADO.NET parametrizados, MonitorStore e KnowledgeStore
+Nienow.Shinrikai.User/          login, cadastro, papéis, notificações de ajuda
+Nienow.Shinrikai.Vocabulary/    vocabulário, assuntos e transcrição
+Nienow.Shinrikai.Kanji/         leitura de kanjis e leituras exigidas por nível
+Nienow.Shinrikai.Grammar/       mapa adaptativo
+Nienow.Shinrikai.Text/          leitura com stretchtext
+Nienow.Shinrikai.Exercises/     ordenação adaptativa
+Nienow.Shinrikai.Dictionary/    DictionaryService.cs — busca em memória sobre o vocabulário
 Nienow.Shinrikai.Monitoring/    MonitoringService.cs — log INTERACTIONS (dados da pesquisa)
 Nienow.Shinrikai.Api/           API (só /api): Program.cs, Controllers/, Auth/, ApiExceptionHandler, appsettings*
 Nienow.Shinrikai.Web/           interface: Program.cs (arquivos estáticos + fallback + YARP), appsettings*
@@ -122,7 +122,9 @@ O nome `Monitor` colide com `System.Threading.Monitor`: todo arquivo que o usa d
 
 | Arquivo | Propósito | Tokens |
 |---|---|---|
-| `Enums.cs` | `EJLPT {None, N5..N1}`, `EMode`, `ESex`, `Response {OK, Message; Ok(), Fail()}` | 164 |
+| `Enums.cs` | `EJLPT {None, N5..N1}`, `ESex` | — |
+| `Response.cs` | `Response {OK, Message; Ok(), Fail()}` | — |
+| `Paging.cs` | `Paginate()` em páginas de 10 (`PageSize`) | — |
 | `Adaptive/JlptLevel.cs` | `HasEnoughLevel(user, content, restrict)` = `content <= user + (restrict ? 0 : 1)` | 241 |
 | `Adaptive/FragmentVariation.cs` | Técnica 4.1: contadores de vocabulário, kanji, transcrição, stretchtext, exercícios | 911 |
 | `Adaptive/AdaptiveMap.cs` | Técnica 4.2: pré-requisitos de gramática, 20 s para declarar conhecimento | 652 |
@@ -167,21 +169,22 @@ O nome `Monitor` colide com `System.Threading.Monitor`: todo arquivo que o usa d
 
 ### Módulos de domínio
 
-Todos seguem o mesmo padrão: um arquivo `*Module.cs` com modelos (`T*` = linha do banco), interface e
-classe do repositório (só SQL) e serviço (regras e validação, com `TimeProvider` e `Random` injetáveis).
+Todos seguem o mesmo padrão de arquivos: `XModel.cs` (modelos, `T*` = linha do banco, e DTOs),
+`XRepository.cs` (interface e classe, só SQL) e `XService.cs` (regras e validação, com `TimeProvider` e
+`Random` injetáveis). O Vocabulary guarda os modelos em `Model/TWord.cs`.
 A lógica pura fica em métodos estáticos (`BuildSession`, `BuildMap`, `BuildList`, `Check`, `Validate`),
 que são o que os testes cobrem.
 
 | Módulo | Arquivo principal | Tabelas | Pontos-chave |
 |---|---|---|---|
-| User | `UserModule.cs` (2664) | USERS, NOTIFICATIONS, NOT_STATUS | `Roles.FromUserType`: A=Administrator, T=Teacher, resto=Student; `ContentEditors = "Administrator,Teacher"`; senha com hash PBKDF2 (`PasswordHasher.cs`), texto puro legado aceito e convertido no login; cadastro nunca define papel; `MinPasswordLength = 5` |
-| Vocabulary | `VocabularyRepository.cs` (2883), `VocabularyService.cs` (1884), `Model/TWord.cs` (1692) | VOCABULARY, SUBJECTS, VOC_MONITOR | palavra com até 3 "formas" (kanji, assunto, traduções separadas por vírgula, imagem, áudio); sessão inteira em páginas de 10 vai ao cliente; correção por ID no servidor, comparação exata |
-| Transcription | `TranscriptionModule.cs` (2445) | VOCABULARY, TRL_MONITOR | só palavras com kanji no assunto; limiar 0; `SearchKanjiWordAsync` (até 10) alimenta o editor de textos |
-| Kanji | `KanjiModule.cs`, `KanjiReadingLevels.cs` | KANJI, KAN_MONITOR, VOCABULARY (leitura) | `CheckReading` soma bits 1/2/4, leitura repetida não conta; níveis cumulativos (N1 = todos, inclusive sem nível); `Normalize` grava em maiúsculas. Extensão: campos = leituras usadas pelas palavras de treino do nível (`ReadingRequirements`, até 3, mínimo 1); qualquer leitura cadastrada é aceita |
-| Grammar | `GrammarModule.cs` (3066) | GRAMMAR, GRA_MONITOR, EXERCISES (leitura) | `GRM_REQUISITES` = `"001;002;010"`; nível nulo = N5; mapa agrupado por nível com desbloqueados primeiro |
-| Text | `TextModule.cs` (2293) | TEXTS, TEX_MONITOR, TRL_MONITOR, EXERCISES (leitura) | `GetForReadingAsync` converte a notação antiga e esconde furigana conforme `TRL_MONITOR`; clique na palavra → `RegisterLackOfKnowledge` |
-| Exercises | `ExercisesModule.cs` (2821) | EXERCISES, EXE_MONITOR | `ExerciseQuestion` **não** leva a resposta certa; lista geral exclui exercícios de texto e pega 10; mensagem de erro cita o texto da opção |
-| Dictionary | `DictionaryModule.cs` (923) | VOCABULARY, SUBJECTS (via `IVocabularyRepository`) | carrega todo o vocabulário e busca em memória; ordem exato → prefixo → contém; sensível a maiúsculas |
+| User | `UserModel.cs`, `UserRepository.cs`, `UserService.cs` | USERS, NOTIFICATIONS, NOT_STATUS | `Roles.FromUserType`: A=Administrator, T=Teacher, resto=Student; `ContentEditors = "Administrator,Teacher"`; senha com hash PBKDF2 (`PasswordHasher.cs`), texto puro legado aceito e convertido no login; cadastro nunca define papel; `MinPasswordLength = 5` |
+| Vocabulary | `Model/TWord.cs`, `VocabularyRepository.cs`, `VocabularyService.cs`, `SubjectRepository.cs`, `SubjectService.cs` | VOCABULARY, SUBJECTS, VOC_MONITOR | palavra com até 3 "formas" (kanji, assunto, traduções separadas por vírgula, imagem, áudio); sessão inteira em páginas de 10 vai ao cliente; correção por ID no servidor, comparação exata |
+| Transcription | `TranscriptionRepository.cs`, `TranscriptionService.cs` | VOCABULARY, TRL_MONITOR | só palavras com kanji no assunto; limiar 0; `SearchKanjiWordAsync` (até 10) alimenta o editor de textos |
+| Kanji | `KanjiModel.cs`, `KanjiRepository.cs`, `KanjiService.cs`, `ReadingRequirements.cs` | KANJI, KAN_MONITOR, VOCABULARY (leitura) | `CheckReading` soma bits 1/2/4, leitura repetida não conta; níveis cumulativos (N1 = todos, inclusive sem nível); `Normalize` grava em maiúsculas. Extensão: campos = leituras usadas pelas palavras de treino do nível (`ReadingRequirements`, até 3, mínimo 1); qualquer leitura cadastrada é aceita |
+| Grammar | `GrammarModel.cs`, `GrammarRepository.cs`, `GrammarService.cs` | GRAMMAR, GRA_MONITOR, EXERCISES (leitura) | `GRM_REQUISITES` = `"001;002;010"`; nível nulo = N5; mapa agrupado por nível com desbloqueados primeiro |
+| Text | `TextModel.cs`, `TextRepository.cs`, `TextService.cs` | TEXTS, TEX_MONITOR, TRL_MONITOR, EXERCISES (leitura) | `GetForReadingAsync` converte a notação antiga e esconde furigana conforme `TRL_MONITOR`; clique na palavra → `RegisterLackOfKnowledge` |
+| Exercises | `ExerciseModel.cs`, `ExerciseRepository.cs`, `ExercisesService.cs` | EXERCISES, EXE_MONITOR | `ExerciseQuestion` **não** leva a resposta certa; lista geral exclui exercícios de texto e pega 10; mensagem de erro cita o texto da opção |
+| Dictionary | `DictionaryService.cs` | VOCABULARY, SUBJECTS (via `IVocabularyRepository`) | carrega todo o vocabulário e busca em memória; ordem exato → prefixo → contém; sensível a maiúsculas |
 | Monitoring | `MonitoringService.cs` (489) | INTERACTIONS | log de pesquisa por tela/ação/opção; falhas viram warning e nunca derrubam a requisição |
 
 ### Nienow.Shinrikai.Api (API)
@@ -418,7 +421,7 @@ Depois, `GET /{id}` devolve a pergunta sem a resposta, e o front embaralha as op
 ## Guia de navegação
 
 - **Novo endpoint num módulo existente:**
-  1. Método no repositório e no serviço do `*Module.cs` do módulo.
+  1. Método no `XRepository.cs` e no `XService.cs` do módulo.
   2. Ação no controller em `Nienow.Shinrikai.Api/Controllers/`, com `[Authorize(Roles = Roles.ContentEditors)]`
      se for de cadastro.
   3. Tipo em `Nienow.Shinrikai.Web/ClientApp/src/api/types.ts` e chamada na página.
@@ -441,7 +444,7 @@ Depois, `GET /{id}` devolve a pergunta sem a resposta, e o front embaralha as op
 - **Editor de texto:** `Nienow.Shinrikai.Web/ClientApp/src/editor/RichEditor.tsx` (barra e modos), `extensions.ts` (nós),
   `fidelity.ts` (checagem), `VocabularyPicker.tsx` (escolher a palavra).
 - **Autenticação/papéis:**
-  - `Auth/JwtTokenService.cs`, `Program.ConfigureAuthentication`, `Roles` em `UserModule.cs`.
+  - `Auth/JwtTokenService.cs`, `Program.ConfigureAuthentication`, `Roles` em `UserModel.cs`.
   - No front: `auth/AuthContext.tsx`, `api/client.ts`, `RequireAuth` em `App.tsx`.
 - **Banco:**
   - Schema: `database/schema.sql`.

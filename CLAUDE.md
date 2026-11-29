@@ -25,6 +25,22 @@ em `tests/Nienow.Shinrikai.Tests/Legacy` (não refatore essas cópias).
 - `ImplicitUsings` desligado: usings explícitos, `System.*` primeiro.
 - Namespaces sempre em bloco (`namespace X { }`).
 - SQL sempre parametrizado.
+- Dependências: construtor primário com cada campo inicializado direto na declaração
+  (`class X(IRepo repository) { private readonly IRepo _repository = repository; }`); nada de construtor que
+  só repete `_x = x;`. Os métodos usam os campos `_nome`, não os parâmetros do construtor.
+- Sintaxe clássica de C#: `new List<T>()` e `new[] { }` (sem `[]`/`..`), `== null` (sem `is null`/
+  `is { } x`), `if`/`switch` comum (sem switch expression), `@"..."` para SQL (sem `"""`), sem ranges ou
+  funções locais. Records só para DTOs; tuplas só nos parâmetros SQL `("@ID", id)`.
+- `out var` em vez de declarar a variável antes: `if (int.TryParse(item.Trim(), out var id))`; `out _` quando o
+  valor não é usado.
+- Valor que pode ser nulo seguido de membro usa `?.` com `??`: `IsValidPage(request.Answers?.Count ?? 0)`,
+  `user?.JLPT ?? User.Jlpt()`, em vez de `x == null || x.Count...` ou `x == null ? ... : x.Y`.
+- Texto misturado com variável usa interpolação (`$"{id} {request.Name}"`, `$@"..."` no SQL), não `+`.
+- Nunca código verboso: métodos de uma linha com `=>`, inicializador de coleção em vez de `.Add` repetido,
+  sem temporários, wrappers ou comentários óbvios. Sintaxe clássica não justifica inflar o código.
+- Mas nunca espremer um bloco simples numa linha confusa: guardas `if (...) return`, laços curtos e
+  condições separadas continuam como bloco. `??`, `?.` e ternário simples são bem-vindos.
+- Cada domínio tem `XModel.cs`, `XRepository.cs` e `XService.cs`.
 - Comentários e UI em português.
 
 **Comandos:**
