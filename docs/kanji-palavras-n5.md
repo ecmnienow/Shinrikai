@@ -244,6 +244,27 @@ As escritas foram escolhidas a partir de conhecimento de japonês, sem consulta 
   - ほか ("outro") é 他; 外 é raro nesse sentido.
 - **Palavras escritas normalmente em kana:** こんにちは (今日は).
 
+## Contadores fora do N5: numeral em kanji, contador em kana
+
+Nas palavras de contagem cujo contador não é N5 (台, 枚 e 回; na maioria das listas, N4), o numeral é escrito em kanji e o contador fica em kana, como já é feito em 一か月. Assim o aluno do N5 estuda os numerais. O contador em kanji (一台, 一枚, 一回) fica para quando os kanjis do N4 em diante forem cadastrados.
+
+Aplicado em 2026-11-28 no banco local, no Docker e no Azure pelo script [database/import/kanji-contadores-n5.sql](../database/import/kanji-contadores-n5.sql), com backups de antes em `database/data/backup-2026-11-28-antes-contadores/` (local e Docker) e em `/srv/firebird/backup-2026-11-28-antes-contadores.fbk` na VM do Azure. Os três bancos conferem pelo mesmo checksum de vocabulário e kanjis. As 10 palavras se dividem com as leituras já cadastradas (六 ろっ vem de ろく com っ).
+
+| ID | Kana | Tradução | Kanji |
+|---|---|---|---|
+| 491 | いちだい | um | **一だい** |
+| 492 | にだい | dois | **二だい** |
+| 493 | さんだい | três | **三だい** |
+| 494 | いちまい | um | **一まい** |
+| 495 | にまい | dois | **二まい** |
+| 496 | さんまい | três | **三まい** |
+| 499 | いっかい | um | **一かい** |
+| 500 | にかい | dois | **二かい** |
+| 502 | さんかい | três | **三かい** |
+| 501 | ろっかい | seis | **六かい** |
+
+Resultado: 1424 palavras, das quais 1032 continuam sem forma em kanji.
+
 ## Impacto na leitura de kanji por nível
 
 A sessão de leitura N5 pede as leituras que as palavras de nível N5 usam. Uma palavra é N5 quando todos os seus kanjis são N5, o que vale para todas as desta lista. Por isso a sessão N5 passa a exigir leituras que antes nenhuma palavra N5 usava, por exemplo:
