@@ -1,13 +1,21 @@
 import { useState } from 'react'
+import { useAuth } from '../auth/AuthContext'
 import { PageTitle } from '../components/common'
 import { HELP, HelpButton } from '../components/Help'
 import { WordDrill } from '../components/WordDrill'
 
 /** Port de Views/Vocabulary/Index.cshtml (Estudo de Vocabulário). */
 export function VocabularyPage() {
+  const { user } = useAuth()
   const [toJapanese, setToJapanese] = useState(false)
-  // Mostra/pede a forma em kanji da palavra no assunto (palavras sem kanji seguem em kana).
-  const [useKanji, setUseKanji] = useState(false)
+  // Mostra/pede a forma em kanji da palavra no assunto (palavras sem kanji seguem em kana). A escolha fica
+  // no localStorage, por aluno.
+  const kanjiKey = `shinrikai.vocabulary.useKanji.${user?.id}`
+  const [useKanji, setUseKanji] = useState(() => localStorage.getItem(kanjiKey) === 'true')
+  const changeUseKanji = (value: boolean) => {
+    setUseKanji(value)
+    localStorage.setItem(kanjiKey, String(value))
+  }
 
   return (
     <main className="narrow">
@@ -29,7 +37,7 @@ export function VocabularyPage() {
             </div>
             <span className="spacer" />
             <label className="inline">
-              <input type="checkbox" checked={useKanji} onChange={(e) => setUseKanji(e.target.checked)} /> Usar kanji
+              <input type="checkbox" checked={useKanji} onChange={(e) => changeUseKanji(e.target.checked)} /> Usar kanji
             </label>
           </div>
         }
