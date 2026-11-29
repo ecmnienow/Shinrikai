@@ -78,7 +78,7 @@ Nienow.Shinrikai.Grammar/       mapa adaptativo
 Nienow.Shinrikai.Text/          leitura com stretchtext
 Nienow.Shinrikai.Exercises/     ordenação adaptativa
 Nienow.Shinrikai.Dictionary/    DictionaryService.cs — busca em memória sobre o vocabulário
-Nienow.Shinrikai.Monitoring/    MonitoringService.cs — log INTERACTIONS (dados da pesquisa)
+Nienow.Shinrikai.Monitoring/    MonitoringRepository.cs + MonitoringService.cs — log INTERACTIONS (dados da pesquisa)
 Nienow.Shinrikai.Api/           API (só /api): Program.cs, Controllers/, Auth/, ApiExceptionHandler, appsettings*
 Nienow.Shinrikai.Web/           interface: Program.cs (arquivos estáticos + fallback + YARP), appsettings*
 Nienow.Shinrikai.Web/ClientApp/ front React + Vite + TipTap (build vai para Nienow.Shinrikai.Web/wwwroot)
@@ -185,7 +185,7 @@ que são o que os testes cobrem.
 | Text | `TextModel.cs`, `TextRepository.cs`, `TextService.cs` | TEXTS, TEX_MONITOR, TRL_MONITOR, EXERCISES (leitura) | `GetForReadingAsync` converte a notação antiga e esconde furigana conforme `TRL_MONITOR`; clique na palavra → `RegisterLackOfKnowledge` |
 | Exercises | `ExerciseModel.cs`, `ExerciseRepository.cs`, `ExercisesService.cs` | EXERCISES, EXE_MONITOR | `ExerciseQuestion` **não** leva a resposta certa; lista geral exclui exercícios de texto e pega 10; mensagem de erro cita o texto da opção |
 | Dictionary | `DictionaryService.cs` | VOCABULARY, SUBJECTS (via `IVocabularyRepository`) | carrega todo o vocabulário e busca em memória; ordem exato → prefixo → contém; sensível a maiúsculas |
-| Monitoring | `MonitoringService.cs` (489) | INTERACTIONS | log de pesquisa por tela/ação/opção; falhas viram warning e nunca derrubam a requisição |
+| Monitoring | `MonitoringRepository.cs`, `MonitoringService.cs` | INTERACTIONS | log de pesquisa por tela/ação/opção; falhas viram warning e nunca derrubam a requisição |
 
 ### Nienow.Shinrikai.Api (API)
 

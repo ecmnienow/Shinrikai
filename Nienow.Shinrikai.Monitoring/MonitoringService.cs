@@ -2,12 +2,11 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using Nienow.DataBaseConn;
 
 namespace Nienow.Shinrikai.Monitoring
 {
     /// <summary>
-    /// Log de interações do usuário (tabela INTERACTIONS), port de MonitoringManager/DBMonitoring.
+    /// Log de interações do usuário (tabela INTERACTIONS), port de MonitoringManager.
     /// É dado de pesquisa do TCC; uma falha aqui é registrada mas não derruba a requisição.
     /// </summary>
     public interface IMonitoringService
@@ -15,19 +14,16 @@ namespace Nienow.Shinrikai.Monitoring
         Task AddAsync(int userId, string screen, string action, string? option, string? sessionId, CancellationToken ct = default);
     }
 
-    public sealed class MonitoringService(IShinrikaiDb db, ILogger<MonitoringService> logger) : IMonitoringService
+    public sealed class MonitoringService(IMonitoringRepository repository, ILogger<MonitoringService> logger) : IMonitoringService
     {
-        private readonly IShinrikaiDb _db = db;
+        private readonly IMonitoringRepository _repository = repository;
         private readonly ILogger<MonitoringService> _logger = logger;
 
         public async Task AddAsync(int userId, string screen, string action, string? option, string? sessionId, CancellationToken ct = default)
         {
             try
             {
-                await _db.ExecuteAsync(@"
-                    INSERT INTO INTERACTIONS (ITR_ID, ITR_USR_ID, ITR_SCR_NAME, ITR_SCR_ACTION, ITR_SCR_OPTION, ITR_DATETIME, ITR_SESSIONID)
-                    VALUES (GEN_ID(INTERACTIONS_ID_GEN, 1), @USR, @NAM, @ACT, @OPT, @DAT, @SES)",
-                    ct, ("@USR", userId), ("@NAM", screen), ("@ACT", action), ("@OPT", option), ("@DAT", DateTime.Now), ("@SES", sessionId));
+                await _repository.AddMonitorAsync(userId, screen, action, option, sessionId, ct);
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {

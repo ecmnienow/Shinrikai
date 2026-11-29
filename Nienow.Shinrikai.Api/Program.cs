@@ -57,7 +57,7 @@ services.AddSingleton<JwtTokenService>();
 services.AddSingleton<IMonitorStore, MonitorStore>();
 services.AddSingleton<IKnowledgeStore, KnowledgeStore>();
 
-services.AddScoped<IMonitoringService, MonitoringService>();
+services.AddScoped<IMonitoringRepository, MonitoringRepository>().AddScoped<IMonitoringService, MonitoringService>();
 services.AddScoped<IUserRepository, UserRepository>().AddScoped<UserService>();
 services.AddHostedService<PasswordMigration>();
 services.AddScoped<IVocabularyRepository, VocabularyRepository>().AddScoped<VocabularyService>();
