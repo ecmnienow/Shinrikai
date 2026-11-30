@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Nienow.DataBaseConn;
 
-namespace Nienow.DataBaseConn
+namespace Nienow.Shinrikai.Monitoring
 {
     /// <summary>
     /// Tabela de "conhecimento declarado" (GRA_MONITOR, TEX_MONITOR): um registro por usuário e item,

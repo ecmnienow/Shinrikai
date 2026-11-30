@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Nienow.DataBaseConn;
+using Nienow.Shinrikai.Monitoring;
 using Monitor = Nienow.Helper.Monitor;
 
 namespace Nienow.Shinrikai.Tests

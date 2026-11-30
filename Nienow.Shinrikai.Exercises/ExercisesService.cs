@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Nienow.DataBaseConn;
 using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Core.Adaptive;
+using Nienow.Shinrikai.Monitoring;
 
 namespace Nienow.Shinrikai.Exercises
 {

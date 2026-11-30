@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
+using Nienow.DataBaseConn;
 using Monitor = Nienow.Helper.Monitor;
 
-namespace Nienow.DataBaseConn
+namespace Nienow.Shinrikai.Monitoring
 {
     /// <summary>
     /// Tabela de monitor do original (VOC_MONITOR, TRL_MONITOR, KAN_MONITOR, EXE_MONITOR). Todas têm o

@@ -5,10 +5,10 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Nienow.DataBaseConn;
 using Nienow.Helper;
 using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Core.Adaptive;
+using Nienow.Shinrikai.Monitoring;
 using Nienow.Shinrikai.Vocabulary.Model;
 
 namespace Nienow.Shinrikai.Vocabulary

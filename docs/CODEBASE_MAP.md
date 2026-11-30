@@ -43,7 +43,7 @@ graph TB
     end
     subgraph Base
         Core["Core<br/>Enums, Response, Adaptive/*"]
-        DB["DataBaseConn<br/>ShinrikaiDB, DbExtensions,<br/>MonitorStore, KnowledgeStore"]
+        DB["DataBaseConn<br/>ShinrikaiDB, DbExtensions"]
         Helper["Helper<br/>Monitor, ShuffleList"]
     end
     FDB[("Firebird 5<br/>SHINRIKAI_LEGADO.FDB")]
@@ -71,7 +71,7 @@ global.json                     SDK 10.0.100, rollForward latestFeature
 .editorconfig                   namespaces em bloco, usings fora do namespace, System primeiro
 Nienow.Helper/                  Monitor (POCO de contadores), ExtensionMethods (ShuffleList)
 Nienow.Shinrikai.Core/          Enums.cs (EJLPT, ESex, EStudyStatus), Response.cs, Paging.cs + Adaptive/ (algoritmos puros)
-Nienow.DataBaseConn/            conexão Firebird, helpers ADO.NET parametrizados, MonitorStore e KnowledgeStore
+Nienow.DataBaseConn/            conexão Firebird, helpers ADO.NET parametrizados
 Nienow.Shinrikai.User/          login, cadastro, papéis, notificações de ajuda
 Nienow.Shinrikai.Vocabulary/    vocabulário, assuntos e transcrição
 Nienow.Shinrikai.Kanji/         leitura de kanjis e leituras exigidas por nível
@@ -79,7 +79,7 @@ Nienow.Shinrikai.Grammar/       mapa adaptativo
 Nienow.Shinrikai.Text/          leitura com stretchtext
 Nienow.Shinrikai.Exercises/     ordenação adaptativa
 Nienow.Shinrikai.Dictionary/    DictionaryService.cs — busca em memória sobre o vocabulário
-Nienow.Shinrikai.Monitoring/    MonitoringRepository.cs + MonitoringService.cs — log INTERACTIONS (dados da pesquisa)
+Nienow.Shinrikai.Monitoring/    log INTERACTIONS (dados da pesquisa) + MonitorStore e KnowledgeStore (tabelas *_MONITOR)
 Nienow.Shinrikai.Api/           API (só /api): Program.cs, Controllers/, Auth/, ApiExceptionHandler, appsettings*
 Nienow.Shinrikai.Web/           interface: Program.cs (arquivos estáticos + fallback + YARP), appsettings*
 Nienow.Shinrikai.Web/ClientApp/ front React + Vite + TipTap (build vai para Nienow.Shinrikai.Web/wwwroot)
@@ -107,6 +107,7 @@ Core              → Helper
 DataBaseConn      → Helper   (+ FirebirdSql.Data.FirebirdClient 10.3.4, Microsoft.Extensions.Options)
 User, Vocabulary, Kanji, Grammar, Text, Exercises, Monitoring → DataBaseConn, Core
                     (Monitoring + Microsoft.Extensions.Logging.Abstractions)
+Vocabulary, Kanji, Grammar, Text, Exercises → Monitoring   (IMonitorStore, IKnowledgeStore)
 Dictionary        → Core, Vocabulary     (único módulo de domínio que referencia outro)
 Shinrikai.Api     → todos os anteriores  (+ JwtBearer 10.0.12, Swashbuckle 10.3.1)
 Shinrikai.Web     (sem referências a projetos; + Yarp.ReverseProxy 2.3.0) — fala com a API só por HTTP
@@ -166,8 +167,6 @@ O nome `Monitor` colide com `System.Threading.Monitor`: todo arquivo que o usa d
 | Arquivo | Propósito | Tokens |
 |---|---|---|
 | `ShinrikaiDB.cs` | `IShinrikaiDb.OpenAsync`, `DbExtensions` sobre `IShinrikaiDb` (QueryAsync, QuerySingleOrDefaultAsync, ScalarAsync, ExecuteAsync em transação própria, Get*, InClause), `DatabaseUnavailableException` + `Explain()` | 2235 |
-| `MonitorStore.cs` | `IMonitorStore` (contadores VOC/TRL/KAN/EXE_MONITOR: `GetAsync`, `GetCountersAsync`, `GetManyAsync` com o `Monitor` inteiro por item, `SaveAsync`; `UpdateAsync` = ler ou criar, aplicar a regra e gravar), injetado direto nos serviços | 1900 |
-| `KnowledgeStore.cs` | `IKnowledgeStore` (conhecimento declarado em GRA/TEX_MONITOR: `DeclareAsync`, `GetDeclaredAsync`) | 765 |
 
 - Cada operação abre uma `FbConnection` nova (o pool é do driver); cada escrita é uma transação própria.
 - Parâmetros sempre como tuplas `("@NOME", valor)`. Só nomes de tabela e coluna vindos de conjuntos
@@ -175,6 +174,16 @@ O nome `Monitor` colide com `System.Threading.Monitor`: todo arquivo que o usa d
 - `GetNullableString` faz `TrimEnd()`, porque `CHAR` do Firebird vem com espaços à direita.
 - Connection string vazia ou com `CONFIGURE_ME` lança `DatabaseUnavailableException`, que a API
   transforma em 503.
+
+### Nienow.Shinrikai.Monitoring (stores de monitor)
+
+Além do log INTERACTIONS (ver Módulos de domínio), o projeto guarda o acompanhamento por item que os
+outros módulos usam; por isso Vocabulary, Kanji, Grammar, Text e Exercises o referenciam.
+
+| Arquivo | Propósito | Tokens |
+|---|---|---|
+| `MonitorStore.cs` | `IMonitorStore` (contadores VOC/TRL/KAN/EXE_MONITOR: `GetAsync`, `GetCountersAsync`, `GetManyAsync` com o `Monitor` inteiro por item, `SaveAsync`; `UpdateAsync` = ler ou criar, aplicar a regra e gravar), injetado direto nos serviços | 1900 |
+| `KnowledgeStore.cs` | `IKnowledgeStore` (conhecimento declarado em GRA/TEX_MONITOR: `DeclareAsync`, `GetDeclaredAsync`) | 765 |
 
 **Tabelas de monitor** (registro `MonitorTable` / `KnowledgeTable`):
 
@@ -293,7 +302,7 @@ roda `tsc -b` e grava em `../wwwroot` (o `wwwroot` do `Nienow.Shinrikai.Web`) co
 | `FakeMonitors.cs` | `IMonitorStore` em memória compartilhado pelos testes | — |
 
 Os testes usam fakes escritos à mão (sem biblioteca de mock) e `Random` com seed. Nenhum teste precisa
-de banco nem referencia Api, Monitoring ou Web. Rodar: `dotnet test Nienow.Shinrikai.sln`; são 2712 testes.
+de banco nem referencia Api ou Web (Monitoring chega pelos módulos, por causa do `IMonitorStore`). Rodar: `dotnet test Nienow.Shinrikai.sln`; são 2712 testes.
 
 ### database/
 
@@ -487,7 +496,7 @@ Depois, `GET /{id}` devolve a pergunta sem a resposta, e o front embaralha as op
      se for de cadastro.
   3. Tipo em `Nienow.Shinrikai.Web/ClientApp/src/api/types.ts` e chamada na página.
 - **Novo módulo de domínio:**
-  1. Projeto `Nienow.Shinrikai.X` → `DataBaseConn` + `Core`.
+  1. Projeto `Nienow.Shinrikai.X` → `DataBaseConn` + `Core` (+ `Monitoring` se usar `IMonitorStore`/`IKnowledgeStore`).
   2. Referência no `Nienow.Shinrikai.Api.csproj`, registro scoped em `Program.ConfigureServices`.
   3. Controller.
   4. Referência no projeto de testes e entrada na `.sln`.

@@ -2,5 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Nienow.DataBaseConn\Nienow.DataBaseConn.csproj" />
     <ProjectReference Include="..\Nienow.Shinrikai.Core\Nienow.Shinrikai.Core.csproj" />
+    <ProjectReference Include="..\Nienow.Shinrikai.Monitoring\Nienow.Shinrikai.Monitoring.csproj" />
   </ItemGroup>
 </Project>
