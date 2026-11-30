@@ -1,18 +1,19 @@
 ---
-last_mapped: 2026-11-04T13:40:20Z
-total_files: 108
-total_tokens: 106201
+last_mapped: 2026-11-30T00:46:01Z
+total_files: 167
+total_tokens: 172409
 ---
 
 # Codebase Map
 
-> Gerado pelo Cartographer. Último mapeamento: 2026-11-04T13:40:20Z.
+> Gerado pelo Cartographer. Último mapeamento: 2026-11-30T00:46:01Z.
 > Contagem de tokens estimada (bytes ÷ 4) sobre os arquivos rastreados, sem `package-lock.json` e imagens.
 
 O Shinrikai é o sistema hipermídia adaptativa para estudo de japonês do TCC de Éverton C. M. Nienow (UCS).
 Esta é a versão portada de ASP.NET MVC 5 / .NET Framework 4.5 / IIS para **.NET 10 (API e interface em
 Kestrel, processos separados) + React**, mantendo o banco **Firebird**. O valor acadêmico está nas 4 técnicas de adaptatividade de
-`Nienow.Shinrikai.Core/Adaptive`, testadas 1:1 contra cópias literais do código original.
+`Nienow.Shinrikai.Core/Adaptive`, testadas 1:1 contra cópias literais do código original. A anotação
+adaptativa (`AdaptiveAnnotation`) é um acréscimo sem equivalente no legado.
 
 ## Visão geral do sistema
 
@@ -69,7 +70,7 @@ Directory.Build.props           net10.0, Nullable on, ImplicitUsings OFF, LangVe
 global.json                     SDK 10.0.100, rollForward latestFeature
 .editorconfig                   namespaces em bloco, usings fora do namespace, System primeiro
 Nienow.Helper/                  Monitor (POCO de contadores), ExtensionMethods (ShuffleList)
-Nienow.Shinrikai.Core/          Enums.cs (EJLPT, ESex), Response.cs, Paging.cs + Adaptive/ (algoritmos puros)
+Nienow.Shinrikai.Core/          Enums.cs (EJLPT, ESex, EStudyStatus), Response.cs, Paging.cs + Adaptive/ (algoritmos puros)
 Nienow.DataBaseConn/            conexão Firebird, helpers ADO.NET parametrizados, MonitorStore e KnowledgeStore
 Nienow.Shinrikai.User/          login, cadastro, papéis, notificações de ajuda
 Nienow.Shinrikai.Vocabulary/    vocabulário, assuntos e transcrição
@@ -85,9 +86,12 @@ Nienow.Shinrikai.Web/ClientApp/ front React + Vite + TipTap (build vai para Nien
 tests/Nienow.Shinrikai.Tests/   xUnit; Legacy/ = cópias literais do código original (oráculo)
 database/                       schema.sql, seed.sql e scripts PowerShell (criar, conectar, promover)
 database/docker/                init-shinrikai.sh: schema + seed no Firebird do container (só na criação)
+database/import/                importações pontuais de kanji/vocabulário N5 (EXECUTE BLOCK tudo-ou-nada)
+docs/                           este mapa e relatórios das importações N5
 */Dockerfile                    imagens da API e da interface (contexto: raiz do repositório)
 compose.yaml, .env.example      Firebird 5.0.4 + API + interface; segredos no .env (ignorado pelo git)
 infra/                          Azure: Bicep (Container Apps, VM do Firebird, VNet, identidade OIDC do GitHub), cloud-init, deploy.ps1
+azure-publish.bat               confere Docker, az login e gh auth e roda infra/deploy.ps1
 .github/workflows/build.yml     CI: build, testes, Sonar (não bloqueante), build do ClientApp, imagens Docker
 .github/workflows/deploy.yml    depois do Build no master: imagens no ACR e atualização dos Container Apps
 .claude/launch.json             servidores de preview: API :5080, Vite :5173 e host da interface :5090
@@ -102,6 +106,7 @@ Helper            (sem referências)
 Core              → Helper
 DataBaseConn      → Helper   (+ FirebirdSql.Data.FirebirdClient 10.3.4, Microsoft.Extensions.Options)
 User, Vocabulary, Kanji, Grammar, Text, Exercises, Monitoring → DataBaseConn, Core
+                    (Monitoring + Microsoft.Extensions.Logging.Abstractions)
 Dictionary        → Core, Vocabulary     (único módulo de domínio que referencia outro)
 Shinrikai.Api     → todos os anteriores  (+ JwtBearer 10.0.12, Swashbuckle 10.3.1)
 Shinrikai.Web     (sem referências a projetos; + Yarp.ReverseProxy 2.3.0) — fala com a API só por HTTP
@@ -122,14 +127,15 @@ O nome `Monitor` colide com `System.Threading.Monitor`: todo arquivo que o usa d
 
 | Arquivo | Propósito | Tokens |
 |---|---|---|
-| `Enums.cs` | `EJLPT {None, N5..N1}`, `ESex` | — |
+| `Enums.cs` | `EJLPT {None, N5..N1}`, `ESex`, `EStudyStatus` | — |
 | `Response.cs` | `Response {OK, Message; Ok(), Fail()}` | — |
 | `Paging.cs` | `Paginate()` em páginas de 10 (`PageSize`) | — |
-| `Adaptive/JlptLevel.cs` | `HasEnoughLevel(user, content, restrict)` = `content <= user + (restrict ? 0 : 1)` | 241 |
+| `Adaptive/JlptLevel.cs` | `HasEnoughLevel(user, content, restrict)` = `content <= user + (restrict ? 0 : 1)`; `Normalize` e `Parse` (texto → `EJLPT`, ignorando caixa) usados pelos módulos | 329 |
 | `Adaptive/FragmentVariation.cs` | Técnica 4.1: contadores de vocabulário, kanji, transcrição, stretchtext, exercícios | 911 |
 | `Adaptive/AdaptiveMap.cs` | Técnica 4.2: pré-requisitos de gramática, 20 s para declarar conhecimento | 652 |
 | `Adaptive/Stretchtext.cs` | Técnica 4.3: notação `漢字「かんじ」`→`<ruby>`, esconder `<rt>` de palavras conhecidas | 995 |
 | `Adaptive/AdaptiveOrdering.cs` | Técnica 4.4: filtra exercícios por nível e embaralha; `AllExercisesTake = 10` | 299 |
+| `Adaptive/AdaptiveAnnotation.cs` | Anotação adaptativa (sem equivalente no legado, logo sem oráculo): `EStudyStatus` de cada item do mapa de gramática e textos, pelo conhecimento declarado e pelo `EXE_MONITOR` | ~480 |
 
 **Regras exatas** (copiadas do original, ver testes):
 - `FragmentVariation.Apply`: no acerto, se `Counter <= limiar` então `Counter = 0`, `SuccessCounter++` e
@@ -141,13 +147,27 @@ O nome `Monitor` colide com `System.Threading.Monitor`: todo arquivo que o usa d
 - `AdaptiveMap.IsUnlocked` = `HasEnoughLevel(restrict) || (hasKnowledge && HasEnoughLevel(não restrito))`.
   `HasKnowledge` compara a quantidade declarada com `raw.Split(';').Length`.
 - `Stretchtext.ShouldHideFurigana(counter)` = `counter is null || counter == 0`.
+- `AdaptiveOrdering.Select`: mantém os exercícios com `HasEnoughLevel` não restrito, embaralha e, na lista
+  geral, pega 10.
+
+**Anotação adaptativa** (`AdaptiveAnnotation.Status(unlocked, read, exercises, monitors, userLevel)`, nesta ordem):
+1. Não liberado → `Locked`.
+2. Só contam os exercícios do item com `HasEnoughLevel` não restrito (acima de usuário + 1 são ignorados).
+3. Sem exercícios contáveis → `read ? Studied : New`.
+4. Algum exercício respondido com `FailCounter > SuccessCounter` → `Review` (mesmo sem ter lido).
+5. Todos os exercícios com `SuccessCounter > 0` → `Mastered`.
+6. Lido, ou algum exercício acertado → `Studied`; senão `New`.
+
+`read` = item em `GRA_MONITOR`/`TEX_MONITOR`. Liberado = `AdaptiveMap.IsUnlocked` na gramática e só
+`HasEnoughLevel` não restrito nos textos (sem pré-requisitos).
 
 ### Nienow.DataBaseConn
 
 | Arquivo | Propósito | Tokens |
 |---|---|---|
 | `ShinrikaiDB.cs` | `IShinrikaiDb.OpenAsync`, `DbExtensions` sobre `IShinrikaiDb` (QueryAsync, QuerySingleOrDefaultAsync, ScalarAsync, ExecuteAsync em transação própria, Get*, InClause), `DatabaseUnavailableException` + `Explain()` | 2235 |
-| `MonitorStore.cs` | `IMonitorStore` (contadores VOC/TRL/KAN/EXE_MONITOR; `UpdateAsync` = ler ou criar, aplicar a regra e gravar), injetado direto nos serviços, e `IKnowledgeStore` (conhecimento declarado em GRA/TEX_MONITOR) | 2358 |
+| `MonitorStore.cs` | `IMonitorStore` (contadores VOC/TRL/KAN/EXE_MONITOR: `GetAsync`, `GetCountersAsync`, `GetManyAsync` com o `Monitor` inteiro por item, `SaveAsync`; `UpdateAsync` = ler ou criar, aplicar a regra e gravar), injetado direto nos serviços | 1900 |
+| `KnowledgeStore.cs` | `IKnowledgeStore` (conhecimento declarado em GRA/TEX_MONITOR: `DeclareAsync`, `GetDeclaredAsync`) | 765 |
 
 - Cada operação abre uma `FbConnection` nova (o pool é do driver); cada escrita é uma transação própria.
 - Parâmetros sempre como tuplas `("@NOME", valor)`. Só nomes de tabela e coluna vindos de conjuntos
@@ -177,15 +197,15 @@ que são o que os testes cobrem.
 
 | Módulo | Arquivo principal | Tabelas | Pontos-chave |
 |---|---|---|---|
-| User | `UserModel.cs`, `UserRepository.cs`, `UserService.cs` | USERS, NOTIFICATIONS, NOT_STATUS | `Roles.FromUserType`: A=Administrator, T=Teacher, resto=Student; `ContentEditors = "Administrator,Teacher"`; senha com hash PBKDF2 (`PasswordHasher.cs`), texto puro legado aceito e convertido no login; cadastro nunca define papel; `MinPasswordLength = 5` |
-| Vocabulary | `Model/TWord.cs`, `VocabularyRepository.cs`, `VocabularyService.cs`, `SubjectRepository.cs`, `SubjectService.cs` | VOCABULARY, SUBJECTS, VOC_MONITOR | palavra com até 3 "formas" (kanji, assunto, traduções separadas por vírgula, imagem, áudio); sessão inteira em páginas de 10 vai ao cliente; correção por ID no servidor, comparação exata |
+| User | `UserModel.cs`, `UserRepository.cs`, `UserService.cs`, `PasswordHasher.cs` | USERS, NOTIFICATIONS, NOT_STATUS | `Roles.FromUserType`: A=Administrator, T=Teacher, resto=Student; `ContentEditors = "Administrator,Teacher"`; login sem diferenciar caixa (`UPPER(USR_LOGIN)`); senha PBKDF2-SHA256 com 600.000 iterações, texto puro legado aceito e convertido no login (`ReplacePasswordAsync` otimista, `WHERE USR_PASS = @OLD`); cadastro nunca define papel; perfil próprio (`TProfileUpdate`, `UpdateProfileAsync`: e-mail único, troca de senha exige a atual); `MinPasswordLength = 5` |
+| Vocabulary | `Model/TWord.cs`, `VocabularyRepository.cs`, `VocabularyService.cs`, `SubjectRepository.cs`, `SubjectService.cs` | VOCABULARY, SUBJECTS, VOC_MONITOR | palavra com até 3 "formas" (kanji, assunto, traduções separadas por vírgula, imagem, áudio); sessão inteira em páginas de 10 vai ao cliente; correção por ID no servidor: kana e kanji exatos, português ignora acento, caixa e espaços nas pontas. `useKanji`: pergunta na forma em kanji com o kana em `Reading` e resposta na forma em kanji. Assuntos: nome obrigatório, até 150, único sem caixa; exclusão recusada se alguma palavra usa |
 | Transcription | `TranscriptionRepository.cs`, `TranscriptionService.cs` | VOCABULARY, TRL_MONITOR | só palavras com kanji no assunto; limiar 0; `SearchKanjiWordAsync` (até 10) alimenta o editor de textos |
 | Kanji | `KanjiModel.cs`, `KanjiRepository.cs`, `KanjiService.cs`, `ReadingRequirements.cs` | KANJI, KAN_MONITOR, VOCABULARY (leitura) | `CheckReading` soma bits 1/2/4, leitura repetida não conta; níveis cumulativos (N1 = todos, inclusive sem nível); `Normalize` grava em maiúsculas. Extensão: campos = leituras usadas pelas palavras de treino do nível (`ReadingRequirements`, até 3, mínimo 1); qualquer leitura cadastrada é aceita |
-| Grammar | `GrammarModel.cs`, `GrammarRepository.cs`, `GrammarService.cs` | GRAMMAR, GRA_MONITOR, EXERCISES (leitura) | `GRM_REQUISITES` = `"001;002;010"`; nível nulo = N5; mapa agrupado por nível com desbloqueados primeiro |
-| Text | `TextModel.cs`, `TextRepository.cs`, `TextService.cs` | TEXTS, TEX_MONITOR, TRL_MONITOR, EXERCISES (leitura) | `GetForReadingAsync` converte a notação antiga e esconde furigana conforme `TRL_MONITOR`; clique na palavra → `RegisterLackOfKnowledge` |
+| Grammar | `GrammarModel.cs`, `GrammarRepository.cs`, `GrammarService.cs` | GRAMMAR, GRA_MONITOR, EXERCISES e EXE_MONITOR (leitura) | `GRM_REQUISITES` = `"001;002;010"`; nível nulo = N5; mapa agrupado por nível com desbloqueados primeiro; cada item leva `Status` (`AdaptiveAnnotation`), por isso o serviço também recebe `IMonitorStore` |
+| Text | `TextModel.cs`, `TextRepository.cs`, `TextService.cs` | TEXTS, TEX_MONITOR, TRL_MONITOR, EXERCISES e EXE_MONITOR (leitura) | `ListAsync(userId, nível)` devolve `Status` por texto; liberação só por nível (sem pré-requisitos); `GetForReadingAsync` converte a notação antiga e esconde furigana conforme `TRL_MONITOR`; clique na palavra → `RegisterLackOfKnowledge` |
 | Exercises | `ExerciseModel.cs`, `ExerciseRepository.cs`, `ExercisesService.cs` | EXERCISES, EXE_MONITOR | `ExerciseQuestion` **não** leva a resposta certa; lista geral exclui exercícios de texto e pega 10; mensagem de erro cita o texto da opção |
-| Dictionary | `DictionaryService.cs` | VOCABULARY, SUBJECTS (via `IVocabularyRepository`) | carrega todo o vocabulário e busca em memória; ordem exato → prefixo → contém; sensível a maiúsculas |
-| Monitoring | `MonitoringRepository.cs`, `MonitoringService.cs` | INTERACTIONS | log de pesquisa por tela/ação/opção; falhas viram warning e nunca derrubam a requisição |
+| Dictionary | `DictionaryService.cs` | VOCABULARY, SUBJECTS (via `IVocabularyRepository`) | carrega todo o vocabulário e busca em memória; ordem exato → prefixo → contém (`IndexOf > 0`); sensível a maiúsculas; a mesma palavra pode sair repetida |
+| Monitoring | `MonitoringRepository.cs`, `MonitoringService.cs` | INTERACTIONS | log de pesquisa por tela/ação/opção; falhas viram warning e nunca derrubam a requisição; a data vem de `DateTime.Now`, não do `TimeProvider` |
 
 ### Nienow.Shinrikai.Api (API)
 
@@ -195,25 +215,33 @@ que são o que os testes cobrem.
 | `ApiExceptionHandler.cs` | `DatabaseUnavailableException` → 503 com explicação; demais → 500 (detalhe só em Development) | 563 |
 | `Auth/PasswordMigration.cs` | `BackgroundService` que, ao iniciar, chama `UserService.HashPlainPasswordsAsync` (até 5 tentativas) | — |
 | `Auth/JwtTokenService.cs` | `JwtOptions`, emissão HMAC-SHA256 (480 min), claims `jlpt` e `shinrikai_session`, `User.UserId()/Jlpt()/SessionId()` | 874 |
-| `Controllers/*.cs` | 9 controllers, 45 rotas. Base `ShinrikaiController` (`[Authorize]`, `Log` em INTERACTIONS com o nome da tela, nível do usuário, `Result`); `StudyController` acrescenta `POST interactions` (vocabulário, transcrição, kanjis) | ~7.800 |
+| `Controllers/*.cs` | 11 controllers, 51 ações. Base `ShinrikaiController` (`[Authorize]`, `Log` em INTERACTIONS com o nome da tela, nível do usuário, `Result`); `StudyController` acrescenta `POST interactions` (vocabulário, transcrição, kanjis) | ~7.800 |
 | `appsettings*.json`, `Properties/launchSettings.json` | Kestrel `http://localhost:5080`, `ReverseProxy:Enabled`, `Jwt:*`, connection string (perfil `Shinrikai`) | ~300 |
 
 **DI:** `TimeProvider`, `IShinrikaiDb`, `JwtTokenService`, `IMonitorStore` e `IKnowledgeStore` são
-singletons. Repositórios e serviços são scoped. Enums trafegam como string (`JsonStringEnumConverter`).
+singletons. Repositórios e serviços (inclusive `ISubjectRepository`/`SubjectService` e
+`IMonitoringRepository`/`IMonitoringService`) são scoped; `PasswordMigration` é hosted service.
+`ForwardedHeaders` só com `ReverseProxy:Enabled`. Enums trafegam como string (`JsonStringEnumConverter`).
+O nível do aluno é relido do banco (`CurrentLevelAsync`), então mudar o nível no perfil vale sem novo
+login; já o papel vem do JWT e exige novo login.
 
 **Endpoints** (todos sob `/api`; `[Authorize]` exceto login e signup; **Ed** = Administrator ou Teacher):
 
 | Controller | Endpoints |
 |---|---|
-| `auth` | `POST login`, `POST signup` (anônimos); `GET me`; `POST logout` (só registra a interação) |
-| `vocabulary` | `GET subjects`; `POST sessions`; `POST check` (1–10 respostas); `POST interactions`; `GET words/{id}/{image\|audio}/{1-3}`; Ed: `GET words/{id}`, `GET words?kana=`, `POST words` (multipart) |
+| `auth` | `POST login`, `POST signup` (anônimos; signup força `Type = null`); `GET me`; `POST logout` (só registra a interação) |
+| `profile` | `GET /`; `PUT /` (dados do próprio usuário; login e papel não mudam) |
+| `subjects` | controller inteiro Ed: `GET /`, `GET {id}`, `POST /`, `PUT {id}`, `DELETE {id}` |
+| `vocabulary` | `GET subjects`; `POST sessions` (`{subjectId, toJapanese, mistakes, useKanji}`); `POST check` (`{subject, toJapanese, useKanji, answers}`, 1–10 respostas); `POST interactions`; `GET words/{id}/{image\|audio}/{1-3}`; Ed: `GET words/{id}`, `GET words?kana=`, `POST words` (multipart) |
 | `transcription` | `GET subjects`; `POST sessions`; `POST check`; `POST interactions`; `GET kanji-words?term=` |
 | `kanjis` | `POST sessions`; `POST check` (com `level`, ordena as leituras exigidas); `POST interactions`; `GET {id}/image`; Ed: `GET ?letter=`, `GET readings?letter=`, `POST /` (multipart) |
 | `grammar` | `GET /` (mapa); `GET {id}`; `GET {id}/requisites`; `POST {id}/knowledge`; Ed: `GET all?jlpt=`, `GET {id}/edit`, `POST /` |
 | `texts` | `GET /`; `GET {id}` (furigana adaptada); `POST {id}/knowledge`; `POST words/{wordId}/lack-of-knowledge`; Ed: `GET {id}/edit`, `POST /` |
 | `exercises` | `GET ?grammarId=&textId=` (ids); `GET {id}`; `POST {id}/check`; Ed: `GET edit?id=&grammarId=&textId=`, `POST /` |
 | `dictionary` | `POST interactions`; `GET search?term=&type=General\|Japanese\|Portuguese` |
-| `notifications` | `GET {id}?force=`; `POST {id}/understood` (ids de ajuda: 1 transcrição, 3 gramática, 4 texto, 5 exercícios, 6 vocabulário, 7 kanji) |
+| `notifications` | `GET {id}?force=`; `POST {id}/understood` (ids de ajuda: 1 transcrição, 3 gramática, 4 texto, 5 exercícios, 6 vocabulário, 7 kanji). Herda de `ControllerBase`, não registra em INTERACTIONS |
+
+`GET /api/grammar` e `GET /api/texts` devolvem `status` (`EStudyStatus`) em cada item.
 
 ### Nienow.Shinrikai.Web (interface)
 
@@ -231,15 +259,19 @@ Não referencia a API nem o domínio: a única ligação é o endereço HTTP do 
 | Área | Arquivos | Tokens |
 |---|---|---|
 | Entrada e shell | `main.tsx`, `App.tsx` (`RequireAuth`, cabeçalho, menus Aluno/Professor), `menu.tsx` (itens de menu que também geram as rotas) | ~1.700 |
-| API e auth | `api/client.ts` (`api<T>()`, token no `sessionStorage`, tratamento de 401), `api/types.ts` (DTOs), `auth/AuthContext.tsx` | ~1.750 |
-| Componentes | `Drill` (`useDrill` + `DrillForm`: vocabulário, transcrição e kanjis), `WordDrill`, `ContentReader` (carrega a própria lista), `ContentForm` (cadastros de gramática e texto) (gramática e texto, timer de 20 s), `Dialogs` (alert/confirm/prompt/imagem), `Help` (notificações), `common` | ~5.700 |
+| API e auth | `api/client.ts` (`api<T>()`, `post`, `fire` para logs sem esperar, `fetchBlobUrl` para mídia autenticada; token no `sessionStorage`; 401 com token limpa o token e chama o handler), `api/types.ts` (DTOs, inclusive `StudyStatus` e `UserProfile`), `auth/AuthContext.tsx` (`user`, `isEditor`, `login`, `logout`, `updateUser`; reidrata com `GET /auth/me`) | ~1.900 |
+| Componentes | `Drill` (`useDrill` + `DrillForm`: vocabulário, transcrição e kanjis), `WordDrill` (furigana do prompt só depois da correção), `ContentReader` (gramática e texto: lista por nível com marca e legenda de `StudyStatus`, timer de 20 s), `ContentForm` (cadastros de gramática e texto), `Dialogs` (`Modal` + alert/error/info/success/confirm/prompt/imagem), `Help` (notificações), `UserFields` (dados pessoais do cadastro e do perfil), `common` | ~6.300 |
 | Editor | `RichEditor.tsx`, `extensions.ts` (nós `Furigana` e `VocabularyWord`), `fidelity.ts`, `VocabularyPicker.tsx` | ~5.600 |
-| Páginas | 10 páginas de estudo/públicas + 5 de cadastro em `pages/register/` | ~14.600 |
-| Estilo | `index.css`: folha global, variáveis CSS, tema escuro automático | 2.658 |
+| Páginas | 11 em `pages/` (About, Dictionary, Exercises, Grammar, Home, Kanji, Login, Profile, Text, Transcription, Vocabulary) + 6 de cadastro em `pages/register/` (Exercise, Grammar, Kanji, Subject, Text, Vocabulary) | ~16.000 |
+| Estilo | `index.css`: folha global, variáveis CSS, tema escuro automático, `.status-mark`/`.status-legend` | ~2.930 |
 
-**Rotas:** `/`, `/sobre`, `/login` (públicas); `/transcricao`, `/vocabulario`, `/kanjis`, `/gramatica`,
-`/textos`, `/exercicios`, `/dicionario` (autenticadas); `/professor/{gramatica,vocabulario,kanjis,textos,exercicios}`
-(Administrator ou Teacher).
+**Rotas:** `/`, `/sobre`, `/login` (públicas, mas `/` sem login vai ao `/login`); `/perfil` (declarada
+direto no `App.tsx`), `/transcricao`, `/vocabulario`, `/kanjis`, `/gramatica`, `/textos`, `/exercicios`,
+`/dicionario` (autenticadas); `/professor/{gramatica,vocabulario,assuntos,kanjis,textos,exercicios}`
+(Administrator ou Teacher; sem papel, a página mostra aviso em vez de redirecionar).
+
+**Estado persistido no cliente:** só o token (`sessionStorage["shinrikai.token"]`, por aba) e a escolha
+"Usar kanji" (`localStorage["shinrikai.vocabulary.useKanji.<userId>"]`, por aluno).
 
 **Dev e build:** Vite na porta 5173 encaminha `/api` para `http://localhost:5080`. O `npm run build`
 roda `tsc -b` e grava em `../wwwroot` (o `wwwroot` do `Nienow.Shinrikai.Web`) com `emptyOutDir`.
@@ -250,22 +282,30 @@ roda `tsc -b` e grava em `../wwwroot` (o `wwwroot` do `Nienow.Shinrikai.Web`) co
 |---|---|---|
 | `Legacy/LegacyOracle.cs` | cópia literal dos algoritmos adaptativos originais (**não refatorar**) | 1820 |
 | `Legacy/LegacyOracleModules.cs` | cópia literal da correção de kanji original | 604 |
-| `AdaptiveAlgorithmsTests.cs` | equivalência 1:1 das 4 técnicas, enumerando todas as combinações | 2475 |
-| `VocabularyServiceTests.cs` | paginação, correção, monitor, validações de palavra e usuário, papéis | 2276 |
-| `ModulesTests.cs` | Kanji (1029 combinações vs. oráculo), Grammar, Text (fluxo de furigana), Exercises, Dictionary, Transcription | 4425 |
+| `AdaptiveAlgorithmsTests.cs` | equivalência 1:1 das 4 técnicas, enumerando todas as combinações | 2506 |
+| `AdaptiveAnnotationTests.cs` | ordem dos status: bloqueado vence, `Review`, `Mastered`, exercícios acima do nível ignorados | — |
+| `VocabularyServiceTests.cs` | paginação, correção (`useKanji`, português sem acento/caixa), monitor, `ValidateWord` | 2508 |
+| `ModulesTests.cs` | Kanji (1029 combinações vs. oráculo), Grammar (mapa e status), Text (lista com status, fluxo de furigana), Exercises, Dictionary, Transcription | 4530 |
+| `KanjiReadingLevelsTests.cs` | `ReadingRequirements`: alinhamento (sonorização, っ), nível exigido, campos 1–3, relatório | — |
+| `PasswordHasherTests.cs` | formato e tamanho do hash, sal, texto puro e iterações antigas pedem rehash | — |
+| `SubjectServiceTests.cs` | validação e unicidade de assunto, exclusão recusada quando em uso | — |
+| `UserProfileTests.cs` | validação, perfil (e-mail único, troca de senha), conversão de senhas em texto puro | — |
+| `FakeMonitors.cs` | `IMonitorStore` em memória compartilhado pelos testes | — |
 
 Os testes usam fakes escritos à mão (sem biblioteca de mock) e `Random` com seed. Nenhum teste precisa
-de banco. Rodar: `dotnet test Nienow.Shinrikai.sln`; são 2641 testes.
+de banco nem referencia Api, Monitoring ou Web. Rodar: `dotnet test Nienow.Shinrikai.sln`; são 2712 testes.
 
 ### database/
 
 | Arquivo | Propósito |
 |---|---|
-| `schema.sql` | 15 generators e 16 tabelas, reconstruídos a partir do SQL legado (Firebird 3/4/5, dialeto 3, UTF8) |
+| `schema.sql` | 15 generators e 16 tabelas, reconstruídos a partir do SQL legado (Firebird 3/4/5, dialeto 3, UTF8); `USR_PASS` VARCHAR(100), índice único em `UPPER(USR_LOGIN)` |
 | `seed.sql` | notificações de ajuda 1, 3, 4, 5, 6, 7 e 11 assuntos de vocabulário (não cria usuários) |
 | `create-database.ps1` | cria `database/data/SHINRIKAI.FDB` via `isql -i`, roda schema e seed, chama `configure-connection.ps1` |
 | `configure-connection.ps1` | grava `ConnectionStrings__ShinrikaiDB` no perfil `Shinrikai` do `launchSettings.json` e em user-secrets |
 | `promote-user.ps1` | define `USERS.USR_TYPE` (A, T ou nulo) de um login |
+| `docker/init-shinrikai.sh` | schema + seed via isql no primeiro start do volume do container |
+| `import/*.sql` | importações N5 pontuais (kanjis do joyokanjikai.com, leituras faltantes, palavras em kanji, contadores); cada uma é um `EXECUTE BLOCK` que aborta se `ROW_COUNT <> 1`. Relatórios em `docs/importacao-n5-joyokanjikai.md` e `docs/kanji-palavras-n5.md` |
 
 ## Fluxos de dados
 
@@ -273,7 +313,7 @@ de banco. Rodar: `dotnet test Nienow.Shinrikai.sln`; são 2641 testes.
 
 ```mermaid
 sequenceDiagram
-    participant W as web (AuthContext)
+    participant W as ClientApp (AuthContext)
     participant A as AuthController
     participant U as UserService
     participant DB as Firebird
@@ -285,8 +325,11 @@ sequenceDiagram
     A->>DB: INSERT INTERACTIONS
     A-->>W: {token, expiresAt, user}
     W->>W: sessionStorage["shinrikai.token"]
-    Note over W: Próximas chamadas levam Authorization: Bearer.<br/>401 com token → limpa token e volta ao /login
+    Note over W: Próximas chamadas levam Authorization: Bearer.<br/>Ao recarregar, GET /auth/me reidrata o usuário.<br/>401 com token → limpa token; RequireAuth leva ao /login com state.from
 ```
+
+O perfil usa `GET /api/profile` e `PUT /api/profile`; o `ProfilePage` chama `updateUser` para o
+cabeçalho mostrar o nome e o nível novos.
 
 ### Sessão de estudo (vocabulário; kanji e transcrição têm a mesma forma)
 
@@ -296,17 +339,20 @@ sequenceDiagram
     participant C as VocabularyController
     participant S as VocabularyService
     participant M as MonitorStore (VOC_MONITOR)
-    W->>C: POST /sessions {subjectId, toJapanese, mistakes}
+    W->>C: POST /sessions {subjectId, toJapanese, useKanji, mistakes}
     C->>S: GenerateAsync (embaralha, páginas de 10)
     S-->>W: sessão completa (sem estado no servidor)
     W->>C: POST /interactions (navegação, só log)
-    W->>C: POST /check {answers[wordId, answer]}
+    W->>C: POST /check {subject, toJapanese, useKanji, answers[wordId, answer]}
     loop cada resposta
-        S->>S: TWord.CheckTranslatedWord (comparação exata)
+        S->>S: Check (kana/kanji exato; português sem acento e caixa)
         S->>M: GetAsync → FragmentVariation.ApplyVocabulary → SaveAsync
     end
     S-->>W: resultados (expected só quando errado)
 ```
+
+Com "Usar kanji" (lembrado por aluno no `localStorage`), o prompt vem na forma em kanji e o `reading`
+só aparece como furigana depois da correção.
 
 ### Mapa adaptativo de gramática
 
@@ -319,13 +365,18 @@ sequenceDiagram
     R->>C: GET /api/grammar
     C->>S: GetMapAsync(userId, nível lido do banco)
     S->>K: GetDeclaredAsync
-    S-->>R: grupos por nível (IsUnlocked por item)
+    S->>S: exercícios por gramática + EXE_MONITOR (GetManyAsync)
+    S-->>R: grupos por nível (IsUnlocked e status por item)
     R->>C: GET /{id}/requisites (item bloqueado)
     R->>C: GET /{id} (item liberado)
     Note over R: timer de 20 s (READING_TIME_MS)
     R->>C: POST /{id}/knowledge
     C->>K: DeclareAsync → libera os dependentes
+    R->>R: New → Studied só no estado local
 ```
+
+A lista não é recarregada depois da declaração: dependentes liberados e status vindos de exercícios só
+aparecem ao recarregar a página. A leitura de textos usa o mesmo `ContentReader` e o mesmo status.
 
 ### Leitura de texto com stretchtext
 
@@ -415,7 +466,17 @@ Depois, `GET /{id}` devolve a pergunta sem a resposta, e o front embaralha as op
 16. **`npm run build` apaga `Nienow.Shinrikai.Web/wwwroot`** (`emptyOutDir`). A pasta é ignorada pelo git.
 17. **`StrictMode` no dev** executa os efeitos duas vezes: logs de interação e a janela de ajuda disparam
     em dobro só em desenvolvimento.
-18. **Visual Studio e troca de branch:** trocar para um branch com o projeto legado (MVC 5) com a solução
+18. **Anotação adaptativa:** `Review` pode aparecer num item não lido, e só sai quando os acertos alcançam
+    os erros (o `EXE_MONITOR` nunca zera). `Mastered` exige cada exercício acertado ao menos uma vez.
+    `GET /api/grammar` e `/api/texts` agora fazem 4–5 consultas, e o `GetManyAsync` monta um `IN` sem
+    limite com todos os exercícios ligados a gramática ou texto.
+19. **Editor reescreve o HTML ao abrir:** no modo visual sem perdas, o conteúdo carregado já vira o HTML
+    normalizado do TipTap (`<b>` → `<strong>`), e salvar grava essa forma.
+20. **`Dialogs` tem um só slot:** um segundo diálogo simultâneo substitui o primeiro, cuja promise nunca
+    resolve. O `RichEditor` ainda usa `window.confirm` ao voltar para o modo visual.
+21. **Pasta `Nienow.Shinrikai/` vazia** na raiz é sobra do projeto legado removido; não está na `.sln`
+    nem no git.
+22. **Visual Studio e troca de branch:** trocar para um branch com o projeto legado (MVC 5) com a solução
     aberta faz o VS tentar migrar os `.csproj` antigos e travar. Feche a solução antes.
 
 ## Guia de navegação
@@ -434,12 +495,15 @@ Depois, `GET /{id}` devolve a pergunta sem a resposta, e o front embaralha as op
   1. `Nienow.Shinrikai.Core/Adaptive/*`.
   2. Os testes em `AdaptiveAlgorithmsTests.cs` comparam com `tests/.../Legacy/LegacyOracle.cs`; ajuste o
      teste conscientemente e mantenha o oráculo intacto.
+  3. A anotação (`AdaptiveAnnotation`) não tem oráculo: `AdaptiveAnnotationTests.cs`; marcas e legenda em
+     `ContentReader.tsx` (`STATUS`) e `index.css` (`.status-mark`).
 - **Novo contador por usuário:** nova instância de `MonitorTable` em `MonitorStore.cs`, tabela e generator
   em `database/schema.sql`.
 - **Nova tela no front:**
   1. Página em `Nienow.Shinrikai.Web/ClientApp/src/pages/` (ou `pages/register/`).
-  2. Rota em `App.tsx` com `auth()` ou `editors()`.
-  3. Item (com `page`) em `menu.tsx`; a rota sai dele.
+  2. Item (com `page`) em `menu.tsx`; a rota sai dele, com `RequireAuth` (e `editors` no menu do
+     professor). Página fora do menu, como `/perfil`, ganha `<Route>` direto no `App.tsx`.
+  3. Formulário com dados pessoais reaproveita `components/UserFields.tsx`; mensagens usam `useDialogs()`.
   4. Ajuda: id em `components/Help.tsx` e linha em `NOTIFICATIONS` (`seed.sql`).
 - **Editor de texto:** `Nienow.Shinrikai.Web/ClientApp/src/editor/RichEditor.tsx` (barra e modos), `extensions.ts` (nós),
   `fidelity.ts` (checagem), `VocabularyPicker.tsx` (escolher a palavra).
@@ -461,7 +525,7 @@ Depois, `GET /{id}` devolve a pergunta sem a resposta, e o front embaralha as op
     (porta 8090 no host, `WEB_PORT` no `.env`); o Firebird aparece em `localhost:3055`.
   - As imagens escutam na 8080 via `Kestrel__Endpoints__Http__Url`, porque o `appsettings.json` usa `localhost`.
   - O `init-shinrikai.sh` só roda com o volume vazio. Mudou o schema, então `docker compose down -v`.
-- **Azure** (detalhes em `infra/README.md`):
+- **Azure** (detalhes em `infra/README.md`; `azure-publish.bat` é o atalho de um comando):
   - Infra em `infra/*.bicep`, implantada pelo `infra/deploy.ps1`. Os segredos ficam em `infra/.azure.env`
     (ignorado pelo git) e viram segredos dos Container Apps e o `firebird.env` da VM.
   - A interface chama a API em `http://shinrikai-api` (ingress interno). A API chama o Firebird em
