@@ -271,7 +271,11 @@ namespace Nienow.Shinrikai.Tests
                 return Task.CompletedTask;
             }
 
-            public Task UpdateAsync(TExercise exercise, CancellationToken ct = default) => Task.CompletedTask;
+            public Task UpdateAsync(TExercise exercise, CancellationToken ct = default)
+            {
+                Items[Items.FindIndex(e => e.ID == exercise.ID)] = exercise;
+                return Task.CompletedTask;
+            }
 
             private static Task<IReadOnlyList<ExerciseLevel>> Levels(IEnumerable<TExercise> exercises) =>
                 Task.FromResult<IReadOnlyList<ExerciseLevel>>(exercises.Select(e => new ExerciseLevel(e.ID, e.Level)).ToList());
@@ -360,6 +364,66 @@ namespace Nienow.Shinrikai.Tests
             var exercise = new TExercise { Question = question, Option1 = option, Option2 = "b", Option3 = "c", Option4 = "d", RightAnswer = right };
             Assert.Equal(ok, ExercisesService.Validate(exercise).OK);
         }
+
+        private static TExercise Valid(int id = 0) =>
+            new TExercise { ID = id, GrammarId = 1, Level = EJLPT.N5, Question = "q2", Option1 = "a", Option2 = "b", Option3 = "c", Option4 = "d", RightAnswer = 3 };
+
+        [Fact]
+        public void Exercise_of_grammar_and_text_at_once_is_invalid()
+        {
+            var exercise = Valid();
+            exercise.TextId = 9;
+            Assert.False(ExercisesService.Validate(exercise).OK);
+        }
+
+        [Fact]
+        public async Task Missing_exercise_has_no_question_nor_answer_check()
+        {
+            var monitors = new FakeMonitors();
+            var service = Service(Seed(), monitors);
+
+            Assert.Null(await service.GetQuestionAsync(50));
+            Assert.Null(await service.CheckAnswerAsync(4, 50, 1));
+            Assert.Equal(0, monitors.Count);
+        }
+
+        [Fact]
+        public async Task Right_answer_outside_the_options_is_shown_as_its_number()
+        {
+            var repo = Seed();
+            var broken = Valid(60);
+            broken.RightAnswer = 7;
+            repo.Items.Add(broken);
+
+            var response = await Service(repo).CheckAnswerAsync(4, 60, 1);
+            Assert.Contains("\"7\"", response!.Message);
+        }
+
+        [Fact]
+        public async Task Save_rejects_invalid_and_adds_new_exercise()
+        {
+            var repo = Seed();
+            var invalid = Valid();
+            invalid.RightAnswer = 0;
+
+            Assert.False((await Service(repo).SaveAsync(invalid)).OK);
+            Assert.Equal(16, repo.Items.Count);
+
+            Assert.True((await Service(repo).SaveAsync(Valid())).OK);
+            Assert.Equal("q2", repo.Items.Last().Question);
+        }
+
+        [Fact]
+        public async Task Update_replaces_existing_and_fails_for_missing_exercise()
+        {
+            var repo = Seed();
+
+            Assert.True((await Service(repo).SaveAsync(Valid(1))).OK);
+            Assert.Equal("q2", repo.Items[0].Question);
+
+            Assert.False((await Service(repo).SaveAsync(Valid(50))).OK);
+            Assert.Equal(16, repo.Items.Count);
+        }
     }
 
     public class DictionaryTests
@@ -391,6 +455,27 @@ namespace Nienow.Shinrikai.Tests
             var result = DictionaryService.Search(Words, "猫", ESearchType.General);
             Assert.Equal(new[] { "猫", "子猫" }, result.Results.Select(r => r.FoundTerm));
             Assert.Empty(DictionaryService.Search(Words, "猫", ESearchType.Portuguese).Results);
+        }
+
+        [Theory]
+        [InlineData(null, "")]
+        [InlineData("  ", "  ")]
+        public async Task Blank_term_finds_nothing(string? term, string echoed)
+        {
+            var result = await new DictionaryService(new VocabularyServiceTests.FakeRepository()).SearchAsync(term, ESearchType.General);
+
+            Assert.Equal(echoed, result.Term);
+            Assert.Empty(result.Results);
+        }
+
+        [Fact]
+        public async Task Search_reads_the_whole_vocabulary()
+        {
+            var repo = new VocabularyServiceTests.FakeRepository();
+            repo.Words.AddRange(Words);
+
+            var result = await new DictionaryService(repo).SearchAsync("ねこ", ESearchType.Japanese);
+            Assert.Equal(new[] { 1, 2 }, result.Results.Select(r => r.Word.ID));
         }
     }
 

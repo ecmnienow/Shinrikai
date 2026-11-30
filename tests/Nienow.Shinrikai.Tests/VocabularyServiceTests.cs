@@ -13,10 +13,11 @@ namespace Nienow.Shinrikai.Tests
     public class VocabularyServiceTests
     {
         /// <summary>Vocabulário em memória; os erros do aluno vêm do <see cref="FakeMonitors"/>.</summary>
-        private sealed class FakeRepository : IVocabularyRepository
+        internal sealed class FakeRepository : IVocabularyRepository
         {
             public List<Subject> Subjects { get; } = new List<Subject> { new Subject(1, "Animais"), new Subject(2, "Comida") };
             public List<TWord> Words { get; } = new List<TWord>();
+            public List<TWord> Updated { get; } = new List<TWord>();
             public FakeMonitors Monitors { get; } = new FakeMonitors();
 
             public VocabularyService Service() => new VocabularyService(this, Monitors);
@@ -58,7 +59,11 @@ namespace Nienow.Shinrikai.Tests
                 return Task.CompletedTask;
             }
 
-            public Task UpdateWordAsync(TWord word, CancellationToken ct = default) => Task.CompletedTask;
+            public Task UpdateWordAsync(TWord word, CancellationToken ct = default)
+            {
+                Updated.Add(word);
+                return Task.CompletedTask;
+            }
 
             private IEnumerable<TWord> OfSubject(int subjectId) =>
                 Words.Where(w => w.SubjectID1 == subjectId || w.SubjectID2 == subjectId || w.SubjectID3 == subjectId);
@@ -207,6 +212,57 @@ namespace Nienow.Shinrikai.Tests
             word.SubjectID2 = 2;
             word.Word2 = "letra";
             Assert.True(VocabularyService.ValidateWord(word).OK);
+        }
+
+        [Fact]
+        public async Task Save_word_validates_then_adds_or_updates()
+        {
+            var repo = Seed(1);
+            var service = repo.Service();
+
+            Assert.False((await service.SaveWordAsync(new TWord { Kana = "k" })).OK);
+            Assert.Equal(2, repo.Words.Count);
+
+            Assert.True((await service.SaveWordAsync(new TWord { Kana = "k", Romaji = "r", SubjectID1 = 1, Word1 = "w" })).OK);
+            Assert.Equal(3, repo.Words.Count);
+
+            var existing = new TWord { ID = 1, Kana = "k", Romaji = "r", SubjectID1 = 1, Word1 = "w" };
+            Assert.True((await service.SaveWordAsync(existing)).OK);
+            Assert.Same(existing, Assert.Single(repo.Updated));
+            Assert.Equal(3, repo.Words.Count);
+        }
+
+        [Fact]
+        public async Task Missing_word_is_wrong_and_not_monitored()
+        {
+            var repo = Seed(1);
+            var result = Assert.Single(await repo.Service().CheckAnswersAsync(7, "Animais", false, false, new[] { new VocabularyAnswer(50, "?", "bicho1") }));
+
+            Assert.True(result.Wrong);
+            Assert.Empty(result.Expected);
+            Assert.Equal(0, repo.Monitors.Count);
+        }
+
+        [Fact]
+        public void Subject_in_the_third_slot_uses_its_own_kanji_and_translations()
+        {
+            var word = new TWord { Kana = "けもの", Subject1 = "Comida", Word1 = "carne", Subject3 = "Animais", Word3 = "fera,bicho", KanjiWord3 = "獣" };
+
+            Assert.True(VocabularyService.Check(word, "Animais", false, false, "bicho"));
+            Assert.False(VocabularyService.Check(word, "Animais", false, false, "carne"));
+            Assert.True(VocabularyService.Check(word, "Animais", true, true, "獣"));
+            Assert.False(VocabularyService.Check(word, "Outro", false, false, "carne")); // assunto sem possibilidade
+        }
+
+        [Fact]
+        public void Translated_word_check_is_exact_and_ignores_empty_options()
+        {
+            var word = new TWord { Kana = "いぬ", Subject2 = "Animais", Word2 = "cão,,cachorro" };
+
+            Assert.True(word.CheckTranslatedWord("Animais", "cachorro", false));
+            Assert.False(word.CheckTranslatedWord("Animais", "Cachorro", false));
+            Assert.False(word.CheckTranslatedWord("Animais", "", false));
+            Assert.True(word.CheckTranslatedWord("Animais", "いぬ", true));
         }
     }
 }

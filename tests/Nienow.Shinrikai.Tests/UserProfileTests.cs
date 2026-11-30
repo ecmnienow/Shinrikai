@@ -168,6 +168,85 @@ namespace Nienow.Shinrikai.Tests
             Assert.Equal(0, await service.HashPlainPasswordsAsync());
         }
 
+        [Fact]
+        public async Task Migration_trims_padding_and_never_keeps_an_empty_password()
+        {
+            var repo = new FakeUsers();
+            repo.SetPassword(1, "senha1   "); // CHAR do banco original vem com espaços
+            repo.SetPassword(2, "  ");
+            var service = new UserService(repo);
+
+            await service.HashPlainPasswordsAsync();
+
+            Assert.NotNull(await service.LoginAsync("ana", "senha1"));
+            Assert.True(PasswordHasher.IsHash(repo.Password(2)));
+            Assert.Null(await service.LoginAsync("bia", "  "));
+        }
+
+        [Theory]
+        [InlineData("", "senha1")]
+        [InlineData("ana", "")]
+        [InlineData(null, "senha1")]
+        [InlineData("ninguem", "senha1")]
+        public async Task Login_without_login_password_or_user_fails(string? login, string password)
+        {
+            Assert.Null(await new UserService(new FakeUsers()).LoginAsync(login!, password));
+        }
+
+        [Fact]
+        public void User_validation_requires_name_login_and_password()
+        {
+            Assert.False(UserService.Validate(new TUser { Email = "a@b.com", Login = "a", Password = "12345", RepeatPassword = "12345" }).OK);
+            Assert.False(UserService.Validate(new TUser { Name = "A", Email = "a@b.com", Password = "12345", RepeatPassword = "12345" }).OK);
+            Assert.False(UserService.Validate(new TUser { Name = "A", Email = "a@b.com", Login = "a" }).OK);
+        }
+
+        [Fact]
+        public async Task Availability_reports_login_and_email_in_use_together()
+        {
+            var service = new UserService(new FakeUsers());
+
+            var taken = await service.CheckAvailabilityAsync("ana", "bia@b.com");
+            Assert.False(taken.OK);
+            Assert.Contains("\"ana\"", taken.Message);
+            Assert.Contains("\"bia@b.com\"", taken.Message);
+
+            Assert.True((await service.CheckAvailabilityAsync("caio", null)).OK);
+            Assert.True((await service.CheckAvailabilityAsync("caio", "caio@b.com")).OK);
+        }
+
+        [Fact]
+        public async Task Sign_up_rejects_invalid_or_taken_user()
+        {
+            var repo = new FakeUsers();
+            var service = new UserService(repo);
+
+            Assert.False((await service.SignUpAsync(new TUser { Name = "Caio", Email = "x", Login = "caio", Password = "12345", RepeatPassword = "12345" })).OK);
+            Assert.False((await service.SignUpAsync(new TUser { Name = "Caio", Email = "ana@b.com", Login = "caio", Password = "12345", RepeatPassword = "12345" })).OK);
+            Assert.Null(await service.GetUserAsync("caio"));
+        }
+
+        [Fact]
+        public async Task Update_trims_name_and_email()
+        {
+            var repo = new FakeUsers();
+            var profile = Valid();
+            profile.Name = " Ana Maria ";
+            profile.Email = " ana@b.com ";
+
+            Assert.True((await new UserService(repo).UpdateProfileAsync("ana", profile)).OK);
+            Assert.Equal("Ana Maria", repo.Updates[0].Profile.Name);
+            Assert.Equal("ana@b.com", repo.Updates[0].Profile.Email);
+        }
+
+        [Fact]
+        public async Task Update_of_unknown_login_fails()
+        {
+            var repo = new FakeUsers();
+            Assert.False((await new UserService(repo).UpdateProfileAsync("ninguem", Valid())).OK);
+            Assert.Empty(repo.Updates);
+        }
+
         private sealed class ProfileUpdateCall
         {
             public int UserId { get; set; }
@@ -190,6 +269,8 @@ namespace Nienow.Shinrikai.Tests
             public bool ColumnEnsured { get; private set; }
 
             public string Password(int id) => _passwords[id];
+
+            public void SetPassword(int id, string stored) => _passwords[id] = stored;
 
             public Task<TUser?> GetByLoginAsync(string login, CancellationToken ct = default) =>
                 Task.FromResult(_users.FirstOrDefault(u => u.Login == login));
