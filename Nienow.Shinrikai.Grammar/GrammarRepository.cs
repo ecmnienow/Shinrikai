@@ -17,6 +17,8 @@ namespace Nienow.Shinrikai.Grammar
         Task<IReadOnlyList<GrammarSummary>> ListByLevelAsync(EJLPT? level, CancellationToken ct = default);
         Task<TGrammar?> GetAsync(int id, CancellationToken ct = default);
         Task<IReadOnlySet<int>> GetGrammarsWithExercisesAsync(CancellationToken ct = default);
+        /// <summary>Exercícios de cada gramática, pelo ID da gramática (anotação adaptativa).</summary>
+        Task<ILookup<int, ExerciseLevel>> ListExercisesAsync(CancellationToken ct = default);
         Task AddAsync(string title, string? level, string body, int[] requisites, CancellationToken ct = default);
         Task UpdateAsync(int id, string title, string? level, string body, int[] requisites, CancellationToken ct = default);
     }
@@ -58,6 +60,14 @@ namespace Nienow.Shinrikai.Grammar
             var ids = await _db.QueryAsync("SELECT DISTINCT EXR_GRM_ID FROM EXERCISES WHERE EXR_GRM_ID IS NOT NULL",
                 r => r.GetInt("EXR_GRM_ID"), ct);
             return new HashSet<int>(ids);
+        }
+
+        public async Task<ILookup<int, ExerciseLevel>> ListExercisesAsync(CancellationToken ct = default)
+        {
+            var rows = await _db.QueryAsync("SELECT EXR_GRM_ID, EXR_ID, EXR_LEVEL FROM EXERCISES WHERE EXR_GRM_ID IS NOT NULL",
+                r => new KeyValuePair<int, ExerciseLevel>(r.GetInt("EXR_GRM_ID"), new ExerciseLevel(r.GetInt("EXR_ID"), JlptLevel.Parse(r.GetNullableString("EXR_LEVEL")))),
+                ct);
+            return rows.ToLookup(r => r.Key, r => r.Value);
         }
 
         public Task AddAsync(string title, string? level, string body, int[] requisites, CancellationToken ct = default) =>

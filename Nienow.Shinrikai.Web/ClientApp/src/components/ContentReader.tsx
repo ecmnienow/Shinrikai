@@ -1,11 +1,20 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { api, errorMessage, fire } from '../api/client'
-import type { ContentGroup, ContentListItem } from '../api/types'
+import type { ContentGroup, ContentListItem, StudyStatus } from '../api/types'
 import { EditLink, PageTitle } from './common'
 
 /** Tempo de leitura para declarar conhecimento (setTimeout de 20000 ms do original). */
 export const READING_TIME_MS = 20_000
+
+/** Marca e descrição de cada situação da anotação adaptativa, na ordem da legenda. */
+const STATUS: Record<StudyStatus, { mark: string; label: string }> = {
+  New: { mark: '○', label: 'Não estudado' },
+  Studied: { mark: '◐', label: 'Estudado' },
+  Review: { mark: '↻', label: 'Revisar (mais erros que acertos nos exercícios)' },
+  Mastered: { mark: '✓', label: 'Dominado (todos os exercícios acertados)' },
+  Locked: { mark: '🔒', label: 'Bloqueado' },
+}
 
 /**
  * Estrutura comum de Views/Grammar/Index.cshtml e Views/Text/Index.cshtml: menu por nível à
@@ -52,7 +61,12 @@ export function ContentReader({ basePath, title, help, emptyText, onLocked, exer
       setContent(await api<{ title: string; body: string }>(`${basePath}/${item.id}`))
       // TriggerTimeOut: reinicia a cada troca de conteúdo.
       window.clearTimeout(timer.current)
-      timer.current = window.setTimeout(() => fire(`${basePath}/${item.id}/knowledge`), READING_TIME_MS)
+      timer.current = window.setTimeout(() => {
+        fire(`${basePath}/${item.id}/knowledge`)
+        // Só "Não estudado" muda: Revisar e Dominado vêm dos exercícios, não da leitura.
+        if (item.status === 'New')
+          setGroups((gs) => gs.map((g) => ({ ...g, items: g.items.map((i) => (i.id === item.id ? { ...i, status: 'Studied' } : i)) })))
+      }, READING_TIME_MS)
     } catch (e) {
       setError(errorMessage(e, 'Falha ao carregar.'))
     }
@@ -84,9 +98,10 @@ export function ContentReader({ basePath, title, help, emptyText, onLocked, exer
                       type="button"
                       className={`content-item ${active?.id === item.id ? 'active' : ''} ${item.hasEnoughLevel ? '' : 'locked'}`}
                       onClick={() => select(item)}
-                      title={item.hasEnoughLevel ? undefined : 'Bloqueado'}
+                      title={STATUS[item.status].label}
+                      aria-label={`${item.title} (${STATUS[item.status].label})`}
                     >
-                      {!item.hasEnoughLevel && <span aria-hidden="true">🔒 </span>}
+                      <span className={`status-mark ${item.status}`} aria-hidden="true">{STATUS[item.status].mark}</span>
                       {item.title}
                     </button>
                     <EditLink to={editLink(item.id)} label={`Editar ${item.title}`} />
@@ -96,6 +111,13 @@ export function ContentReader({ basePath, title, help, emptyText, onLocked, exer
             )}
           </div>
         ))}
+        {groups.length > 0 && (
+          <ul className="status-legend" aria-label="Legenda">
+            {Object.entries(STATUS).map(([status, s]) => (
+              <li key={status}><span className={`status-mark ${status}`} aria-hidden="true">{s.mark}</span>{s.label}</li>
+            ))}
+          </ul>
+        )}
         {active && showExercises(active) && (
           <Link className="button primary block" to={exercisesLink(active.id)}>Exercícios</Link>
         )}

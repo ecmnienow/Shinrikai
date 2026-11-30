@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Data.Common;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Nienow.DataBaseConn;
@@ -12,6 +13,8 @@ namespace Nienow.Shinrikai.Text
         Task<IReadOnlyList<TText>> ListAsync(CancellationToken ct = default);
         Task<TText?> GetAsync(int id, CancellationToken ct = default);
         Task<IReadOnlySet<int>> GetTextsWithExercisesAsync(CancellationToken ct = default);
+        /// <summary>Exercícios de cada texto, pelo ID do texto (anotação adaptativa).</summary>
+        Task<ILookup<int, ExerciseLevel>> ListExercisesAsync(CancellationToken ct = default);
         Task AddAsync(string title, string? level, string body, CancellationToken ct = default);
         Task UpdateAsync(int id, string title, string? level, string body, CancellationToken ct = default);
     }
@@ -32,6 +35,14 @@ namespace Nienow.Shinrikai.Text
             var ids = await _db.QueryAsync("SELECT DISTINCT EXR_TXT_ID FROM EXERCISES WHERE EXR_TXT_ID IS NOT NULL",
                 r => r.GetInt("EXR_TXT_ID"), ct);
             return new HashSet<int>(ids);
+        }
+
+        public async Task<ILookup<int, ExerciseLevel>> ListExercisesAsync(CancellationToken ct = default)
+        {
+            var rows = await _db.QueryAsync("SELECT EXR_TXT_ID, EXR_ID, EXR_LEVEL FROM EXERCISES WHERE EXR_TXT_ID IS NOT NULL",
+                r => new KeyValuePair<int, ExerciseLevel>(r.GetInt("EXR_TXT_ID"), new ExerciseLevel(r.GetInt("EXR_ID"), JlptLevel.Parse(r.GetNullableString("EXR_LEVEL")))),
+                ct);
+            return rows.ToLookup(r => r.Key, r => r.Value);
         }
 
         public Task AddAsync(string title, string? level, string body, CancellationToken ct = default) =>

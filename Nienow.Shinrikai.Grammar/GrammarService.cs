@@ -6,14 +6,16 @@ using System.Threading.Tasks;
 using Nienow.DataBaseConn;
 using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Core.Adaptive;
+using Monitor = Nienow.Helper.Monitor;
 
 namespace Nienow.Shinrikai.Grammar
 {
     /// <summary>Port de GrammarManager.cs + GrammarController (mapa adaptativo).</summary>
-    public sealed class GrammarService(IGrammarRepository repository, IKnowledgeStore knowledge, TimeProvider? clock = null)
+    public sealed class GrammarService(IGrammarRepository repository, IKnowledgeStore knowledge, IMonitorStore monitors, TimeProvider? clock = null)
     {
         private readonly IGrammarRepository _repository = repository;
         private readonly IKnowledgeStore _knowledge = knowledge;
+        private readonly IMonitorStore _monitors = monitors;
         private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
         /// <summary>GrammarManager.ListGrammars + ordenação do GrammarController.Index.</summary>
@@ -22,14 +24,16 @@ namespace Nienow.Shinrikai.Grammar
             var grammars = await _repository.ListAsync(ct);
             var declared = await _knowledge.GetDeclaredAsync(KnowledgeTables.Grammar, userId, ct);
             var withExercises = await _repository.GetGrammarsWithExercisesAsync(ct);
-            return BuildMap(grammars, declared, withExercises, userLevel);
+            var exercises = await _repository.ListExercisesAsync(ct);
+            var monitors = await _monitors.GetManyAsync(MonitorTables.Exercise, userId, exercises.SelectMany(g => g).Select(e => e.Id).ToList(), ct);
+            return BuildMap(grammars, declared, withExercises, exercises, monitors, userLevel);
         }
 
         /// <summary>
         /// Agrupa por nível (grupos em ordem de nível), com os conteúdos liberados primeiro dentro de
         /// cada grupo, mantendo a ordem do banco.
         /// </summary>
-        public static IReadOnlyList<GrammarMapGroup> BuildMap(IEnumerable<TGrammar> grammars, IReadOnlySet<int> declared, IReadOnlySet<int> withExercises, EJLPT userLevel)
+        public static IReadOnlyList<GrammarMapGroup> BuildMap(IEnumerable<TGrammar> grammars, IReadOnlySet<int> declared, IReadOnlySet<int> withExercises, ILookup<int, ExerciseLevel> exercises, IReadOnlyDictionary<int, Monitor> monitors, EJLPT userLevel)
         {
             var items = new List<GrammarMapItem>();
             foreach (var grammar in grammars)
@@ -38,7 +42,8 @@ namespace Nienow.Shinrikai.Grammar
                 var declaredCount = AdaptiveMap.ParseRequisites(grammar.RawRequisites).Distinct().Count(declared.Contains);
                 var hasKnowledge = AdaptiveMap.HasKnowledge(grammar.RawRequisites, declaredCount);
                 var unlocked = AdaptiveMap.IsUnlocked(userLevel, grammar.Level, hasKnowledge);
-                items.Add(new GrammarMapItem(grammar.Index, grammar.Title, grammar.Level, unlocked, withExercises.Contains(grammar.Index)));
+                var status = AdaptiveAnnotation.Status(unlocked, declared.Contains(grammar.Index), exercises[grammar.Index], monitors, userLevel);
+                items.Add(new GrammarMapItem(grammar.Index, grammar.Title, grammar.Level, unlocked, withExercises.Contains(grammar.Index), status));
             }
 
             return items

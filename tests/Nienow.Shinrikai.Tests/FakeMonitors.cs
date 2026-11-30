@@ -37,6 +37,18 @@ namespace Nienow.Shinrikai.Tests
             return Task.FromResult<IReadOnlyDictionary<int, int>>(counters);
         }
 
+        public Task<IReadOnlyDictionary<int, Monitor>> GetManyAsync(MonitorTable table, int userId, IReadOnlyList<int> itemIds, CancellationToken ct = default)
+        {
+            var monitors = new Dictionary<int, Monitor>();
+            foreach (var itemId in itemIds)
+            {
+                var monitor = Find(table, userId, itemId);
+                if (monitor != null)
+                    monitors[itemId] = Clone(monitor);
+            }
+            return Task.FromResult<IReadOnlyDictionary<int, Monitor>>(monitors);
+        }
+
         public Task SaveAsync(MonitorTable table, Monitor monitor, CancellationToken ct = default)
         {
             if (monitor.IsNew)

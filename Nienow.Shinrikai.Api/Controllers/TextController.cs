@@ -24,7 +24,7 @@ namespace Nienow.Shinrikai.Api.Controllers
         {
             await Log("Pagina inicial", null, ct);
             var level = await CurrentLevelAsync(_users, ct);
-            return await _texts.ListAsync(level, ct);
+            return await _texts.ListAsync(User.UserId(), level, ct);
         }
 
         /// <summary>Corpo com a furigana escondida conforme o conhecimento do aluno.</summary>

@@ -16,6 +16,7 @@ using Nienow.Shinrikai.Text;
 using Nienow.Shinrikai.Vocabulary;
 using Nienow.Shinrikai.Vocabulary.Model;
 using Xunit;
+using Monitor = Nienow.Helper.Monitor;
 
 namespace Nienow.Shinrikai.Tests
 {
@@ -126,7 +127,8 @@ namespace Nienow.Shinrikai.Tests
             };
 
             // Aluno N5 que já leu o conteúdo 1.
-            var map = GrammarService.BuildMap(grammars, new HashSet<int> { 1 }, new HashSet<int> { 2 }, EJLPT.N5);
+            var exercises = new[] { new ExerciseLevel(20, EJLPT.N5) }.ToLookup(e => 2);
+            var map = GrammarService.BuildMap(grammars, new HashSet<int> { 1 }, new HashSet<int> { 2 }, exercises, new Dictionary<int, Monitor>(), EJLPT.N5);
 
             Assert.Equal(new[] { EJLPT.N5, EJLPT.N4, EJLPT.N3 }, map.Select(g => g.Level));
             var n4 = map[1].Items;
@@ -135,13 +137,16 @@ namespace Nienow.Shinrikai.Tests
             Assert.False(n4[1].HasEnoughLevel);  // falta o requisito 2
             Assert.True(n4[0].HasExercises);
             Assert.False(map[2].Items[0].HasEnoughLevel); // N3 = dois acima
+            Assert.Equal(EStudyStatus.Studied, map[0].Items[0].Status);
+            Assert.Equal(EStudyStatus.New, n4[0].Status);
+            Assert.Equal(EStudyStatus.Locked, n4[1].Status);
         }
 
         [Fact]
         public void Locked_items_go_after_unlocked_in_the_same_level()
         {
             var grammars = new[] { G(1, EJLPT.N4, "009"), G(2, EJLPT.N4) };
-            var map = GrammarService.BuildMap(grammars, new HashSet<int>(), new HashSet<int>(), EJLPT.N5);
+            var map = GrammarService.BuildMap(grammars, new HashSet<int>(), new HashSet<int>(), new ExerciseLevel[0].ToLookup(e => e.Id), new Dictionary<int, Monitor>(), EJLPT.N5);
             Assert.Equal(new[] { 2, 1 }, map[0].Items.Select(i => i.Id));
         }
 
@@ -164,13 +169,16 @@ namespace Nienow.Shinrikai.Tests
                 new TText { Index = 2, Title = "b", Level = EJLPT.N3 },
                 new TText { Index = 3, Title = "c", Level = EJLPT.N4 },
             };
-            var list = TextService.BuildList(texts, new HashSet<int> { 3 }, EJLPT.N5);
+            var exercises = new[] { new ExerciseLevel(30, EJLPT.N5) }.ToLookup(e => 3);
+            var monitors = new Dictionary<int, Monitor> { { 30, new Monitor { VcbID = 30, FailCounter = 2, SuccessCounter = 1 } } };
+            var list = TextService.BuildList(texts, new HashSet<int> { 3 }, new HashSet<int>(), exercises, monitors, EJLPT.N5);
 
             Assert.Equal(new[] { EJLPT.N5, EJLPT.N4, EJLPT.N3 }, list.Select(g => g.Level));
             Assert.True(list[0].Items[0].HasEnoughLevel);
             Assert.True(list[1].Items[0].HasEnoughLevel);  // N4 = um acima
             Assert.True(list[1].Items[0].HasExercises);
             Assert.False(list[2].Items[0].HasEnoughLevel); // N3 = dois acima
+            Assert.Equal(EStudyStatus.Review, list[1].Items[0].Status);
         }
 
         [Fact]
@@ -192,6 +200,9 @@ namespace Nienow.Shinrikai.Tests
 
             public Task<IReadOnlySet<int>> GetTextsWithExercisesAsync(CancellationToken ct = default) =>
                 Task.FromResult<IReadOnlySet<int>>(new HashSet<int>());
+
+            public Task<ILookup<int, ExerciseLevel>> ListExercisesAsync(CancellationToken ct = default) =>
+                Task.FromResult(new ExerciseLevel[0].ToLookup(e => e.Id));
 
             public Task AddAsync(string title, string? level, string body, CancellationToken ct = default) =>
                 Task.CompletedTask;

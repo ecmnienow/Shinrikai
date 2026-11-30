@@ -19,7 +19,7 @@ namespace Nienow.Shinrikai.Grammar
     }
 
     /// <summary>Item do mapa (GGrammar).</summary>
-    public record GrammarMapItem(int Id, string Title, EJLPT Level, bool HasEnoughLevel, bool HasExercises);
+    public record GrammarMapItem(int Id, string Title, EJLPT Level, bool HasEnoughLevel, bool HasExercises, EStudyStatus Status);
 
     public record GrammarMapGroup(EJLPT Level, IReadOnlyList<GrammarMapItem> Items);
 

@@ -141,12 +141,16 @@ export interface Kanji {
 
 // ---- Gramática / Texto ----
 
+/** Anotação adaptativa (EStudyStatus): situação do aluno no conteúdo. */
+export type StudyStatus = 'Locked' | 'New' | 'Studied' | 'Review' | 'Mastered'
+
 export interface ContentListItem {
   id: number
   title: string
   level: Jlpt
   hasEnoughLevel: boolean
   hasExercises: boolean
+  status: StudyStatus
 }
 
 export interface ContentGroup {

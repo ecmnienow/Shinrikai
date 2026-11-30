@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using Monitor = Nienow.Helper.Monitor;
@@ -52,6 +53,9 @@ namespace Nienow.DataBaseConn
         /// <summary>Contador de cada item para o usuário (só itens com registro).</summary>
         Task<IReadOnlyDictionary<int, int>> GetCountersAsync(MonitorTable table, int userId, IReadOnlyList<int> itemIds, CancellationToken ct = default);
 
+        /// <summary>Monitor de cada item para o usuário (só itens com registro).</summary>
+        Task<IReadOnlyDictionary<int, Monitor>> GetManyAsync(MonitorTable table, int userId, IReadOnlyList<int> itemIds, CancellationToken ct = default);
+
         Task SaveAsync(MonitorTable table, Monitor monitor, CancellationToken ct = default);
     }
 
@@ -75,16 +79,22 @@ namespace Nienow.DataBaseConn
         public Task<Monitor?> GetAsync(MonitorTable t, int userId, int itemId, CancellationToken ct = default)
         {
             var sql = $"SELECT * FROM {t.Table} WHERE {t.ItemColumn} = @ITEM AND {t.User} = @USR";
-            return _db.QuerySingleOrDefaultAsync(sql, r => new Monitor
-            {
-                ID = r.GetInt(t.Id),
-                UsrID = r.GetInt(t.User),
-                VcbID = r.GetInt(t.ItemColumn),
-                Counter = t.HasCounter ? r.GetInt(t.Counter) : 0,
-                FailCounter = r.GetInt(t.Fails),
-                SuccessCounter = r.GetInt(t.Successes),
-                LastHittedTime = r.GetDateTimeOrDefault(t.LastHit),
-            }, ct, ("@ITEM", itemId), ("@USR", userId));
+            return _db.QuerySingleOrDefaultAsync(sql, r => Map(r, t), ct, ("@ITEM", itemId), ("@USR", userId));
+        }
+
+        public async Task<IReadOnlyDictionary<int, Monitor>> GetManyAsync(MonitorTable t, int userId, IReadOnlyList<int> itemIds, CancellationToken ct = default)
+        {
+            var monitors = new Dictionary<int, Monitor>();
+            if (itemIds.Count == 0)
+                return monitors;
+
+            var parameters = new List<(string Name, object? Value)> { ("@USR", userId) };
+            var inSql = DbExtensions.InClause(itemIds, parameters);
+
+            var sql = $"SELECT * FROM {t.Table} WHERE {t.User} = @USR AND {t.ItemColumn} IN ({inSql})";
+            foreach (var monitor in await _db.QueryAsync(sql, r => Map(r, t), ct, parameters.ToArray()))
+                monitors.TryAdd(monitor.VcbID, monitor);
+            return monitors;
         }
 
         public async Task<IReadOnlyDictionary<int, int>> GetCountersAsync(MonitorTable t, int userId, IReadOnlyList<int> itemIds, CancellationToken ct = default)
@@ -136,5 +146,17 @@ namespace Nienow.DataBaseConn
                 $"UPDATE {t.Table} SET {counterSet}{t.Fails} = @FAI, {t.Successes} = @SUC, {t.LastHit} = @HIT WHERE {t.Id} = @ID",
                 ct, parameters.ToArray());
         }
+
+        private static Monitor Map(DbDataReader r, MonitorTable t) =>
+            new Monitor
+            {
+                ID = r.GetInt(t.Id),
+                UsrID = r.GetInt(t.User),
+                VcbID = r.GetInt(t.ItemColumn),
+                Counter = t.HasCounter ? r.GetInt(t.Counter) : 0,
+                FailCounter = r.GetInt(t.Fails),
+                SuccessCounter = r.GetInt(t.Successes),
+                LastHittedTime = r.GetDateTimeOrDefault(t.LastHit),
+            };
     }
 }

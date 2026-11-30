@@ -158,6 +158,15 @@ button[aria-pressed='true'] { background: var(--surface-2); border-color: var(--
 .content-item.locked { color: var(--muted); }
 .content-item.success { color: var(--ok); }
 .content-item.fail { color: var(--err); }
+
+/* Anotação adaptativa no mapa de gramática e textos. */
+.status-mark { display: inline-block; width: 1.4em; text-align: center; font-weight: 700; }
+.status-mark.New { color: var(--muted); }
+.status-mark.Review { color: var(--warn); }
+.status-mark.Mastered { color: var(--ok); }
+.content-item.active .status-mark { color: inherit; }
+.reader-menu .status-legend { margin: 0.75rem 0; font-size: 0.8rem; color: var(--muted); }
+.status-legend li { display: flex; align-items: baseline; }
 .reader-content { min-width: 0; }
 .question { font-size: 1.15rem; white-space: pre-wrap; }
 .option { font-size: 1.05rem; }

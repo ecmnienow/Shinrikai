@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Nienow.DataBaseConn;
 using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Core.Adaptive;
+using Monitor = Nienow.Helper.Monitor;
 
 namespace Nienow.Shinrikai.Text
 {
@@ -18,21 +19,26 @@ namespace Nienow.Shinrikai.Text
         private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
         /// <summary>TextManager.ListTexts + ordenação do TextController.Index.</summary>
-        public async Task<IReadOnlyList<TextListGroup>> ListAsync(EJLPT userLevel, CancellationToken ct = default)
+        public async Task<IReadOnlyList<TextListGroup>> ListAsync(int userId, EJLPT userLevel, CancellationToken ct = default)
         {
             var texts = await _repository.ListAsync(ct);
+            var declared = await _knowledge.GetDeclaredAsync(KnowledgeTables.Text, userId, ct);
             var withExercises = await _repository.GetTextsWithExercisesAsync(ct);
-            return BuildList(texts, withExercises, userLevel);
+            var exercises = await _repository.ListExercisesAsync(ct);
+            var monitors = await _monitors.GetManyAsync(MonitorTables.Exercise, userId, exercises.SelectMany(g => g).Select(e => e.Id).ToList(), ct);
+            return BuildList(texts, withExercises, declared, exercises, monitors, userLevel);
         }
 
         /// <summary>Agrupa por nível, com os textos liberados primeiro. Texto sem nível entra no N5, como no original.</summary>
-        public static IReadOnlyList<TextListGroup> BuildList(IEnumerable<TText> texts, IReadOnlySet<int> withExercises, EJLPT userLevel)
+        public static IReadOnlyList<TextListGroup> BuildList(IEnumerable<TText> texts, IReadOnlySet<int> withExercises, IReadOnlySet<int> declared, ILookup<int, ExerciseLevel> exercises, IReadOnlyDictionary<int, Monitor> monitors, EJLPT userLevel)
         {
             var items = new List<TextListItem>();
             foreach (var text in texts)
             {
                 var level = text.Level == EJLPT.None ? EJLPT.N5 : text.Level;
-                items.Add(new TextListItem(text.Index, text.Title, level, JlptLevel.HasEnoughLevel(userLevel, level), withExercises.Contains(text.Index)));
+                var unlocked = JlptLevel.HasEnoughLevel(userLevel, level);
+                var status = AdaptiveAnnotation.Status(unlocked, declared.Contains(text.Index), exercises[text.Index], monitors, userLevel);
+                items.Add(new TextListItem(text.Index, text.Title, level, unlocked, withExercises.Contains(text.Index), status));
             }
 
             return items

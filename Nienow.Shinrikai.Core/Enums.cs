@@ -15,4 +15,13 @@ namespace Nienow.Shinrikai.Core
         Male = 0,
         Female = 1
     }
+
+    public enum EStudyStatus
+    {
+        Locked = 0,
+        New = 1,
+        Studied = 2,
+        Review = 3,
+        Mastered = 4
+    }
 }
