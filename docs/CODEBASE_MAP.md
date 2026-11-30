@@ -80,7 +80,7 @@ Nienow.Shinrikai.Text/          leitura com stretchtext
 Nienow.Shinrikai.Exercises/     ordenação adaptativa
 Nienow.Shinrikai.Dictionary/    DictionaryService.cs — busca em memória sobre o vocabulário
 Nienow.Shinrikai.Monitoring/    log INTERACTIONS (dados da pesquisa) + MonitorStore e KnowledgeStore (tabelas *_MONITOR)
-Nienow.Shinrikai.Api/           API (só /api): Program.cs, Controllers/, Auth/, ApiExceptionHandler, appsettings*
+Nienow.Shinrikai.Api/           API (só /api): Program.cs, Controllers/, Models/, Auth/, ApiExceptionHandler, appsettings*
 Nienow.Shinrikai.Web/           interface: Program.cs (arquivos estáticos + fallback + YARP), appsettings*
 Nienow.Shinrikai.Web/ClientApp/ front React + Vite + TipTap (build vai para Nienow.Shinrikai.Web/wwwroot)
 tests/Nienow.Shinrikai.Tests/   xUnit; Legacy/ = cópias literais do código original (oráculo)
@@ -224,6 +224,7 @@ que são o que os testes cobrem.
 | `ApiExceptionHandler.cs` | `DatabaseUnavailableException` → 503 com explicação; demais → 500 (detalhe só em Development) | 563 |
 | `Auth/PasswordMigration.cs` | `BackgroundService` que, ao iniciar, chama `UserService.HashPlainPasswordsAsync` (até 5 tentativas) | — |
 | `Auth/JwtTokenService.cs` | `JwtOptions`, emissão HMAC-SHA256 (480 min), claims `jlpt` e `shinrikai_session`, `User.UserId()/Jlpt()/SessionId()` | 874 |
+| `Models/*Model.cs` | Corpos de requisição e resposta da API, um arquivo por controller (`AuthModel.cs`: `LoginRequest`, `AuthenticatedUser`, `UserInfo`; `ProfileModel.cs`: `UserProfile`…), os formulários de cadastro (`KanjiForm`, `WordForm`) e `FormFileExtensions.ReadBytes` | — |
 | `Controllers/*.cs` | 11 controllers, 51 ações. Base `ShinrikaiController` (`[Authorize]`, `Log` em INTERACTIONS com o nome da tela, nível do usuário, `Result`); `StudyController` acrescenta `POST interactions` (vocabulário, transcrição, kanjis) | ~7.800 |
 | `appsettings*.json`, `Properties/launchSettings.json` | Kestrel `http://localhost:5080`, `ReverseProxy:Enabled`, `Jwt:*`, connection string (perfil `Shinrikai`) | ~300 |
 

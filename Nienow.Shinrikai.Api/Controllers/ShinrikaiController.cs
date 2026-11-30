@@ -1,18 +1,15 @@
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Nienow.Shinrikai.Api.Auth;
+using Nienow.Shinrikai.Api.Models;
 using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Monitoring;
 using Nienow.Shinrikai.User;
 
 namespace Nienow.Shinrikai.Api.Controllers
 {
-    public sealed record InteractionRequest(string Action, string? Option);
-
     /// <summary>
     /// Base dos controllers: exige login e registra cada ação em INTERACTIONS com o nome da tela,
     /// como o MonitoringManager do original.
@@ -60,21 +57,6 @@ namespace Nienow.Shinrikai.Api.Controllers
         {
             await Log(request.Action, request.Option, ct);
             return NoContent();
-        }
-    }
-
-    public static class FormFileExtensions
-    {
-        public static byte[]? ReadBytes(this IFormFile? file)
-        {
-            if ((file?.Length ?? 0) == 0)
-                return null;
-
-            using (var stream = new MemoryStream())
-            {
-                file.CopyTo(stream);
-                return stream.ToArray();
-            }
         }
     }
 }

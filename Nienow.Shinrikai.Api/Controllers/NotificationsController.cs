@@ -3,12 +3,11 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nienow.Shinrikai.Api.Auth;
+using Nienow.Shinrikai.Api.Models;
 using Nienow.Shinrikai.User;
 
 namespace Nienow.Shinrikai.Api.Controllers
 {
-    public sealed record NotificationMessage(int Id, string Message);
-
     /// <summary>
     /// Port de HomeController.GetNotification / DeclareUnderstanding: as janelas de "Ajuda" de cada
     /// tela (1 Transcrição, 3 Gramática, 4 Texto, 5 Exercícios, 6 Vocabulário, 7 Kanjis).

@@ -16,7 +16,7 @@ em `tests/Nienow.Shinrikai.Tests/Legacy` (não refatore essas cópias).
 - Bibliotecas base: `Nienow.Helper`, `Nienow.Shinrikai.Core`, `Nienow.DataBaseConn`.
 - Um projeto por domínio (`Nienow.Shinrikai.{User,Vocabulary,Kanji,Grammar,Text,Exercises,Dictionary,Monitoring}`),
   cada um com repositório + serviço.
-- API em `Nienow.Shinrikai.Api/` (só `/api`).
+- API em `Nienow.Shinrikai.Api/` (só `/api`); corpos de requisição/resposta em `Models/XModel.cs`, nunca dentro da controller.
 - Interface em `Nienow.Shinrikai.Web/`: host Kestrel que serve o build do React e encaminha `/api` para a
   API via YARP; o fonte React fica em `Nienow.Shinrikai.Web/ClientApp/`.
 - Scripts do banco em `database/`, testes em `tests/`.

@@ -3,14 +3,13 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nienow.Shinrikai.Api.Auth;
+using Nienow.Shinrikai.Api.Models;
 using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Monitoring;
 using Nienow.Shinrikai.User;
 
 namespace Nienow.Shinrikai.Api.Controllers
 {
-    public sealed record LoginRequest(string Username, string Password);
-
     /// <summary>Port de LoginController (Forms Auth + Session → JWT).</summary>
     [Route("api/auth")]
     public sealed class AuthController(UserService users, JwtTokenService tokens, IMonitoringService monitoring)

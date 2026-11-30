@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Text;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Nienow.Shinrikai.Api.Models;
 using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.User;
 
@@ -32,13 +33,6 @@ namespace Nienow.Shinrikai.Api.Auth
         public const string Jlpt = "jlpt";
         /// <summary>Substitui o Session.SessionID usado em INTERACTIONS.ITR_SESSIONID.</summary>
         public const string SessionId = "shinrikai_session";
-    }
-
-    public sealed record AuthenticatedUser(string Token, DateTime ExpiresAt, UserInfo User);
-
-    public sealed record UserInfo(int Id, string? Login, string? Name, EJLPT Jlpt, string Role)
-    {
-        public static UserInfo From(TUser user) => new UserInfo(user.ID, user.Login, user.Name, user.JLPT, user.Role);
     }
 
     public sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider clock)

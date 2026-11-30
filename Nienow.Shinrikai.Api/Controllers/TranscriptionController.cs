@@ -4,16 +4,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Nienow.Shinrikai.Api.Auth;
+using Nienow.Shinrikai.Api.Models;
 using Nienow.Shinrikai.Monitoring;
 using Nienow.Shinrikai.Vocabulary;
 using Nienow.Shinrikai.Vocabulary.Model;
 
 namespace Nienow.Shinrikai.Api.Controllers
 {
-    public sealed record GenerateTranscriptionRequest(int SubjectId, bool Mistakes);
-
-    public sealed record CheckTranscriptionRequest(IReadOnlyList<VocabularyAnswer> Answers);
-
     /// <summary>Port de TranscriptionController (Transcrição para hiragana).</summary>
     [Route("api/transcription")]
     public sealed class TranscriptionController(TranscriptionService transcription, IMonitoringService monitoring)

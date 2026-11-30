@@ -3,9 +3,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Nienow.Shinrikai.Api.Auth;
+using Nienow.Shinrikai.Api.Models;
 using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Core.Adaptive;
 using Nienow.Shinrikai.Kanji;
@@ -14,33 +14,6 @@ using Nienow.Shinrikai.User;
 
 namespace Nienow.Shinrikai.Api.Controllers
 {
-    public sealed record GenerateKanjiRequest(string Level, bool Mistakes);
-
-    public sealed record CheckKanjiRequest(IReadOnlyList<KanjiAnswer> Answers, string? Level = null);
-
-    public sealed class KanjiForm
-    {
-        public int ID { get; set; }
-        public string? KanjiLetter { get; set; }
-        public string? Kana { get; set; }
-        public string? Romaji { get; set; }
-        public string? JLPT { get; set; }
-        public string? Info { get; set; }
-        public IFormFile? Image { get; set; }
-
-        public TKanji ToKanji() =>
-            new TKanji
-            {
-                ID = ID,
-                KanjiLetter = KanjiLetter?.Trim(),
-                Kana = Kana,
-                Romaji = Romaji,
-                JLPT = JLPT,
-                Info = Info,
-                Image = Image.ReadBytes(),
-            };
-    }
-
     /// <summary>Port de KanjisController (leitura de kanjis + cadastro).</summary>
     [Route("api/kanjis")]
     public sealed class KanjisController(KanjiService kanjis, IMonitoringService monitoring)

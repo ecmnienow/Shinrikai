@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nienow.Shinrikai.Api.Auth;
+using Nienow.Shinrikai.Api.Models;
 using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Exercises;
 using Nienow.Shinrikai.Grammar;
@@ -13,8 +14,6 @@ using Nienow.Shinrikai.User;
 
 namespace Nienow.Shinrikai.Api.Controllers
 {
-    public sealed record CheckExerciseRequest(int Answer);
-
     /// <summary>Port de ExercisesController (resolução + cadastro).</summary>
     [Route("api/exercises")]
     public sealed class ExercisesController(ExercisesService exercises, GrammarService grammar, TextService texts, UserService users, IMonitoringService monitoring)

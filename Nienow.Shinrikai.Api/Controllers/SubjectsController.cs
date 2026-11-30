@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Nienow.Shinrikai.Api.Models;
 using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Monitoring;
 using Nienow.Shinrikai.User;
@@ -11,9 +12,6 @@ using Nienow.Shinrikai.Vocabulary.Model;
 
 namespace Nienow.Shinrikai.Api.Controllers
 {
-    /// <summary>Corpo de POST e PUT: só o nome (o id vem da rota).</summary>
-    public sealed record SubjectRequest(string? Name);
-
     /// <summary>Cadastro de assuntos do vocabulário (Administrator, Teacher).</summary>
     [Route("api/subjects")]
     [Authorize(Roles = Roles.ContentEditors)]
