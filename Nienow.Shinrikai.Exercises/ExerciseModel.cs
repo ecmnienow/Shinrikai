@@ -26,7 +26,16 @@ namespace Nienow.Shinrikai.Exercises
     /// O que o aluno recebe. O original devolvia o TExercise inteiro, com a resposta certa visível no
     /// navegador; aqui ela fica só no servidor.
     /// </summary>
-    public record ExerciseQuestion(int Id, string Question, IReadOnlyList<ExerciseOption> Options);
+    public sealed class ExerciseQuestion(int id, string question, IReadOnlyList<ExerciseOption> options)
+    {
+        public int Id { get; } = id;
+        public string Question { get; } = question;
+        public IReadOnlyList<ExerciseOption> Options { get; } = options;
+    }
 
-    public record ExerciseOption(int Value, string Text);
+    public sealed class ExerciseOption(int value, string text)
+    {
+        public int Value { get; } = value;
+        public string Text { get; } = text;
+    }
 }

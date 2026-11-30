@@ -43,7 +43,11 @@ namespace Nienow.Shinrikai.User
     }
 
     /// <summary>Senha ainda em texto puro, a ser trocada por hash.</summary>
-    public record PlainPassword(int UserId, string Stored);
+    public sealed class PlainPassword(int userId, string stored)
+    {
+        public int UserId { get; } = userId;
+        public string Stored { get; } = stored;
+    }
 
     public static class Roles
     {

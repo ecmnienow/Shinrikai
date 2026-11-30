@@ -19,14 +19,35 @@ namespace Nienow.Shinrikai.Grammar
     }
 
     /// <summary>Item do mapa (GGrammar).</summary>
-    public record GrammarMapItem(int Id, string Title, EJLPT Level, bool HasEnoughLevel, bool HasExercises, EStudyStatus Status);
+    public sealed class GrammarMapItem(int id, string title, EJLPT level, bool hasEnoughLevel, bool hasExercises, EStudyStatus status)
+    {
+        public int Id { get; } = id;
+        public string Title { get; } = title;
+        public EJLPT Level { get; } = level;
+        public bool HasEnoughLevel { get; } = hasEnoughLevel;
+        public bool HasExercises { get; } = hasExercises;
+        public EStudyStatus Status { get; } = status;
+    }
 
-    public record GrammarMapGroup(EJLPT Level, IReadOnlyList<GrammarMapItem> Items);
+    public sealed class GrammarMapGroup(EJLPT level, IReadOnlyList<GrammarMapItem> items)
+    {
+        public EJLPT Level { get; } = level;
+        public IReadOnlyList<GrammarMapItem> Items { get; } = items;
+    }
 
     /// <summary>Por que o conteúdo está bloqueado (GetRequisites).</summary>
-    public record GrammarRequisites(bool LevelTooHigh, string Message, IReadOnlyList<string> Requisites);
+    public sealed class GrammarRequisites(bool levelTooHigh, string message, IReadOnlyList<string> requisites)
+    {
+        public bool LevelTooHigh { get; } = levelTooHigh;
+        public string Message { get; } = message;
+        public IReadOnlyList<string> Requisites { get; } = requisites;
+    }
 
-    public record GrammarSummary(int Id, string Title);
+    public sealed class GrammarSummary(int id, string title)
+    {
+        public int Id { get; } = id;
+        public string Title { get; } = title;
+    }
 
     public sealed class GrammarForm
     {

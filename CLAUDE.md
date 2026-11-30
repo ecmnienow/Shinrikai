@@ -30,7 +30,8 @@ em `tests/Nienow.Shinrikai.Tests/Legacy` (não refatore essas cópias).
   só repete `_x = x;`. Os métodos usam os campos `_nome`, não os parâmetros do construtor.
 - Sintaxe clássica de C#: `new List<T>()` e `new[] { }` (sem `[]`/`..`), `== null` (sem `is null`/
   `is { } x`), `if`/`switch` comum (sem switch expression), `@"..."` para SQL (sem `"""`), sem ranges ou
-  funções locais. Records só para DTOs; tuplas só nos parâmetros SQL `("@ID", id)`.
+  funções locais. Sem records: DTO é `sealed class` com construtor primário e propriedades `{ get; } = x;`;
+  tuplas só nos parâmetros SQL `("@ID", id)`.
 - `out var` em vez de declarar a variável antes: `if (int.TryParse(item.Trim(), out var id))`; `out _` quando o
   valor não é usado.
 - Valor que pode ser nulo seguido de membro usa `?.` com `??`: `IsValidPage(request.Answers?.Count ?? 0)`,

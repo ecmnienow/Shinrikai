@@ -48,14 +48,38 @@ namespace Nienow.Shinrikai.Kanji
     }
 
     /// <summary>Kanji a ser lido: o aluno escreve até 3 leituras (GKanjiAnswer).</summary>
-    public record KanjiItem(int KanjiId, string Kanji, int Inputs);
+    public sealed class KanjiItem(int kanjiId, string kanji, int inputs)
+    {
+        public int KanjiId { get; } = kanjiId;
+        public string Kanji { get; } = kanji;
+        public int Inputs { get; } = inputs;
+    }
 
-    public record KanjiSession(string Level, bool Mistakes, IReadOnlyList<IReadOnlyList<KanjiItem>> Pages);
+    public sealed class KanjiSession(string level, bool mistakes, IReadOnlyList<IReadOnlyList<KanjiItem>> pages)
+    {
+        public string Level { get; } = level;
+        public bool Mistakes { get; } = mistakes;
+        public IReadOnlyList<IReadOnlyList<KanjiItem>> Pages { get; } = pages;
+    }
 
-    public record KanjiAnswer(int KanjiId, string Kanji, IReadOnlyList<string?> Answers);
+    public sealed class KanjiAnswer(int kanjiId, string kanji, IReadOnlyList<string?> answers)
+    {
+        public int KanjiId { get; } = kanjiId;
+        public string Kanji { get; } = kanji;
+        public IReadOnlyList<string?> Answers { get; } = answers;
+    }
 
     /// <summary>Resultado por kanji; <see cref="WrongInputs"/> marca cada campo errado.</summary>
-    public record KanjiResult(int KanjiId, string Kanji, IReadOnlyList<string?> Answers, IReadOnlyList<bool> WrongInputs, bool Wrong, string[] Expected, string[] Required);
+    public sealed class KanjiResult(int kanjiId, string kanji, IReadOnlyList<string?> answers, IReadOnlyList<bool> wrongInputs, bool wrong, string[] expected, string[] required)
+    {
+        public int KanjiId { get; } = kanjiId;
+        public string Kanji { get; } = kanji;
+        public IReadOnlyList<string?> Answers { get; } = answers;
+        public IReadOnlyList<bool> WrongInputs { get; } = wrongInputs;
+        public bool Wrong { get; } = wrong;
+        public string[] Expected { get; } = expected;
+        public string[] Required { get; } = required;
+    }
 
     public static class KanjiLevels
     {

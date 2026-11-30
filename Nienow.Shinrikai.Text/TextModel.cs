@@ -13,9 +13,21 @@ namespace Nienow.Shinrikai.Text
     }
 
     /// <summary>Item da lista de textos (GText).</summary>
-    public record TextListItem(int Id, string Title, EJLPT Level, bool HasEnoughLevel, bool HasExercises, EStudyStatus Status);
+    public sealed class TextListItem(int id, string title, EJLPT level, bool hasEnoughLevel, bool hasExercises, EStudyStatus status)
+    {
+        public int Id { get; } = id;
+        public string Title { get; } = title;
+        public EJLPT Level { get; } = level;
+        public bool HasEnoughLevel { get; } = hasEnoughLevel;
+        public bool HasExercises { get; } = hasExercises;
+        public EStudyStatus Status { get; } = status;
+    }
 
-    public record TextListGroup(EJLPT Level, IReadOnlyList<TextListItem> Items);
+    public sealed class TextListGroup(EJLPT level, IReadOnlyList<TextListItem> items)
+    {
+        public EJLPT Level { get; } = level;
+        public IReadOnlyList<TextListItem> Items { get; } = items;
+    }
 
     public sealed class TextForm
     {

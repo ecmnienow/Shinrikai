@@ -418,7 +418,7 @@ Depois, `GET /{id}` devolve a pergunta sem a resposta, e o front embaralha as op
 - **C#:**
   - `ImplicitUsings` desligado: todo arquivo declara seus `using`, com `System.*` primeiro e fora do namespace.
   - Namespaces sempre em bloco (`namespace X { }`).
-  - Primary constructors, classes `sealed`, records para DTOs.
+  - Primary constructors, classes `sealed`; DTOs também são classes (sem records).
   - Alias `using Monitor = Nienow.Helper.Monitor;`.
   - Nos controllers, `Core.Response` é qualificado, para não colidir com `ControllerBase.Response`.
 - **Camadas:** controller fino → serviço (regras, `Response` para validação) → repositório (SQL). Erros de

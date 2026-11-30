@@ -139,7 +139,7 @@ namespace Nienow.Shinrikai.Tests
             var kou = r.Report(K("行")).Readings.Single(x => x.Reading == "こう");
             Assert.Equal("N4", kou.RequiredFrom);
             Assert.Equal("kou", kou.Romaji);
-            Assert.Equal(new[] { new ReadingWord("銀行", "ぎんこう", "N4") }, kou.Words);
+            Assert.Equivalent(new[] { new ReadingWord("銀行", "ぎんこう", "N4") }, kou.Words, strict: true);
         }
     }
 }

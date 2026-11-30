@@ -7,20 +7,50 @@ using System.Text;
 namespace Nienow.Shinrikai.Kanji
 {
     /// <summary>Forma escrita de uma palavra do vocabulário, com o kana da palavra.</summary>
-    public record VocabularyForm(int WordId, string Kana, string Written);
+    public sealed class VocabularyForm(int wordId, string kana, string written)
+    {
+        public int WordId { get; } = wordId;
+        public string Kana { get; } = kana;
+        public string Written { get; } = written;
+    }
 
     /// <summary>Um kanji da palavra e a leitura que ele tem nela.</summary>
-    public record KanjiReading(string Kanji, string Reading);
+    public sealed class KanjiReading(string kanji, string reading)
+    {
+        public string Kanji { get; } = kanji;
+        public string Reading { get; } = reading;
+    }
 
-    public record ReadingWord(string Word, string Kana, string Level);
+    public sealed class ReadingWord(string word, string kana, string level)
+    {
+        public string Word { get; } = word;
+        public string Kana { get; } = kana;
+        public string Level { get; } = level;
+    }
 
     /// <summary><see cref="RequiredFrom"/> null: nenhuma palavra de treino usa a leitura.</summary>
-    public record ReadingLevelInfo(string Reading, string? Romaji, string? RequiredFrom, IReadOnlyList<ReadingWord> Words);
+    public sealed class ReadingLevelInfo(string reading, string? romaji, string? requiredFrom, IReadOnlyList<ReadingWord> words)
+    {
+        public string Reading { get; } = reading;
+        public string? Romaji { get; } = romaji;
+        public string? RequiredFrom { get; } = requiredFrom;
+        public IReadOnlyList<ReadingWord> Words { get; } = words;
+    }
 
     /// <summary><see cref="MissingKanji"/> vazio: leitura especial (今日) ou leitura faltando no cadastro.</summary>
-    public record UnalignedWord(string Word, string Kana, IReadOnlyList<string> MissingKanji);
+    public sealed class UnalignedWord(string word, string kana, IReadOnlyList<string> missingKanji)
+    {
+        public string Word { get; } = word;
+        public string Kana { get; } = kana;
+        public IReadOnlyList<string> MissingKanji { get; } = missingKanji;
+    }
 
-    public record KanjiReadingReport(string Kanji, IReadOnlyList<ReadingLevelInfo> Readings, IReadOnlyList<UnalignedWord> Unaligned);
+    public sealed class KanjiReadingReport(string kanji, IReadOnlyList<ReadingLevelInfo> readings, IReadOnlyList<UnalignedWord> unaligned)
+    {
+        public string Kanji { get; } = kanji;
+        public IReadOnlyList<ReadingLevelInfo> Readings { get; } = readings;
+        public IReadOnlyList<UnalignedWord> Unaligned { get; } = unaligned;
+    }
 
     /// <summary>
     /// Extensão ao original: uma leitura é exigida no nível L quando alguma palavra do vocabulário de
@@ -226,7 +256,7 @@ namespace Nienow.Shinrikai.Kanji
                     geminated.Add(new Candidate(surface.Substring(0, surface.Length - 1) + "っ", candidate.Reading));
             }
 
-            return plain.Concat(voiced).Concat(geminated).Distinct().ToList();
+            return plain.Concat(voiced).Concat(geminated).DistinctBy(c => $"{c.Surface} {c.Reading}").ToList();
         }
 
         private static string[] Readings(TKanji kanji) =>
@@ -270,8 +300,16 @@ namespace Nienow.Shinrikai.Kanji
             return new string(chars);
         }
 
-        private sealed record ReadingUse(VocabularyForm Form, int Level);
+        private sealed class ReadingUse(VocabularyForm form, int level)
+        {
+            public VocabularyForm Form { get; } = form;
+            public int Level { get; } = level;
+        }
 
-        private sealed record Candidate(string Surface, string Reading);
+        private sealed class Candidate(string surface, string reading)
+        {
+            public string Surface { get; } = surface;
+            public string Reading { get; } = reading;
+        }
     }
 }

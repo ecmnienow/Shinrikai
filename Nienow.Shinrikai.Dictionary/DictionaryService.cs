@@ -16,10 +16,18 @@ namespace Nienow.Shinrikai.Dictionary
     }
 
     /// <summary>GSearchWord: o termo encontrado e a palavra a que pertence.</summary>
-    public record SearchWord(string FoundTerm, TWord Word);
+    public sealed class SearchWord(string foundTerm, TWord word)
+    {
+        public string FoundTerm { get; } = foundTerm;
+        public TWord Word { get; } = word;
+    }
 
     /// <summary>GResult.</summary>
-    public record SearchResult(string Term, IReadOnlyList<SearchWord> Results);
+    public sealed class SearchResult(string term, IReadOnlyList<SearchWord> results)
+    {
+        public string Term { get; } = term;
+        public IReadOnlyList<SearchWord> Results { get; } = results;
+    }
 
     /// <summary>Port de DictionaryManager.cs + DictionaryController.Search.</summary>
     public sealed class DictionaryService(IVocabularyRepository vocabulary)

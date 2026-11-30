@@ -125,16 +125,43 @@ namespace Nienow.Shinrikai.Vocabulary.Model
     /// Item a responder. <paramref name="Reading"/> é o kana mostrado sobre o kanji (furigana) quando o
     /// enunciado está em kanji; nulo nos demais casos.
     /// </summary>
-    public record VocabularyItem(int WordId, string Prompt, string? Reading = null);
+    public sealed class VocabularyItem(int wordId, string prompt, string? reading = null)
+    {
+        public int WordId { get; } = wordId;
+        public string Prompt { get; } = prompt;
+        public string? Reading { get; } = reading;
+    }
 
     /// <summary>Resposta enviada pelo aluno.</summary>
-    public record VocabularyAnswer(int WordId, string Prompt, string? Answer);
+    public sealed class VocabularyAnswer(int wordId, string prompt, string? answer)
+    {
+        public int WordId { get; } = wordId;
+        public string Prompt { get; } = prompt;
+        public string? Answer { get; } = answer;
+    }
 
     /// <summary>Resultado da correção (port de GWordAnswer, com a resposta esperada separada).</summary>
-    public record VocabularyResult(int WordId, string Prompt, string? Answer, bool Wrong, string[] Expected);
+    public sealed class VocabularyResult(int wordId, string prompt, string? answer, bool wrong, string[] expected)
+    {
+        public int WordId { get; } = wordId;
+        public string Prompt { get; } = prompt;
+        public string? Answer { get; } = answer;
+        public bool Wrong { get; } = wrong;
+        public string[] Expected { get; } = expected;
+    }
 
-    public record Subject(int Id, string Name);
+    public sealed class Subject(int id, string name)
+    {
+        public int Id { get; } = id;
+        public string Name { get; } = name;
+    }
 
     /// <summary>Lista gerada para estudo: as páginas (10 itens) ficam no cliente; a correção é por WordId.</summary>
-    public record VocabularySession(string Subject, bool ToJapanese, bool Mistakes, IReadOnlyList<IReadOnlyList<VocabularyItem>> Pages);
+    public sealed class VocabularySession(string subject, bool toJapanese, bool mistakes, IReadOnlyList<IReadOnlyList<VocabularyItem>> pages)
+    {
+        public string Subject { get; } = subject;
+        public bool ToJapanese { get; } = toJapanese;
+        public bool Mistakes { get; } = mistakes;
+        public IReadOnlyList<IReadOnlyList<VocabularyItem>> Pages { get; } = pages;
+    }
 }

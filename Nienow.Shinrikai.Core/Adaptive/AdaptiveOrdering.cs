@@ -5,7 +5,11 @@ using Nienow.Helper;
 
 namespace Nienow.Shinrikai.Core.Adaptive
 {
-    public record ExerciseLevel(int Id, EJLPT Level);
+    public sealed class ExerciseLevel(int id, EJLPT level)
+    {
+        public int Id { get; } = id;
+        public EJLPT Level { get; } = level;
+    }
 
     /// <summary>Técnica 4.4 — ordenação adaptativa (ExercisesManager.ListExercises / ListAllExercises).</summary>
     public static class AdaptiveOrdering
