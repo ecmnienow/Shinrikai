@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api, errorMessage, fetchBlobUrl, fire } from '../api/client'
 import type { SearchResult, SearchType, Word } from '../api/types'
 import { EditLink, PageTitle, playAudio } from '../components/common'
@@ -33,23 +34,32 @@ function Highlight({ text, term }: { text: string; term: string }) {
 /** Port de Views/Dictionary/Index.cshtml + Search.cshtml. */
 export function DictionaryPage() {
   const dialogs = useDialogs()
-  const [term, setTerm] = useState('')
-  const [type, setType] = useState<SearchType>('General')
+  // A pesquisa fica na URL para ser restaurada ao voltar da edição de uma palavra.
+  const [params, setParams] = useSearchParams()
+  const [term, setTerm] = useState(params.get('termo') ?? '')
+  const [type, setType] = useState<SearchType>((params.get('tipo') as SearchType) ?? 'General')
   const [result, setResult] = useState<SearchResult | null>(null)
   const [invalid, setInvalid] = useState(false)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     fire('/dictionary/interactions')
+    if (term.trim()) run()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  async function search(e?: FormEvent) {
-    e?.preventDefault()
+  function search(e: FormEvent) {
+    e.preventDefault()
     if (!term.trim()) {
       setInvalid(true)
       return
     }
     setInvalid(false)
+    setParams({ termo: term, tipo: type }, { replace: true })
+    run()
+  }
+
+  async function run() {
     setBusy(true)
     try {
       setResult(await api<SearchResult>(`/dictionary/search?term=${encodeURIComponent(term)}&type=${type}`))

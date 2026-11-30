@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, errorMessage, isNotFound, post } from '../../api/client'
 import type { Response, Subject, Word } from '../../api/types'
 import { FileField, PageTitle } from '../../components/common'
@@ -24,6 +24,7 @@ const emptySlot = (): Slot => ({ kanji: '', subject: '', translation: '', image:
 export function VocabularyRegisterPage() {
   const dialogs = useDialogs()
   const navigate = useNavigate()
+  const location = useLocation()
   const [params] = useSearchParams()
   const [wordId, setWordId] = useState(Number(params.get('id') ?? 0))
   const [subjects, setSubjects] = useState<Subject[]>([])
@@ -68,6 +69,9 @@ export function VocabularyRegisterPage() {
     }
   }
 
+  // Edição aberta de outra tela (ex.: Dicionário) volta para ela; key 'default' = página aberta direto, sem histórico no app.
+  const leave = () => (params.get('id') && location.key !== 'default' ? navigate(-1) : navigate('/'))
+
   const setSlot = (index: number, patch: Partial<Slot>) =>
     setSlots((s) => s.map((slot, i) => (i === index ? { ...slot, ...patch } : slot)))
 
@@ -103,7 +107,7 @@ export function VocabularyRegisterPage() {
         setRomaji('')
         setSlots([emptySlot(), emptySlot(), emptySlot()])
       } else {
-        navigate(-1)
+        leave()
       }
     } catch (e) {
       dialogs.error(errorMessage(e, wordId === 0 ? 'Não foi possível cadastrar a nova palavra!' : 'Não foi possível alterar a palavra!'))
@@ -148,7 +152,7 @@ export function VocabularyRegisterPage() {
 
       <div className="row">
         <button type="button" className="primary" onClick={register} disabled={busy}>{wordId === 0 ? 'Cadastrar' : 'Alterar'}</button>
-        <button type="button" onClick={() => navigate('/')}>Cancelar</button>
+        <button type="button" onClick={leave}>Cancelar</button>
       </div>
     </main>
   )
