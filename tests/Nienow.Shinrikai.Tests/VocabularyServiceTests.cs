@@ -329,5 +329,45 @@ namespace Nienow.Shinrikai.Tests
             Assert.False(session.Apt);
             Assert.True(session.MultipleChoice);
         }
+
+        [Fact]
+        public async Task The_difficult_word_is_an_option_in_the_other_questions()
+        {
+            var repo = Seed();
+            await repo.Service().CheckAnswersAsync(7, "Animais", false, false, new[] { new VocabularyAnswer(5, "かな5", "errado") });
+
+            var session = await Vary(repo, 7, EJLPT.N5, true);
+            Assert.All(AllItems(session).Where(i => i.WordId != 5), i => Assert.Contains("bicho5", i.Options!));
+        }
+
+        [Theory]
+        [InlineData(false, "bicho2", "かな2")]         // japonês → português: a tradução de outra palavra
+        [InlineData(true, "かな2", "bicho2, animal2")] // português → japonês: o kana de outra palavra
+        [InlineData(false, "errado", null)]           // não é resposta de nenhuma palavra
+        public async Task A_wrong_answer_from_another_word_gets_its_meaning(bool toJapanese, string answer, string? meaning)
+        {
+            var service = Seed(3).Service();
+            var results = await service.CheckAnswersAsync(7, "Animais", toJapanese, false, new[] { new VocabularyAnswer(1, "?", answer) });
+
+            var result = Assert.Single(await service.ExplainMistakesAsync("Animais", toJapanese, false, results));
+            Assert.True(result.Wrong);
+            Assert.Equal(meaning, result.Meaning);
+        }
+
+        [Fact]
+        public async Task A_right_answer_has_no_meaning()
+        {
+            var service = Seed(3).Service();
+            var results = await service.CheckAnswersAsync(7, "Animais", false, false, new[] { new VocabularyAnswer(1, "かな1", "bicho1") });
+
+            Assert.Null(Assert.Single(await service.ExplainMistakesAsync("Animais", false, false, results)).Meaning);
+        }
+
+        [Fact]
+        public async Task An_unknown_subject_keeps_the_results()
+        {
+            var results = new[] { new VocabularyResult(1, "?", "bicho2", true, new string[0]) };
+            Assert.Same(results, await Seed(3).Service().ExplainMistakesAsync("Nada", false, false, results));
+        }
     }
 }

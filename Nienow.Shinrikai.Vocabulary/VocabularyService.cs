@@ -78,6 +78,8 @@ namespace Nienow.Shinrikai.Vocabulary
             var random = rng ?? Random.Shared;
             var byId = words.ToDictionary(w => w.ID);
             var candidates = words.SelectMany(w => ExpectedAnswers(w, session.Subject, session.ToJapanese, useKanji).Take(1)).ToList();
+            var difficult = monitors.Where(m => PageVariation.IsDifficult(m.Value))
+                .SelectMany(m => ExpectedAnswers(byId[m.Key], session.Subject, session.ToJapanese, useKanji).Take(1)).ToList();
             var pages = new List<IReadOnlyList<VocabularyItem>>();
             foreach (var page in session.Pages)
             {
@@ -85,12 +87,35 @@ namespace Nienow.Shinrikai.Vocabulary
                 foreach (var item in page)
                 {
                     var right = ExpectedAnswers(byId[item.WordId], session.Subject, session.ToJapanese, useKanji);
-                    items.Add(new VocabularyItem(item.WordId, item.Prompt, item.Reading, PageVariation.Options(right, candidates, random)));
+                    items.Add(new VocabularyItem(item.WordId, item.Prompt, item.Reading, PageVariation.Options(right, candidates, difficult, random)));
                 }
                 pages.Add(items);
             }
 
             return new VocabularySession(session.Subject, session.ToJapanese, session.Mistakes, pages, apt, true);
+        }
+
+        /// <summary>
+        /// Dá o significado de cada resposta errada que é a resposta certa de outra palavra do assunto (ex.: a
+        /// alternativa escolhida por engano), para o aluno não guardar o par errado.
+        /// </summary>
+        public async Task<IReadOnlyList<VocabularyResult>> ExplainMistakesAsync(string subject, bool toJapanese, bool useKanji, IReadOnlyList<VocabularyResult> results, CancellationToken ct = default)
+        {
+            var subjects = await _repository.GetSubjectsAsync(ct);
+            var found = subjects.FirstOrDefault(s => string.Equals(s.Name, subject, StringComparison.OrdinalIgnoreCase));
+            if (found == null)
+                return results;
+
+            var words = await _repository.GetVocabularyBySubjectAsync(found.Id, ct);
+            var explained = new List<VocabularyResult>();
+            foreach (var result in results)
+            {
+                var other = result.Wrong ? words.FirstOrDefault(w => Check(w, subject, toJapanese, useKanji, result.Answer)) : null;
+                var meaning = other == null ? null : string.Join(", ", ExpectedAnswers(other, subject, !toJapanese, useKanji));
+                explained.Add(new VocabularyResult(result.WordId, result.Prompt, result.Answer, result.Wrong, result.Expected, meaning));
+            }
+
+            return explained;
         }
 
         /// <summary>CheckAnswers do original: corrige cada resposta e aplica o ManageMistake.</summary>

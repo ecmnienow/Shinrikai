@@ -137,7 +137,7 @@ O nome `Monitor` colide com `System.Threading.Monitor`: todo arquivo que o usa d
 | `Adaptive/Stretchtext.cs` | Técnica 4.3: notação `漢字「かんじ」`→`<ruby>`, esconder `<rt>` de palavras conhecidas | 995 |
 | `Adaptive/AdaptiveOrdering.cs` | Técnica 4.4: filtra exercícios por nível e embaralha; `AllExercisesTake = 10` | 299 |
 | `Adaptive/AdaptiveAnnotation.cs` | Anotação adaptativa (sem equivalente no legado, logo sem oráculo): `EStudyStatus` de cada item do mapa de gramática e textos, pelo conhecimento declarado e pelo `EXE_MONITOR` | ~480 |
-| `Adaptive/PageVariation.cs` | Variação de páginas (sem equivalente no legado): `IsApt` pelo JLPT e pelo `VOC_MONITOR` do assunto; `Options` da variante de múltipla escolha | — |
+| `Adaptive/PageVariation.cs` | Variação de páginas (sem equivalente no legado): `IsApt` pelo JLPT e pelo `VOC_MONITOR` do assunto; `IsDifficult` (erro pendente ou mais erros que acertos); `Options` da variante de múltipla escolha, com uma alternativa difícil | — |
 
 **Regras exatas** (copiadas do original, ver testes):
 - `FragmentVariation.Apply`: no acerto, se `Counter <= limiar` então `Counter = 0`, `SuccessCounter++` e
@@ -169,7 +169,11 @@ que a controller aplica sobre a sessão do `GenerateAsync` intacto):
 3. O front guarda a escolha com a aptidão da época (`localStorage["shinrikai.vocabulary.variation.<userId>"]`,
    `{multipleChoice, apt}`); quando a sessão volta com outra aptidão, a escolha é descartada e vale a recomendada.
 4. Na múltipla escolha cada item leva `Options`: a primeira resposta válida + até 3 respostas de outras palavras
-   do assunto que não são válidas para ele (`OptionCount = 4`). A correção é a mesma (`CheckAnswersAsync`).
+   do assunto que não são válidas para ele (`OptionCount = 4`). Uma delas vem das palavras `IsDifficult` do aluno
+   (`Counter > 0` ou `FailCounter > SuccessCounter`); as demais são sorteadas preferindo as outras. A correção é a
+   mesma (`CheckAnswersAsync`).
+5. Depois da correção, `ExplainMistakesAsync` dá `Meaning` a cada resposta errada que é a resposta certa de outra
+   palavra do assunto (a alternativa marcada por engano ou um texto digitado), e a tela mostra "“X” é a tradução de Y".
 
 `read` = item em `GRA_MONITOR`/`TEX_MONITOR`. Liberado = `AdaptiveMap.IsUnlocked` na gramática e só
 `HasEnoughLevel` não restrito nos textos (sem pré-requisitos).
@@ -372,6 +376,7 @@ sequenceDiagram
         S->>S: Check (kana/kanji exato; português sem acento e caixa)
         S->>M: GetAsync → FragmentVariation.ApplyVocabulary → SaveAsync
     end
+    C->>S: ExplainMistakesAsync (meaning da resposta errada que é de outra palavra)
     S-->>W: resultados (expected só quando errado)
 ```
 

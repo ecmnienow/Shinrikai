@@ -123,6 +123,11 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
                 />
               )}
               {r?.wrong && <span className="expected" lang={answerLang}>{r.expected.join(', ')}</span>}
+              {r?.meaning && (
+                <span className="meaning">
+                  “<span lang={answerLang}>{r.answer}</span>” é a tradução de <span lang={promptLang}>{r.meaning}</span>
+                </span>
+              )}
             </div>
           )
         })}

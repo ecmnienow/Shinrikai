@@ -50,7 +50,7 @@ namespace Nienow.Shinrikai.Api.Controllers
 
             var results = await _vocabulary.CheckAnswersAsync(User.UserId(), request.Subject, request.ToJapanese, request.UseKanji, request.Answers, ct);
             await Log("Verificar respostas", results.Count(r => !r.Wrong) + " Acertos", ct);
-            return Ok(results);
+            return Ok(await _vocabulary.ExplainMistakesAsync(request.Subject, request.ToJapanese, request.UseKanji, results, ct));
         }
 
         [HttpGet("words/{id:int}/{media:regex(^(image|audio)$)}/{slot:int:range(1,3)}")]

@@ -23,7 +23,7 @@ namespace Nienow.Shinrikai.Tests
         [Fact]
         public void Options_have_the_right_answer_and_three_wrong_ones()
         {
-            var options = PageVariation.Options(new[] { "gato", "felino" }, new[] { "gato", "cão", "peixe", "ave", "rato", "cão" }, new Random(1));
+            var options = PageVariation.Options(new[] { "gato", "felino" }, new[] { "gato", "cão", "peixe", "ave", "rato", "cão" }, new string[0], new Random(1));
 
             Assert.Equal(PageVariation.OptionCount, options.Count);
             Assert.Contains("gato", options);
@@ -33,6 +33,37 @@ namespace Nienow.Shinrikai.Tests
 
         [Fact]
         public void Small_subjects_give_fewer_options() =>
-            Assert.Equal(2, PageVariation.Options(new[] { "gato" }, new[] { "gato", "cão" }, new Random(1)).Count);
+            Assert.Equal(2, PageVariation.Options(new[] { "gato" }, new[] { "gato", "cão" }, new string[0], new Random(1)).Count);
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        [InlineData(4)]
+        [InlineData(5)]
+        public void Exactly_one_option_comes_from_the_difficult_words(int seed)
+        {
+            var difficult = new[] { "cão", "peixe", "ave", "gato" };
+            var options = PageVariation.Options(new[] { "gato" }, new[] { "gato", "cão", "peixe", "ave", "rato", "lobo", "urso" }, difficult, new Random(seed));
+
+            Assert.Equal(PageVariation.OptionCount, options.Count);
+            Assert.Contains("gato", options);
+            Assert.Single(options, o => o != "gato" && difficult.Contains(o));
+        }
+
+        [Fact]
+        public void Only_difficult_words_left_still_fill_the_options()
+        {
+            var options = PageVariation.Options(new[] { "gato" }, new[] { "gato", "cão", "peixe", "ave" }, new[] { "cão", "peixe", "ave" }, new Random(1));
+            Assert.Equal(PageVariation.OptionCount, options.Count);
+        }
+
+        [Theory]
+        [InlineData(1, 0, 5, true)]  // erro pendente
+        [InlineData(0, 3, 2, true)]  // mais erros que acertos
+        [InlineData(0, 2, 2, false)]
+        [InlineData(0, 0, 0, false)]
+        public void Difficult_words_have_pending_or_prevailing_mistakes(int counter, int fails, int successes, bool expected) =>
+            Assert.Equal(expected, PageVariation.IsDifficult(new Monitor { Counter = counter, FailCounter = fails, SuccessCounter = successes }));
     }
 }

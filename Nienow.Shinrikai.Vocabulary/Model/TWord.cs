@@ -143,13 +143,15 @@ namespace Nienow.Shinrikai.Vocabulary.Model
     }
 
     /// <summary>Resultado da correção (port de GWordAnswer, com a resposta esperada separada).</summary>
-    public sealed class VocabularyResult(int wordId, string prompt, string? answer, bool wrong, string[] expected)
+    public sealed class VocabularyResult(int wordId, string prompt, string? answer, bool wrong, string[] expected, string? meaning = null)
     {
         public int WordId { get; } = wordId;
         public string Prompt { get; } = prompt;
         public string? Answer { get; } = answer;
         public bool Wrong { get; } = wrong;
         public string[] Expected { get; } = expected;
+        /// <summary>Significado da resposta errada, quando ela é a resposta certa de outra palavra do assunto.</summary>
+        public string? Meaning { get; } = meaning;
     }
 
     public sealed class Subject(int id, string name)

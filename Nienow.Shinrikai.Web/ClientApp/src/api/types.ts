@@ -68,6 +68,8 @@ export interface VocabularyResult {
   answer: string | null
   wrong: boolean
   expected: string[]
+  /** Significado da resposta errada, quando ela é a resposta certa de outra palavra do assunto. */
+  meaning?: string | null
 }
 
 export interface Word {
@@ -109,6 +111,8 @@ export interface KanjiResult {
   wrongInputs: boolean[]
   wrong: boolean
   expected: string[]
+  /** Significado da resposta errada, quando ela é a resposta certa de outra palavra do assunto. */
+  meaning?: string | null
   required: string[]
 }
 
