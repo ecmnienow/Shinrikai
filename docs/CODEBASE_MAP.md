@@ -13,7 +13,7 @@ O Shinrikai é o sistema hipermídia adaptativa para estudo de japonês do TCC d
 Esta é a versão portada de ASP.NET MVC 5 / .NET Framework 4.5 / IIS para **.NET 10 (API e interface em
 Kestrel, processos separados) + React**, mantendo o banco **Firebird**. O valor acadêmico está nas 4 técnicas de adaptatividade de
 `Nienow.Shinrikai.Core/Adaptive`, testadas 1:1 contra cópias literais do código original. A anotação
-adaptativa (`AdaptiveAnnotation`) é um acréscimo sem equivalente no legado.
+adaptativa (`AdaptiveAnnotation`) e a variação de páginas (`PageVariation`) são acréscimos sem equivalente no legado.
 
 ## Visão geral do sistema
 
@@ -137,6 +137,7 @@ O nome `Monitor` colide com `System.Threading.Monitor`: todo arquivo que o usa d
 | `Adaptive/Stretchtext.cs` | Técnica 4.3: notação `漢字「かんじ」`→`<ruby>`, esconder `<rt>` de palavras conhecidas | 995 |
 | `Adaptive/AdaptiveOrdering.cs` | Técnica 4.4: filtra exercícios por nível e embaralha; `AllExercisesTake = 10` | 299 |
 | `Adaptive/AdaptiveAnnotation.cs` | Anotação adaptativa (sem equivalente no legado, logo sem oráculo): `EStudyStatus` de cada item do mapa de gramática e textos, pelo conhecimento declarado e pelo `EXE_MONITOR` | ~480 |
+| `Adaptive/PageVariation.cs` | Variação de páginas (sem equivalente no legado): `IsApt` pelo JLPT e pelo `VOC_MONITOR` do assunto; `Options` da variante de múltipla escolha | — |
 
 **Regras exatas** (copiadas do original, ver testes):
 - `FragmentVariation.Apply`: no acerto, se `Counter <= limiar` então `Counter = 0`, `SuccessCounter++` e
@@ -158,6 +159,17 @@ O nome `Monitor` colide com `System.Threading.Monitor`: todo arquivo que o usa d
 4. Algum exercício respondido com `FailCounter > SuccessCounter` → `Review` (mesmo sem ter lido).
 5. Todos os exercícios com `SuccessCounter > 0` → `Mastered`.
 6. Lido, ou algum exercício acertado → `Studied`; senão `New`.
+
+**Variação de páginas** (`PageVariation`, só no estudo de vocabulário, via `VocabularyService.ApplyVariationAsync`,
+que a controller aplica sobre a sessão do `GenerateAsync` intacto):
+1. `IsApt(userLevel, monitors)` com os `VOC_MONITOR` das palavras do assunto: mais `FailCounter` que `SuccessCounter`
+   → não apto; sem JLPT (`None`) precisa ainda de `SuccessCounter` ≥ 10 (uma página); com JLPT, apto.
+2. `multipleChoice` nulo → vale a recomendada: múltipla escolha se não apto, digitação se apto. Com valor, vale
+   a escolha do aluno, sem bloqueio.
+3. O front guarda a escolha com a aptidão da época (`localStorage["shinrikai.vocabulary.variation.<userId>"]`,
+   `{multipleChoice, apt}`); quando a sessão volta com outra aptidão, a escolha é descartada e vale a recomendada.
+4. Na múltipla escolha cada item leva `Options`: a primeira resposta válida + até 3 respostas de outras palavras
+   do assunto que não são válidas para ele (`OptionCount = 4`). A correção é a mesma (`CheckAnswersAsync`).
 
 `read` = item em `GRA_MONITOR`/`TEX_MONITOR`. Liberado = `AdaptiveMap.IsUnlocked` na gramática e só
 `HasEnoughLevel` não restrito nos textos (sem pré-requisitos).
@@ -242,7 +254,7 @@ login; já o papel vem do JWT e exige novo login.
 | `auth` | `POST login`, `POST signup` (anônimos; signup força `Type = null`); `GET me`; `POST logout` (só registra a interação) |
 | `profile` | `GET /`; `PUT /` (dados do próprio usuário; login e papel não mudam) |
 | `subjects` | controller inteiro Ed: `GET /`, `GET {id}`, `POST /`, `PUT {id}`, `DELETE {id}` |
-| `vocabulary` | `GET subjects`; `POST sessions` (`{subjectId, toJapanese, mistakes, useKanji}`); `POST check` (`{subject, toJapanese, useKanji, answers}`, 1–10 respostas); `POST interactions`; `GET words/{id}/{image\|audio}/{1-3}`; Ed: `GET words/{id}`, `GET words?kana=`, `POST words` (multipart) |
+| `vocabulary` | `GET subjects`; `POST sessions` (`{subjectId, toJapanese, mistakes, useKanji, multipleChoice?}`; devolve `apt` e `multipleChoice` efetivos); `POST check` (`{subject, toJapanese, useKanji, answers}`, 1–10 respostas); `POST interactions`; `GET words/{id}/{image\|audio}/{1-3}`; Ed: `GET words/{id}`, `GET words?kana=`, `POST words` (multipart) |
 | `transcription` | `GET subjects`; `POST sessions`; `POST check`; `POST interactions`; `GET kanji-words?term=` |
 | `kanjis` | `POST sessions`; `POST check` (com `level`, ordena as leituras exigidas); `POST interactions`; `GET {id}/image`; Ed: `GET ?letter=`, `GET readings?letter=`, `POST /` (multipart) |
 | `grammar` | `GET /` (mapa); `GET {id}`; `GET {id}/requisites`; `POST {id}/knowledge`; Ed: `GET all?jlpt=`, `GET {id}/edit`, `POST /` |
@@ -349,8 +361,10 @@ sequenceDiagram
     participant C as VocabularyController
     participant S as VocabularyService
     participant M as MonitorStore (VOC_MONITOR)
-    W->>C: POST /sessions {subjectId, toJapanese, useKanji, mistakes}
+    W->>C: POST /sessions {subjectId, toJapanese, useKanji, mistakes, multipleChoice}
     C->>S: GenerateAsync (embaralha, páginas de 10)
+    C->>S: ApplyVariationAsync (variante sobre a sessão gerada)
+    S->>M: GetManyAsync (aptidão no assunto; sem escolha, não apto → múltipla escolha)
     S-->>W: sessão completa (sem estado no servidor)
     W->>C: POST /interactions (navegação, só log)
     W->>C: POST /check {subject, toJapanese, useKanji, answers[wordId, answer]}

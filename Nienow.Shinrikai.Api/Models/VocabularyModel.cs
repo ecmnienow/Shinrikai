@@ -4,12 +4,14 @@ using Nienow.Shinrikai.Vocabulary.Model;
 
 namespace Nienow.Shinrikai.Api.Models
 {
-    public sealed class GenerateVocabularyRequest(int subjectId, bool toJapanese, bool mistakes, bool useKanji = false)
+    public sealed class GenerateVocabularyRequest(int subjectId, bool toJapanese, bool mistakes, bool useKanji = false, bool? multipleChoice = null)
     {
         public int SubjectId { get; } = subjectId;
         public bool ToJapanese { get; } = toJapanese;
         public bool Mistakes { get; } = mistakes;
         public bool UseKanji { get; } = useKanji;
+        /// <summary>Variante escolhida pelo aluno; nula, vale a recomendada.</summary>
+        public bool? MultipleChoice { get; } = multipleChoice;
     }
 
     public sealed class CheckVocabularyRequest(string subject, bool toJapanese, IReadOnlyList<VocabularyAnswer> answers, bool useKanji = false)

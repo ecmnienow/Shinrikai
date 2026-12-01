@@ -123,13 +123,15 @@ namespace Nienow.Shinrikai.Vocabulary.Model
 
     /// <summary>
     /// Item a responder. <paramref name="Reading"/> é o kana mostrado sobre o kanji (furigana) quando o
-    /// enunciado está em kanji; nulo nos demais casos.
+    /// enunciado está em kanji; nulo nos demais casos. <paramref name="Options"/> só existe na variante de
+    /// múltipla escolha.
     /// </summary>
-    public sealed class VocabularyItem(int wordId, string prompt, string? reading = null)
+    public sealed class VocabularyItem(int wordId, string prompt, string? reading = null, IReadOnlyList<string>? options = null)
     {
         public int WordId { get; } = wordId;
         public string Prompt { get; } = prompt;
         public string? Reading { get; } = reading;
+        public IReadOnlyList<string>? Options { get; } = options;
     }
 
     /// <summary>Resposta enviada pelo aluno.</summary>
@@ -157,11 +159,14 @@ namespace Nienow.Shinrikai.Vocabulary.Model
     }
 
     /// <summary>Lista gerada para estudo: as páginas (10 itens) ficam no cliente; a correção é por WordId.</summary>
-    public sealed class VocabularySession(string subject, bool toJapanese, bool mistakes, IReadOnlyList<IReadOnlyList<VocabularyItem>> pages)
+    public sealed class VocabularySession(string subject, bool toJapanese, bool mistakes, IReadOnlyList<IReadOnlyList<VocabularyItem>> pages, bool apt = true, bool multipleChoice = false)
     {
         public string Subject { get; } = subject;
         public bool ToJapanese { get; } = toJapanese;
         public bool Mistakes { get; } = mistakes;
         public IReadOnlyList<IReadOnlyList<VocabularyItem>> Pages { get; } = pages;
+        /// <summary>Variação de páginas: apto, a digitação é a variante recomendada; senão, a múltipla escolha.</summary>
+        public bool Apt { get; } = apt;
+        public bool MultipleChoice { get; } = multipleChoice;
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Monitoring;
 using Nienow.Shinrikai.Vocabulary;
 using Nienow.Shinrikai.Vocabulary.Model;
@@ -79,6 +80,14 @@ namespace Nienow.Shinrikai.Tests
         }
 
         private static List<VocabularyItem> AllItems(VocabularySession session) => session.Pages.SelectMany(p => p).ToList();
+
+        /// <summary>Como a controller: gera a sessão do assunto 1 e aplica a variação de páginas.</summary>
+        private static async Task<VocabularySession> Vary(FakeRepository repo, int userId, EJLPT level, bool? multipleChoice)
+        {
+            var service = repo.Service();
+            var session = await service.GenerateAsync(userId, 1, false, false, false, new Random(1));
+            return await service.ApplyVariationAsync(session!, userId, level, 1, false, multipleChoice, new Random(1));
+        }
 
         [Fact]
         public async Task Generate_pages_by_ten_with_all_words_of_the_subject()
@@ -263,6 +272,62 @@ namespace Nienow.Shinrikai.Tests
             Assert.False(word.CheckTranslatedWord("Animais", "Cachorro", false));
             Assert.False(word.CheckTranslatedWord("Animais", "", false));
             Assert.True(word.CheckTranslatedWord("Animais", "いぬ", true));
+        }
+
+        [Fact]
+        public async Task Without_a_choice_the_student_not_apt_gets_multiple_choice()
+        {
+            var session = await Vary(Seed(), 1, EJLPT.None, null);
+
+            Assert.False(session.Apt);
+            Assert.True(session.MultipleChoice);
+            Assert.All(AllItems(session), i =>
+            {
+                Assert.Equal(4, i.Options!.Count);
+                Assert.Contains($"bicho{i.WordId}", i.Options);
+            });
+        }
+
+        [Fact]
+        public async Task Without_a_choice_the_apt_student_types()
+        {
+            var session = await Vary(Seed(), 1, EJLPT.N5, null);
+
+            Assert.True(session.Apt);
+            Assert.False(session.MultipleChoice);
+            Assert.All(AllItems(session), i => Assert.Null(i.Options));
+        }
+
+        [Fact]
+        public async Task The_variation_keeps_the_generated_pages()
+        {
+            var service = Seed().Service();
+            var generated = await service.GenerateAsync(1, 1, false, false, false, new Random(1));
+            var varied = await service.ApplyVariationAsync(generated!, 1, EJLPT.None, 1, false, null, new Random(1));
+
+            Assert.Equal(generated!.Pages.Select(p => p.Count), varied.Pages.Select(p => p.Count));
+            Assert.Equal(AllItems(generated).Select(i => i.Prompt), AllItems(varied).Select(i => i.Prompt));
+            Assert.Equal(generated.Subject, varied.Subject);
+        }
+
+        [Theory]
+        [InlineData(EJLPT.None, false)] // não apto pode digitar
+        [InlineData(EJLPT.N5, true)]    // apto pode pedir múltipla escolha
+        public async Task The_student_choice_is_never_blocked(EJLPT level, bool multipleChoice)
+        {
+            var session = await Vary(Seed(), 1, level, multipleChoice);
+            Assert.Equal(multipleChoice, session.MultipleChoice);
+        }
+
+        [Fact]
+        public async Task More_fails_than_hits_in_the_subject_recommends_multiple_choice()
+        {
+            var repo = Seed(3);
+            await repo.Service().CheckAnswersAsync(7, "Animais", false, false, new[] { new VocabularyAnswer(1, "かな1", "errado") });
+
+            var session = await Vary(repo, 7, EJLPT.N5, null);
+            Assert.False(session.Apt);
+            Assert.True(session.MultipleChoice);
         }
     }
 }

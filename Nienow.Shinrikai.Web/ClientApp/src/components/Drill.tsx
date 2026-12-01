@@ -8,7 +8,7 @@ import { shuffle } from './common'
  * no servidor em páginas de 10 → Anterior / Próximo / Corrigir / Repetir / Refazer erradas.
  * A correção e o contador adaptativo ficam no servidor.
  */
-export function useDrill<Item, Answer, Result extends { wrong: boolean }>({ basePath, params, emptyMessage, idOf, resultIdOf, checkBody }: {
+export function useDrill<Item, Answer, Result extends { wrong: boolean }, Session extends object = object>({ basePath, params, emptyMessage, idOf, resultIdOf, checkBody }: {
   /** "/vocabulary", "/transcription" ou "/kanjis" */
   basePath: string
   /** Parâmetros da sessão; null enquanto falta escolher (ex.: assunto). */
@@ -21,6 +21,7 @@ export function useDrill<Item, Answer, Result extends { wrong: boolean }>({ base
   const dialogs = useDialogs()
   const [mistakes, setMistakes] = useState(false)
   const [pages, setPages] = useState<Item[][] | null>(null)
+  const [session, setSession] = useState<Session | null>(null)
   const [pageIndex, setPageIndex] = useState(0)
   const [page, setPage] = useState<Item[]>([])
   const [answers, setAnswers] = useState<Record<number, Answer>>({})
@@ -42,9 +43,10 @@ export function useDrill<Item, Answer, Result extends { wrong: boolean }>({ base
     let cancelled = false
     setBusy(true)
     setMessage(null)
-    post<{ pages: Item[][] }>(`${basePath}/sessions`, { ...params, mistakes })
+    post<{ pages: Item[][] } & Session>(`${basePath}/sessions`, { ...params, mistakes })
       .then((s) => {
         if (cancelled) return
+        setSession(s)
         setPages(s.pages)
         showPage(s.pages, 0)
         if (s.pages.length === 0) setMessage(emptyMessage(mistakes))
@@ -95,7 +97,7 @@ export function useDrill<Item, Answer, Result extends { wrong: boolean }>({ base
   }
 
   return {
-    page, pageIndex, totalPages: pages?.length ?? 0, hasSession: pages !== null,
+    page, pageIndex, totalPages: pages?.length ?? 0, hasSession: pages !== null, session,
     answers, setAnswers, results, resultOf: (item: Item) => results?.[idOf(item)],
     message, busy, mistakes, toggleMistakes: () => setMistakes((m) => !m), go, repeat, check,
   }

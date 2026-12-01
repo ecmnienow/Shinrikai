@@ -60,6 +60,39 @@ namespace Nienow.Shinrikai.Vocabulary
             return new VocabularySession(subject.Name, toJapanese, mistakes, items.Paginate());
         }
 
+        /// <summary>
+        /// Variação de páginas sobre uma sessão já gerada: julga se o aluno está apto no assunto e, na variante de
+        /// múltipla escolha, dá a cada item a resposta certa e alternativas de outras palavras do assunto. Sem escolha
+        /// do aluno (<paramref name="multipleChoice"/> nulo), vale a variante recomendada: múltipla escolha enquanto ele
+        /// não estiver apto.
+        /// </summary>
+        public async Task<VocabularySession> ApplyVariationAsync(VocabularySession session, int userId, EJLPT userLevel, int subjectId, bool useKanji, bool? multipleChoice, Random? rng = null, CancellationToken ct = default)
+        {
+            var words = await _repository.GetVocabularyBySubjectAsync(subjectId, ct);
+            var monitors = await _monitors.GetManyAsync(MonitorTables.Vocabulary, userId, words.Select(w => w.ID).ToList(), ct);
+            var apt = PageVariation.IsApt(userLevel, monitors.Values.ToList());
+            var useOptions = multipleChoice ?? !apt;
+            if (!useOptions)
+                return new VocabularySession(session.Subject, session.ToJapanese, session.Mistakes, session.Pages, apt);
+
+            var random = rng ?? Random.Shared;
+            var byId = words.ToDictionary(w => w.ID);
+            var candidates = words.SelectMany(w => ExpectedAnswers(w, session.Subject, session.ToJapanese, useKanji).Take(1)).ToList();
+            var pages = new List<IReadOnlyList<VocabularyItem>>();
+            foreach (var page in session.Pages)
+            {
+                var items = new List<VocabularyItem>();
+                foreach (var item in page)
+                {
+                    var right = ExpectedAnswers(byId[item.WordId], session.Subject, session.ToJapanese, useKanji);
+                    items.Add(new VocabularyItem(item.WordId, item.Prompt, item.Reading, PageVariation.Options(right, candidates, random)));
+                }
+                pages.Add(items);
+            }
+
+            return new VocabularySession(session.Subject, session.ToJapanese, session.Mistakes, pages, apt, true);
+        }
+
         /// <summary>CheckAnswers do original: corrige cada resposta e aplica o ManageMistake.</summary>
         public async Task<IReadOnlyList<VocabularyResult>> CheckAnswersAsync(int userId, string subject, bool toJapanese, bool useKanji, IReadOnlyList<VocabularyAnswer> answers, CancellationToken ct = default)
         {

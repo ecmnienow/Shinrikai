@@ -80,6 +80,9 @@ main.narrow { max-width: 680px; }
 .notice { padding: 0.75rem 1rem; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
 .notice.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; margin: 0; border-radius: 0; }
 .notice.error, .error { color: var(--err); }
+/* Aviso em destaque junto a um controle (ex.: múltipla escolha imposta na variação de páginas). */
+.attention { padding: 0.5rem 0.75rem; border: 1px solid var(--warn); border-radius: 8px; background: var(--warn-bg); color: var(--warn); }
+.attention .muted { color: inherit; }
 .error { margin: 0; }
 .page-title { display: flex; align-items: center; gap: 0.5rem; }
 .page-title h1 { flex: 1; }
@@ -134,6 +137,10 @@ button[aria-pressed='true'] { background: var(--surface-2); border-color: var(--
 .word-row .expected { grid-column: 2; font-size: 0.85rem; color: var(--err); }
 .word-row.right input { border-color: var(--ok); background: var(--ok-bg); }
 .word-row.wrong input { border-color: var(--err); background: var(--err-bg); }
+/* Variante de múltipla escolha (variação de páginas). */
+.word-row .choices { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; padding: 0.25rem 0.5rem; border: 1px solid transparent; border-radius: 6px; }
+.word-row.right .choices { border-color: var(--ok); background: var(--ok-bg); }
+.word-row.wrong .choices { border-color: var(--err); background: var(--err-bg); }
 
 /* ---- Kanji ---- */
 .kanji-row { display: grid; grid-template-columns: 4rem 1fr; gap: 0.5rem; align-items: center; }

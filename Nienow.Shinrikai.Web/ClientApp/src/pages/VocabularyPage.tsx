@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { PageTitle } from '../components/common'
 import { HELP, HelpButton } from '../components/Help'
-import { WordDrill } from '../components/WordDrill'
+import { WordDrill, type VariationChoice } from '../components/WordDrill'
 
 /** Port de Views/Vocabulary/Index.cshtml (Estudo de Vocabulário). */
 export function VocabularyPage() {
@@ -16,13 +16,21 @@ export function VocabularyPage() {
     setUseKanji(value)
     localStorage.setItem(kanjiKey, String(value))
   }
+  // Variante escolhida pelo aluno (nula = a recomendada pelo servidor). Fica no localStorage, por aluno.
+  const choiceKey = `shinrikai.vocabulary.variation.${user?.id}`
+  const [choice, setChoice] = useState<VariationChoice | null>(() => JSON.parse(localStorage.getItem(choiceKey) ?? 'null'))
+  const changeChoice = (value: VariationChoice | null) => {
+    setChoice(value)
+    localStorage.setItem(choiceKey, JSON.stringify(value))
+  }
 
   return (
     <main className="narrow">
       <PageTitle help={<HelpButton id={HELP.vocabulary} />}>Estudo de Vocabulário</PageTitle>
       <WordDrill
         basePath="/vocabulary"
-        sessionParams={{ toJapanese, useKanji }}
+        sessionParams={{ toJapanese, useKanji, multipleChoice: choice?.multipleChoice ?? null }}
+        variation={{ choice, onChange: changeChoice }}
         promptLang={toJapanese ? 'pt-BR' : 'ja'}
         answerLang={toJapanese ? 'ja' : 'pt-BR'}
         extraControls={

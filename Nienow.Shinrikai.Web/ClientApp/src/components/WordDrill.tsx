@@ -1,13 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../api/client'
-import type { Subject, VocabularyItem, VocabularyResult } from '../api/types'
+import type { Subject, VocabularyItem, VocabularyResult, VocabularyVariation } from '../api/types'
 import { DrillForm, useDrill } from './Drill'
+
+/** Variante escolhida pelo aluno, com a aptidão vigente quando ele escolheu. */
+export interface VariationChoice {
+  multipleChoice: boolean
+  apt: boolean
+}
 
 /**
  * Tela de estudo em lista: Views/Vocabulary/Index.cshtml e Views/Transcription/Index.cshtml.
  * Assunto → lista embaralhada em páginas de 10 (ver {@link useDrill}).
  */
-export function WordDrill({ basePath, extraControls, sessionParams, promptLang, answerLang }: {
+export function WordDrill({ basePath, extraControls, sessionParams, promptLang, answerLang, variation }: {
   /** "/vocabulary" ou "/transcription" */
   basePath: string
   /** Controles extras (ex.: direção da tradução) — mudam a sessão via sessionParams. */
@@ -15,6 +21,8 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
   sessionParams?: Record<string, unknown>
   promptLang: string
   answerLang: string
+  /** Variação de páginas (só vocabulário): o aluno troca livremente entre múltipla escolha e digitação. */
+  variation?: { choice: VariationChoice | null; onChange: (choice: VariationChoice | null) => void }
 }) {
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [subject, setSubject] = useState<Subject | null>(null)
@@ -24,7 +32,7 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
     api<Subject[]>(`${basePath}/subjects`).then(setSubjects).catch((e) => setError(e.message))
   }, [basePath])
 
-  const drill = useDrill<VocabularyItem, string, VocabularyResult>({
+  const drill = useDrill<VocabularyItem, string, VocabularyResult, VocabularyVariation>({
     basePath,
     params: subject && { subjectId: subject.id, ...sessionParams },
     emptyMessage: (mistakes) => (mistakes ? 'Nenhuma palavra pendente neste assunto. 🎉' : 'Este assunto não tem palavras para estudar.'),
@@ -36,6 +44,15 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
       answers: page.map((i) => ({ wordId: i.wordId, prompt: i.prompt, answer: answers[i.wordId] ?? '' })),
     }),
   })
+
+  // A recomendação mudou desde a escolha do aluno: a escolha é descartada e passa a valer a recomendada.
+  const session = drill.session
+  useEffect(() => {
+    if (!session) return
+    if (!variation?.choice) return
+    if (variation.choice.apt !== session.apt) variation.onChange(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session])
 
   return (
     <>
@@ -50,6 +67,19 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
           </select>
         </label>
         {extraControls}
+        {variation && session && (
+          <div className={`row ${session.apt ? '' : 'attention'}`}>
+            <label className="inline">
+              <input
+                type="checkbox"
+                checked={session.multipleChoice}
+                onChange={(e) => variation.onChange({ multipleChoice: e.target.checked, apt: session.apt })}
+              /> Múltipla escolha
+            </label>
+            {!session.apt && <span className="muted">Recomendamos a múltipla escolha até você acertar mais palavras deste assunto.</span>}
+            {session.apt && session.multipleChoice && <span className="muted">Você já pode estudar digitando as respostas.</span>}
+          </div>
+        )}
       </div>
 
       <DrillForm drill={drill}>
@@ -63,13 +93,30 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
                   ? <ruby>{item.prompt}{drill.results !== null && <rt>{item.reading}</rt>}</ruby>
                   : item.prompt}
               </span>
-              <input
-                lang={answerLang}
-                value={drill.answers[item.wordId] ?? ''}
-                readOnly={drill.results !== null}
-                aria-label={`Resposta para ${item.prompt}`}
-                onChange={(e) => drill.setAnswers((a) => ({ ...a, [item.wordId]: e.target.value }))}
-              />
+              {item.options ? (
+                <div className="choices" role="radiogroup" aria-label={`Resposta para ${item.prompt}`}>
+                  {item.options.map((o) => (
+                    <label key={o} className="inline option">
+                      <input
+                        type="radio"
+                        name={`word-${item.wordId}`}
+                        checked={drill.answers[item.wordId] === o}
+                        disabled={drill.results !== null}
+                        onChange={() => drill.setAnswers((a) => ({ ...a, [item.wordId]: o }))}
+                      />
+                      <span lang={answerLang}>{o}</span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <input
+                  lang={answerLang}
+                  value={drill.answers[item.wordId] ?? ''}
+                  readOnly={drill.results !== null}
+                  aria-label={`Resposta para ${item.prompt}`}
+                  onChange={(e) => drill.setAnswers((a) => ({ ...a, [item.wordId]: e.target.value }))}
+                />
+              )}
               {r?.wrong && <span className="expected" lang={answerLang}>{r.expected.join(', ')}</span>}
             </div>
           )

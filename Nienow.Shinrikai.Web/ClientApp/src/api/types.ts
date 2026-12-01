@@ -52,6 +52,14 @@ export interface VocabularyItem {
   prompt: string
   /** Leitura em kana mostrada sobre o kanji (furigana), quando o enunciado está em kanji. */
   reading?: string | null
+  /** Só na variante de múltipla escolha (variação de páginas). */
+  options?: string[] | null
+}
+
+/** Variação de páginas devolvida com a sessão de vocabulário. */
+export interface VocabularyVariation {
+  apt: boolean
+  multipleChoice: boolean
 }
 
 export interface VocabularyResult {

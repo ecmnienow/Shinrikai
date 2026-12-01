@@ -16,10 +16,11 @@ namespace Nienow.Shinrikai.Api.Controllers
 {
     /// <summary>Port de VocabularyController (estudo + cadastro).</summary>
     [Route("api/vocabulary")]
-    public sealed class VocabularyController(VocabularyService vocabulary, IMonitoringService monitoring)
+    public sealed class VocabularyController(VocabularyService vocabulary, UserService users, IMonitoringService monitoring)
         : StudyController(monitoring, "Estudo de vocabulario")
     {
         private readonly VocabularyService _vocabulary = vocabulary;
+        private readonly UserService _users = users;
 
         /// <summary>
         /// Assuntos (estudo e cadastro). A "Pagina inicial" é registrada pela tela de estudo via
@@ -37,7 +38,8 @@ namespace Nienow.Shinrikai.Api.Controllers
                 return NotFound(Core.Response.Fail("Assunto não encontrado."));
 
             await Log("Gerar lista", session.Subject + (request.Mistakes ? " mistakes" : ""), ct);
-            return session;
+            var level = await CurrentLevelAsync(_users, ct);
+            return await _vocabulary.ApplyVariationAsync(session, User.UserId(), level, request.SubjectId, request.UseKanji, request.MultipleChoice, null, ct);
         }
 
         [HttpPost("check")]
