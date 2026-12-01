@@ -35,6 +35,7 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
   const drill = useDrill<VocabularyItem, string, VocabularyResult, VocabularyVariation>({
     basePath,
     params: subject && { subjectId: subject.id, ...sessionParams },
+    restartOn: subject?.id,
     emptyMessage: (mistakes) => (mistakes ? 'Nenhuma palavra pendente neste assunto. 🎉' : 'Este assunto não tem palavras para estudar.'),
     idOf: (i) => i.wordId,
     resultIdOf: (r) => r.wordId,
@@ -66,20 +67,24 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
             ))}
           </select>
         </label>
-        {extraControls}
-        {variation && session && (
-          <div className={`row ${session.apt ? '' : 'attention'}`}>
-            <label className="inline">
-              <input
-                type="checkbox"
-                checked={session.multipleChoice}
-                onChange={(e) => variation.onChange({ multipleChoice: e.target.checked, apt: session.apt })}
-              /> Múltipla escolha
-            </label>
-            {!session.apt && <span className="muted">Recomendamos a múltipla escolha até você acertar mais palavras deste assunto.</span>}
-            {session.apt && session.multipleChoice && <span className="muted">Você já pode estudar digitando as respostas.</span>}
-          </div>
-        )}
+        {/* Trocar a apresentação no meio da página apagaria as respostas sem corrigir. */}
+        <fieldset className="plain" disabled={drill.inProgress}>
+          {extraControls}
+          {variation && session && (
+            <div className={`row ${session.apt ? '' : 'attention'}`}>
+              <label className="inline">
+                <input
+                  type="checkbox"
+                  checked={session.multipleChoice}
+                  onChange={(e) => variation.onChange({ multipleChoice: e.target.checked, apt: session.apt })}
+                /> Múltipla escolha
+              </label>
+              {!session.apt && <span className="muted">Recomendamos a múltipla escolha até você acertar mais palavras deste assunto.</span>}
+              {session.apt && session.multipleChoice && <span className="muted">Você já pode estudar digitando as respostas.</span>}
+            </div>
+          )}
+          {drill.inProgress && (extraControls || variation) && <span className="muted">Corrija a página para trocar estas opções.</span>}
+        </fieldset>
       </div>
 
       <DrillForm drill={drill}>
