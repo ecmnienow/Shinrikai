@@ -278,6 +278,30 @@ details { margin-top: 0.75rem; }
 .dragon.dead .dragon-head { rotate: -22deg; animation: dragon-fall 0.8s ease-in; }
 .dragon.dead .dragon-wing { rotate: 26deg; animation: dragon-fall 0.8s ease-in; }
 @keyframes dragon-fall { from { translate: 0 0; rotate: 0deg; } }
+.battle .kitsune { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+.kitsune .hit { animation: dragon-hit 0.35s; }
+.kitsune .attack { animation: dragon-attack 0.5s; }
+.kitsune-head, .kitsune-tail, .kitsune-leg { transform-box: view-box; }
+.kitsune-head { transform-origin: 338px 182px; transition: transform 0.4s; animation: kitsune-stalk calc(var(--cycle) * 2) ease-in-out infinite; }
+/* A cauda já vem posicionada e girada pelo grupo pai; o balanço gira em torno da raiz (0 0 no sistema local). */
+.kitsune-tail { transform-origin: 0 0; animation: kitsune-sway var(--cycle) ease-in-out infinite; }
+.kitsune-bob { animation: kitsune-bob calc(var(--cycle) / 1.5) ease-in-out infinite; }
+.kitsune-flame { animation: kitsune-flame 2.2s ease-in-out infinite; }
+/* A forma das línguas muda por SMIL no próprio SVG; aqui ficam só o brilho, as lambidas que se soltam e as faíscas. */
+.kitsune-glow { transform-box: fill-box; transform-origin: center; animation: kitsune-glow 1.3s linear infinite; }
+.kitsune-lick { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: kitsune-lick 1.2s ease-out var(--delay) infinite; }
+.kitsune-ember { opacity: 0; animation: kitsune-ember 1.9s linear var(--delay) infinite; }
+@keyframes kitsune-sway { 0%, 100% { rotate: calc(var(--amp) * -6deg); } 50% { rotate: calc(var(--amp) * 6deg); } }
+@keyframes kitsune-stalk { 0%, 100% { rotate: 0deg; } 30% { rotate: calc(var(--amp) * -6deg); } 60% { rotate: calc(var(--amp) * 4deg); } }
+@keyframes kitsune-bob { 50% { translate: 0 calc(var(--amp) * 2px); } }
+@keyframes kitsune-flame { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@keyframes kitsune-glow { 0%, 100% { opacity: 0.7; scale: 1; } 20% { opacity: 0.95; scale: 1.06; } 35% { opacity: 0.75; } 60% { opacity: 1; scale: 1.1; } 80% { opacity: 0.8; scale: 1.02; } }
+@keyframes kitsune-lick { 0% { translate: 0 0; scale: 1; opacity: 0; } 15% { opacity: 0.85; } 100% { translate: var(--dx) -22px; scale: 0.25; opacity: 0; } }
+@keyframes kitsune-ember { 0% { translate: 0 0; opacity: 0; } 15% { opacity: 1; } 100% { translate: calc(var(--dx) * 2) -40px; opacity: 0; } }
+.kitsune.dead .kitsune-pose { translate: 0 58px; animation: dragon-fall 0.8s ease-in; }
+.kitsune.dead .kitsune-leg.front { rotate: 80deg; animation: dragon-fall 0.8s ease-in; }
+.kitsune.dead .kitsune-leg.hind { rotate: -80deg; animation: dragon-fall 0.8s ease-in; }
+.creature-picker { position: fixed; left: 1rem; bottom: 1rem; z-index: 10; display: flex; gap: 0.75rem; background: var(--surface); box-shadow: var(--shadow); }
 @media (prefers-reduced-motion: reduce) {
-  .dragon *, .battle .hp > div { animation: none !important; transition: none !important; }
+  .dragon *, .kitsune *, .battle .hp > div { animation: none !important; transition: none !important; }
 }

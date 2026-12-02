@@ -28,7 +28,7 @@ const spike = ([x, y, w, h]: number[], dx: number) =>
   <path key={x} d={`M ${x - w} ${y} Q ${x - w * 0.3} ${y + 2} ${x + dx} ${y + h} Q ${x + w * 0.35} ${y + 3} ${x + w} ${y} Z`} />
 
 /** Faixa de dano: 0 (intacto) a 4 (derrotado). */
-const stageOf = (hp: number, max: number) => {
+export const stageOf = (hp: number, max: number) => {
   const ratio = max > 0 ? hp / max : 0
   if (ratio > 0.75) return 0
   if (ratio > 0.5) return 1

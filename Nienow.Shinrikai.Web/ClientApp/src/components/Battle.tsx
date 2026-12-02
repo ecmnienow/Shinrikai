@@ -1,15 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '../auth/AuthContext'
 import { Dragon, type DragonEvent } from './Dragon'
+import { Kitsune } from './Kitsune'
 
-// Cada palavra é corrigida uma vez e cada erro cura o dragão: com 60% da lista em vida, vencê-lo exige uns 80% de
+// Criaturas da batalha, com o mesmo contrato de desenho (vida, máximo e último evento).
+const CREATURES = {
+  dragon: { name: 'Dragão', Art: Dragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.' },
+  kitsune: { name: 'Kitsune', Art: Kitsune, of: 'da kitsune', won: 'Você derrotou a kitsune!', lost: 'A kitsune venceu esta rodada.' },
+}
+type Creature = keyof typeof CREATURES
+
+// Cada palavra é corrigida uma vez e cada erro cura a criatura: com 60% da lista em vida, vencê-la exige uns 80% de
 // acertos; os corações (no mínimo três) acabam logo depois de 20% de erros.
 const hpFor = (total: number) => Math.ceil(total * 0.6)
 const livesFor = (total: number) => Math.max(3, Math.floor(total * 0.2) + 1)
 
 /**
- * Batalha da lista de estudo: cada acerto tira um ponto de vida do dragão; cada erro devolve um ponto a ele e
- * custa um coração ao aluno. A correção vem do servidor; a batalha vive só no cliente e recomeça a cada rodada
- * (lista nova). Perder não bloqueia o estudo.
+ * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão ou kitsune); cada erro devolve
+ * um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha vive só no cliente e recomeça a
+ * cada rodada (lista nova). Perder não bloqueia o estudo.
  */
 export function Battle({ round, total, results }: { round: number; total: number; results: Record<number, { wrong: boolean }> | null }) {
   // Tamanho da lista no início da rodada; a lista encolhe no "Refazer erradas" sem mudar a batalha.
@@ -18,6 +27,9 @@ export function Battle({ round, total, results }: { round: number; total: number
   const [hp, setHp] = useState(hpFor(total))
   const [lives, setLives] = useState(livesFor(total))
   const [event, setEvent] = useState<DragonEvent | null>(null)
+  // Por ora a kitsune é só uma alternativa que o professor escolhe para avaliar; o aluno sempre enfrenta o dragão.
+  const { isEditor } = useAuth()
+  const [creature, setCreature] = useState<Creature>('dragon')
   // Palavras já pontuadas na rodada: o Repetir de uma página com erros vem com as respostas recém-mostradas e
   // não conta na batalha (o servidor corrige e atualiza o contador normalmente).
   const scored = useRef(new Set<string>())
@@ -47,24 +59,35 @@ export function Battle({ round, total, results }: { round: number; total: number
   }, [results])
 
   const maxLives = livesFor(words)
+  const { name, Art, of, won, lost } = CREATURES[creature]
   return (
     <div className="card stack battle">
       <div className="row">
-        <strong>Dragão</strong>
+        <strong>{name}</strong>
         <span className="spacer" />
         <span className="muted">{hp} / {max}</span>
       </div>
-      <div className="hp" role="progressbar" aria-label="Vida do dragão" aria-valuemin={0} aria-valuemax={max} aria-valuenow={hp}>
+      <div className="hp" role="progressbar" aria-label={`Vida ${of}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={hp}>
         <div style={{ width: `${max > 0 ? (hp / max) * 100 : 0}%` }} />
       </div>
-      <Dragon hp={hp} max={max} event={event} />
+      <Art hp={hp} max={max} event={event} />
       <div className="row">
         <span className="hearts" role="img" aria-label={`${lives} de ${maxLives} corações`}>
           {Array.from({ length: maxLives }, (_, i) => <span key={i} className={i < lives ? '' : 'lost'}>♥</span>)}
         </span>
-        {hp === 0 && <span className="ok">Você derrotou o dragão!</span>}
-        {hp > 0 && lives === 0 && <span className="muted">O dragão venceu esta rodada. Use "Refazer erradas" para treinar os erros.</span>}
+        {hp === 0 && <span className="ok">{won}</span>}
+        {hp > 0 && lives === 0 && <span className="muted">{lost} Use "Refazer erradas" para treinar os erros.</span>}
       </div>
+      {isEditor && (
+        <fieldset className="creature-picker">
+          <legend>Criatura</legend>
+          {(Object.keys(CREATURES) as Creature[]).map((c) => (
+            <label key={c} className="inline">
+              <input type="radio" name="creature" checked={creature === c} onChange={() => setCreature(c)} /> {CREATURES[c].name}
+            </label>
+          ))}
+        </fieldset>
+      )}
     </div>
   )
 }
