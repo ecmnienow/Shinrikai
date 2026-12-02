@@ -252,32 +252,24 @@ details { margin-top: 0.75rem; }
 .dragon .attack { animation: dragon-attack 0.5s; }
 @keyframes dragon-hit { 25% { translate: -10px 0; } 75% { translate: 10px 0; } }
 @keyframes dragon-attack { 50% { translate: -40px 10px; scale: 1.06; } }
-/* Movimento parado: --amp e --cycle vêm da faixa de dano (ver Dragon.tsx). */
-.dragon-tail, .dragon-leg { transform-box: view-box; }
-.dragon-tail { transform-origin: 515px 195px; animation: dragon-tail var(--cycle) ease-in-out infinite; }
-.dragon-leg { animation: dragon-step var(--cycle) ease-in-out infinite; }
-.dragon-leg.alt { animation-delay: calc(var(--cycle) * -0.5); }
-.dragon-bob { animation: dragon-bob calc(var(--cycle) / 2) ease-in-out infinite; }
+/* Movimento parado: --amp e --cycle vêm da faixa de dano (ver Dragon.tsx); passos, cauda, asas e balanço do corpo são SMIL, lá. */
+.dragon-leg { transform-box: view-box; }
 .dragon-head { animation: dragon-lunge calc(var(--cycle) * 2) ease-in-out infinite; }
-.dragon-wing { animation: dragon-flap calc(var(--cycle) * 1.5) ease-in-out infinite; }
-@keyframes dragon-tail { 0%, 100% { rotate: calc(var(--amp) * -7deg); } 50% { rotate: calc(var(--amp) * 7deg); } }
-@keyframes dragon-step { 0%, 100% { rotate: calc(var(--amp) * 6deg); } 50% { rotate: calc(var(--amp) * -6deg); } }
-@keyframes dragon-bob { 50% { translate: 0 calc(var(--amp) * 3px); } }
 @keyframes dragon-lunge { 0%, 55%, 100% { rotate: 0deg; } 20% { rotate: calc(var(--amp) * 9deg); } 32% { rotate: calc(var(--amp) * -11deg); } 42% { rotate: calc(var(--amp) * -4deg); } }
-@keyframes dragon-flap { 50% { rotate: calc(var(--amp) * -10deg); } }
-/* A fumaça tem ritmo fixo, sem depender da faixa de dano; some só na derrota. */
-.dragon-smoke circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: dragon-smoke 2.4s ease-out infinite; }
-.dragon-smoke circle:nth-child(2) { animation-delay: -0.8s; }
-.dragon-smoke circle:nth-child(3) { animation-delay: -1.6s; }
-@keyframes dragon-smoke { 0% { translate: 0 0; scale: 1; opacity: 0.75; } 100% { translate: -36px -34px; scale: 2.4; opacity: 0; } }
+/* A fumaça e a brasa da narina têm ritmo fixo, sem depender da faixa de dano; somem só na derrota. */
+.dragon-smoke circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: dragon-smoke 2.6s ease-out var(--delay) infinite; }
+.dragon-ember { animation: dragon-ember 1.1s linear infinite; }
+@keyframes dragon-smoke { 0% { translate: 0 0; scale: 0.6; opacity: 0; } 12% { opacity: 0.75; } 55% { translate: -20px -22px; scale: 1.7; opacity: 0.4; } 100% { translate: -26px -46px; scale: 2.8; opacity: 0; } }
+@keyframes dragon-ember { 0%, 100% { opacity: 0.55; } 25% { opacity: 0.95; } 45% { opacity: 0.6; } 70% { opacity: 1; } }
 /* Derrota: o dragão cai e fica deitado. As posições finais ficam fora da animação para valerem também sem movimento. */
 .dragon.dead > g { translate: 0 54px; animation: dragon-fall 0.8s ease-in; }
 .dragon.dead .dragon-leg.front { rotate: 80deg; animation: dragon-fall 0.8s ease-in; }
-.dragon.dead .dragon-leg.hind { rotate: -80deg; animation: dragon-fall 0.8s ease-in; }
-.dragon.dead .dragon-tail { rotate: -30deg; animation: dragon-fall 0.8s ease-in; }
+/* Pouco giro na traseira: a máscara que funde a coxa ao corpo gira junto e, girada demais, apagaria a coxa. */
+.dragon.dead .dragon-leg.hind { rotate: 8deg; animation: dragon-fall 0.8s ease-in; }
 .dragon.dead .dragon-head { rotate: -22deg; animation: dragon-fall 0.8s ease-in; }
-.dragon.dead .dragon-wing { rotate: 26deg; animation: dragon-fall 0.8s ease-in; }
-@keyframes dragon-fall { from { translate: 0 0; rotate: 0deg; } }
+/* A asa, além de cair, se dobra (achatada no próprio sentido) e fica deitada sobre o dorso. */
+.dragon.dead .dragon-wing { rotate: 26deg; scale: 0.7 0.5; animation: dragon-fall 0.8s ease-in; }
+@keyframes dragon-fall { from { translate: 0 0; rotate: 0deg; scale: 1; } }
 .battle .kitsune { width: 100%; height: auto; max-height: 300px; color: var(--text); }
 .kitsune .hit { animation: dragon-hit 0.35s; }
 .kitsune .attack { animation: dragon-attack 0.5s; }

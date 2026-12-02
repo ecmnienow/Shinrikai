@@ -1,9 +1,7 @@
 import type { CSSProperties } from 'react'
+import { at, curveOf, frame, noise, num, pathOf, pt, STILL, type Pt, type Shape } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 
-type Pt = [number, number]
-// Contorno fechado: ponto inicial e trechos cúbicos [controle, controle, fim].
-type Shape = { start: Pt; segs: Pt[][] }
 type LegPart = { d: string; origin: Pt; toes: string; strands: string }
 
 const FUR = ['#F6F1E8', '#EEE8DD', '#E0D9CD', '#CAC3B7', '#A59E93']
@@ -21,35 +19,6 @@ const EDGE = '#8A7D70'
 const BLOOD = '#7E1F19'
 const MARK = '#B8432A'
 const TAIL_ROOT: Pt = [502, 170]
-
-// Ruído determinístico (0 a 1): fios e tufos saem sempre iguais, sem sortear a cada renderização.
-const noise = (i: number) => {
-  const x = Math.sin(i * 127.1 + 311.7) * 43758.5453
-  return x - Math.floor(x)
-}
-const num = (n: number) => n.toFixed(1)
-const pt = ([x, y]: Pt) => `${num(x)} ${num(y)}`
-
-// Ponto da curva de Bézier cúbica c no parâmetro t (fora de 0..1, prolonga a curva).
-const at = (c: Pt[], t: number): Pt => {
-  const u = 1 - t
-  const w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]
-  return [w.reduce((sum, k, i) => sum + k * c[i][0], 0), w.reduce((sum, k, i) => sum + k * c[i][1], 0)]
-}
-
-// Direção da curva (tangente) e sua perpendicular (normal) em t, ambas unitárias.
-const frame = (c: Pt[], t: number) => {
-  const [x1, y1] = at(c, t - 0.01)
-  const [x2, y2] = at(c, t + 0.01)
-  const len = Math.hypot(x2 - x1, y2 - y1)
-  const tx = (x2 - x1) / len
-  const ty = (y2 - y1) / len
-  return { tx, ty, nx: -ty, ny: tx }
-}
-
-const pathOf = ({ start, segs }: Shape) => `M${pt(start)}${segs.map(([a, b, c]) => `C${pt(a)} ${pt(b)} ${pt(c)}`).join('')}Z`
-// Trecho k do contorno como curva cúbica completa, para as franjas nascerem exatamente na borda.
-const curveOf = ({ start, segs }: Shape, k: number): Pt[] => [k === 0 ? start : segs[k - 1][2], ...segs[k]]
 
 /**
  * Franja de pelo ao longo de trechos da borda. band: faixa contínua que começa 1,5 px para dentro (cobre o contorno,
@@ -175,8 +144,6 @@ const FLAME_LAYERS = [
   { values: blaze(0.71), fit: 'translate(0 8.5) scale(.45)', pace: 0.8 },
 ]
 const LICK = tongue(0, -18, 1.8, 9, 0)
-// O SMIL das chamas não obedece ao CSS de movimento reduzido; nesse caso elas ficam paradas no primeiro quadro.
-const STILL = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Corpo de perfil, voltado para a esquerda: peito fundo, cintura recolhida e coxa cheia.
 const TORSO: Shape = {
