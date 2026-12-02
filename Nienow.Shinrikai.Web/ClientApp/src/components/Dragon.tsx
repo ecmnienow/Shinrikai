@@ -681,6 +681,57 @@ function Hide({ d, clip, fill, field, edge, form = 'url(#dragon-body-form)' }: {
   )
 }
 
+/**
+ * Garradas no flanco, sobre a caixa torácica (curva a, controle, b). A partir de 50% abrem em feridas: lábio escuro e
+ * rasgado, carne cortada e o fundo mais escuro; a 25% a do meio se escancara e as costelas atravessam as aberturas,
+ * sombreadas como cilindros e com o lábio de cima projetando sombra dentro, o que dá a profundidade do corte.
+ */
+const GASHES: Pt[][] = [[[398, 184], [410, 196], [422, 212]], [[410, 180], [422, 192], [434, 208]], [[422, 178], [434, 190], [446, 204]], [[452, 200], [459, 209], [466, 220]], [[444, 212], [450, 219], [456, 228]]]
+// Meia largura de cada ferida por faixa (as duas últimas aparecem a 50%).
+const GASH_W = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [2.2, 3, 2.2, 2.2, 2], [2.8, 8, 2.8, 3, 2.6], [2.8, 8, 2.8, 3, 2.6]]
+// Costelas saindo da espinha, curvando para trás e descendo para a frente até o ventre.
+const RIBS = Array.from({ length: 9 }, (_, k) => 366 + 12 * k).map((x) => `M${x} 150C${x + 8} 175 ${x + 4} 215 ${x - 12} 248`).join('')
+const lipOf = ([a, c, b]: Pt[], w: number) => {
+  const len = dist(a, b)
+  const n: Pt = [(b[1] - a[1]) / len, (a[0] - b[0]) / len]
+  return { upper: `M${pt(a)}Q${pt(off(c, n, 2 * w))} ${pt(b)}`, lower: `M${pt(a)}Q${pt(off(c, n, -2 * w))} ${pt(b)}`, lens: `M${pt(a)}Q${pt(off(c, n, 2 * w))} ${pt(b)}Q${pt(off(c, n, -2 * w))} ${pt(a)}Z` }
+}
+
+function Wounds({ s }: { s: number }) {
+  const open = GASHES.map((g, k) => ({ g, w: GASH_W[s][k] })).filter(({ w }) => w > 0)
+  // A 75% ainda são só as três garradas, riscadas.
+  const cuts = s === 1 ? GASHES.slice(0, 3).map(([a, c, b]) => `M${pt(a)}Q${pt(c)} ${pt(b)}`).join('') : ''
+  return (
+    <g strokeLinecap="round">
+      {cuts && <path d={cuts} fill="none" stroke="#2E0807" strokeWidth={3.6} />}
+      {cuts && <path d={cuts} fill="none" stroke="#B3332A" strokeWidth={1.5} />}
+      {/* Só a ferida escancarada chega ao osso. */}
+      <clipPath id="dragon-gash"><path d={open.filter(({ w }) => w >= 5).map(({ g, w }) => lipOf(g, w * 0.7).lens).join('')} /></clipPath>
+      {open.map(({ g, w }, k) => (
+        <g key={k}>
+          <path d={lipOf(g, w + 0.9).lens} fill="#2E0807" />
+          <path d={lipOf(g, w).lens} fill="#8E211A" />
+          <path d={lipOf(g, w * 0.8).lens} fill="#3A0705" />
+        </g>
+      ))}
+      <g clipPath="url(#dragon-gash)" fill="none">
+        {s >= 3 && (
+          <>
+            <path d={RIBS} stroke="#1A0303" strokeWidth={5.4} opacity={0.6} />
+            <path d={RIBS} stroke="#7D6A52" strokeWidth={3.8} />
+            <path d={RIBS} stroke="#BFAE90" strokeWidth={2} transform="translate(-0.6 -0.3)" />
+            <path d={RIBS} stroke="#EDE2CC" strokeWidth={0.6} opacity={0.6} transform="translate(-1 -0.5)" />
+          </>
+        )}
+        {open.map(({ g, w }, k) => <path key={k} d={lipOf(g, w * 0.7).upper} stroke="#120202" strokeWidth={w * 1.1} opacity={0.65} />)}
+      </g>
+      {/* A borda de baixo, molhada, pega a luz. */}
+      {open.map(({ g, w }, k) => <path key={k} d={lipOf(g, w).lower} fill="none" stroke="#D9584A" strokeWidth={0.7} opacity={0.8} />)}
+      {s >= 2 && <path d="M422 211 Q425 221 421 226 Q417 221 422 211Z M434 207 Q437 217 433 222 Q429 217 434 207Z M466 219 Q469 228 465 232 Q461 228 466 219Z" fill={BLOOD} />}
+    </g>
+  )
+}
+
 function Ridge({ part }: { part: { light: string; dark: string } }) {
   return (
     <>
@@ -1072,19 +1123,7 @@ export function Dragon({ hp, max, event }: { hp: number; max: number; event: Dra
           <Plates part={BELLY_PLATES} fill={belly} />
           <path d={BACK_RIM} fill="none" stroke="#FFC9B2" strokeWidth={1.6} strokeLinecap="round" opacity={0.3} />
           <Ridge part={BACK_RIDGE} />
-          {s >= 1 && (
-            <g fill="none" strokeLinecap="round">
-              <path d="M398 170 Q410 182 422 198 M410 166 Q422 178 434 194 M422 164 Q434 176 446 190" stroke="#2E0807" strokeWidth={3.6} />
-              <path d="M398 170 Q410 182 422 198 M410 166 Q422 178 434 194 M422 164 Q434 176 446 190" stroke="#B3332A" strokeWidth={1.5} />
-            </g>
-          )}
-          {s >= 2 && (
-            <g>
-              <path d="M440 210 Q447 219 454 230 M430 218 Q436 225 442 234" fill="none" stroke="#2E0807" strokeWidth={3.6} strokeLinecap="round" />
-              <path d="M440 210 Q447 219 454 230 M430 218 Q436 225 442 234" fill="none" stroke="#B3332A" strokeWidth={1.5} strokeLinecap="round" />
-              <path d="M422 197 Q425 207 421 212 Q417 207 422 197Z M446 189 Q449 199 445 204 Q441 199 446 189Z M453 229 Q456 238 452 242 Q448 238 453 229Z" fill={BLOOD} />
-            </g>
-          )}
+          {s >= 1 && <Wounds s={s} />}
         </g>
 
         {/* A asa de cá, sobre o corpo, com a raiz deitada no dorso. */}
