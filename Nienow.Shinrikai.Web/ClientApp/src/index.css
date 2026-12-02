@@ -237,3 +237,47 @@ details { margin-top: 0.75rem; }
 .data-table th { background: var(--surface-2); font-size: 0.9rem; }
 .data-table tr.selected td { background: var(--surface-2); }
 .data-table td.actions { width: 1%; white-space: nowrap; text-align: right; }
+
+/* Batalha contra o dragão (vocabulário). */
+.battle .hp { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.battle .hp > div { height: 100%; background: var(--err); transition: width 0.4s; }
+.battle .dragon { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+.battle .hearts { color: var(--err); font-size: 1.25rem; letter-spacing: 0.15rem; }
+.battle .hearts .lost { opacity: 0.25; }
+.battle .ok { color: var(--ok); }
+.dragon-head, .dragon-wing { transform-box: view-box; transition: transform 0.4s; }
+.dragon-head { transform-origin: 355px 205px; }
+.dragon-wing { transform-origin: 395px 165px; }
+.dragon .hit { animation: dragon-hit 0.35s; }
+.dragon .attack { animation: dragon-attack 0.5s; }
+@keyframes dragon-hit { 25% { translate: -10px 0; } 75% { translate: 10px 0; } }
+@keyframes dragon-attack { 50% { translate: -40px 10px; scale: 1.06; } }
+/* Movimento parado: --amp e --cycle vêm da faixa de dano (ver Dragon.tsx). */
+.dragon-tail, .dragon-leg { transform-box: view-box; }
+.dragon-tail { transform-origin: 515px 195px; animation: dragon-tail var(--cycle) ease-in-out infinite; }
+.dragon-leg { animation: dragon-step var(--cycle) ease-in-out infinite; }
+.dragon-leg.alt { animation-delay: calc(var(--cycle) * -0.5); }
+.dragon-bob { animation: dragon-bob calc(var(--cycle) / 2) ease-in-out infinite; }
+.dragon-head { animation: dragon-lunge calc(var(--cycle) * 2) ease-in-out infinite; }
+.dragon-wing { animation: dragon-flap calc(var(--cycle) * 1.5) ease-in-out infinite; }
+@keyframes dragon-tail { 0%, 100% { rotate: calc(var(--amp) * -7deg); } 50% { rotate: calc(var(--amp) * 7deg); } }
+@keyframes dragon-step { 0%, 100% { rotate: calc(var(--amp) * 6deg); } 50% { rotate: calc(var(--amp) * -6deg); } }
+@keyframes dragon-bob { 50% { translate: 0 calc(var(--amp) * 3px); } }
+@keyframes dragon-lunge { 0%, 55%, 100% { rotate: 0deg; } 20% { rotate: calc(var(--amp) * 9deg); } 32% { rotate: calc(var(--amp) * -11deg); } 42% { rotate: calc(var(--amp) * -4deg); } }
+@keyframes dragon-flap { 50% { rotate: calc(var(--amp) * -10deg); } }
+/* A fumaça tem ritmo fixo, sem depender da faixa de dano; some só na derrota. */
+.dragon-smoke circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: dragon-smoke 2.4s ease-out infinite; }
+.dragon-smoke circle:nth-child(2) { animation-delay: -0.8s; }
+.dragon-smoke circle:nth-child(3) { animation-delay: -1.6s; }
+@keyframes dragon-smoke { 0% { translate: 0 0; scale: 1; opacity: 0.75; } 100% { translate: -36px -34px; scale: 2.4; opacity: 0; } }
+/* Derrota: o dragão cai e fica deitado. As posições finais ficam fora da animação para valerem também sem movimento. */
+.dragon.dead > g { translate: 0 54px; animation: dragon-fall 0.8s ease-in; }
+.dragon.dead .dragon-leg.front { rotate: 80deg; animation: dragon-fall 0.8s ease-in; }
+.dragon.dead .dragon-leg.hind { rotate: -80deg; animation: dragon-fall 0.8s ease-in; }
+.dragon.dead .dragon-tail { rotate: -30deg; animation: dragon-fall 0.8s ease-in; }
+.dragon.dead .dragon-head { rotate: -22deg; animation: dragon-fall 0.8s ease-in; }
+.dragon.dead .dragon-wing { rotate: 26deg; animation: dragon-fall 0.8s ease-in; }
+@keyframes dragon-fall { from { translate: 0 0; rotate: 0deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .dragon *, .battle .hp > div { animation: none !important; transition: none !important; }
+}

@@ -40,6 +40,8 @@ export function useDrill<Item, Answer, Result extends { wrong: boolean }, Sessio
   // Primeira página ainda acessível: ao avançar de uma página corrigida, ela e as anteriores ficam para trás,
   // para as palavras já exercitadas não voltarem.
   const [floor, setFloor] = useState(0)
+  // Conta as listas novas (assunto ou modo); a troca de apresentação mantém a rodada.
+  const [round, setRound] = useState(0)
   const started = useRef<string | null>(null)
 
   const answered = page.filter((i) => [answers[idOf(i)]].flat().join('').trim() !== '').length
@@ -79,6 +81,7 @@ export function useDrill<Item, Answer, Result extends { wrong: boolean }, Sessio
           return
         }
         started.current = start
+        setRound((r) => r + 1)
         setFloor(0)
         setPages(s.pages)
         showPage(s.pages, 0)
@@ -137,7 +140,7 @@ export function useDrill<Item, Answer, Result extends { wrong: boolean }, Sessio
   }
 
   return {
-    page, pageIndex, floor, inProgress, totalPages:pages?.length ?? 0, hasSession: pages !== null, session,
+    page, pageIndex, floor, inProgress, totalPages:pages?.length ?? 0, hasSession: pages !== null, session, round, totalItems: pages?.flat().length ?? 0,
     answers, setAnswers, results, resultOf: (item: Item) => results?.[idOf(item)],
     message, busy, mistakes, toggleMistakes: () => setMistakes((m) => !m), go, repeat, check,
   }

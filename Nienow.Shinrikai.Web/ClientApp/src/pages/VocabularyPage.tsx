@@ -31,6 +31,7 @@ export function VocabularyPage() {
         basePath="/vocabulary"
         sessionParams={{ toJapanese, useKanji, multipleChoice: choice?.multipleChoice ?? null }}
         variation={{ choice, onChange: changeChoice }}
+        battle
         promptLang={toJapanese ? 'pt-BR' : 'ja'}
         answerLang={toJapanese ? 'ja' : 'pt-BR'}
         extraControls={
