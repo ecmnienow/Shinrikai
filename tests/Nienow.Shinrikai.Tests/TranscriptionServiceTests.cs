@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Monitoring;
 using Nienow.Shinrikai.Vocabulary;
 using Nienow.Shinrikai.Vocabulary.Model;
@@ -43,6 +44,7 @@ namespace Nienow.Shinrikai.Tests
         }
 
         private readonly FakeMonitors _monitors = new FakeMonitors();
+        private readonly FakeKanjiWritingService _writing = new FakeKanjiWritingService();
         private readonly FakeTranscriptions _repository;
         private readonly TranscriptionService _service;
 
@@ -52,7 +54,7 @@ namespace Nienow.Shinrikai.Tests
             for (var i = 1; i <= 12; i++)
                 _repository.Words.Add(new TWord { ID = i, Kana = $"ねこ{i}", KanjiWord1 = $"猫{i}", SubjectID1 = 1, Subject1 = "Animais" });
             _repository.Words.Add(new TWord { ID = 100, Kana = "りんご", KanjiWord1 = "林檎", SubjectID1 = 2, Subject1 = "Comida" });
-            _service = new TranscriptionService(_repository, _monitors, new FixedClock());
+            _service = new TranscriptionService(_repository, _monitors, _writing, new FixedClock());
         }
 
         private static VocabularyAnswer Answer(int id, string? answer) => new VocabularyAnswer(id, "?", answer);
@@ -60,13 +62,13 @@ namespace Nienow.Shinrikai.Tests
         [Fact]
         public async Task Unknown_subject_returns_null()
         {
-            Assert.Null(await _service.GenerateAsync(7, 50, false));
+            Assert.Null(await _service.GenerateAsync(7, EJLPT.N5, 50, false));
         }
 
         [Fact]
         public async Task Generate_pages_all_words_of_the_subject()
         {
-            var session = await _service.GenerateAsync(7, 1, false, new Random(1));
+            var session = await _service.GenerateAsync(7, EJLPT.N5, 1, false, new Random(1));
 
             Assert.Equal("Animais", session!.Subject);
             Assert.False(session.Mistakes);
@@ -74,11 +76,22 @@ namespace Nienow.Shinrikai.Tests
         }
 
         [Fact]
+        public async Task A_word_written_only_in_kana_at_the_student_level_leaves_the_list()
+        {
+            _writing.Write = (written, kana) => written == "猫1" ? kana : written;
+
+            var session = await _service.GenerateAsync(7, EJLPT.None, 1, false, new Random(1));
+
+            Assert.Equal(EJLPT.None, _writing.Level);
+            Assert.Equal(Enumerable.Range(2, 11), session!.Pages.SelectMany(p => p).Select(i => i.WordId).OrderBy(id => id));
+        }
+
+        [Fact]
         public async Task Mistakes_mode_brings_only_words_answered_wrong()
         {
             await _service.CheckAnswersAsync(7, new[] { Answer(3, "x"), Answer(4, "ねこ4") });
 
-            var session = await _service.GenerateAsync(7, 1, true);
+            var session = await _service.GenerateAsync(7, EJLPT.N5, 1, true);
             Assert.True(session!.Mistakes);
             Assert.Equal(3, Assert.Single(session.Pages.SelectMany(p => p)).WordId);
         }

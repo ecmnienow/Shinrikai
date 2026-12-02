@@ -39,6 +39,13 @@ namespace Nienow.Shinrikai.Kanji
             return ReadingRequirements.Build(kanjis, words);
         }
 
+        /// <summary>Escrita das palavras no nível do aluno: (forma em kanji, kana) → <see cref="ReadingRequirements.Write"/>.</summary>
+        public async Task<Func<string, string, string>> GetWritingAsync(string level, CancellationToken ct = default)
+        {
+            var requirements = ReadingRequirements.Build(await _repository.GetKanjisAsync(null, ct), new VocabularyForm[0]);
+            return (written, kana) => requirements.Write(written, kana, level);
+        }
+
         /// <summary>Como no original: um campo por leitura cadastrada, até 3.</summary>
         public static KanjiSession BuildSession(string level, IEnumerable<TKanji> kanjis, bool mistakes, Random rng) =>
             BuildSession(level, kanjis, mistakes, rng, k => Math.Min(k.KanaReadingForms.Length, MaxInputs));

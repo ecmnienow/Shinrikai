@@ -41,7 +41,7 @@ namespace Nienow.Shinrikai.Api.Controllers
                 option = $"Texto {textId}";
             await Log("Pagina inicial", option, ct);
 
-            var level = await CurrentLevelAsync(_users, ct);
+            var level = await Jlpt(_users, ct);
             return Ok(await _exercises.ListAsync(level, grammarId, textId, null, ct));
         }
 

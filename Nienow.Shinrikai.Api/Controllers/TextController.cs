@@ -23,7 +23,7 @@ namespace Nienow.Shinrikai.Api.Controllers
         public async Task<IReadOnlyList<TextListGroup>> List(CancellationToken ct)
         {
             await Log("Pagina inicial", null, ct);
-            var level = await CurrentLevelAsync(_users, ct);
+            var level = await Jlpt(_users, ct);
             return await _texts.ListAsync(User.UserId(), level, ct);
         }
 

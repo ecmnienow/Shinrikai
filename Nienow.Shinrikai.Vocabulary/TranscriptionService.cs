@@ -22,27 +22,29 @@ namespace Nienow.Shinrikai.Vocabulary
     /// Port de TranscriptionManager.cs (Transcrição para hiragana): o aluno vê a forma em kanji do
     /// assunto e escreve o kana. O contador usa a variante <see cref="FragmentVariation.ApplyTranscription"/>.
     /// </summary>
-    public sealed class TranscriptionService(ITranscriptionRepository repository, IMonitorStore monitors, TimeProvider? clock = null)
+    public sealed class TranscriptionService(ITranscriptionRepository repository, IMonitorStore monitors, IKanjiWritingService writing, TimeProvider? clock = null)
     {
         public const int SearchLimit = 10;
 
         private readonly ITranscriptionRepository _repository = repository;
         private readonly IMonitorStore _monitors = monitors;
+        private readonly IKanjiWritingService _writing = writing;
         private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
         public Task<IReadOnlyList<Subject>> GetSubjectsAsync(CancellationToken ct = default) =>
             _repository.GetSubjectsAsync(ct);
 
-        public async Task<TranscriptionSession?> GenerateAsync(int userId, int subjectId, bool mistakes, Random? rng = null, CancellationToken ct = default)
+        /// <summary>Com os kanjis escritos no nível do aluno: a palavra que fica só em kana sai da lista.</summary>
+        public async Task<TranscriptionSession?> GenerateAsync(int userId, EJLPT userLevel, int subjectId, bool mistakes, Random? rng = null, CancellationToken ct = default)
         {
             var subjects = await _repository.GetSubjectsAsync(ct);
             var subject = subjects.FirstOrDefault(s => s.Id == subjectId);
             if (subject == null)
                 return null;
 
-            var words = mistakes
+            var words = await _writing.WriteAsync(mistakes
                 ? await _repository.GetMistakesAsync(userId, subjectId, ct)
-                : await _repository.GetVocabularyBySubjectAsync(subjectId, ct);
+                : await _repository.GetVocabularyBySubjectAsync(subjectId, ct), userLevel, ct);
 
             return BuildSession(subject.Name, words, mistakes, rng ?? Random.Shared);
         }

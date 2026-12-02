@@ -265,6 +265,25 @@ Aplicado em 2026-11-28 no banco local, no Docker e no Azure pelo script [databas
 
 Resultado: 1424 palavras, das quais 1032 continuam sem forma em kanji.
 
+## Escrita no nível do aluno
+
+Desde 2026-12-01 a forma gravada é a usual, com todos os kanjis, e o estudo de vocabulário e a transcrição a escrevem no nível do aluno (`ReadingRequirements.Write`, aplicado pelos serviços de estudo do Vocabulary com `KanjiWritingService.cs`, a partir do nível que o controller passa): kanji acima do nível vira o kana que tem na palavra. Kanji sem nível conta como N1; aluno sem nível vê só os kanjis do N5. Se a palavra não se divide kanji a kanji (kanji sem cadastro, leitura faltando), ela só aparece em kanji quando todos os kanjis estão no nível; senão aparece em kana. Na transcrição, a palavra que fica só em kana sai da lista. Na correção em japonês com kanji, a resposta certa é a forma escrita no nível.
+
+Aplicado no banco local e no Docker pelo script [database/import/kanji-escrita-por-nivel.sql](../database/import/kanji-escrita-por-nivel.sql), com backups de antes em `database/data/backup-2026-12-01-antes-escrita-por-nivel/`. No Azure ainda não.
+
+| ID | Kana | Gravado | N5 | N1 |
+|---|---|---|---|---|
+| 1101 | しんぶんし | 新聞紙 | 新聞し | 新聞紙 |
+| 222 | とりにいく | 取りに行く | とりに行く | 取りに行く |
+| 666 | あめがふる | 雨が降る | 雨がふる | 雨が降る |
+| 1152 | ゆきがふる | 雪が降る | ゆきがふる | 雪が降る |
+| 1184 | ゆうかん | 夕刊 | ゆうかん (刊 sem cadastro) | ゆうかん |
+| 797 | きをつける | 気を付ける | きをつける (付 sem cadastro) | きをつける |
+| 491–493 | いちだい… | 一台, 二台, 三台 | 一だい… | 一台… |
+| 499–502 | いっかい… | 一回, 二回, 三回, 六回 | 一かい… | 一回… |
+
+Os contadores com 枚 continuam gravados como 一まい: 枚 não está cadastrado. Palavras antigas com kanji sem cadastro (一緒に, 珍しい, 否定的な) passaram a aparecer em kana até o kanji ser cadastrado.
+
 ## Impacto na leitura de kanji por nível
 
 A sessão de leitura N5 pede as leituras que as palavras de nível N5 usam. Uma palavra é N5 quando todos os seus kanjis são N5, o que vale para todas as desta lista. Por isso a sessão N5 passa a exigir leituras que antes nenhuma palavra N5 usava, por exemplo:

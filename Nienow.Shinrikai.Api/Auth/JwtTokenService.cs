@@ -2,6 +2,8 @@ using System;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Nienow.Shinrikai.Api.Models;
@@ -30,7 +32,6 @@ namespace Nienow.Shinrikai.Api.Auth
 
     public static class ShinrikaiClaims
     {
-        public const string Jlpt = "jlpt";
         /// <summary>Substitui o Session.SessionID usado em INTERACTIONS.ITR_SESSIONID.</summary>
         public const string SessionId = "shinrikai_session";
     }
@@ -51,7 +52,6 @@ namespace Nienow.Shinrikai.Api.Auth
                 new Claim(ClaimTypes.Name, user.Login ?? string.Empty),
                 new Claim(ClaimTypes.GivenName, user.Name ?? string.Empty),
                 new Claim(ClaimTypes.Role, user.Role),
-                new Claim(ShinrikaiClaims.Jlpt, user.JLPT.ToString()),
                 new Claim(ShinrikaiClaims.SessionId, Guid.NewGuid().ToString("N")),
             };
 
@@ -72,8 +72,9 @@ namespace Nienow.Shinrikai.Api.Auth
         public static int UserId(this ClaimsPrincipal user) =>
             int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : 0;
 
-        public static EJLPT Jlpt(this ClaimsPrincipal user) =>
-            Enum.TryParse<EJLPT>(user.FindFirstValue(ShinrikaiClaims.Jlpt), out var level) ? level : EJLPT.None;
+        /// <summary>O nível vem do banco (não do token), para refletir alterações sem novo login.</summary>
+        public static async Task<EJLPT> Jlpt(this ClaimsPrincipal user, UserService users, CancellationToken ct) =>
+            (await users.GetUserAsync(user.Identity!.Name!, ct))?.JLPT ?? EJLPT.None;
 
         public static string? SessionId(this ClaimsPrincipal user) => user.FindFirstValue(ShinrikaiClaims.SessionId);
     }

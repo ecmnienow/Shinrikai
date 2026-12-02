@@ -17,10 +17,11 @@ namespace Nienow.Shinrikai.Vocabulary
     /// Port de VocabularyManager.cs. O original guardava as páginas na Session do MVC; aqui
     /// <see cref="GenerateAsync"/> devolve todas as páginas e o cliente navega entre elas.
     /// </summary>
-    public sealed class VocabularyService(IVocabularyRepository repository, IMonitorStore monitors, TimeProvider? clock = null)
+    public sealed class VocabularyService(IVocabularyRepository repository, IMonitorStore monitors, IKanjiWritingService writing, TimeProvider? clock = null)
     {
         private readonly IVocabularyRepository _repository = repository;
         private readonly IMonitorStore _monitors = monitors;
+        private readonly IKanjiWritingService _writing = writing;
         private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
         public Task<IReadOnlyList<Subject>> GetSubjectsAsync(CancellationToken ct = default) =>
@@ -36,18 +37,18 @@ namespace Nienow.Shinrikai.Vocabulary
 
         /// <summary>
         /// GenerateVocabulary + NextPage do original: carrega o vocabulário do assunto (ou só as
-        /// palavras com erro pendente), embaralha e pagina de 10 em 10.
+        /// palavras com erro pendente), escreve os kanjis no nível do aluno, embaralha e pagina de 10 em 10.
         /// </summary>
-        public async Task<VocabularySession?> GenerateAsync(int userId, int subjectId, bool toJapanese, bool useKanji, bool mistakes, Random? rng = null, CancellationToken ct = default)
+        public async Task<VocabularySession?> GenerateAsync(int userId, EJLPT userLevel, int subjectId, bool toJapanese, bool useKanji, bool mistakes, Random? rng = null, CancellationToken ct = default)
         {
             var subjects = await _repository.GetSubjectsAsync(ct);
             var subject = subjects.FirstOrDefault(s => s.Id == subjectId);
             if (subject == null)
                 return null;
 
-            var words = mistakes
+            var words = await _writing.WriteAsync(mistakes
                 ? await _repository.GetMistakesAsync(userId, subjectId, ct)
-                : await _repository.GetVocabularyBySubjectAsync(subjectId, ct);
+                : await _repository.GetVocabularyBySubjectAsync(subjectId, ct), userLevel, ct);
 
             var random = rng ?? Random.Shared;
             var shuffled = new List<TWord>(words);
@@ -68,7 +69,7 @@ namespace Nienow.Shinrikai.Vocabulary
         /// </summary>
         public async Task<VocabularySession> ApplyVariationAsync(VocabularySession session, int userId, EJLPT userLevel, int subjectId, bool useKanji, bool? multipleChoice, Random? rng = null, CancellationToken ct = default)
         {
-            var words = await _repository.GetVocabularyBySubjectAsync(subjectId, ct);
+            var words = await _writing.WriteAsync(await _repository.GetVocabularyBySubjectAsync(subjectId, ct), userLevel, ct);
             var monitors = await _monitors.GetManyAsync(MonitorTables.Vocabulary, userId, words.Select(w => w.ID).ToList(), ct);
             var apt = PageVariation.IsApt(userLevel, monitors.Values.ToList());
             var useOptions = multipleChoice ?? !apt;
@@ -99,14 +100,14 @@ namespace Nienow.Shinrikai.Vocabulary
         /// Dá o significado de cada resposta errada que é a resposta certa de outra palavra do assunto (ex.: a
         /// alternativa escolhida por engano), para o aluno não guardar o par errado.
         /// </summary>
-        public async Task<IReadOnlyList<VocabularyResult>> ExplainMistakesAsync(string subject, bool toJapanese, bool useKanji, IReadOnlyList<VocabularyResult> results, CancellationToken ct = default)
+        public async Task<IReadOnlyList<VocabularyResult>> ExplainMistakesAsync(EJLPT userLevel, string subject, bool toJapanese, bool useKanji, IReadOnlyList<VocabularyResult> results, CancellationToken ct = default)
         {
             var subjects = await _repository.GetSubjectsAsync(ct);
             var found = subjects.FirstOrDefault(s => string.Equals(s.Name, subject, StringComparison.OrdinalIgnoreCase));
             if (found == null)
                 return results;
 
-            var words = await _repository.GetVocabularyBySubjectAsync(found.Id, ct);
+            var words = await _writing.WriteAsync(await _repository.GetVocabularyBySubjectAsync(found.Id, ct), userLevel, ct);
             var explained = new List<VocabularyResult>();
             foreach (var result in results)
             {
@@ -118,11 +119,11 @@ namespace Nienow.Shinrikai.Vocabulary
             return explained;
         }
 
-        /// <summary>CheckAnswers do original: corrige cada resposta e aplica o ManageMistake.</summary>
-        public async Task<IReadOnlyList<VocabularyResult>> CheckAnswersAsync(int userId, string subject, bool toJapanese, bool useKanji, IReadOnlyList<VocabularyAnswer> answers, CancellationToken ct = default)
+        /// <summary>CheckAnswers do original: corrige cada resposta e aplica o ManageMistake. A forma em kanji certa é a escrita no nível do aluno.</summary>
+        public async Task<IReadOnlyList<VocabularyResult>> CheckAnswersAsync(int userId, EJLPT userLevel, string subject, bool toJapanese, bool useKanji, IReadOnlyList<VocabularyAnswer> answers, CancellationToken ct = default)
         {
             var ids = answers.Select(a => a.WordId).ToList();
-            var words = await _repository.GetWordsAsync(ids, ct);
+            var words = await _writing.WriteAsync(await _repository.GetWordsAsync(ids, ct), userLevel, ct);
             var results = new List<VocabularyResult>();
 
             foreach (var answer in answers)

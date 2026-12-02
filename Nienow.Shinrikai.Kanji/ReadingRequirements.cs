@@ -14,11 +14,12 @@ namespace Nienow.Shinrikai.Kanji
         public string Written { get; } = written;
     }
 
-    /// <summary>Um kanji da palavra e a leitura que ele tem nela.</summary>
-    public sealed class KanjiReading(string kanji, string reading)
+    /// <summary>Um kanji da palavra e a leitura que ele tem nela; <see cref="Surface"/> é como ela aparece no kana (ex.: ぶん sonorizada).</summary>
+    public sealed class KanjiReading(string kanji, string reading, string surface)
     {
         public string Kanji { get; } = kanji;
         public string Reading { get; } = reading;
+        public string Surface { get; } = surface;
     }
 
     public sealed class ReadingWord(string word, string kana, string level)
@@ -158,6 +159,34 @@ namespace Nienow.Shinrikai.Kanji
         public static IReadOnlyList<KanjiReading>? Align(string written, string kana, Func<string, IReadOnlyList<string>?> readingsOf) =>
             Align(Elements(written), ToHiragana(kana), readingsOf);
 
+        /// <summary>
+        /// Forma escrita no nível do aluno: kanji acima do nível ou sem cadastro vira o kana que tem na palavra
+        /// (新聞紙 → 新聞し no N5). Sem divisão kanji a kanji, a forma escrita só fica se todos os kanjis estão no nível.
+        /// </summary>
+        public string Write(string written, string kana, string level)
+        {
+            var index = LevelIndex(level);
+            var elements = Elements(written);
+            var alignment = Align(elements, ToHiragana(kana), ReadingsOf);
+            if (alignment == null)
+                return elements.Where(e => IsKanji(e) && e != "々").All(k => WithinLevel(k, index)) ? written : kana;
+
+            var builder = new StringBuilder();
+            var next = 0;
+            foreach (var element in elements)
+            {
+                if (!IsKanji(element))
+                {
+                    builder.Append(element);
+                    continue;
+                }
+
+                var pair = alignment[next++];
+                builder.Append(WithinLevel(pair.Kanji, index) ? element : pair.Surface);
+            }
+            return builder.ToString();
+        }
+
         private void Add(VocabularyForm form)
         {
             var elements = Elements(form.Written);
@@ -224,7 +253,7 @@ namespace Nienow.Shinrikai.Kanji
                 if (string.CompareOrdinal(kana, j, candidate.Surface, 0, candidate.Surface.Length) != 0)
                     continue;
 
-                result.Add(new KanjiReading(kanji, candidate.Reading));
+                result.Add(new KanjiReading(kanji, candidate.Reading, candidate.Surface));
                 if (AlignFrom(elements, kana, readingsOf, i + 1, j + candidate.Surface.Length, result))
                     return true;
                 result.RemoveAt(result.Count - 1);
@@ -269,6 +298,8 @@ namespace Nienow.Shinrikai.Kanji
             var index = KanjiLevels.IndexOf(level);
             return index >= 0 ? index : NoLevel;
         }
+
+        private bool WithinLevel(string kanji, int index) => _levels.TryGetValue(kanji, out var level) && level <= index;
 
         private static int MinLevel(List<ReadingUse> uses) => uses.Min(u => u.Level);
 

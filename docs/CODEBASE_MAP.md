@@ -108,7 +108,8 @@ DataBaseConn      → Helper   (+ FirebirdSql.Data.FirebirdClient 10.3.4, Micros
 User, Vocabulary, Kanji, Grammar, Text, Exercises, Monitoring → DataBaseConn, Core
                     (Monitoring + Microsoft.Extensions.Logging.Abstractions)
 Vocabulary, Kanji, Grammar, Text, Exercises → Monitoring   (IMonitorStore, IKnowledgeStore)
-Dictionary        → Core, Vocabulary     (único módulo de domínio que referencia outro)
+Vocabulary        → Kanji                (escrita das palavras de estudo no nível do aluno)
+Dictionary        → Core, Vocabulary
 Shinrikai.Api     → todos os anteriores  (+ JwtBearer 10.0.12, Swashbuckle 10.3.1)
 Shinrikai.Web     (sem referências a projetos; + Yarp.ReverseProxy 2.3.0) — fala com a API só por HTTP
 Tests             → Core, Vocabulary, User, Kanji, Grammar, Text, Exercises, Dictionary
@@ -223,9 +224,9 @@ que são o que os testes cobrem.
 | Módulo | Arquivo principal | Tabelas | Pontos-chave |
 |---|---|---|---|
 | User | `UserModel.cs`, `UserRepository.cs`, `UserService.cs`, `PasswordHasher.cs` | USERS, NOTIFICATIONS, NOT_STATUS | `Roles.FromUserType`: A=Administrator, T=Teacher, resto=Student; `ContentEditors = "Administrator,Teacher"`; login sem diferenciar caixa (`UPPER(USR_LOGIN)`); senha PBKDF2-SHA256 com 600.000 iterações, texto puro legado aceito e convertido no login (`ReplacePasswordAsync` otimista, `WHERE USR_PASS = @OLD`); cadastro nunca define papel; perfil próprio (`TProfileUpdate`, `UpdateProfileAsync`: e-mail único, troca de senha exige a atual); `MinPasswordLength = 5` |
-| Vocabulary | `Model/TWord.cs`, `VocabularyRepository.cs`, `VocabularyService.cs`, `SubjectRepository.cs`, `SubjectService.cs` | VOCABULARY, SUBJECTS, VOC_MONITOR | palavra com até 3 "formas" (kanji, assunto, traduções separadas por vírgula, imagem, áudio); sessão inteira em páginas de 10 vai ao cliente; correção por ID no servidor: kana e kanji exatos, português ignora acento, caixa e espaços nas pontas. `useKanji`: pergunta na forma em kanji com o kana em `Reading` e resposta na forma em kanji. Assuntos: nome obrigatório, até 150, único sem caixa; exclusão recusada se alguma palavra usa |
-| Transcription | `TranscriptionRepository.cs`, `TranscriptionService.cs` | VOCABULARY, TRL_MONITOR | só palavras com kanji no assunto; limiar 0; `SearchKanjiWordAsync` (até 10) alimenta o editor de textos |
-| Kanji | `KanjiModel.cs`, `KanjiRepository.cs`, `KanjiService.cs`, `ReadingRequirements.cs` | KANJI, KAN_MONITOR, VOCABULARY (leitura) | `CheckReading` soma bits 1/2/4, leitura repetida não conta; níveis cumulativos (N1 = todos, inclusive sem nível); `Normalize` grava em maiúsculas. Extensão: campos = leituras usadas pelas palavras de treino do nível (`ReadingRequirements`, até 3, mínimo 1); qualquer leitura cadastrada é aceita |
+| Vocabulary | `Model/TWord.cs`, `VocabularyRepository.cs`, `VocabularyService.cs`, `SubjectRepository.cs`, `SubjectService.cs` | VOCABULARY, SUBJECTS, VOC_MONITOR | palavra com até 3 "formas" (kanji, assunto, traduções separadas por vírgula, imagem, áudio); sessão inteira em páginas de 10 vai ao cliente; correção por ID no servidor: kana e kanji exatos, português ignora acento, caixa e espaços nas pontas. `useKanji`: pergunta na forma em kanji com o kana em `Reading` e resposta na forma em kanji. Assuntos: nome obrigatório, até 150, único sem caixa; exclusão recusada se alguma palavra usa. Escrita no nível: `KanjiWritingService.cs` (`IKanjiWritingService`, scoped, sobre `KanjiService.GetWritingAsync` + `TWord.WriteKanji`; sem nível, N5); geração, variação, correção e explicação recebem o nível do aluno (`userLevel`) e escrevem as palavras lidas; cadastro, mídia e dicionário leem a forma completa |
+| Transcription | `TranscriptionRepository.cs`, `TranscriptionService.cs` | VOCABULARY, TRL_MONITOR | só palavras com kanji no assunto, depois da escrita no nível do aluno (a que fica só em kana sai); limiar 0; `SearchKanjiWordAsync` (até 10) alimenta o editor de textos |
+| Kanji | `KanjiModel.cs`, `KanjiRepository.cs`, `KanjiService.cs`, `ReadingRequirements.cs` | KANJI, KAN_MONITOR, VOCABULARY (leitura) | `CheckReading` soma bits 1/2/4, leitura repetida não conta; níveis cumulativos (N1 = todos, inclusive sem nível); `Normalize` grava em maiúsculas. Extensão: campos = leituras usadas pelas palavras de treino do nível (`ReadingRequirements`, até 3, mínimo 1); qualquer leitura cadastrada é aceita. `Write`: forma em kanji no nível do aluno (kanji acima do nível vira kana), exposta por `GetWritingAsync` para o `KanjiWritingService` do Vocabulary |
 | Grammar | `GrammarModel.cs`, `GrammarRepository.cs`, `GrammarService.cs` | GRAMMAR, GRA_MONITOR, EXERCISES e EXE_MONITOR (leitura) | `GRM_REQUISITES` = `"001;002;010"`; nível nulo = N5; mapa agrupado por nível com desbloqueados primeiro; cada item leva `Status` (`AdaptiveAnnotation`), por isso o serviço também recebe `IMonitorStore` |
 | Text | `TextModel.cs`, `TextRepository.cs`, `TextService.cs` | TEXTS, TEX_MONITOR, TRL_MONITOR, EXERCISES e EXE_MONITOR (leitura) | `ListAsync(userId, nível)` devolve `Status` por texto; liberação só por nível (sem pré-requisitos); `GetForReadingAsync` converte a notação antiga e esconde furigana conforme `TRL_MONITOR`; clique na palavra → `RegisterLackOfKnowledge` |
 | Exercises | `ExerciseModel.cs`, `ExerciseRepository.cs`, `ExercisesService.cs` | EXERCISES, EXE_MONITOR | `ExerciseQuestion` **não** leva a resposta certa; lista geral exclui exercícios de texto e pega 10; mensagem de erro cita o texto da opção |
@@ -239,7 +240,7 @@ que são o que os testes cobrem.
 | `Program.cs` | Kestrel (endpoints da config, 20 MB de corpo), proxy reverso opcional, DI, JWT, Swagger (só Development). Não serve o SPA | ~1.950 |
 | `ApiExceptionHandler.cs` | `DatabaseUnavailableException` → 503 com explicação; demais → 500 (detalhe só em Development) | 563 |
 | `Auth/PasswordMigration.cs` | `BackgroundService` que, ao iniciar, chama `UserService.HashPlainPasswordsAsync` (até 5 tentativas) | — |
-| `Auth/JwtTokenService.cs` | `JwtOptions`, emissão HMAC-SHA256 (480 min), claims `jlpt` e `shinrikai_session`, `User.UserId()/Jlpt()/SessionId()` | 874 |
+| `Auth/JwtTokenService.cs` | `JwtOptions`, emissão HMAC-SHA256 (480 min), claim `shinrikai_session`, `User.UserId()/SessionId()` e `User.Jlpt(users)` (nível lido do banco) | 874 |
 | `Models/*Model.cs` | Corpos de requisição e resposta da API, um arquivo por controller (`AuthModel.cs`: `LoginRequest`, `AuthenticatedUser`, `UserInfo`; `ProfileModel.cs`: `UserProfile`…), os formulários de cadastro (`KanjiForm`, `WordForm`) e `FormFileExtensions.ReadBytes` | — |
 | `Controllers/*.cs` | 11 controllers, 51 ações. Base `ShinrikaiController` (`[Authorize]`, `Log` em INTERACTIONS com o nome da tela, nível do usuário, `Result`); `StudyController` acrescenta `POST interactions` (vocabulário, transcrição, kanjis) | ~7.800 |
 | `appsettings*.json`, `Properties/launchSettings.json` | Kestrel `http://localhost:5080`, `ReverseProxy:Enabled`, `Jwt:*`, connection string (perfil `Shinrikai`) | ~300 |
@@ -248,7 +249,7 @@ que são o que os testes cobrem.
 singletons. Repositórios e serviços (inclusive `ISubjectRepository`/`SubjectService` e
 `IMonitoringRepository`/`IMonitoringService`) são scoped; `PasswordMigration` é hosted service.
 `ForwardedHeaders` só com `ReverseProxy:Enabled`. Enums trafegam como string (`JsonStringEnumConverter`).
-O nível do aluno é relido do banco (`CurrentLevelAsync`), então mudar o nível no perfil vale sem novo
+O nível do aluno é relido do banco (`Jlpt`), então mudar o nível no perfil vale sem novo
 login; já o papel vem do JWT e exige novo login.
 
 **Endpoints** (todos sob `/api`; `[Authorize]` exceto login e signup; **Ed** = Administrator ou Teacher):
@@ -312,7 +313,7 @@ roda `tsc -b` e grava em `../wwwroot` (o `wwwroot` do `Nienow.Shinrikai.Web`) co
 | `AdaptiveAnnotationTests.cs` | ordem dos status: bloqueado vence, `Review`, `Mastered`, exercícios acima do nível ignorados | — |
 | `VocabularyServiceTests.cs` | paginação, correção (`useKanji`, português sem acento/caixa), monitor, `ValidateWord` | 2508 |
 | `ModulesTests.cs` | Kanji (1029 combinações vs. oráculo), Grammar (mapa e status), Text (lista com status, fluxo de furigana), Exercises, Dictionary, Transcription | 4530 |
-| `KanjiReadingLevelsTests.cs` | `ReadingRequirements`: alinhamento (sonorização, っ), nível exigido, campos 1–3, relatório | — |
+| `KanjiReadingLevelsTests.cs` | `ReadingRequirements`: alinhamento (sonorização, っ), nível exigido, campos 1–3, relatório, escrita no nível | — |
 | `PasswordHasherTests.cs` | formato e tamanho do hash, sal, texto puro e iterações antigas pedem rehash | — |
 | `SubjectServiceTests.cs` | validação e unicidade de assunto, exclusão recusada quando em uso | — |
 | `UserProfileTests.cs` | validação, perfil (e-mail único, troca de senha), conversão de senhas em texto puro | — |

@@ -27,12 +27,7 @@ namespace Nienow.Shinrikai.Api.Controllers
         protected Task Log(string action, string? option, CancellationToken ct) =>
             Monitoring.AddAsync(User.UserId(), _screen, action, option, User.SessionId(), ct);
 
-        /// <summary>O nível vem do banco (não do token), para refletir alterações sem novo login.</summary>
-        protected async Task<EJLPT> CurrentLevelAsync(UserService users, CancellationToken ct)
-        {
-            var user = await users.GetUserAsync(User.Identity!.Name!, ct);
-            return user?.JLPT ?? User.Jlpt();
-        }
+        protected Task<EJLPT> Jlpt(UserService users, CancellationToken ct) => User.Jlpt(users, ct);
 
         /// <summary>Regra de negócio recusada: 400 com a mensagem.</summary>
         protected ActionResult<Response> Result(Response response)

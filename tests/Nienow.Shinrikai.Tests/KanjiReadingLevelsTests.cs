@@ -57,6 +57,21 @@ namespace Nienow.Shinrikai.Tests
             Assert.Equal("日:び", Describe(ReadingRequirements.Align("日", "び", k => kanji.KanaReadingForms)));
         }
 
+        [Theory]
+        [InlineData("銀行", "ぎんこう", "N5", "ぎん行")] // 銀 é N4
+        [InlineData("銀行", "ぎんこう", "N4", "銀行")]
+        [InlineData("日曜日", "にちようび", "N5", "日曜日")]
+        [InlineData("雨が降る", "あめがふる", "N1", "あめがふる")] // 降 sem cadastro: não divide, só o kana
+        [InlineData("雨です", "あめです", "N2", "あめです")] // 雨 sem nível conta como N1
+        [InlineData("雨です", "あめです", "N1", "雨です")]
+        [InlineData("学校", "がっこう", "N5", "学校")]
+        [InlineData("今日", "きょう", "N5", "今日")] // leitura especial com todos os kanjis no nível
+        [InlineData("銀日", "きょう", "N5", "きょう")] // sem divisão e com kanji acima do nível: só o kana
+        public void Writes_kanji_above_the_level_in_kana(string written, string kana, string level, string expected)
+        {
+            Assert.Equal(expected, Requirements().Write(written, kana, level));
+        }
+
         /// <summary>Monta as exigências a partir de pares (escrita, kana).</summary>
         private static ReadingRequirements Requirements(params string[] writtenAndKana)
         {

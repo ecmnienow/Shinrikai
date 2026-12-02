@@ -21,7 +21,9 @@ namespace Nienow.Shinrikai.Tests
             public List<TWord> Updated { get; } = new List<TWord>();
             public FakeMonitors Monitors { get; } = new FakeMonitors();
 
-            public VocabularyService Service() => new VocabularyService(this, Monitors);
+            public FakeKanjiWritingService Writing { get; } = new FakeKanjiWritingService();
+
+            public VocabularyService Service() => new VocabularyService(this, Monitors, Writing);
 
             public Task<IReadOnlyList<Subject>> GetSubjectsAsync(CancellationToken ct = default) =>
                 Task.FromResult<IReadOnlyList<Subject>>(Subjects);
@@ -85,7 +87,7 @@ namespace Nienow.Shinrikai.Tests
         private static async Task<VocabularySession> Vary(FakeRepository repo, int userId, EJLPT level, bool? multipleChoice)
         {
             var service = repo.Service();
-            var session = await service.GenerateAsync(userId, 1, false, false, false, new Random(1));
+            var session = await service.GenerateAsync(userId, EJLPT.N5, 1, false, false, false, new Random(1));
             return await service.ApplyVariationAsync(session!, userId, level, 1, false, multipleChoice, new Random(1));
         }
 
@@ -94,7 +96,7 @@ namespace Nienow.Shinrikai.Tests
         {
             var service = Seed().Service();
 
-            var session = await service.GenerateAsync(1, 1, false, false, false, new Random(1));
+            var session = await service.GenerateAsync(1, EJLPT.N5, 1, false, false, false, new Random(1));
 
             Assert.NotNull(session);
             Assert.Equal("Animais", session.Subject);
@@ -107,7 +109,7 @@ namespace Nienow.Shinrikai.Tests
         public async Task Generate_to_japanese_prompts_with_a_translation()
         {
             var service = Seed(3).Service();
-            var session = await service.GenerateAsync(1, 1, true, false, false, new Random(1));
+            var session = await service.GenerateAsync(1, EJLPT.N5, 1, true, false, false, new Random(1));
 
             Assert.All(AllItems(session!), i => Assert.Contains(i.Prompt, new[] { $"bicho{i.WordId}", $"animal{i.WordId}" }));
         }
@@ -116,7 +118,7 @@ namespace Nienow.Shinrikai.Tests
         public async Task Unknown_subject_returns_null()
         {
             var service = Seed().Service();
-            Assert.Null(await service.GenerateAsync(1, 999, false, false, false));
+            Assert.Null(await service.GenerateAsync(1, EJLPT.N5, 999, false, false, false));
         }
 
         [Fact]
@@ -131,7 +133,7 @@ namespace Nienow.Shinrikai.Tests
                 new VocabularyAnswer(2, "かな2", "errado"),
                 new VocabularyAnswer(3, "かな3", ""),        // vazio conta como erro
             };
-            var results = await service.CheckAnswersAsync(7, "Animais", false, false, answers);
+            var results = await service.CheckAnswersAsync(7, EJLPT.N5, "Animais", false, false, answers);
 
             Assert.Equal(new[] { false, true, true }, results.Select(r => r.Wrong));
             Assert.Equal(new[] { "bicho2", "animal2" }, results[1].Expected);
@@ -141,7 +143,7 @@ namespace Nienow.Shinrikai.Tests
             Assert.Equal(0, repo.Monitors.Get(MonitorTables.Vocabulary, 7, 1).Counter);
             Assert.Equal(1, repo.Monitors.Get(MonitorTables.Vocabulary, 7, 1).SuccessCounter);
 
-            var mistakes = await service.GenerateAsync(7, 1, false, false, true);
+            var mistakes = await service.GenerateAsync(7, EJLPT.N5, 1, false, false, true);
             Assert.Equal(new[] { 2, 3 }, AllItems(mistakes!).Select(i => i.WordId).OrderBy(id => id));
         }
 
@@ -150,7 +152,7 @@ namespace Nienow.Shinrikai.Tests
         {
             var service = Seed(1).Service();
             var answers = new[] { new VocabularyAnswer(1, "bicho1", "かな1"), new VocabularyAnswer(1, "bicho1", "かな1 ") };
-            var results = await service.CheckAnswersAsync(1, "Animais", true, false, answers);
+            var results = await service.CheckAnswersAsync(1, EJLPT.N5, "Animais", true, false, answers);
 
             Assert.False(results[0].Wrong);
             Assert.True(results[1].Wrong); // comparação exata, como no original
@@ -165,7 +167,7 @@ namespace Nienow.Shinrikai.Tests
             repo.Words.Add(new TWord { ID = 2, Kana = "ねこ", SubjectID1 = 1, Subject1 = "Animais", Word1 = "gato" }); // sem kanji
             var service = repo.Service();
 
-            var session = await service.GenerateAsync(1, 1, false, true, false, new Random(1));
+            var session = await service.GenerateAsync(1, EJLPT.N5, 1, false, true, false, new Random(1));
             var items = AllItems(session!).OrderBy(i => i.WordId).ToList();
             Assert.Equal(new[] { "犬", "ねこ" }, items.Select(i => i.Prompt));
             Assert.Equal(new[] { "いぬ", null }, items.Select(i => i.Reading)); // furigana só no kanji
@@ -176,9 +178,25 @@ namespace Nienow.Shinrikai.Tests
                 new VocabularyAnswer(1, "cachorro", "いぬ"),
                 new VocabularyAnswer(2, "gato", "ねこ"),
             };
-            var results = await service.CheckAnswersAsync(1, "Animais", true, true, answers);
+            var results = await service.CheckAnswersAsync(1, EJLPT.N5, "Animais", true, true, answers);
             Assert.Equal(new[] { false, true, false }, results.Select(r => r.Wrong));
             Assert.Equal(new[] { "犬" }, results[1].Expected);
+        }
+
+        [Fact]
+        public async Task Study_words_are_written_at_the_student_level()
+        {
+            var repo = new FakeRepository();
+            repo.Words.Add(new TWord { ID = 1, Kana = "しんぶんし", SubjectID1 = 1, Subject1 = "Animais", Word1 = "papel de jornal", KanjiWord1 = "新聞紙" });
+            repo.Writing.Write = (written, kana) => "新聞し";
+            var service = repo.Service();
+
+            var session = await service.GenerateAsync(1, EJLPT.N4, 1, false, true, false, new Random(1));
+            Assert.Equal("新聞し", Assert.Single(AllItems(session!)).Prompt);
+            Assert.Equal(EJLPT.N4, repo.Writing.Level);
+
+            var results = await service.CheckAnswersAsync(1, EJLPT.N4, "Animais", true, true, new[] { new VocabularyAnswer(1, "papel de jornal", "新聞紙") });
+            Assert.Equal(new[] { "新聞し" }, Assert.Single(results).Expected);
         }
 
         [Theory]
@@ -198,6 +216,28 @@ namespace Nienow.Shinrikai.Tests
         {
             var word = new TWord { ID = 1, Kana = "かぎ", Subject1 = "Animais", Word1 = "chave" };
             Assert.False(VocabularyService.Check(word, "Animais", true, false, "かき"));
+        }
+
+        [Fact]
+        public void Kanji_answer_follows_the_written_form()
+        {
+            var word = new TWord { ID = 1, Kana = "しんぶんし", Subject1 = "escritório", Word1 = "papel de jornal", KanjiWord1 = "新聞紙" };
+            word.WriteKanji((written, kana) => "新聞し");
+
+            Assert.Equal("新聞し", word.KanjiWord1);
+            Assert.True(VocabularyService.Check(word, "escritório", true, true, "新聞し"));
+            Assert.False(VocabularyService.Check(word, "escritório", true, true, "新聞紙"));
+        }
+
+        [Fact]
+        public void A_kanji_form_written_only_in_kana_is_dropped()
+        {
+            var word = new TWord { ID = 1, Kana = "あめがふる", Subject1 = "tempo", Word1 = "chover", KanjiWord1 = "雨が降る" };
+            word.WriteKanji((written, kana) => kana);
+
+            Assert.Null(word.KanjiWord1);
+            Assert.True(VocabularyService.Check(word, "tempo", true, true, "あめがふる"));
+            Assert.Empty(TranscriptionService.BuildSession("tempo", new[] { word }, false, new Random(1)).Pages);
         }
 
         [Theory]
@@ -245,7 +285,7 @@ namespace Nienow.Shinrikai.Tests
         public async Task Missing_word_is_wrong_and_not_monitored()
         {
             var repo = Seed(1);
-            var result = Assert.Single(await repo.Service().CheckAnswersAsync(7, "Animais", false, false, new[] { new VocabularyAnswer(50, "?", "bicho1") }));
+            var result = Assert.Single(await repo.Service().CheckAnswersAsync(7, EJLPT.N5, "Animais", false, false, new[] { new VocabularyAnswer(50, "?", "bicho1") }));
 
             Assert.True(result.Wrong);
             Assert.Empty(result.Expected);
@@ -302,7 +342,7 @@ namespace Nienow.Shinrikai.Tests
         public async Task The_variation_keeps_the_generated_pages()
         {
             var service = Seed().Service();
-            var generated = await service.GenerateAsync(1, 1, false, false, false, new Random(1));
+            var generated = await service.GenerateAsync(1, EJLPT.N5, 1, false, false, false, new Random(1));
             var varied = await service.ApplyVariationAsync(generated!, 1, EJLPT.None, 1, false, null, new Random(1));
 
             Assert.Equal(generated!.Pages.Select(p => p.Count), varied.Pages.Select(p => p.Count));
@@ -323,7 +363,7 @@ namespace Nienow.Shinrikai.Tests
         public async Task More_fails_than_hits_in_the_subject_recommends_multiple_choice()
         {
             var repo = Seed(3);
-            await repo.Service().CheckAnswersAsync(7, "Animais", false, false, new[] { new VocabularyAnswer(1, "かな1", "errado") });
+            await repo.Service().CheckAnswersAsync(7, EJLPT.N5, "Animais", false, false, new[] { new VocabularyAnswer(1, "かな1", "errado") });
 
             var session = await Vary(repo, 7, EJLPT.N5, null);
             Assert.False(session.Apt);
@@ -334,7 +374,7 @@ namespace Nienow.Shinrikai.Tests
         public async Task The_difficult_word_is_an_option_in_the_other_questions()
         {
             var repo = Seed();
-            await repo.Service().CheckAnswersAsync(7, "Animais", false, false, new[] { new VocabularyAnswer(5, "かな5", "errado") });
+            await repo.Service().CheckAnswersAsync(7, EJLPT.N5, "Animais", false, false, new[] { new VocabularyAnswer(5, "かな5", "errado") });
 
             var session = await Vary(repo, 7, EJLPT.N5, true);
             Assert.All(AllItems(session).Where(i => i.WordId != 5), i => Assert.Contains("bicho5", i.Options!));
@@ -347,9 +387,9 @@ namespace Nienow.Shinrikai.Tests
         public async Task A_wrong_answer_from_another_word_gets_its_meaning(bool toJapanese, string answer, string? meaning)
         {
             var service = Seed(3).Service();
-            var results = await service.CheckAnswersAsync(7, "Animais", toJapanese, false, new[] { new VocabularyAnswer(1, "?", answer) });
+            var results = await service.CheckAnswersAsync(7, EJLPT.N5, "Animais", toJapanese, false, new[] { new VocabularyAnswer(1, "?", answer) });
 
-            var result = Assert.Single(await service.ExplainMistakesAsync("Animais", toJapanese, false, results));
+            var result = Assert.Single(await service.ExplainMistakesAsync(EJLPT.N5, "Animais", toJapanese, false, results));
             Assert.True(result.Wrong);
             Assert.Equal(meaning, result.Meaning);
         }
@@ -358,16 +398,16 @@ namespace Nienow.Shinrikai.Tests
         public async Task A_right_answer_has_no_meaning()
         {
             var service = Seed(3).Service();
-            var results = await service.CheckAnswersAsync(7, "Animais", false, false, new[] { new VocabularyAnswer(1, "かな1", "bicho1") });
+            var results = await service.CheckAnswersAsync(7, EJLPT.N5, "Animais", false, false, new[] { new VocabularyAnswer(1, "かな1", "bicho1") });
 
-            Assert.Null(Assert.Single(await service.ExplainMistakesAsync("Animais", false, false, results)).Meaning);
+            Assert.Null(Assert.Single(await service.ExplainMistakesAsync(EJLPT.N5, "Animais", false, false, results)).Meaning);
         }
 
         [Fact]
         public async Task An_unknown_subject_keeps_the_results()
         {
             var results = new[] { new VocabularyResult(1, "?", "bicho2", true, new string[0]) };
-            Assert.Same(results, await Seed(3).Service().ExplainMistakesAsync("Nada", false, false, results));
+            Assert.Same(results, await Seed(3).Service().ExplainMistakesAsync(EJLPT.N5, "Nada", false, false, results));
         }
     }
 }

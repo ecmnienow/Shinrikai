@@ -33,12 +33,12 @@ namespace Nienow.Shinrikai.Api.Controllers
         [HttpPost("sessions")]
         public async Task<ActionResult<VocabularySession>> Generate(GenerateVocabularyRequest request, CancellationToken ct)
         {
-            var session = await _vocabulary.GenerateAsync(User.UserId(), request.SubjectId, request.ToJapanese, request.UseKanji, request.Mistakes, null, ct);
+            var level = await Jlpt(_users, ct);
+            var session = await _vocabulary.GenerateAsync(User.UserId(), level, request.SubjectId, request.ToJapanese, request.UseKanji, request.Mistakes, null, ct);
             if (session == null)
                 return NotFound(Core.Response.Fail("Assunto não encontrado."));
 
             await Log("Gerar lista", session.Subject + (request.Mistakes ? " mistakes" : ""), ct);
-            var level = await CurrentLevelAsync(_users, ct);
             return await _vocabulary.ApplyVariationAsync(session, User.UserId(), level, request.SubjectId, request.UseKanji, request.MultipleChoice, null, ct);
         }
 
@@ -48,9 +48,10 @@ namespace Nienow.Shinrikai.Api.Controllers
             if (!IsValidPage(request.Answers?.Count ?? 0))
                 return PageSizeError();
 
-            var results = await _vocabulary.CheckAnswersAsync(User.UserId(), request.Subject, request.ToJapanese, request.UseKanji, request.Answers, ct);
+            var level = await Jlpt(_users, ct);
+            var results = await _vocabulary.CheckAnswersAsync(User.UserId(), level, request.Subject, request.ToJapanese, request.UseKanji, request.Answers, ct);
             await Log("Verificar respostas", results.Count(r => !r.Wrong) + " Acertos", ct);
-            return Ok(await _vocabulary.ExplainMistakesAsync(request.Subject, request.ToJapanese, request.UseKanji, results, ct));
+            return Ok(await _vocabulary.ExplainMistakesAsync(level, request.Subject, request.ToJapanese, request.UseKanji, results, ct));
         }
 
         [HttpGet("words/{id:int}/{media:regex(^(image|audio)$)}/{slot:int:range(1,3)}")]

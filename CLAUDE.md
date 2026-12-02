@@ -35,7 +35,7 @@ em `tests/Nienow.Shinrikai.Tests/Legacy` (não refatore essas cópias).
 - `out var` em vez de declarar a variável antes: `if (int.TryParse(item.Trim(), out var id))`; `out _` quando o
   valor não é usado.
 - Valor que pode ser nulo seguido de membro usa `?.` com `??`: `IsValidPage(request.Answers?.Count ?? 0)`,
-  `user?.JLPT ?? User.Jlpt()`, em vez de `x == null || x.Count...` ou `x == null ? ... : x.Y`.
+  `found?.JLPT ?? EJLPT.None`, em vez de `x == null || x.Count...` ou `x == null ? ... : x.Y`.
 - Texto misturado com variável usa interpolação (`$"{id} {request.Name}"`, `$@"..."` no SQL), não `+`.
 - Nunca código verboso: métodos de uma linha com `=>`, inicializador de coleção em vez de `.Add` repetido,
   sem temporários, wrappers ou comentários óbvios. Sintaxe clássica não justifica inflar o código.

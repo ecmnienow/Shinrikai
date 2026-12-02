@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Nienow.Shinrikai.Api.Auth;
 using Nienow.Shinrikai.Api.Models;
 using Nienow.Shinrikai.Monitoring;
+using Nienow.Shinrikai.User;
 using Nienow.Shinrikai.Vocabulary;
 using Nienow.Shinrikai.Vocabulary.Model;
 
@@ -13,10 +14,11 @@ namespace Nienow.Shinrikai.Api.Controllers
 {
     /// <summary>Port de TranscriptionController (Transcrição para hiragana).</summary>
     [Route("api/transcription")]
-    public sealed class TranscriptionController(TranscriptionService transcription, IMonitoringService monitoring)
+    public sealed class TranscriptionController(TranscriptionService transcription, UserService users, IMonitoringService monitoring)
         : StudyController(monitoring, "Transcricao de vocabulario")
     {
         private readonly TranscriptionService _transcription = transcription;
+        private readonly UserService _users = users;
 
         [HttpGet("subjects")]
         public Task<IReadOnlyList<Subject>> Subjects(CancellationToken ct) => _transcription.GetSubjectsAsync(ct);
@@ -24,7 +26,7 @@ namespace Nienow.Shinrikai.Api.Controllers
         [HttpPost("sessions")]
         public async Task<ActionResult<TranscriptionSession>> Generate(GenerateTranscriptionRequest request, CancellationToken ct)
         {
-            var session = await _transcription.GenerateAsync(User.UserId(), request.SubjectId, request.Mistakes, null, ct);
+            var session = await _transcription.GenerateAsync(User.UserId(), await Jlpt(_users, ct), request.SubjectId, request.Mistakes, null, ct);
             if (session == null)
                 return NotFound(Core.Response.Fail("Assunto não encontrado."));
 

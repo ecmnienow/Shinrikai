@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
@@ -101,6 +102,26 @@ namespace Nienow.Shinrikai.Vocabulary.Model
                 if (!string.IsNullOrEmpty(words))
                     all.AddRange(words.Split(','));
             return all.ToArray();
+        }
+
+        /// <summary>
+        /// Reescreve as formas em kanji com <paramref name="write"/> (forma, kana) → forma escrita, por exemplo no nível
+        /// do aluno. A forma que fica só em kana deixa de existir: a palavra segue como se não tivesse kanji.
+        /// </summary>
+        public void WriteKanji(Func<string, string, string> write)
+        {
+            KanjiWord1 = Write(KanjiWord1, write);
+            KanjiWord2 = Write(KanjiWord2, write);
+            KanjiWord3 = Write(KanjiWord3, write);
+        }
+
+        private string? Write(string? kanji, Func<string, string, string> write)
+        {
+            if (string.IsNullOrEmpty(kanji))
+                return kanji;
+
+            var written = write(kanji, Kana ?? string.Empty);
+            return written == Kana ? null : written;
         }
 
         // A primeira possibilidade do assunto, como os if/else if do original.
