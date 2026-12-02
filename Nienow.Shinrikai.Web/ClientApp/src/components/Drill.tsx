@@ -3,7 +3,7 @@ import { errorMessage, fire, post } from '../api/client'
 import { useDialogs } from './Dialogs'
 import { shuffle } from './common'
 
-/** Respostas a partir das quais a página está em andamento: só avança corrigindo e Repetir volta na próxima. */
+/** Respostas a partir das quais a página está em andamento: só avança corrigindo; corrigida, Repetir só volta se houve erro. */
 const ANSWERS_TO_LOCK = 5
 
 /**
@@ -168,7 +168,7 @@ export function DrillForm({ drill, children }: { drill: Drill; children: ReactNo
 
           <div className="row">
             <button className="primary" disabled={busy || results !== null || hasErrors}>Corrigir</button>
-            <button type="button" className="primary" onClick={drill.repeat} disabled={busy || drill.inProgress || results !== null}>Repetir</button>
+            <button type="button" className="primary" onClick={drill.repeat} disabled={busy || drill.inProgress || (results !== null && !hasErrors)}>Repetir</button>
             <span className="spacer" />
             {modeButton}
           </div>
