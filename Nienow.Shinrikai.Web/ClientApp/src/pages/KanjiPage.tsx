@@ -48,7 +48,7 @@ export function KanjiPage() {
   }
 
   return (
-    <main className="narrow">
+    <main className="study">
       <PageTitle help={<HelpButton id={HELP.kanji} />}>Leitura de Kanjis</PageTitle>
 
       <div className="card row" role="radiogroup" aria-label="Nível">

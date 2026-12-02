@@ -25,7 +25,7 @@ export function VocabularyPage() {
   }
 
   return (
-    <main className="narrow">
+    <main className="study">
       <PageTitle help={<HelpButton id={HELP.vocabulary} />}>Estudo de Vocabulário</PageTitle>
       <WordDrill
         basePath="/vocabulary"

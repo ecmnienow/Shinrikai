@@ -47,6 +47,8 @@ a { color: var(--accent); }
 
 main { max-width: 1100px; margin: 0 auto; padding: 1rem 16px 3rem; }
 main.narrow { max-width: 680px; }
+/* Telas de estudo em lista: cabem as quatro opções da múltipla escolha numa linha e o dragão aparece maior. */
+main.study { max-width: 750px; }
 
 /* ---- Barra superior e menus ---- */
 .topbar {
