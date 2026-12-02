@@ -1,4 +1,4 @@
-// Geometria compartilhada pelos desenhos procedurais das criaturas da batalha (dragão e kitsune).
+// Geometria compartilhada pelos desenhos procedurais das criaturas da batalha.
 
 export type Pt = [number, number]
 // Contorno fechado: ponto inicial e trechos cúbicos [controle, controle, fim].
@@ -34,3 +34,18 @@ export const frame = (c: Pt[], t: number) => {
 export const pathOf = ({ start, segs }: Shape) => `M${pt(start)}${segs.map(([a, b, c]) => `C${pt(a)} ${pt(b)} ${pt(c)}`).join('')}Z`
 // Trecho k do contorno como curva cúbica completa, para os detalhes nascerem exatamente na borda.
 export const curveOf = ({ start, segs }: Shape, k: number): Pt[] => [k === 0 ? start : segs[k - 1][2], ...segs[k]]
+
+export const samples = (n: number) => Array.from({ length: n + 1 }, (_, i) => i / n)
+export const add = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]]
+export const dist = (a: Pt, b: Pt) => Math.hypot(b[0] - a[0], b[1] - a[1])
+// Ângulos em graus, no sentido do SVG (0 para a direita, 90 para baixo).
+export const polar = (r: number, deg: number): Pt => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)]
+export const angleOf = (a: Pt, b: Pt) => (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI
+export const wrap = (deg: number) => ((deg + 540) % 360) - 180
+
+// Cotovelo (ou joelho) entre a raiz e a ponta, com ossos de comprimento a e b, dobrando para o lado bend (±1).
+export const ik = (root: Pt, end: Pt, a: number, b: number, bend: number): Pt => {
+  const d = Math.min(dist(root, end), a + b - 0.01)
+  const turn = (Math.acos((a * a + d * d - b * b) / (2 * a * d)) * 180) / Math.PI
+  return add(root, polar(a, angleOf(root, end) + bend * turn))
+}

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { Dragon, type DragonEvent } from './Dragon'
+import { Gashadokuro } from './Gashadokuro'
 import { Kitsune } from './Kitsune'
 
 // Criaturas da batalha, com o mesmo contrato de desenho (vida, máximo e último evento).
 const CREATURES = {
   dragon: { name: 'Dragão', Art: Dragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.' },
   kitsune: { name: 'Kitsune', Art: Kitsune, of: 'da kitsune', won: 'Você derrotou a kitsune!', lost: 'A kitsune venceu esta rodada.' },
+  gashadokuro: { name: 'Gashadokuro', Art: Gashadokuro, of: 'do gashadokuro', won: 'Você derrotou o gashadokuro!', lost: 'O gashadokuro venceu esta rodada.' },
 }
 type Creature = keyof typeof CREATURES
 
@@ -16,9 +18,9 @@ const hpFor = (total: number) => Math.ceil(total * 0.6)
 const livesFor = (total: number) => Math.max(3, Math.floor(total * 0.2) + 1)
 
 /**
- * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão ou kitsune); cada erro devolve
- * um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha vive só no cliente e recomeça a
- * cada rodada (lista nova). Perder não bloqueia o estudo.
+ * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, kitsune ou gashadokuro); cada
+ * erro devolve um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha vive só no cliente e
+ * recomeça a cada rodada (lista nova). Perder não bloqueia o estudo.
  */
 export function Battle({ round, total, results }: { round: number; total: number; results: Record<number, { wrong: boolean }> | null }) {
   // Tamanho da lista no início da rodada; a lista encolhe no "Refazer erradas" sem mudar a batalha.
@@ -27,7 +29,8 @@ export function Battle({ round, total, results }: { round: number; total: number
   const [hp, setHp] = useState(hpFor(total))
   const [lives, setLives] = useState(livesFor(total))
   const [event, setEvent] = useState<DragonEvent | null>(null)
-  // Por ora a kitsune é só uma alternativa que o professor escolhe para avaliar; o aluno sempre enfrenta o dragão.
+  // Por ora a kitsune e o gashadokuro são só alternativas que o professor escolhe para avaliar; o aluno sempre
+  // enfrenta o dragão.
   const { isEditor } = useAuth()
   const [creature, setCreature] = useState<Creature>('dragon')
   // Palavras já pontuadas na rodada: o Repetir de uma página com erros vem com as respostas recém-mostradas e

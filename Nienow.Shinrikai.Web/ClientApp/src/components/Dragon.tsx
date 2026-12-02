@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode, SVGProps } from 'react'
-import { at, curveOf, frame, noise, num, pathOf, pt, STILL, type Pt, type Shape } from './art'
+import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, pathOf, polar, pt, samples, STILL, wrap, type Pt, type Shape } from './art'
 
 /** Evento da última correção: golpe do aluno (acertos) ou ataque do dragão (erros). */
 export interface DragonEvent {
@@ -38,16 +38,9 @@ const BLOOD = '#7A1714'
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v))
 const lerp = (a: Pt, b: Pt, k: number): Pt => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]
-const samples = (n: number) => Array.from({ length: n + 1 }, (_, i) => i / n)
-const add = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]]
 // Ponto p afastado d na direção unitária n.
 const off = (p: Pt, n: Pt, d: number) => add(p, [n[0] * d, n[1] * d])
-const dist = (a: Pt, b: Pt) => Math.hypot(b[0] - a[0], b[1] - a[1])
-// Ângulos em graus, no sentido do SVG (0 para a direita, 90 para baixo).
-const polar = (r: number, deg: number): Pt => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)]
-const angleOf = (a: Pt, b: Pt) => (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI
 const rad = (deg: number) => (deg * Math.PI) / 180
-const wrap = (deg: number) => ((deg + 540) % 360) - 180
 
 // Borda à distância half(t) da curva c, no lado side da normal; out afasta mais para fora (negativo, para dentro).
 const edgeOf = (c: Pt[], side: number, half: (t: number) => number = () => 0): Edge => (t, out) => {
@@ -467,12 +460,6 @@ const FRAMES = 16
 // O corpo desce e sobe duas vezes por ciclo, mais baixo no meio de cada passada.
 const bobOf = (p: number, s: number) => 1.5 * AMPLITUDE[s] * (1 - Math.cos(4 * Math.PI * p))
 
-// Cotovelo (ou joelho) entre a raiz e a ponta, com ossos de comprimento a e b, dobrando para o lado bend (±1).
-const ik = (root: Pt, end: Pt, a: number, b: number, bend: number): Pt => {
-  const d = Math.min(dist(root, end), a + b - 0.01)
-  const turn = (Math.acos((a * a + d * d - b * b) / (2 * a * d)) * 180) / Math.PI
-  return add(root, polar(a, angleOf(root, end) + bend * turn))
-}
 // Juntas a partir da raiz, com os comprimentos da pose em pé e os ângulos dados.
 const fk = (rest: Pt[], angles: number[]) => angles.reduce<Pt[]>((j, deg, k) => [...j, add(j[k], polar(dist(rest[k], rest[k + 1]), deg))], [rest[0]])
 

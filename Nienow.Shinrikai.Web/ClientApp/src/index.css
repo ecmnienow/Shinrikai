@@ -293,8 +293,29 @@ details { margin-top: 0.75rem; }
 .kitsune.dead .kitsune-pose { translate: 0 58px; animation: dragon-fall 0.8s ease-in; }
 .kitsune.dead .kitsune-leg.front { rotate: 80deg; animation: dragon-fall 0.8s ease-in; }
 .kitsune.dead .kitsune-leg.hind { rotate: -80deg; animation: dragon-fall 0.8s ease-in; }
+.battle .gasha { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+.gasha .hit { animation: dragon-hit 0.35s; }
+.gasha .attack { animation: dragon-attack 0.5s; }
+/* Ossos, mandíbula e queda são SMIL (Gashadokuro.tsx); aqui ficam o brilho dos olhos, a fumaça, os fogos-fátuos e a névoa. */
+.gasha-glow { transform-box: fill-box; transform-origin: center; animation: gasha-glow 1.6s ease-in-out infinite; }
+.gasha-glow.dying { animation: gasha-dying 2.4s linear infinite; }
+.gasha-onibi { transform-box: fill-box; transform-origin: 50% 70%; animation: gasha-onibi 3.4s ease-in-out var(--delay) infinite; }
+.gasha-puff { transform-box: fill-box; transform-origin: center; opacity: 0; animation: gasha-puff var(--dur) ease-out var(--delay) infinite; }
+.gasha-wisp { opacity: 0; animation: gasha-wisp 6s ease-in-out var(--delay) infinite; }
+.gasha-aura { animation: gasha-aura 3s ease-in-out infinite alternate; }
+@keyframes gasha-puff { 0% { translate: 0 0; scale: 0.4; opacity: 0; } 12% { opacity: 0.75; } 55% { opacity: 0.4; } 100% { translate: var(--dx) -130px; scale: 3; opacity: 0; } }
+@keyframes gasha-wisp { 0% { translate: 0 10px; opacity: 0; } 30% { opacity: 0.85; } 100% { translate: 18px -50px; opacity: 0; } }
+@keyframes gasha-aura { from { opacity: 0.5; } to { opacity: 1; } }
+/* Osso que se solta: cai de onde estava (--fx, --fy, girado --spin) até o lugar no chão, quando a faixa chega. */
+.gasha-drop { transform-box: fill-box; transform-origin: center; animation: gasha-drop 0.8s cubic-bezier(0.55, 0, 1, 0.45) both; }
+@keyframes gasha-drop { from { translate: var(--fx) var(--fy); rotate: var(--spin); } }
+.gasha-mist { animation: gasha-mist 7s ease-in-out var(--delay) infinite alternate; }
+@keyframes gasha-glow { 0%, 100% { opacity: 0.75; scale: 1; } 50% { opacity: 1; scale: 1.12; } }
+@keyframes gasha-dying { 0%, 18%, 24%, 60%, 64%, 100% { opacity: 0.8; } 20%, 62% { opacity: 0.1; } 40% { opacity: 0.5; } }
+@keyframes gasha-onibi { 0%, 100% { translate: 0 0; scale: 1 1; opacity: 0.8; } 30% { scale: 0.9 1.15; opacity: 1; } 50% { translate: 4px -10px; } 70% { scale: 1.08 0.92; opacity: 0.7; } }
+@keyframes gasha-mist { from { translate: -14px 0; opacity: 0.7; } to { translate: 14px -2px; opacity: 1; } }
 .creature-picker { position: fixed; left: 1rem; bottom: 1rem; z-index: 10; display: flex; flex-direction: column; gap: 0.5rem; background: var(--surface); box-shadow: var(--shadow); }
 .creature-picker input[type='range'] { width: 7rem; }
 @media (prefers-reduced-motion: reduce) {
-  .dragon *, .kitsune *, .battle .hp > div { animation: none !important; transition: none !important; }
+  .dragon *, .kitsune *, .gasha *, .battle .hp > div { animation: none !important; transition: none !important; }
 }
