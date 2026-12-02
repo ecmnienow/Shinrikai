@@ -314,8 +314,30 @@ details { margin-top: 0.75rem; }
 @keyframes gasha-dying { 0%, 18%, 24%, 60%, 64%, 100% { opacity: 0.8; } 20%, 62% { opacity: 0.1; } 40% { opacity: 0.5; } }
 @keyframes gasha-onibi { 0%, 100% { translate: 0 0; scale: 1 1; opacity: 0.8; } 30% { scale: 0.9 1.15; opacity: 1; } 50% { translate: 4px -10px; } 70% { scale: 1.08 0.92; opacity: 0.7; } }
 @keyframes gasha-mist { from { translate: -14px 0; opacity: 0.7; } to { translate: 14px -2px; opacity: 1; } }
+.battle .ryu { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+/* Cada vértebra gira na própria junta; a onda corre da nuca à cauda pelo atraso proporcional à posição (--i). */
+.ryu-seg, .ryu-leg, .ryu-joint, .ryu-head, .ryu-jaw, .ryu-tail, .ryu-root, .ryu-pearl { transform-box: view-box; transform-origin: 0 0; transition: transform 0.9s ease-in-out; }
+.ryu-seg { animation: ryu-wave calc(var(--cycle) * 2) ease-in-out calc(var(--cycle) * var(--i) * -0.16) infinite; }
+.ryu-head { animation: ryu-head calc(var(--cycle) * 2) ease-in-out infinite; }
+/* Rugido: a boca fecha quase de todo e abre até ~30° com a vida cheia, cada vez menos a cada faixa. */
+.ryu-jaw { transform-origin: -26px 11px; rotate: -2deg; animation: ryu-jaw calc(var(--cycle) * 2.4) ease-in-out infinite; }
+/* Juntas das pernas: o mesmo balanço em cada uma, com atraso crescente do ombro para a ponta dos dedos. */
+.ryu-joint { animation: ryu-flex calc(var(--cycle) * 1.6) ease-in-out calc(var(--cycle) * 1.6 * (var(--lag) - 1)) infinite; }
+.ryu-tail { animation: ryu-wave var(--cycle) ease-in-out infinite; }
+.ryu-pearl { transition-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+.ryu-pearl-bob { animation: ryu-bob 2.6s ease-in-out infinite; }
+.ryu-aura { transform-box: fill-box; transform-origin: center; animation: ryu-spin 9s linear infinite; }
+.ryu-cloud { transition: opacity 0.9s; animation: ryu-drift 9s ease-in-out infinite alternate; }
+.ryu.dead .ryu-pearl-bob, .ryu.dead .ryu-aura { animation: none; }
+@keyframes ryu-wave { 0%, 100% { rotate: calc(var(--amp) * -3deg); } 50% { rotate: calc(var(--amp) * 3deg); } }
+@keyframes ryu-head { 0%, 100% { rotate: 0deg; } 35% { rotate: calc(var(--amp) * -5deg); } 70% { rotate: calc(var(--amp) * 3deg); } }
+@keyframes ryu-jaw { 0%, 15%, 85%, 100% { rotate: -2deg; } 45%, 60% { rotate: calc(-2deg - var(--amp) * 28deg); } }
+@keyframes ryu-flex { 0%, 100% { rotate: calc(var(--amp) * var(--swing) * -1deg); } 50% { rotate: calc(var(--amp) * var(--swing) * 1deg); } }
+@keyframes ryu-bob { 50% { translate: 0 -5px; } }
+@keyframes ryu-spin { to { rotate: 360deg; } }
+@keyframes ryu-drift { from { translate: -10px 0; } to { translate: 10px 0; } }
 .creature-picker { position: fixed; left: 1rem; bottom: 1rem; z-index: 10; display: flex; flex-direction: column; gap: 0.5rem; background: var(--surface); box-shadow: var(--shadow); }
 .creature-picker input[type='range'] { width: 7rem; }
 @media (prefers-reduced-motion: reduce) {
-  .dragon *, .kitsune *, .gasha *, .battle .hp > div { animation: none !important; transition: none !important; }
+  .dragon *, .kitsune *, .gasha *, .ryu *, .battle .hp > div { animation: none !important; transition: none !important; }
 }
