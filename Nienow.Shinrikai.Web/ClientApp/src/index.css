@@ -336,8 +336,51 @@ details { margin-top: 0.75rem; }
 @keyframes ryu-bob { 50% { translate: 0 -5px; } }
 @keyframes ryu-spin { to { rotate: 360deg; } }
 @keyframes ryu-drift { from { translate: -10px 0; } to { translate: 10px 0; } }
+.battle .bake { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+.bake .hit { animation: dragon-hit 0.35s; }
+.bake .attack { animation: dragon-attack 0.5s; }
+.bake-pose, .bake-head, .bake-arm, .bake-elbow, .bake-paw, .bake-far-arm, .bake-sway, .bake-tail, .bake-belly { transform-box: view-box; }
+.bake-pose { transform-origin: 330px 215px; }
+/* Hara-tsuzumi: a pata sobe pelo ombro e desce na pança, que afunda um pouco no instante da batida (45%). */
+.bake-arm { transform-origin: 306px 164px; animation: bake-drum var(--cycle) ease-in infinite; }
+.bake-belly { transform-origin: 300px 230px; animation: bake-thump var(--cycle) ease-in infinite; }
+.bake-pon { opacity: 0; animation: bake-pon var(--cycle) linear infinite; }
+.bake-head { transform-origin: 320px 140px; transition: transform 0.4s; animation: bake-nod var(--cycle) ease-in-out infinite; }
+.bake-tail { transform-origin: 390px 262px; animation: bake-wag calc(var(--cycle) * 1.5) ease-in-out infinite; }
+.bake-bob { animation: bake-bob var(--cycle) ease-in-out infinite; }
+.bake-leaf { animation: bake-flutter 2.6s ease-in-out infinite; }
+.bake-drip { animation: bake-drip 1.6s ease-in infinite; }
+/* O ombro levanta, o cotovelo dobra e o pulso engatilha; tudo volta junto na batida, com um pequeno ricochete. */
+.bake-elbow { transform-origin: 286px 200px; animation: bake-flex var(--cycle) ease-in infinite; }
+.bake-paw { transform-origin: 268px 224px; animation: bake-cock var(--cycle) ease-in infinite; }
+/* A garrafa balança pendurada na mão, como um pêndulo. */
+.bake-far-arm { transform-origin: 370px 168px; animation: bake-carry calc(var(--cycle) * 1.6) ease-in-out infinite; }
+.bake-sway { transform-origin: 413px 228px; animation: bake-sway calc(var(--cycle) * 1.6) ease-in-out infinite; }
+@keyframes bake-flex { 0%, 100% { rotate: calc(var(--amp) * 34deg); } 45% { rotate: 0deg; } 52% { rotate: calc(var(--amp) * -5deg); } }
+@keyframes bake-cock { 0%, 100% { rotate: calc(var(--amp) * 24deg); } 45% { rotate: 0deg; } }
+@keyframes bake-carry { 0%, 100% { rotate: calc(var(--amp) * -4deg); } 50% { rotate: calc(var(--amp) * 4deg); } }
+@keyframes bake-sway { 0%, 100% { rotate: calc(var(--amp) * 9deg); } 50% { rotate: calc(var(--amp) * -9deg); } }
+@keyframes bake-drum { 0%, 100% { rotate: calc(var(--amp) * 24deg); } 45% { rotate: 0deg; } }
+@keyframes bake-thump { 0%, 40%, 60%, 100% { scale: 1; } 47% { scale: calc(1 - var(--amp) * 0.04) 1; } }
+@keyframes bake-pon { 0%, 44% { opacity: 0; translate: 0 0; } 48% { opacity: var(--amp); } 70%, 100% { opacity: 0; translate: -8px 0; } }
+@keyframes bake-nod { 0%, 100% { rotate: 0deg; } 45% { rotate: calc(var(--amp) * 4deg); } }
+@keyframes bake-wag { 0%, 100% { rotate: calc(var(--amp) * -8deg); } 50% { rotate: calc(var(--amp) * 6deg); } }
+@keyframes bake-bob { 45% { translate: 0 calc(var(--amp) * 2px); } }
+@keyframes bake-flutter { 0%, 100% { rotate: 0deg; } 50% { rotate: 6deg; } }
+@keyframes bake-drip { from { translate: 0 0; opacity: 1; } to { translate: 0 12px; opacity: 0; } }
+/* Derrotado, cai de costas (as pernas viram para cima no BakeDanuki.tsx); a folha cai da cabeça, a garrafa rola e a transformação vira fumaça. */
+.bake.dead .bake-pose { rotate: 90deg; translate: 20px 8px; animation: dragon-fall 0.8s ease-in; }
+.bake.dead .bake-arm { rotate: 70deg; animation: dragon-fall 0.8s ease-in; }
+.bake.dead .bake-tail { rotate: 70deg; animation: dragon-fall 0.8s ease-in; }
+.bake-leaf-fall, .bake-roll { transform-box: fill-box; transform-origin: center; }
+.bake-leaf-fall { animation: bake-leaf-fall 1.4s ease-in both; }
+.bake-roll { animation: bake-roll 0.9s ease-out both; }
+.bake-poof { transform-box: fill-box; transform-origin: center; animation: bake-poof 1.4s ease-out both; }
+@keyframes bake-leaf-fall { 0% { translate: -182px -214px; rotate: -100deg; } 40% { translate: -120px -120px; rotate: -20deg; } 70% { translate: -45px -40px; rotate: -120deg; } }
+@keyframes bake-roll { from { translate: var(--fx) -60px; rotate: -200deg; opacity: 0; } }
+@keyframes bake-poof { 0% { scale: 0.3; opacity: 0.95; } 100% { scale: 1.8; opacity: 0; } }
 .creature-picker { position: fixed; left: 1rem; bottom: 1rem; z-index: 10; display: flex; flex-direction: column; gap: 0.5rem; background: var(--surface); box-shadow: var(--shadow); }
 .creature-picker input[type='range'] { width: 7rem; }
 @media (prefers-reduced-motion: reduce) {
-  .dragon *, .kitsune *, .gasha *, .ryu *, .battle .hp > div { animation: none !important; transition: none !important; }
+  .dragon *, .kitsune *, .gasha *, .ryu *, .bake *, .battle .hp > div { animation: none !important; transition: none !important; }
 }

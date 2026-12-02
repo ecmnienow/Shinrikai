@@ -49,3 +49,56 @@ export const ik = (root: Pt, end: Pt, a: number, b: number, bend: number): Pt =>
   const turn = (Math.acos((a * a + d * d - b * b) / (2 * a * d)) * 180) / Math.PI
   return add(root, polar(a, angleOf(root, end) + bend * turn))
 }
+
+/**
+ * Franja de pelo ao longo de trechos da borda. band: faixa contínua que começa 1,5 px para dentro (cobre o contorno,
+ * sem fresta entre o corpo e o pelo) e termina em mechas baixas e arredondadas, deitadas no sentido lean (+1 ou -1
+ * ao longo da curva). wisps: fios finos que passam das mechas e deixam a borda macia em vez de serrilhada. side
+ * (+1 ou -1) escolhe o lado de fora na normal da curva.
+ */
+export function fringe(curves: Pt[][], count: number, size: number, side: number, lean: number, seed: number) {
+  const wisps: string[] = []
+  const band = curves.map((curve, c) => {
+    const off = (t: number, d: number): Pt => {
+      const [x, y] = at(curve, t)
+      const { nx, ny } = frame(curve, t)
+      return [x + side * nx * d, y + side * ny * d]
+    }
+    const locks = Array.from({ length: count }, (_, k) => {
+      const t0 = k / count
+      const t1 = (k + 1) / count
+      const tip = t0 + (0.5 + lean * 0.7) / count
+      const len = size * (0.4 + noise(seed + c * 50 + k) * 0.7)
+      const from = t0 + noise(seed + c * 50 + k + 20) / count
+      wisps.push(`M${pt(off(from, -1))}Q${pt(off(from + (lean * 0.8) / count, len))} ${pt(off(from + (lean * 1.6) / count, len * 1.35))}`)
+      return `Q${pt(off((t0 + tip) / 2, len * 0.85))} ${pt(off(tip, len))}Q${pt(off((tip + t1) / 2, len * 0.7))} ${pt(off(t1, len * 0.35))}`
+    }).join('')
+    const inner = Array.from({ length: 9 }, (_, k) => `L${pt(off(1 - k / 8, -1.5))}`).join('')
+    return `M${pt(off(0, 0))}${locks}${inner}Z`
+  }).join('')
+  return { band, wisps: wisps.join('') }
+}
+
+/**
+ * Fios curtos espalhados numa área (depois recortada pela silhueta), no sentido do caimento do pelo: angle(x, y)
+ * dá o ângulo em graus, 0 para trás (direita) e 90 para baixo. Parte clareia, parte escurece.
+ */
+export function furStrokes(x0: number, y0: number, x1: number, y1: number, step: number, angle: (x: number, y: number) => number, seed: number) {
+  const light: string[] = []
+  const dark: string[] = []
+  for (let y = y0; y < y1; y += step) {
+    for (let x = x0; x < x1; x += step) {
+      const i = seed * 1000 + x * 7.3 + y * 3.1
+      const px = x + (noise(i) - 0.5) * step
+      const py = y + (noise(i + 1) - 0.5) * step
+      const a = ((angle(px, py) + (noise(i + 2) - 0.5) * 14) * Math.PI) / 180
+      const len = step * (0.7 + noise(i + 3) * 0.5)
+      const dx = Math.cos(a) * len
+      const dy = Math.sin(a) * len
+      const stroke = `M${num(px)} ${num(py)}q${num(dx / 2 - dy * 0.12)} ${num(dy / 2 + dx * 0.12)} ${num(dx)} ${num(dy)}`
+      if (noise(i + 4) < 0.45) light.push(stroke)
+      else dark.push(stroke)
+    }
+  }
+  return { light: light.join(''), dark: dark.join('') }
+}
