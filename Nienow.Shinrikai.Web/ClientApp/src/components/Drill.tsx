@@ -42,7 +42,8 @@ export function useDrill<Item, Answer, Result extends { wrong: boolean }, Sessio
   const [floor, setFloor] = useState(0)
   const started = useRef<string | null>(null)
 
-  const inProgress = results === null && Object.values(answers).filter((a) => [a].flat().join('').trim() !== '').length >= ANSWERS_TO_LOCK
+  const answered = page.filter((i) => [answers[idOf(i)]].flat().join('').trim() !== '').length
+  const inProgress = results === null && answered >= ANSWERS_TO_LOCK
 
   const log = (action: string, option?: string) => fire(`${basePath}/interactions`, { action, option })
 
@@ -118,6 +119,11 @@ export function useDrill<Item, Answer, Result extends { wrong: boolean }, Sessio
 
   async function check() {
     if (page.length === 0) return
+    const pending = page.length - answered
+    const warning = pending === 1
+      ? 'Uma pergunta está sem resposta e será corrigida como errada.'
+      : `${pending} perguntas estão sem resposta e serão corrigidas como erradas.`
+    if (pending > 0 && !(await dialogs.confirm(`${warning} Deseja corrigir mesmo assim?`, 'Perguntas sem resposta'))) return
     setBusy(true)
     try {
       const res = await post<Result[]>(`${basePath}/check`, checkBody(page, answers))
