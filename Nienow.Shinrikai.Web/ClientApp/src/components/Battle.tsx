@@ -58,6 +58,13 @@ export function Battle({ round, total, results }: { round: number; total: number
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [results])
 
+  // Atalhos do professor para ver as faixas de dano e as reações da criatura: mexem só na vida dela, sem pontuar nem
+  // tirar corações.
+  const nudge = (delta: number) => {
+    setHp(hp + delta)
+    setEvent({ kind: delta < 0 ? 'hit' : 'attack', id: (event?.id ?? 0) + 1 })
+  }
+
   const maxLives = livesFor(words)
   const { name, Art, of, won, lost } = CREATURES[creature]
   return (
@@ -81,11 +88,20 @@ export function Battle({ round, total, results }: { round: number; total: number
       {isEditor && (
         <fieldset className="creature-picker">
           <legend>Criatura</legend>
-          {(Object.keys(CREATURES) as Creature[]).map((c) => (
-            <label key={c} className="inline">
-              <input type="radio" name="creature" checked={creature === c} onChange={() => setCreature(c)} /> {CREATURES[c].name}
+          <div className="row">
+            {(Object.keys(CREATURES) as Creature[]).map((c) => (
+              <label key={c} className="inline">
+                <input type="radio" name="creature" checked={creature === c} onChange={() => setCreature(c)} /> {CREATURES[c].name}
+              </label>
+            ))}
+          </div>
+          <div className="row">
+            <label className="inline">
+              Vida <input type="range" min={0} max={max} value={hp} onChange={(e) => setHp(Number(e.target.value))} />
             </label>
-          ))}
+            <button type="button" onClick={() => nudge(-1)} disabled={hp === 0}>Dano</button>
+            <button type="button" onClick={() => nudge(1)} disabled={hp === max}>Cura</button>
+          </div>
         </fieldset>
       )}
     </div>

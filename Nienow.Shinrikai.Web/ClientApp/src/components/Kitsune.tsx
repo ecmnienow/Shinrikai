@@ -181,8 +181,13 @@ const HEAD = 'M224 128 C226 124 231 122 238 121 C247 119 255 115 262 110 C269 10
 const EAR = 'M275 105 C277.5 89 284 71 292 58 C298 72 302.5 91 302 112 C294 108 284 105 275 105Z'
 const EAR_TORN = 'M275 105 C277.5 89 284 71 292 58 C294.5 64 296.5 70 298 76 L293.5 79.5 L299.5 84 C301.5 93 302.4 102 302 112 C294 108 284 105 275 105Z'
 const EAR_INNER = 'M279.5 103.5 C282 90 286.5 77 291.5 67 C295.5 80 298 94 297.5 107.5 C292 105.5 285.5 104 279.5 103.5Z'
-const FAR_EAR = 'M264.5 106 C266 91 268.5 76 272.5 63 C279 75 283.5 89 284 104Z'
+// A base da orelha de trás desce até dentro da cabeça, que a cobre: deitada, ela não abre fresta.
+const FAR_EAR = 'M262 113 C264.5 96 268.5 76 272.5 63 C279 75 283.5 89 284.5 110Z'
 const FAR_EAR_INNER = 'M267.8 104 C269.2 92 271 81 273 72 C277.5 82 280.4 93 280.6 103Z'
+// Com dor as orelhas deitam para trás girando pelo canto da frente da base, que fica dentro da cabeça; girando pelo
+// meio, a frente da base subia acima da cabeça e a orelha descolava.
+const EAR_PIVOT: Pt = [275, 105]
+const FAR_EAR_PIVOT: Pt = [263, 109]
 // A cabeça é desenhada no lugar acima e deslocada para baixo e para trás, rente ao pescoço curto.
 const HEAD_OFFSET = 'translate(8 14)'
 
@@ -265,7 +270,7 @@ export function Kitsune({ hp, max, event }: { hp: number; max: number; event: Dr
   const shade = SHADE[s]
   const count = TAILS[s]
   const tails = s === 4 ? [100] : Array.from({ length: count }, (_, i) => (count === 1 ? 50 : -6 + (i * 90) / (count - 1) + (noise(i + 3) - 0.5) * 6))
-  const earTilt = s >= 3 ? 'rotate(24 288 108)' : undefined
+  const earTilt = (pivot: Pt) => (s >= 3 ? `rotate(22 ${pt(pivot)})` : undefined)
   const motion = { '--amp': AMPLITUDE[s], '--cycle': `${CYCLE[s]}s` } as CSSProperties
 
   return (
@@ -428,7 +433,7 @@ export function Kitsune({ hp, max, event }: { hp: number; max: number; event: Dr
               <Fur part={NECK_FRINGE} fill={fur} form="url(#kitsune-body-form)" />
 
               <g transform={HEAD_OFFSET}>
-                <g transform={earTilt}>
+                <g transform={earTilt(FAR_EAR_PIVOT)}>
                   <path d={FAR_EAR} fill={shade} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
                   <path d={FAR_EAR_INNER} fill="#7A3D30" opacity={0.6} />
                 </g>
@@ -445,7 +450,7 @@ export function Kitsune({ hp, max, event }: { hp: number; max: number; event: Dr
                 <path d="M232 121.5 C246 118 256 112 264 106 C272 101 282 100 292 103" fill="none" stroke="#FFFFFF" strokeWidth={1.1} strokeLinecap="round" opacity={0.5} />
                 <path d="M257 113.8 Q265 109.6 274 111.4" fill="none" stroke="#6D5E53" strokeWidth={0.9} opacity={0.35} />
 
-                <g transform={earTilt}>
+                <g transform={earTilt(EAR_PIVOT)}>
                   <path d={s < 2 ? EAR : EAR_TORN} fill={fur} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
                   <path d={EAR_INNER} fill="url(#kitsune-ear)" />
                   <path d="M281 103 q1.5 -9 5 -17 M285 104 q1 -10 4 -20 M289 105 q.5 -9 3 -17 M293 106 q0 -8 1.5 -15" fill="none" stroke="#FFFFFF" strokeWidth={0.7} opacity={0.75} />
