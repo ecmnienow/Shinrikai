@@ -247,6 +247,8 @@ details { margin-top: 0.75rem; }
 .battle .ok { color: var(--ok); }
 .dragon-head, .dragon-wing { transform-box: view-box; transition: transform 0.4s; }
 .dragon-head { transform-origin: 355px 205px; }
+/* O crânio gira na nuca, onde a cabeça encolhida encontra o pescoço (ver HEAD_FIT). */
+.dragon-skull { transform-box: view-box; transform-origin: 272px 92px; }
 .dragon-wing { transform-origin: 395px 165px; }
 .dragon .hit { animation: dragon-hit 0.35s; }
 .dragon .attack { animation: dragon-attack 0.5s; }
@@ -266,7 +268,9 @@ details { margin-top: 0.75rem; }
 .dragon.dead .dragon-leg.front { rotate: 80deg; animation: dragon-fall 0.8s ease-in; }
 /* Pouco giro na traseira: a máscara que funde a coxa ao corpo gira junto e, girada demais, apagaria a coxa. */
 .dragon.dead .dragon-leg.hind { rotate: 8deg; animation: dragon-fall 0.8s ease-in; }
-.dragon.dead .dragon-head { rotate: -22deg; animation: dragon-fall 0.8s ease-in; }
+/* Morto, o pescoço desce até o chão e o crânio dobra na nuca para a mandíbula deitar rente a ele. */
+.dragon.dead .dragon-head { rotate: -48deg; animation: dragon-fall 0.8s ease-in; }
+.dragon.dead .dragon-skull { rotate: 40deg; animation: dragon-fall 0.8s ease-in; }
 /* A asa, além de cair, se dobra (achatada no próprio sentido) e fica deitada sobre o dorso. */
 .dragon.dead .dragon-wing { rotate: 26deg; scale: 0.7 0.5; animation: dragon-fall 0.8s ease-in; }
 @keyframes dragon-fall { from { translate: 0 0; rotate: 0deg; scale: 1; } }

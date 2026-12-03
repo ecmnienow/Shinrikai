@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { BakeDanuki } from './BakeDanuki'
+import { Dracolich } from './Dracolich'
 import { Dragon, type DragonEvent } from './Dragon'
 import { Gashadokuro } from './Gashadokuro'
 import { Kitsune } from './Kitsune'
@@ -9,6 +10,7 @@ import { Ryu } from './Ryu'
 // Criaturas da batalha, com o mesmo contrato de desenho (vida, máximo e último evento).
 const CREATURES = {
   dragon: { name: 'Dragão', Art: Dragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.' },
+  dracolich: { name: 'Dracolich', Art: Dracolich, of: 'do dracolich', won: 'Você derrotou o dracolich!', lost: 'O dracolich venceu esta rodada.' },
   kitsune: { name: 'Kitsune', Art: Kitsune, of: 'da kitsune', won: 'Você derrotou a kitsune!', lost: 'A kitsune venceu esta rodada.' },
   gashadokuro: { name: 'Gashadokuro', Art: Gashadokuro, of: 'do gashadokuro', won: 'Você derrotou o gashadokuro!', lost: 'O gashadokuro venceu esta rodada.' },
   ryu: { name: 'Ryū', Art: Ryu, of: 'do Ryū', won: 'Você derrotou o Ryū!', lost: 'O Ryū venceu esta rodada.' },
@@ -22,8 +24,8 @@ const hpFor = (total: number) => Math.ceil(total * 0.6)
 const livesFor = (total: number) => Math.max(3, Math.floor(total * 0.2) + 1)
 
 /**
- * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, kitsune, gashadokuro, Ryū ou
- * bake-danuki); cada erro devolve um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha vive
+ * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, dracolich, kitsune, gashadokuro,
+ * Ryū ou bake-danuki); cada erro devolve um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha vive
  * só no cliente e recomeça a cada rodada (lista nova). Perder não bloqueia o estudo.
  */
 export function Battle({ round, total, results }: { round: number; total: number; results: Record<number, { wrong: boolean }> | null }) {
@@ -33,7 +35,7 @@ export function Battle({ round, total, results }: { round: number; total: number
   const [hp, setHp] = useState(hpFor(total))
   const [lives, setLives] = useState(livesFor(total))
   const [event, setEvent] = useState<DragonEvent | null>(null)
-  // Por ora a kitsune, o gashadokuro, o Ryū e o bake-danuki são só alternativas que o professor escolhe para avaliar;
+  // Por ora as outras criaturas são só alternativas que o professor escolhe para avaliar;
   // o aluno sempre enfrenta o dragão.
   const { isEditor } = useAuth()
   const [creature, setCreature] = useState<Creature>('dragon')
