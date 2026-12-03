@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { BakeDanuki } from './BakeDanuki'
+import { DemonicDragon } from './DemonicDragon'
 import { Dracolich } from './Dracolich'
 import { Dragon, type DragonEvent } from './Dragon'
 import { Gashadokuro } from './Gashadokuro'
@@ -15,6 +16,7 @@ const CREATURES = {
   gashadokuro: { name: 'Gashadokuro', Art: Gashadokuro, of: 'do gashadokuro', won: 'Você derrotou o gashadokuro!', lost: 'O gashadokuro venceu esta rodada.' },
   ryu: { name: 'Ryū', Art: Ryu, of: 'do Ryū', won: 'Você derrotou o Ryū!', lost: 'O Ryū venceu esta rodada.' },
   bakeDanuki: { name: 'Bake-danuki', Art: BakeDanuki, of: 'do bake-danuki', won: 'Você derrotou o bake-danuki!', lost: 'O bake-danuki venceu esta rodada.' },
+  demonicDragon: { name: 'Dragão demoníaco', Art: DemonicDragon, of: 'do dragão demoníaco', won: 'Você derrotou o dragão demoníaco!', lost: 'O dragão demoníaco venceu esta rodada.' },
 }
 type Creature = keyof typeof CREATURES
 
@@ -25,7 +27,7 @@ const livesFor = (total: number) => Math.max(3, Math.floor(total * 0.2) + 1)
 
 /**
  * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, dracolich, kitsune, gashadokuro,
- * Ryū ou bake-danuki); cada erro devolve um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha vive
+ * Ryū, bake-danuki ou dragão demoníaco); cada erro devolve um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha vive
  * só no cliente e recomeça a cada rodada (lista nova). Perder não bloqueia o estudo.
  */
 export function Battle({ round, total, results }: { round: number; total: number; results: Record<number, { wrong: boolean }> | null }) {

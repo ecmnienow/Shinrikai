@@ -388,3 +388,49 @@ details { margin-top: 0.75rem; }
 @media (prefers-reduced-motion: reduce) {
   .dragon *, .kitsune *, .gasha *, .ryu *, .bake *, .battle .hp > div { animation: none !important; transition: none !important; }
 }
+
+/* Dragão demoníaco (DemonicDragon.tsx): lava que pulsa, escorre e cai, cabelo e correntes que balançam, asas que abrem
+   e fecham. A cada faixa de dano a lava esfria e o movimento some; derrotado, ele tomba apagado. */
+.battle .demon { width: 100%; height: auto; max-height: 300px; }
+.demon .hit { animation: dragon-hit 0.35s; }
+.demon .attack { animation: dragon-attack 0.5s; }
+.demon .dd-body, .demon .dd-wing, .demon .dd-chain { transform-box: view-box; transition: rotate 0.8s, translate 0.8s, filter 0.8s; }
+.demon .dd-body { transform-origin: 340px 630px; }
+.dd-glow { animation: dd-pulse 2.6s ease-in-out infinite; }
+@keyframes dd-pulse { 50% { opacity: 0.5; } }
+.dd-drop { animation: dd-fall var(--t) ease-in infinite; }
+@keyframes dd-fall { 0% { translate: 0 0; opacity: 0; } 10%, 80% { opacity: 1; } 100% { translate: 0 var(--h); opacity: 0; } }
+.dd-ooze { stroke-dasharray: 6 50; animation: dd-ooze 2.4s linear infinite; }
+@keyframes dd-ooze { to { stroke-dashoffset: -56; } }
+.dd-hair { transform-origin: 372px 130px; animation: dd-hair 5s ease-in-out infinite; }
+.dd-hair.front { animation-delay: -1.4s; }
+@keyframes dd-hair { 50% { rotate: -1.2deg; } }
+.dd-chain { animation: dd-swing 2.8s ease-in-out infinite; }
+@keyframes dd-swing { 50% { rotate: 8deg; } }
+.dd-wing { animation: 4.8s ease-in-out infinite; }
+.dd-wing.near { transform-origin: 296px 199px; animation-name: dd-fold-near; }
+.dd-wing.far { transform-origin: 400px 196px; animation-name: dd-fold-far; }
+@keyframes dd-fold-near { 0%, 10%, 100% { transform: none; } 48%, 60% { transform: rotate(-40deg) scale(0.55, 0.8); } }
+@keyframes dd-fold-far { 0%, 10%, 100% { transform: none; } 48%, 60% { transform: rotate(40deg) scale(0.55, 0.8); } }
+.dd-ember { animation: dd-rise linear infinite; }
+@keyframes dd-rise { 0% { translate: 0 0; opacity: 0; } 15% { opacity: 0.9; } 100% { translate: var(--dx) -300px; opacity: 0; } }
+.demon.s1 .dd-body { filter: saturate(0.85); }
+.demon.s2 .dd-body { filter: saturate(0.6) brightness(0.92); }
+.demon.s2 .dd-wing { animation-duration: 7s; }
+.demon.s3 .dd-body { filter: saturate(0.35) brightness(0.8); }
+.demon.s3 .dd-wing, .demon.s4 .dd-wing { animation: none; rotate: 0deg; }
+.demon.s3 .dd-wing.near { transform: rotate(-24deg) scale(0.7, 0.85); }
+.demon.s3 .dd-wing.far { transform: rotate(24deg) scale(0.7, 0.85); }
+.demon.s3 .dd-lava-drops, .demon.s4 .dd-lava-drops, .demon.s4 .dd-embers { display: none; }
+.demon.s4 .dd-body { filter: grayscale(1) brightness(0.55); rotate: -8deg; translate: -30px 24px; }
+.demon.s4 .dd-wing.near { transform: rotate(-40deg) scale(0.55, 0.8); }
+.demon.s4 .dd-wing.far { transform: rotate(40deg) scale(0.55, 0.8); }
+.demon.s4 .dd-glow, .demon.s4 .dd-ooze, .demon.s4 .dd-hair, .demon.s4 .dd-chain { animation: none; }
+.demon.s4 .dd-pool { opacity: 0.3; }
+@media (prefers-reduced-motion: reduce) { .demon * { animation: none !important; } }
+.dd-smoke { transform-box: fill-box; transform-origin: center; animation: dd-smoke ease-in-out infinite alternate; }
+@keyframes dd-smoke { to { translate: var(--dx) -10px; scale: 1.18; } }
+/* A brasa da fumaça da frente esfria com o dragão. */
+.dd-front-smoke { transition: filter 0.8s; }
+.demon.s3 .dd-front-smoke { filter: saturate(0.6) brightness(0.85); }
+.demon.s4 .dd-front-smoke { filter: grayscale(0.85) brightness(0.6); }
