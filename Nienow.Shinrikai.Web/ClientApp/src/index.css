@@ -434,3 +434,52 @@ details { margin-top: 0.75rem; }
 .dd-front-smoke { transition: filter 0.8s; }
 .demon.s3 .dd-front-smoke { filter: saturate(0.6) brightness(0.85); }
 .demon.s4 .dd-front-smoke { filter: grayscale(0.85) brightness(0.6); }
+.battle .yuki { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+.yuki .hit { animation: dragon-hit 0.35s; }
+.yuki .attack { animation: dragon-attack 0.5s; }
+.yuki-pose, .yuki-upper, .yuki-head, .yuki-arm, .yuki-far-sleeve { transform-box: view-box; }
+.yuki-far-sleeve { transform-origin: 390px 132px; animation: yuki-drape calc(var(--cycle) * 2) ease-in-out infinite; }
+@keyframes yuki-drape { 50% { rotate: calc(var(--amp) * -3deg); } }
+.yuki-float { animation: yuki-float var(--cycle) ease-in-out infinite; }
+.yuki-upper { transform-origin: 362px 188px; }
+.yuki-head { transform-origin: 354px 116px; transition: transform 0.4s; }
+/* O braço estendido sobe e desce de leve e cai conforme ela se machuca. */
+.yuki { --arm: 0deg; }
+.yuki.s2 { --arm: -10deg; }
+.yuki.s3 { --arm: -28deg; }
+.yuki-arm { transform-origin: 328px 134px; animation: yuki-reach calc(var(--cycle) * 2) ease-in-out infinite; }
+.yuki .attack .yuki-arm { animation: yuki-thrust 0.5s; }
+@keyframes yuki-float { 50% { translate: 0 calc(var(--amp) * -7px); } }
+@keyframes yuki-reach { 0%, 100% { rotate: var(--arm); } 50% { rotate: calc(var(--arm) + var(--amp) * 4deg); } }
+@keyframes yuki-thrust { 0%, 100% { rotate: var(--arm); } 40% { rotate: calc(var(--arm) + 8deg); translate: -6px 0; } }
+.yuki-snow { animation: yuki-snow var(--fall) linear infinite; }
+@keyframes yuki-snow { 0% { translate: 0 var(--from); opacity: 0; } 10%, 85% { opacity: 0.9; } 100% { translate: var(--dx) var(--to); opacity: 0; } }
+.yuki-breath, .yuki-ripple, .yuki-shards > * { transform-box: fill-box; transform-origin: center; }
+.yuki-breath { opacity: 0; animation: yuki-breath 2.4s ease-out infinite; }
+.yuki-sparkle { opacity: 0; animation: yuki-sparkle 2.4s linear infinite; }
+@keyframes yuki-breath { 0% { translate: 0 0; scale: 0.3; opacity: 0; } 20% { opacity: var(--breath); } 100% { translate: -64px -4px; scale: 1.8; opacity: 0; } }
+@keyframes yuki-sparkle { 0% { translate: 0 0; opacity: 0; } 20% { opacity: var(--breath); } 100% { translate: -84px var(--dy); opacity: 0; } }
+.yuki-mist { animation: yuki-mist 7s ease-in-out infinite; }
+@keyframes yuki-mist { 50% { translate: 14px -2px; opacity: 0.45; } }
+.yuki-crystal { animation: yuki-crystal 5s ease-in-out infinite; }
+@keyframes yuki-crystal { 50% { translate: 0 -8px; rotate: 30deg; } }
+.yuki-drip { opacity: 0; animation: yuki-drip 1.8s ease-in infinite; }
+@keyframes yuki-drip { 15% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 60px; } }
+.yuki-ripple { animation: yuki-ripple 1.8s ease-out infinite; }
+@keyframes yuki-ripple { 0% { scale: 0.2; opacity: 0.9; } 100% { scale: 2.4; opacity: 0; } }
+/* Ataque: rajada de neve saindo da mão; golpe: lascas de gelo voando do peito. */
+.yuki-gust, .yuki-shards > * { opacity: 0; }
+.yuki .attack .yuki-gust { transform-box: fill-box; transform-origin: 100% 50%; animation: yuki-gust 0.8s ease-out; }
+.yuki .hit .yuki-shards > * { animation: yuki-shard 0.6s ease-out; }
+@keyframes yuki-gust { 0% { opacity: 0; scale: 0.1 0.6; } 30% { opacity: 1; } 100% { opacity: 0; scale: 1 1.1; } }
+@keyframes yuki-shard { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: 180deg; } }
+/* Derrotada, desce ao chão: a saia se esparrama e o tronco deita de bruços sobre ela, com o braço estendido à frente. */
+.yuki-skirt { transform-box: view-box; transform-origin: 372px 290px; }
+.yuki.dead .yuki-arm { rotate: 88deg; animation: yuki-slump 1.2s ease-in; }
+.yuki.dead .yuki-pose { translate: 0 12px; animation: dragon-fall 1.2s ease-in; }
+.yuki.dead .yuki-skirt { scale: 1.3 0.31; animation: dragon-fall 1.2s ease-in; }
+.yuki.dead .yuki-upper { translate: 0 70px; rotate: -80deg; animation: yuki-slump 1.2s ease-in; }
+/* A manga de lá, que penderia para cima com o tronco deitado, cai pelas costas até o chão. */
+.yuki.dead .yuki-far-sleeve { rotate: 70deg; animation: yuki-slump 1.2s ease-in; }
+@keyframes yuki-slump { 0%, 25% { translate: 0 0; rotate: 0deg; } }
+@media (prefers-reduced-motion: reduce) { .yuki * { animation: none !important; transition: none !important; } }
