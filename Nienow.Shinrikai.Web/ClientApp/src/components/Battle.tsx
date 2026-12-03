@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { BakeDanuki } from './BakeDanuki'
+import { BoneDragon } from './BoneDragon'
 import { DemonicDragon } from './DemonicDragon'
 import { Dracolich } from './Dracolich'
 import { Dragon, type DragonEvent } from './Dragon'
@@ -13,6 +14,7 @@ import { YukiOnna } from './YukiOnna'
 const CREATURES = {
   dragon: { name: 'Dragão', Art: Dragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.' },
   dracolich: { name: 'Dracolich', Art: Dracolich, of: 'do dracolich', won: 'Você derrotou o dracolich!', lost: 'O dracolich venceu esta rodada.' },
+  boneDragon: { name: 'Dragão de ossos', Art: BoneDragon, of: 'do dragão de ossos', won: 'Você desmontou o dragão de ossos!', lost: 'O dragão de ossos venceu esta rodada.' },
   kitsune: { name: 'Kitsune', Art: Kitsune, of: 'da kitsune', won: 'Você derrotou a kitsune!', lost: 'A kitsune venceu esta rodada.' },
   gashadokuro: { name: 'Gashadokuro', Art: Gashadokuro, of: 'do gashadokuro', won: 'Você derrotou o gashadokuro!', lost: 'O gashadokuro venceu esta rodada.' },
   ryu: { name: 'Ryū', Art: Ryu, of: 'do Ryū', won: 'Você derrotou o Ryū!', lost: 'O Ryū venceu esta rodada.' },
@@ -28,8 +30,8 @@ const hpFor = (total: number) => Math.ceil(total * 0.6)
 const livesFor = (total: number) => Math.max(3, Math.floor(total * 0.2) + 1)
 
 /**
- * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, dracolich, kitsune, gashadokuro,
- * Ryū, bake-danuki, dragão demoníaco ou yuki-onna); cada erro devolve um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha vive
+ * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, dracolich, dragão de ossos, kitsune,
+ * gashadokuro, Ryū, bake-danuki, dragão demoníaco ou yuki-onna); cada erro devolve um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha vive
  * só no cliente e recomeça a cada rodada (lista nova). Perder não bloqueia o estudo.
  */
 export function Battle({ round, total, results }: { round: number; total: number; results: Record<number, { wrong: boolean }> | null }) {
@@ -101,7 +103,7 @@ export function Battle({ round, total, results }: { round: number; total: number
       {isEditor && (
         <fieldset className="creature-picker">
           <legend>Criatura</legend>
-          <div className="row">
+          <div className="row creatures">
             {(Object.keys(CREATURES) as Creature[]).map((c) => (
               <label key={c} className="inline">
                 <input type="radio" name="creature" checked={creature === c} onChange={() => setCreature(c)} /> {CREATURES[c].name}

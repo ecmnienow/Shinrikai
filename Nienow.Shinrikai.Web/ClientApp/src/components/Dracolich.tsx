@@ -1,7 +1,18 @@
 import type { ReactNode, SVGProps } from 'react'
-import { noise, num, pt, STILL, type Pt } from './art'
-import { Dragon, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
+import { add, noise, num, pt, STILL, type Pt } from './art'
+import { CRAWL_PIVOT, CRAWL_TILT, Dragon, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
 import { Graveyard } from './Graveyard'
+
+// Sem a pata de trás de lá, a partir desta faixa ele se arrasta nas patas da frente: o que pende do corpo inclinado
+// gira de volta (hangOf) para pender na vertical, e o que cai dele parte do ponto já inclinado (lean).
+const CRAWL = 3
+const hangOf = (s: number, tilted?: boolean) => (tilted && s >= CRAWL ? -CRAWL_TILT : 0)
+const lean = ([x, y]: Pt, s: number): Pt => {
+  if (s < CRAWL) return [x, y]
+  const a = (CRAWL_TILT * Math.PI) / 180
+  const [dx, dy] = [x - CRAWL_PIVOT[0], y - CRAWL_PIVOT[1]]
+  return [CRAWL_PIVOT[0] + dx * Math.cos(a) - dy * Math.sin(a), CRAWL_PIVOT[1] + dx * Math.sin(a) + dy * Math.cos(a)]
+}
 
 const BONE = '#CFC5A6'
 const BONE_SHADE = '#8E8468'
@@ -88,13 +99,13 @@ function Bones({ d, width, dash }: { d: string; width: number; dash?: string }) 
 /**
  * Pele derretendo: um fio grosso que pende de at e termina numa gota, esticando e voltando devagar, como gosma. A
  * escala parte do ponto de cima (a origem do g interno), então o fio estica para baixo sem sair do lugar. Na derrota
- * fica parado.
+ * fica parado. hang desfaz a inclinação do corpo que se arrasta, para o fio pender na vertical.
  */
-function Drip({ at, len, w, seed, s }: { at: Pt; len: number; w: number; seed: number; s: number }) {
+function Drip({ at, len, w, seed, s, hang }: { at: Pt; len: number; w: number; seed: number; s: number; hang: number }) {
   const bend = (noise(seed) - 0.5) * 4
   const d = `M${num(-w)} -1Q${num(-w * 0.4 + bend)} ${num(len * 0.6)} ${num(bend - 1)} ${num(len)}A${num(w * 0.75)} ${num(w * 0.75)} 0 1 0 ${num(bend + 1)} ${num(len)}Q${num(w * 0.4 + bend)} ${num(len * 0.6)} ${num(w)} -1Z`
   return (
-    <g transform={`translate(${pt(at)})`}>
+    <g transform={`translate(${pt(at)}) rotate(${hang})`}>
       <g>
         {!STILL && s < 4 && <animateTransform attributeName="transform" type="scale" values="1 1;1 1.35;1 1" dur={`${3 + noise(seed + 1) * 2}s`} repeatCount="indefinite" />}
         <path d={d} fill={SLIME} stroke="#1C2016" strokeWidth={0.5} />
@@ -105,10 +116,10 @@ function Drip({ at, len, w, seed, s }: { at: Pt; len: number; w: number; seed: n
 }
 
 // Fios de pele derretida, cada um com o ponto de onde pende, o comprimento e a grossura; crescem com o dano. Caído, o
-// corpo está no chão e eles o atravessariam.
-function Drips({ list, s }: { list: [Pt, number, number][]; s: number }) {
+// corpo está no chão e eles o atravessariam. tilted: pendem de uma parte que inclina quando ele se arrasta.
+function Drips({ list, s, tilted }: { list: [Pt, number, number][]; s: number; tilted?: boolean }) {
   if (s === 4) return null
-  return <g>{list.map(([at, len, w], k) => <Drip key={k} at={at} len={len * (1 + 0.2 * Math.min(s, 3))} w={w} seed={k * 7 + at[0]} s={s} />)}</g>
+  return <g>{list.map(([at, len, w], k) => <Drip key={k} at={at} len={len * (1 + 0.2 * Math.min(s, 3))} w={w} seed={k * 7 + at[0]} s={s} hang={hangOf(s, tilted)} />)}</g>
 }
 
 /**
@@ -253,9 +264,9 @@ function Torso({ s, extra }: { s: number; extra: boolean }) {
           <Bones d={WING_STUMP} width={6} />
         </g>
       )}
-      <Drips list={TORSO_DRIPS.slice(0, 7 + s)} s={s} />
-      <Bleeding list={TORSO_BLOOD} s={s} />
-      {extra && <Bleeding list={GUT_BLOOD} s={s} />}
+      <Drips list={TORSO_DRIPS.slice(0, 7 + s)} s={s} tilted />
+      <Bleeding list={TORSO_BLOOD} s={s} tilted />
+      {extra && <Bleeding list={GUT_BLOOD} s={s} tilted />}
     </g>
   )
 }
@@ -277,7 +288,7 @@ function Limb({ kind, s }: { kind: 'front' | 'hind'; s: number }) {
           <Bones d={bone} width={kind === 'hind' ? 7 : 5.5} />
         </Hole>
       )}
-      <Drips list={drips.map((at): [Pt, number, number] => [at, 14, 2.6])} s={s} />
+      <Drips list={drips.map((at): [Pt, number, number] => [at, 14, 2.6])} s={s} tilted={kind === 'hind'} />
     </g>
   )
 }
@@ -310,10 +321,14 @@ function Neck({ s }: { s: number }) {
 // cobrir os músculos), e sangue verde escorrendo da boca; o osso racha a partir de 50%.
 const SKULL = 'M145 114C139 110 136 102 139 96C141 90 147 87 155 87C162 86 166 89 172 88C186 86 196 84 206 81C215 79 222 75 232 73C246 70 262 71 274 75C284 79 290 87 290 96C290 104 287 110 282 114C250 114 200 114 164 112C158 112 153 114 149 115C147 115.5 146 115 145 114Z'
 const MANDIBLE = 'M152 120C150 124 152 128 158 129C166 131 176 132 186 133C214 137 262 137 284 131C292 126 294 118 290 112C282 117 272 120 258 121C226 123 186 122 158 119C155 118.5 153 119 152 120Z'
+// Aberturas do crânio, que o deixam em barras de osso: a narina, a janela pequena do focinho, a grande janela diante
+// da órbita (antorbital) e uma fenda na bochecha, embaixo e à frente do chifre de baixo. Atrás da órbita o osso fica
+// inteiro: é nele que nascem os chifres de cima (262–274, 80–84) e os de baixo (272–276, 98–104).
 const OPENINGS = [
   'M166 94C170 89 180 87 188 89C184 93 175 96 166 94Z',
-  'M206 95C206 91.5 209 89 212.5 89C216 89 218.5 91.5 218.5 95C218.5 98.5 216 101 212.5 101C209 101 206 98.5 206 95Z',
-  'M264 102C268 99 275 100 277 104C275 108 268 109 264 106Z',
+  'M184 101C186 98 192 97 196 99C194 103 188 105 184 101Z',
+  'M200 97C204 90 214 87 222 89C227 91 228 97 225 102C221 107 211 108 205 105C200 103 199 100 200 97Z',
+  'M256 108C259 105 265 105 268 107C266 110 260 111 256 108Z',
 ]
 const ORBIT_PATH = 'M228 86C232 79 248 77 256 82C261 86 260 96 255 102C250 107 240 108 234 104C228 99 225 92 228 86Z'
 const ORBIT: Pt = [243, 93]
@@ -337,7 +352,7 @@ const SUTURES = [[[188, 86], [190, 96], [186, 110]], [[222, 77], [224, 86], [222
 const PORES: Pt[] = Array.from({ length: 70 }, (_, i): Pt => [146 + noise(i + 600) * 140, 86 + noise(i + 700) * 25]).filter(([x, y]) => Math.hypot((x - 243) / 18, (y - 93) / 15) > 1 && Math.hypot((x - 212) / 8, (y - 95) / 8) > 1 && y < 112 - Math.max(0, 160 - x) * 0.1 && y > 92 - (x - 150) * 0.12)
 // Chifres de baixo (o par que falta, saindo da bochecha para trás, como os de cima): espinha cúbica da base à ponta e
 // largura na base. O de lá fica mais alto, menor e na sombra.
-const LOWER_HORNS: [Pt[], number][] = [[[[272, 98], [294, 96], [318, 99], [340, 108]], 5.5], [[[276, 104], [300, 104], [326, 110], [352, 125]], 7]]
+export const LOWER_HORNS: [Pt[], number][] = [[[[272, 98], [294, 96], [318, 99], [340, 108]], 5.5], [[[276, 104], [300, 104], [326, 110], [352, 125]], 7]]
 const cubic = ([a, b, c, d]: Pt[], t: number): Pt => [0, 1].map((i) => (1 - t) ** 3 * a[i] + 3 * (1 - t) ** 2 * t * b[i] + 3 * (1 - t) * t ** 2 * c[i] + t ** 3 * d[i]) as Pt
 // Chifre afinando ao longo da espinha, com anéis de crescimento e estrias ao comprido.
 const hornOf = (spine: Pt[], width: number) => {
@@ -356,7 +371,7 @@ const hornOf = (spine: Pt[], width: number) => {
     grooves: `${line(0.45, 0.85)}${line(-0.3, 0.8)}`,
   }
 }
-function Horn({ spine, width, shade }: { spine: Pt[]; width: number; shade?: boolean }) {
+export function Horn({ spine, width, shade }: { spine: Pt[]; width: number; shade?: boolean }) {
   const { outline, rings, grooves } = hornOf(spine, width)
   return (
     <g>
@@ -371,8 +386,8 @@ function Horn({ spine, width, shade }: { spine: Pt[]; width: number; shade?: boo
 // Espinhos da crista (base no alto do crânio), apontando para trás.
 const CREST: Pt[] = [[238, 73], [248, 71.5], [258, 71.5], [268, 73.5], [278, 77.5], [286, 84]]
 // Dentes [x, tamanho], maiores na frente; curvam um pouco para trás.
-const UPPER: [number, number][] = [[150, 8], [158, 11], [167, 9], [176, 10], [186, 9], [196, 10], [206, 8], [216, 8], [226, 7], [236, 6], [246, 5], [256, 4]]
-const LOWER: [number, number][] = [[157, 6], [163, 8], [172, 6], [181, 7], [191, 6], [201, 7], [211, 6], [221, 5], [231, 5], [241, 4], [251, 4]]
+const UPPER: [number, number][] = [[150, 9], [158, 15], [167, 9], [176, 11], [186, 13], [196, 10], [206, 9], [216, 8], [226, 7], [236, 6], [246, 5], [256, 4]]
+const LOWER: [number, number][] = [[157, 7], [163, 12], [172, 7], [181, 8], [191, 10], [201, 7], [211, 6], [221, 5], [231, 5], [241, 4], [251, 4]]
 const tooth = (x: number, y: number, len: number, dir: number) => {
   const w = 1.2 + len * 0.18
   const tip = y + len * dir
@@ -380,7 +395,11 @@ const tooth = (x: number, y: number, len: number, dir: number) => {
 }
 const UPPER_TEETH = UPPER.map(([x, len]) => tooth(x, 112 + (x - 150) * 0.012, len, 1)).join('')
 const LOWER_TEETH = LOWER.map(([x, len]) => tooth(x, 122 + (x - 157) * 0.01, len, -1)).join('')
-const CREST_SPIKES = CREST.map(([x, y]) => `M${x - 3} ${y + 1}Q${x + 1} ${y - 4} ${x + 6} ${y - 9}Q${x + 3} ${y - 3} ${x + 3} ${y + 1}Z`).join('')
+// Espinhos altos e finos, os do meio maiores, curvando para trás.
+const CREST_SPIKES = CREST.map(([x, y], i) => {
+  const h = 10 + 6 * Math.sin((Math.PI * (i + 0.5)) / CREST.length)
+  return `M${x - 3} ${y + 1}Q${num(x + 0.5)} ${num(y - h * 0.5)} ${num(x + h * 0.55)} ${num(y - h)}Q${num(x + 3)} ${num(y - h * 0.35)} ${x + 3.5} ${y + 1}Z`
+}).join('')
 // Retalhos de couro (centro, meia largura e altura): nuca e focinho.
 const HIDE: [Pt, number, number][] = [[[285, 90], 6, 8], [[162, 108], 8, 3.5]]
 // Tiras de carne penduradas (ponto de cima, comprimento, meia largura) e sangue escorrendo da boca.
@@ -485,7 +504,11 @@ function Chewing({ s, jaw }: { s: number; jaw: JawMotion }) {
   )
 }
 
-function Head({ s, jaw }: { s: number; jaw: JawMotion }) {
+/**
+ * Crânio à mostra (também o do dragão de ossos): o osso com as aberturas, os poros, as costuras e as rachaduras, os
+ * dentes de cima, a crista, o chifre de baixo do lado de lá e o olho aceso no fundo da órbita até a derrota.
+ */
+export function Skull({ s }: { s: number }) {
   const lit = s < 4
   return (
     <g>
@@ -530,13 +553,21 @@ function Head({ s, jaw }: { s: number; jaw: JawMotion }) {
         <path d="M220 109C236 112 254 110 271 111" stroke="#2A2218" strokeWidth={1.6} opacity={0.4} />
         <path d="M220 107C236 110 254 108 270 109" stroke="#F2EAD6" strokeWidth={1} opacity={0.5} />
       </g>
-      {OPENINGS.map((d, k) => <Opening key={k} d={d} />)}
-      <Opening d={ORBIT_PATH} />
       {PITS.map(([x, y], k) => <circle key={k} cx={x} cy={y} r={0.9} fill="#2A2218" opacity={0.7} />)}
       {PORES.map(([x, y], k) => <circle key={k} cx={num(x)} cy={num(y)} r={0.35 + noise(k + 800) * 0.35} fill="#3A3022" opacity={0.5} />)}
+      {OPENINGS.map((d, k) => <Opening key={k} d={d} />)}
+      <Opening d={ORBIT_PATH} />
       {lit && <circle cx={ORBIT[0]} cy={ORBIT[1] + 1} r={s === 3 ? 8 : 12} fill="url(#dracolich-glow)" />}
       {lit && <ellipse cx={ORBIT[0]} cy={ORBIT[1] + 1} rx={2.8} ry={2.2} fill="#EAFFD8" />}
       {CRACKS.slice(0, Math.max(0, s - 1)).map((d, k) => <path key={k} d={d} fill="none" stroke="#1E170F" strokeWidth={0.9} strokeLinejoin="round" />)}
+    </g>
+  )
+}
+
+function Head({ s, jaw }: { s: number; jaw: JawMotion }) {
+  return (
+    <g>
+      <Skull s={s} />
       {s <= 1 && <Chewing s={s} jaw={jaw} />}
       <Horn spine={LOWER_HORNS[1][0]} width={LOWER_HORNS[1][1]} />
       {HIDE.map(([c, rx, ry], k) => (
@@ -552,8 +583,8 @@ function Head({ s, jaw }: { s: number; jaw: JawMotion }) {
 }
 
 // Mandíbula (gira junto ao abrir a boca): o osso grosso à mostra, com o sulco, a abertura de trás e os dentes de
-// baixo, e tiras de carne penduradas.
-function Jaw({ s }: { s: number }) {
+// baixo (os degradês vêm com o Skull), e tiras de carne penduradas.
+export function Mandible() {
   return (
     <g>
       <Teeth d={LOWER_TEETH} />
@@ -562,7 +593,17 @@ function Jaw({ s }: { s: number }) {
       <path d="M168 128C200 131 240 131 270 127" fill="none" stroke="#2A2218" strokeWidth={0.9} opacity={0.6} />
       <path d="M156 122C153 124 154 127 158 128M196 127L199 131L197 134M236 126L239 130M262 128L259 132L262 134" fill="none" stroke="#2A2218" strokeWidth={0.55} opacity={0.6} />
       <path d="M160 122C196 125 236 125 270 122" fill="none" stroke="#F2EAD6" strokeWidth={0.8} opacity={0.45} />
-      <Opening d="M258 125C263 122 272 121 278 123C275 127 266 129 258 125Z" />
+      {/* Janela grande da mandíbula, atrás, e a pequena diante dela. */}
+      <Opening d="M246 125C252 121 270 120 280 122C279 127 268 131 256 130C250 129 246 128 246 125Z" />
+      <Opening d="M226 127C229 125 235 125 238 126C236 129 230 130 226 127Z" />
+    </g>
+  )
+}
+
+function Jaw({ s }: { s: number }) {
+  return (
+    <g>
+      <Mandible />
       {s < 4 && JAW_SHREDS.filter(([at]) => s > 1 || at[0] < 220).map(([at, len, w], k) => <Shred key={k} at={at} len={len * (1 + 0.15 * Math.min(s, 3))} w={w} seed={400 + k * 9} s={s} />)}
     </g>
   )
@@ -573,13 +614,16 @@ const BLOOD = '#3E9F33'
 const BLOOD_DARK = '#17491A'
 const BLOOD_LIGHT = '#A6F27E'
 
-/** Fio de sangue verde que escorre de from por len, com o brilho correndo para baixo e uma gota na ponta. */
-function Blood({ from, len, w = 2.6, seed, s }: { from: Pt; len: number; w?: number; seed: number; s: number }) {
+/**
+ * Fio de sangue verde que escorre de from por len, com o brilho correndo para baixo e uma gota na ponta; hang gira em
+ * volta de from para ele pender na vertical no corpo inclinado.
+ */
+function Blood({ from, len, w = 2.6, seed, s, hang = 0 }: { from: Pt; len: number; w?: number; seed: number; s: number; hang?: number }) {
   const [x, y] = from
   const b = (noise(seed) - 0.5) * 5
   const d = `M${num(x)} ${num(y)}Q${num(x + b)} ${num(y + len * 0.5)} ${num(x + b * 0.4)} ${num(y + len)}`
   return (
-    <g fill="none" strokeLinecap="round">
+    <g fill="none" strokeLinecap="round" transform={hang ? `rotate(${hang} ${pt(from)})` : undefined}>
       <path d={d} stroke={BLOOD_DARK} strokeWidth={w + 1} />
       <path d={d} stroke={BLOOD} strokeWidth={w} />
       <path d={d} stroke={BLOOD_LIGHT} strokeWidth={w * 0.4} strokeDasharray="2 6" opacity={0.8}>
@@ -591,10 +635,10 @@ function Blood({ from, len, w = 2.6, seed, s }: { from: Pt; len: number; w?: num
 }
 
 // Fios de sangue (ponto de onde sai, comprimento, faixa em que aparece); caído, o corpo está no chão e eles o
-// atravessariam.
-function Bleeding({ list, s }: { list: [Pt, number, number][]; s: number }) {
+// atravessariam. tilted: saem de uma parte que inclina quando ele se arrasta.
+function Bleeding({ list, s, tilted }: { list: [Pt, number, number][]; s: number; tilted?: boolean }) {
   if (s === 4) return null
-  return <g>{list.filter(([, , from]) => from <= s).map(([at, len], k) => <Blood key={k} from={at} len={len * (1 + 0.15 * s)} seed={at[0] + k * 5} s={s} />)}</g>
+  return <g>{list.filter(([, , from]) => from <= s).map(([at, len], k) => <Blood key={k} from={at} len={len * (1 + 0.15 * s)} seed={at[0] + k * 5} s={s} hang={hangOf(s, tilted)} />)}</g>
 }
 
 // Pedaços que caem: carne podre, gota de sangue e retalho de couro com a carne por baixo.
@@ -658,8 +702,8 @@ const DRIP_EVERY = [7, 5.5, 4.5, 3.5, 0]
 
 function Over({ s, event, speed, extra }: { s: number; event: DragonEvent | null; speed: number; extra: boolean }) {
   if (STILL || s === 4) return null
-  const ends = [...TORSO_BLOOD, ...(extra ? GUT_BLOOD : [])].filter(([, , from]) => from <= s).map(([[x, y], len]): Pt => [x, y + len * (1 + 0.15 * s) + 2])
-  const holes = [[FLANK, FLANK_R[s]], [HIP, HIP_R[s]], extra ? [GUT, GUT_R] : [BELLY, BELLY_R[s]]].filter(([, r]) => r[0] > 0).map(([c, r]): Pt => [c[0], c[1] + r[1]])
+  const ends = [...TORSO_BLOOD, ...(extra ? GUT_BLOOD : [])].filter(([, , from]) => from <= s).map(([at, len]): Pt => add(lean(at, s), [0, len * (1 + 0.15 * s) + 2]))
+  const holes = [[FLANK, FLANK_R[s]], [HIP, HIP_R[s]], extra ? [GUT, GUT_R] : [BELLY, BELLY_R[s]]].filter(([, r]) => r[0] > 0).map(([c, r]): Pt => lean([c[0], c[1] + r[1]], s))
   const hit = event?.kind === 'hit' ? event.id : 0
   return (
     <g>
@@ -729,6 +773,7 @@ const LOOK: DragonLook = {
   tornFrom: 0,
   rotWings: true,
   detach: { farWing: 1, tail: 2, wing: 3, farHind: 3 },
+  crawl: CRAWL,
   extraStage: 0.625,
   scene: (_, speed) => <Graveyard speed={speed} />,
   stump: STUMP,

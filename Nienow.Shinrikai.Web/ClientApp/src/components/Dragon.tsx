@@ -13,10 +13,11 @@ type Field = { rims: string; glints: string; light: string; dark: string }
 /**
  * Pata articulada, de perfil. rest: juntas em pé (ombro ou quadril, cotovelo ou joelho, punho ou jarrete, nó dos dedos
  * e ponta dos dedos); half: meia largura da pele em cada junta até o nó dos dedos; bulge: músculo no meio de cada
- * osso; digits e claws: dedos (base, ponta) e garras em pé; dead: ângulo de cada osso deitado, antes do giro que o
- * index.css soma na derrota; origin: centro desse giro.
+ * osso; digits e claws: dedos (base, ponta) e garras em pé; spur: a espora atrás do jarrete (ou do punho), virada
+ * para trás; dead: ângulo de cada osso deitado, antes do giro que o index.css soma na derrota; origin: centro desse
+ * giro.
  */
-type Limb = { rest: Pt[]; half: number[]; bulge: number[]; digits: Pt[][]; claws: number[][]; dead: number[]; origin: Pt }
+type Limb = { rest: Pt[]; half: number[]; bulge: number[]; digits: Pt[][]; claws: number[][]; spur: number[]; dead: number[]; origin: Pt }
 
 const SKIN = ['#9d342b', '#96352e', '#82423b', '#6b514d', '#514b49']
 const FAR = ['#54201d', '#51211e', '#49302d', '#3d3331', '#302d2c']
@@ -29,6 +30,9 @@ const HEAD_TILT = [0, 0, -4, -12, -9]
 const WING_DROOP = [0, 0, 6, 8, 4]
 // A asa do lado de lá fica mais erguida que a de cá, e mais ainda na derrota, para as pontas não aparecerem sob ela.
 const FAR_DROOP = [-10, -10, -4, 0, -16]
+// Arrastando-se (crawl), o corpo gira em volta do ombro até a anca deitar no chão.
+export const CRAWL_TILT = 22
+export const CRAWL_PIVOT: Pt = [368, 190]
 // Movimento parado (cabeça, passos, cauda, asa): amplitude e duração do ciclo por faixa; derrotado, não se mexe.
 const AMPLITUDE = [1, 0.7, 0.45, 0.2, 0]
 const CYCLE = [1.3, 1.6, 2.2, 3, 3]
@@ -231,7 +235,7 @@ const NECK_EDGE = strokeOf(NECK, [0, 3, 4])
 const UPPER_PATH = pathOf(UPPER)
 const JAW_PATH = pathOf(JAW)
 // A cabeça é desenhada grande e encolhida na ponta do pescoço: a nuca (284, 104) vai para (272, 92), a 72%.
-const HEAD_FIT = 'translate(272 92) scale(.72) translate(-284 -104)'
+export const HEAD_FIT = 'translate(272 92) scale(.72) translate(-284 -104)'
 // Quina da boca, onde a mandíbula gira ao abrir.
 const HINGE: Pt = [288, 114]
 // Quanto a mandíbula gira (graus) com a boca aberta na baforada.
@@ -300,7 +304,7 @@ const plume = (len: number, width: number, seed: number) => {
 const FLAME = [[130, 22], [104, 14], [70, 7]].map(([len, width], k) => [0, 1, 2, 3].map((f) => plume(len, width, f * 10 + k)))
 
 // Asa: braço (ombro, cotovelo, pulso) e quatro dedos abrindo a membrana até as pontas; a raiz fica presa ao corpo.
-const SHOULDER: Pt = [398, 166]
+export const SHOULDER: Pt = [398, 166]
 const WRIST: Pt = [340, 48]
 const ELBOW: Pt = [368, 104]
 const TIPS: Pt[] = [[424, 14], [506, 24], [570, 74], [582, 146]]
@@ -322,7 +326,7 @@ const WING_HOLES = [[], [[1, 0.35, 0.75, 7], [2, 0.45, 0.8, 5]],
 type WingPose = { arm: number; fore: number; fan: number[]; beat: number; tip: number }
 const OPEN: WingPose = { arm: angleOf(SHOULDER, ELBOW), fore: angleOf(ELBOW, WRIST), fan: TIPS.map((tip) => angleOf(WRIST, tip)), beat: 0, tip: 0 }
 // Recolhida: cotovelo para trás e para cima, pulso à frente e dedos deitados sobre o dorso, juntos.
-const FOLDED: WingPose = { arm: -58, fore: -158, fan: [6, 10, 14, 19], beat: 0, tip: 0 }
+export const FOLDED: WingPose = { arm: -58, fore: -158, fan: [6, 10, 14, 19], beat: 0, tip: 0 }
 const HALF: WingPose = { arm: -86, fore: -138, fan: [-10, 0, 10, 20], beat: 0, tip: 0 }
 // Abrindo, a asa passa um pouco do ponto, esticada, antes de assentar.
 const STRETCH: WingPose = { arm: -122, fore: -110, fan: [-28, -13, 3, 22], beat: 0, tip: 0 }
@@ -374,7 +378,7 @@ const WING_T = (() => {
 const WING_TIMES = WING_T.map((t) => (t / 10).toFixed(4)).join(';')
 
 // Juntas da pose: a batida achata a altura em relação ao ombro (cos), mais no braço que nas pontas.
-const wingJoints = ({ arm, fore, fan, beat, tip }: WingPose) => {
+export const wingJoints = ({ arm, fore, fan, beat, tip }: WingPose) => {
   const lift = (p: Pt): Pt => [p[0], SHOULDER[1] + (p[1] - SHOULDER[1]) * Math.cos(rad(beat + (tip - beat) * clamp(dist(p, SHOULDER) / 250)))]
   const elbow = add(SHOULDER, polar(WING_LEN[0], arm))
   const wrist = add(elbow, polar(WING_LEN[1], fore))
@@ -438,6 +442,8 @@ const wingArt = (pose: WingPose, torn: number) => {
     shine: `M${pt(SHOULDER)}L${pt(elbow)}L${pt(wrist)}${tips.map((tip) => `M${pt(wrist)}Q${pt(bowOf(tip))} ${pt(tip)}`).join('')}`,
     veins,
     knuckles: knuckle(elbow, 4.2) + knuckle(wrist, 3.4),
+    // Juntas entre as falanges, que só a asa de ossos mostra.
+    joints: tips.flatMap((tip) => [0.38, 0.7].map((u) => knuckle(quad(wrist, bowOf(tip), tip, u), 2.6 - u * 1.4))).join(''),
     thumb: `M${thumb[0]}C${thumb.slice(1, 4).join(' ')}C${thumb.slice(4).join(' ')}Z`,
   }
 }
@@ -446,31 +452,33 @@ const WING_FRAMES = [0, 1, 2].map((torn) => WING_T.map((t) => wingArt(poseAt(t),
 // Na penúltima faixa, fraco, o dragão deixa as asas recolhidas e paradas.
 const WEAK_WING = [0, 1, 2].map((torn) => wingArt(FOLDED, torn))
 
-// Garra em gancho saindo da ponta do dedo (x, y) para a frente e para baixo, até o chão.
-const claw = ([x, y, s]: number[]) => `M${num(x)} ${num(y - s * 0.3)}Q${num(x - s * 1.1)} ${num(y - s * 0.4)} ${num(x - s * 1.4)} ${num(y + s * 0.8)}Q${num(x - s * 0.7)} ${num(y + s * 0.25)} ${num(x + s * 0.1)} ${num(y + s * 0.35)}Z`
+// Garra em gancho saindo da ponta do dedo (x, y) para a frente e para baixo, até o chão; dir -1 a vira para trás.
+export const claw = ([x, y, s]: number[], dir = 1) => `M${num(x)} ${num(y - s * 0.3)}Q${num(x - s * 1.1 * dir)} ${num(y - s * 0.4)} ${num(x - s * 1.4 * dir)} ${num(y + s * 0.8)}Q${num(x - s * 0.7 * dir)} ${num(y + s * 0.25)} ${num(x + s * 0.1 * dir)} ${num(y + s * 0.35)}Z`
 
 // As patas de cá ficam sobre o corpo, com o ombro e a coxa saltando dele como músculos (a borda some no alto, onde se
 // fundem ao corpo); as de lá ficam atrás dele. Da frente: ombro largo, braço descendo até o cotovelo, que dobra para
 // trás, antebraço grosso afinando até o punho e mão apoiada nos dedos, com garras grandes. Deitada, estica-se para a
 // frente com a palma no chão.
-const FRONT_LIMB: Limb = {
-  rest: [[368, 188], [374, 246], [358, 286], [342, 300], [313, 305]],
+export const FRONT_LIMB: Limb = {
+  rest: [[368, 188], [374, 246], [359, 283], [343, 294], [313, 305]],
   half: [19, 11, 7, 7],
   bulge: [5, 3.5, 0.5],
-  digits: [[[342, 300], [326, 302.7]], [[341, 302.5], [319, 303.9]], [[340, 305], [312, 304.6]]],
+  digits: [[[343, 294], [326, 302.7]], [[342, 296.5], [319, 303.9]], [[341, 299], [312, 304.6]]],
   claws: [[325.5, 302.6, 6], [318.5, 303.8, 7], [311.5, 304.5, 8]],
+  spur: [364, 285, 4.5],
   dead: [55, 80, 95, 100],
   origin: [368, 192],
 }
 // De trás: coxa larga e musculosa no quadril, joelho para a frente, canela forte em diagonal até o jarrete alto (o
 // vão do joelho fica entre as duas) e metatarso até os dedos. Deitada, encolhe-se sob o corpo como a de um gato deitado:
 // joelho à frente no chão, canela para trás e pé apoiado à frente.
-const HIND_LIMB: Limb = {
-  rest: [[496, 196], [468, 250], [508, 274], [500, 300], [460, 306]],
+export const HIND_LIMB: Limb = {
+  rest: [[496, 196], [468, 250], [509, 270], [502, 293], [460, 306]],
   half: [30, 14, 9.5, 9],
   bulge: [7, 5, 2],
-  digits: [[[500, 300], [472, 302.7]], [[499, 302.5], [464.5, 303.9]], [[498, 305], [457, 304.6]]],
+  digits: [[[502, 293], [472, 302.7]], [[501, 295.5], [464.5, 303.9]], [[500, 298], [457, 304.6]]],
   claws: [[471.5, 302.6, 6], [464, 303.8, 7], [456.5, 304.5, 8]],
+  spur: [518, 273, 6],
   dead: [120, -11, 152, 172],
   origin: [496, 200],
 }
@@ -515,9 +523,10 @@ const stride = (rest: Pt[], p: number, bob: number, a: number) => {
   return [root, elbow, wrist, knuckle, add(knuckle, polar(dist(rest[3], rest[4]), angleOf(rest[3], rest[4]) - 10 * w))]
 }
 // Quadros do passo (o último repete o primeiro, para o laço não saltar); sem movimento, só a pose em pé; derrotado,
-// deitada.
-const posesOf = (limb: Limb, phase: number, s: number) => {
+// deitada; dobrada (tuck: a inclinação do corpo que a leva), deitada como na derrota, compensando a inclinação.
+const posesOf = (limb: Limb, phase: number, s: number, tuck?: number) => {
   if (s === 4) return [fk(limb.rest, limb.dead)]
+  if (tuck !== undefined) return [fk(limb.rest, limb.dead.map((deg) => deg - tuck))]
   if (STILL) return [limb.rest]
   return samples(FRAMES).map((p) => stride(limb.rest, (p + phase) % 1, bobOf(p, s), AMPLITUDE[s]))
 }
@@ -575,10 +584,10 @@ const HIND_FIELDS = boneFields(HIND_LIMB, 8)
  */
 const TAIL_N = 10
 const TAIL_FRAMES = 32
-const TAIL_REST = samples(TAIL_N).map((t) => at(TAIL_SPINE, t))
-const TAIL_LEN = TAIL_REST.slice(1).map((p, k) => dist(TAIL_REST[k], p))
-const TAIL_PITCH = TAIL_REST.slice(1).map((p, k) => angleOf(TAIL_REST[k], p))
-const TAIL_HALF = samples(TAIL_N).map(tailHalf)
+export const TAIL_REST = samples(TAIL_N).map((t) => at(TAIL_SPINE, t))
+export const TAIL_LEN = TAIL_REST.slice(1).map((p, k) => dist(TAIL_REST[k], p))
+export const TAIL_PITCH = TAIL_REST.slice(1).map((p, k) => angleOf(TAIL_REST[k], p))
+export const TAIL_HALF = samples(TAIL_N).map(tailHalf)
 type TailPose = { pitch: number[]; yaw: number[]; joints: Pt[]; depth: number[] }
 const tailOf = (pitch: number[], yaw: number[]): TailPose => {
   const joints = [TAIL_REST[0]]
@@ -650,8 +659,26 @@ const TAIL_FIELDS = TAIL_LEN.map((len, k) => scaleField(0, -TAIL_HALF[k] - 2, le
 const TAIL_SPIKES = TAIL_LEN.map((len, k) =>
   ridge((t, out) => [t * len, -(TAIL_HALF[k] + (TAIL_HALF[k + 1] - TAIL_HALF[k]) * t + out)], 1, () => 10 - ((k + 0.5) / TAIL_N) * 7, 1))
 
+/**
+ * Recorte da cópia da frente: um quadrilátero folgado (espinhos e lâmina cabem nele) por vértebra que passou para o
+ * lado do aluno além da meia espessura do quadril (TAIL_COVER); as outras viram um ponto, mantendo o mesmo número de
+ * pontos para o SMIL. A raiz, presa no quadril, nunca vem para a frente: assim a cauda não atravessa a nádega e a coxa
+ * de um lado para o outro, só passa à frente delas o trecho que de fato veio para cá.
+ */
+const TAIL_COVER = 14
+const tailCover = ({ joints, depth }: TailPose) => TAIL_LEN.map((_, k) => {
+  const [a, b] = [joints[k], joints[k + 1]]
+  const last = k === TAIL_N - 1
+  if (k === 0 || (depth[k] + depth[k + 1]) / 2 <= TAIL_COVER) return `M${pt(a)}L${pt(a)}L${pt(a)}L${pt(a)}Z`
+  const u = dist(a, b) < 0.5 ? ([1, 0] as Pt) : polar(1, angleOf(a, b))
+  const n: Pt = [-u[1], u[0]]
+  const [from, to] = [off(a, u, -1), off(b, u, last ? 30 : 1)]
+  const [r0, r1] = [TAIL_HALF[k] + 12, last ? 24 : TAIL_HALF[k + 1] + 12]
+  return `M${pt(off(from, n, r0))}L${pt(off(to, n, r1))}L${pt(off(to, n, -r1))}L${pt(off(from, n, -r0))}Z`
+}).join('')
+
 // Quadros de cada faixa: pele, placas, o movimento de cada vértebra, o espinho sumindo quando o dorso fica de costas e
-// a cópia da frente aparecendo quando a metade da ponta passa para o lado do aluno.
+// o recorte da cópia da frente.
 const TAIL_ART = [0, 1, 2, 3, 4].map((s) => {
   const poses = tailPoses(s)
   const plates = poses.map(tailPlates)
@@ -661,15 +688,16 @@ const TAIL_ART = [0, 1, 2, 3, 4].map((s) => {
     seams: plates.map((p) => p.seams),
     moves: TAIL_LEN.map((_, k) => poses.map(({ joints, pitch, yaw }) => ({ at: pt(joints[k]), squash: `${Math.cos(rad(yaw[k])).toFixed(3)} 1`, turn: num(pitch[k]) }))),
     spikes: TAIL_LEN.map((_, k) => poses.map(({ pitch, yaw }) => clamp(1 + 4 * Math.sin(rad(pitch[k])) * Math.sin(rad(yaw[k]))).toFixed(2))),
-    front: poses.map(({ depth }) => clamp((depth.slice(6).reduce((a, b) => a + b) / (TAIL_N - 5) - 10) / 20).toFixed(2)),
+    cover: poses.map(tailCover),
   }
 })
 
-// Dedo: tubo arqueado da base (sob a mão) à ponta, afinando até a largura da garra, com as falanges estufadas e as
-// dobras entre elas.
-const digit = ([base, tip]: Pt[]) => {
-  const spine = cubicOf(base, add(lerp(base, tip, 0.5), [0, -2.5]), tip)
-  const half = (t: number) => 4 - t * 1.4 + 0.35 * Math.cos(6 * Math.PI * t)
+// Dedo: tubo da base (o nó, erguido) à ponta, afinando até a largura da garra, com as falanges estufadas e as dobras
+// entre elas. A primeira falange desce até o chão e as duas da ponta pisam deitadas nele; flesh engrossa a primeira
+// com músculo, para ela não parecer só osso.
+const digit = ([base, tip]: Pt[], flesh = 0) => {
+  const spine = cubicOf(base, [lerp(base, tip, 0.35)[0], tip[1]], tip)
+  const half = (t: number) => 4 - t * 1.4 + flesh * (1 - t) ** 2 + 0.35 * Math.cos(6 * Math.PI * t)
   const [left, right] = [edgeOf(spine, -1, half), edgeOf(spine, 1, half)]
   return { outline: tubePath(spine, half, 12), rings: [1 / 6, 1 / 2, 5 / 6].map((t) => `M${pt(left(t, -0.4))}Q${pt(at(spine, t + 0.05))} ${pt(right(t, -0.4))}`).join('') }
 }
@@ -807,16 +835,17 @@ function Vertebra({ moves, dur, children }: { moves: { at: string; squash: strin
 
 /**
  * Cauda: pele que dobra nas vértebras, escamas de cada uma recortadas por ela, placas, espinhos e a lâmina. Vai duas
- * vezes no desenho: atrás do corpo (back) e, por cima de tudo, a cópia que só aparece quando a ponta vem para o lado
- * do aluno, com a raiz sumindo no quadril.
+ * vezes no desenho: atrás do corpo (back) e, por cima de tudo, a cópia recortada só nas vértebras que vieram para o
+ * lado do aluno. Só de ossos (bones), cada vértebra leva os dela, sem pele.
  */
-function Tail({ s, fill, belly, blade, back }: { s: number; fill: string; belly: string; blade: string; back?: boolean }) {
+function Tail({ s, fill, belly, blade, back, bones }: { s: number; fill: string; belly: string; blade: string; back?: boolean; bones?: (k: number) => ReactNode }) {
   const art = TAIL_ART[s]
   const dur = `${CYCLE[s]}s`
+  if (bones) return <g>{TAIL_LEN.map((_, k) => <Vertebra key={k} moves={art.moves[k]} dur={dur}>{bones(k)}</Vertebra>)}</g>
   const clip = `dragon-tail-${back ? 'back' : 'front'}`
   return (
-    <g opacity={back ? undefined : art.front[0]} mask={back ? undefined : 'url(#dragon-tail-fade)'}>
-      {!back && art.front.length > 1 && <animate key={dur} attributeName="opacity" values={art.front.join(';')} dur={dur} repeatCount="indefinite" />}
+    <g clipPath={back ? undefined : 'url(#dragon-tail-cover)'}>
+      {!back && <clipPath id="dragon-tail-cover"><Morph frames={art.cover} dur={dur} /></clipPath>}
       <clipPath id={clip}><Morph frames={art.skin} dur={dur} /></clipPath>
       <Morph frames={art.skin} dur={dur} fill={fill} stroke={EDGE} strokeWidth={0.9} strokeOpacity={0.65} />
       <g clipPath={`url(#${clip})`}>
@@ -855,13 +884,27 @@ function Tail({ s, fill, belly, blade, back }: { s: number; fill: string; belly:
  * Pata: dedos e garras (atrás da pele), a pele, que dobra nas juntas, e, recortados por ela, as escamas de cada osso
  * e o volume. phase desloca o passo no ciclo, para as patas se alternarem. As do lado de lá são as mesmas,
  * deslocadas (dx, dy), na cor da sombra e sem escamas. A pata solta (loose), caída no chão, tem escamas mas não se
- * funde ao corpo no alto.
+ * funde ao corpo no alto. Só de ossos (bones), cada osso da pata leva os dele, sem pele. Com tuck, fica dobrada sob o
+ * corpo inclinado (ver crawl).
  */
-function Leg({ limb, kind, phase, s, fill, fields, rot, loose, dx = 0, dy = 0 }: { limb: Limb; kind: 'front' | 'hind'; phase: number; s: number; fill: string; fields?: Field[]; rot?: ReactNode; loose?: boolean; dx?: number; dy?: number }) {
-  const poses = posesOf(limb, phase, s)
+function Leg({ limb, kind, phase, s, fill, fields, rot, loose, bones, tuck, dx = 0, dy = 0 }: { limb: Limb; kind: 'front' | 'hind'; phase: number; s: number; fill: string; fields?: Field[]; rot?: ReactNode; loose?: boolean; bones?: (k: number) => ReactNode; tuck?: number; dx?: number; dy?: number }) {
+  const poses = posesOf(limb, phase, s, tuck)
   const dur = `${CYCLE[s]}s`
-  const skin = poses.map((j) => skinOf(limb, j))
   const moves = (k: number) => poses.map((j) => boneMove(limb.rest, j, k))
+  // Só de ossos, a cintura (bones(-1): escápula ou bacia) vem antes do primeiro osso e só acompanha o corpo subindo e
+  // descendo, sem girar com o passo.
+  if (bones) {
+    const girdle = moves(0).map(({ shift }) => ({ shift, turn: `0 ${pt(limb.rest[0])}` }))
+    return (
+      <g className={`dragon-leg ${kind}`} style={{ transformOrigin: `${limb.origin[0] + dx}px ${limb.origin[1] + dy}px` }}>
+        <g transform={`translate(${dx} ${dy})`}>
+          <Bone moves={girdle} dur={dur}>{bones(-1)}</Bone>
+          {[0, 1, 2, 3].map((k) => <Bone key={k} moves={moves(k)} dur={dur}>{bones(k)}</Bone>)}
+        </g>
+      </g>
+    )
+  }
+  const skin = poses.map((j) => skinOf(limb, j))
   const clip = `dragon-${kind}-leg-${loose ? 'loose' : fields ? 'near' : 'far'}`
   const xs = limb.rest.map(([x]) => x)
   const box = { x: Math.min(...xs) - 40, y: 150, width: Math.max(...xs) - Math.min(...xs) + 80, height: 170 }
@@ -869,16 +912,22 @@ function Leg({ limb, kind, phase, s, fill, fields, rot, loose, dx = 0, dy = 0 }:
     <g className={`dragon-leg ${kind}`} style={{ transformOrigin: `${limb.origin[0] + dx}px ${limb.origin[1] + dy}px` }}>
       <g transform={`translate(${dx} ${dy})`} mask={fields && !loose ? 'url(#dragon-leg-fade)' : undefined}>
         <clipPath id={clip}><Morph frames={skin} dur={dur} /></clipPath>
+        {/* Espora do jarrete, presa ao metatarso: a base some sob a pele. */}
+        <Bone moves={moves(2)} dur={dur}>
+          <path d={claw(limb.spur, -1)} fill="url(#dragon-claw)" stroke="#3A2A22" strokeWidth={0.6} />
+        </Bone>
         <Bone moves={moves(3)} dur={dur}>
+          {/* Almofada carnuda sob o nó erguido, apoiada no chão atrás dos dedos. */}
+          <ellipse cx={limb.rest[3][0] - limb.half[3] * 0.4} cy={limb.rest[3][1] + limb.half[3] * 0.75} rx={limb.half[3] * 0.95} ry={limb.half[3] * 0.6} fill={fill} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.65} />
           {/* Do dedo de trás para o da frente: os de trás mais na sombra. */}
-          {limb.digits.map(digit).map((toe, i) => (
+          {limb.digits.map((d) => digit(d, kind === 'hind' ? 3 : 1.5)).map((toe, i) => (
             <g key={i}>
               <path d={toe.outline} fill={fill} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.65} />
               <path d={toe.outline} fill="#1A0605" opacity={0.3 - i * 0.12} />
               <path d={toe.rings} fill="none" stroke={EDGE} strokeWidth={0.6} opacity={0.5} />
             </g>
           ))}
-          <path d={limb.claws.map(claw).join('')} fill="url(#dragon-claw)" stroke="#3A2A22" strokeWidth={0.6} />
+          <path d={limb.claws.map((c) => claw(c)).join('')} fill="url(#dragon-claw)" stroke="#3A2A22" strokeWidth={0.6} />
         </Bone>
         <Morph frames={skin} dur={dur} fill={fill} stroke={EDGE} strokeWidth={0.9} strokeOpacity={0.65} />
         <g clipPath={`url(#${clip})`}>
@@ -911,7 +960,7 @@ function WingShapes({ s, torn, limp }: { s: number; torn: number; limp?: boolean
   const id = limp ? 'dragon-limp-wing' : 'dragon-wing'
   return (
     <>
-      {(['membrane', 'veins', 'bones', 'knuckles', 'shine', 'thumb'] as const).map((key) => (
+      {(['membrane', 'veins', 'bones', 'knuckles', 'joints', 'shine', 'thumb'] as const).map((key) => (
         <Morph key={key} id={`${id}-${key}`} frames={frames.map((f) => f[key])} {...timing} />
       ))}
       <clipPath id={`${id}-clip`}><use href={`#${id}-membrane`} clipRule="evenodd" /></clipPath>
@@ -924,14 +973,22 @@ function Wing({ s, look, far, limp }: { s: number; look: DragonLook; far?: boole
   const membrane = (far ? look.farMembrane : look.membrane)[s]
   const bone = (far ? look.far : look.skin)[s]
   const id = limp ? 'dragon-limp-wing' : 'dragon-wing'
+  // Só de ossos, sem a membrana e sem o tom dela por cima dos ossos.
   return (
     <>
-      <use href={`#${id}-membrane`} fill={membrane} fillRule="evenodd" stroke={EDGE} strokeWidth={0.9} strokeOpacity={0.7} />
-      <use href={`#${id}-membrane`} fill="url(#dragon-membrane)" fillRule="evenodd" />
-      <use href={`#${id}-veins`} fill="none" stroke="#E7A080" strokeWidth={0.6} opacity={0.3} clipPath={`url(#${id}-clip)`} />
-      <use href={`#${id}-bones`} fill={bone} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.8} />
-      <use href={`#${id}-bones`} fill="url(#dragon-membrane)" />
+      {!look.bare && (
+        <>
+          <use href={`#${id}-membrane`} fill={membrane} fillRule="evenodd" stroke={EDGE} strokeWidth={0.9} strokeOpacity={0.7} />
+          <use href={`#${id}-membrane`} fill="url(#dragon-membrane)" fillRule="evenodd" />
+          <use href={`#${id}-veins`} fill="none" stroke="#E7A080" strokeWidth={0.6} opacity={0.3} clipPath={`url(#${id}-clip)`} />
+        </>
+      )}
+      {/* Só de ossos, um contorno largo engrossa os ossos e as juntas dos dedos aparecem. */}
+      {look.bare && <use href={`#${id}-bones`} fill="none" stroke={EDGE} strokeWidth={3.4} strokeLinejoin="round" />}
+      <use href={`#${id}-bones`} fill={bone} stroke={look.bare ? bone : EDGE} strokeWidth={look.bare ? 1.8 : 0.8} strokeOpacity={look.bare ? 1 : 0.8} strokeLinejoin="round" />
+      {!look.bare && <use href={`#${id}-bones`} fill="url(#dragon-membrane)" />}
       <use href={`#${id}-knuckles`} fill={bone} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.8} />
+      {look.bare && <use href={`#${id}-joints`} fill={bone} stroke={EDGE} strokeWidth={0.7} />}
       <use href={`#${id}-shine`} fill="none" stroke="#FFC9B2" strokeWidth={0.7} strokeLinecap="round" opacity={far ? 0.15 : 0.45} transform="translate(-0.8 -0.8)" />
       <use href={`#${id}-thumb`} fill="url(#dragon-claw)" stroke="#3A2A22" strokeWidth={0.6} />
     </>
@@ -969,9 +1026,15 @@ function Breath({ period }: { period: number }) {
  * (JawMotion), para o que liga o crânio à mandíbula esticar junto ao abrir a boca. Com extraStage (fração da vida), a
  * aparência ganha um estágio extra dentro de uma faixa: dali para baixo, tronco, chão e a camada por cima recebem
  * extra = true. O corte (stump) vai na raiz da pata de trás solta, em (528, 192), com a pata ainda em pé. O cenário (scene) vai no fundo, atrás de tudo, com a velocidade do chão (0 parado ou sem movimento). O dracolich é
- * um dragão com outra aparência, nos mesmos movimentos.
+ * um dragão com outra aparência, nos mesmos movimentos. Só de ossos (bare), o dragão não desenha pele, escamas, membrana,
+ * olho nem chifres: as patas e a cauda recebem os ossos de bone (de cada osso da pata ou de cada vértebra, no sistema
+ * dele) e, na derrota, o corpo some, para a aparência desmontá-lo no chão (ground). Com crawl (faixa), dali até antes
+ * da derrota o dragão se arrasta só nas patas da frente: corpo, asas, cauda e patas de trás inclinam CRAWL_TILT em volta
+ * do ombro até a anca deitar no chão, e a pata de trás que restou fica dobrada sob ele; pescoço e patas da frente não
+ * inclinam.
  */
 type DragonPart = 'farWing' | 'wing' | 'tail' | 'farHind'
+export type BonePart = 'front' | 'hind' | 'farFront' | 'farHind' | 'tail'
 /**
  * Movimento da mandíbula para quem desenha na cabeça: open leva um ponto para onde ele fica com a boca aberta (f, de 0
  * a 1, é quanto ele acompanha a mandíbula) e sync anima um atributo entre o valor de boca fechada e o de aberta, no
@@ -991,6 +1054,7 @@ export type DragonLook = {
   tornFrom: number
   rotWings?: boolean
   detach?: Partial<Record<DragonPart, number>>
+  crawl?: number
   extraStage?: number
   scene?: (s: number, speed: number) => ReactNode
   stump?: ReactNode
@@ -1001,6 +1065,8 @@ export type DragonLook = {
   jaw?: (s: number) => ReactNode
   ground?: (s: number, extra: boolean) => ReactNode
   over?: (s: number, event: DragonEvent | null, speed: number, extra: boolean) => ReactNode
+  bare?: boolean
+  bone?: (part: BonePart, k: number, s: number) => ReactNode
 }
 const DRAGON: DragonLook = {
   name: 'Dragão',
@@ -1089,7 +1155,22 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const kept = (part: DragonPart) => (look.detach?.[part] ?? 5) > s
   const fell = (part: DragonPart) => (look.detach?.[part] ?? 5) <= s
   const drops = (part: DragonPart) => !STILL && look.detach?.[part] === s
-  const bob = !STILL && s < 4 && <animateTransform key={s} attributeName="transform" type="translate" values={samples(FRAMES).map((p) => `0 ${num(bobOf(p, s))}`).join(';')} dur={`${CYCLE[s]}s`} repeatCount="indefinite" />
+  // Somado ao transform do grupo, para não apagar a inclinação de quem se arrasta (crawl).
+  const bob = !STILL && s < 4 && <animateTransform key={s} attributeName="transform" type="translate" additive="sum" values={samples(FRAMES).map((p) => `0 ${num(bobOf(p, s))}`).join(';')} dur={`${CYCLE[s]}s`} repeatCount="indefinite" />
+  const { bare, bone } = look
+  const bones = (part: BonePart) => bone && ((k: number) => bone(part, k, s))
+  const tuck = look.crawl !== undefined && s >= look.crawl && s < 4 ? CRAWL_TILT : undefined
+  const tilt = tuck === undefined ? undefined : `rotate(${tuck} ${pt(CRAWL_PIVOT)})`
+  // A asa de cá, com a raiz deitada no dorso: sobre o corpo e, só de ossos, também sobre o pescoço e as patas, que sem
+  // pele ficariam por cima da raiz dela.
+  const nearWing = kept('wing') && (
+    <g transform={tilt}>
+      {bob}
+      <g className="dragon-wing" style={{ transform: `rotate(${WING_DROOP[s]}deg)` }}>
+        <Wing s={s} look={look} />
+      </g>
+    </g>
+  )
 
   return (
     <svg className={`dragon ${s === 4 ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`${look.name} com ${hp} de ${max} pontos de vida`}>
@@ -1202,14 +1283,6 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
             <stop offset="1" stopColor={c} stopOpacity={0} />
           </linearGradient>
         ))}
-        {/* Raiz da cópia da frente da cauda: some no quadril, sem borda. */}
-        <radialGradient id="dragon-tail-root" gradientUnits="userSpaceOnUse" cx="516" cy="192" r="60">
-          <stop offset=".35" stopColor="#000" />
-          <stop offset=".8" stopColor="#fff" />
-        </radialGradient>
-        <mask id="dragon-tail-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="330">
-          <rect width="680" height="330" fill="url(#dragon-tail-root)" />
-        </mask>
       </defs>
 
       {look.scene?.(s, STILL ? 0 : groundSpeed(s))}
@@ -1234,9 +1307,9 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
       )}
 
       {/* Tudo 24 px para a esquerda, para a cauda longa caber. */}
-      <g key={event?.id} className={event?.kind} transform="translate(-24 0)">
+      {!(bare && s === 4) && <g key={event?.id} className={event?.kind} transform="translate(-24 0)">
         {kept('farWing') && (
-          <g>
+          <g transform={tilt}>
             {bob}
             {/* A asa do lado de lá nasce um pouco atrás e mais alta, mais erguida, e aparece por trás da outra. */}
             <g className="dragon-wing" style={{ transform: `rotate(${FAR_DROOP[s]}deg)`, transformOrigin: '415px 160px' }}>
@@ -1248,38 +1321,38 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         )}
 
         {/* Andar em sequência lateral: trás de cá, frente de cá, trás de lá, frente de lá, a um quarto de ciclo. */}
-        <Leg limb={FRONT_LIMB} kind="front" phase={0.75} s={s} fill={far} dx={24} dy={-3} />
-        {kept('farHind') && <Leg limb={HIND_LIMB} kind="hind" phase={0.5} s={s} fill={far} dx={s === 4 ? 14 : 32} dy={-4} />}
+        <Leg limb={FRONT_LIMB} kind="front" phase={0.75} s={s} fill={far} dx={24} dy={-3} bones={bones('farFront')} />
+        {kept('farHind') && <g transform={tilt}><Leg limb={HIND_LIMB} kind="hind" phase={0.5} s={s} fill={far} dx={s === 4 ? 14 : 32} dy={-4} bones={bones('farHind')} tuck={tuck} /></g>}
 
-        <g>
+        <g transform={tilt}>
           {bob}
-          {kept('tail') && <Tail s={s} fill={skin} belly={belly} blade={far} back />}
-          <Hide d={TORSO_PATH} clip="dragon-torso-clip" fill={skin} field={TORSO_SCALES} />
-          <g clipPath="url(#dragon-torso-clip)">
-            <ellipse cx="420" cy="176" rx="40" ry="22" fill="url(#dragon-muscle)" />
-          </g>
-          <Plates part={BELLY_PLATES} fill={belly} />
-          <path d={BACK_RIM} fill="none" stroke="#FFC9B2" strokeWidth={1.6} strokeLinecap="round" opacity={0.3} />
-          <Ridge part={BACK_RIDGE} />
+          {kept('tail') && <Tail s={s} fill={skin} belly={belly} blade={far} back bones={bones('tail')} />}
+          {!bare && (
+            <>
+              <Hide d={TORSO_PATH} clip="dragon-torso-clip" fill={skin} field={TORSO_SCALES} />
+              <g clipPath="url(#dragon-torso-clip)">
+                <ellipse cx="420" cy="176" rx="40" ry="22" fill="url(#dragon-muscle)" />
+              </g>
+              <Plates part={BELLY_PLATES} fill={belly} />
+              <path d={BACK_RIM} fill="none" stroke="#FFC9B2" strokeWidth={1.6} strokeLinecap="round" opacity={0.3} />
+              <Ridge part={BACK_RIDGE} />
+            </>
+          )}
           {look.torso ? look.torso(s, extra) : s >= 1 && <Wounds s={s} />}
         </g>
 
-        {/* A asa de cá, sobre o corpo, com a raiz deitada no dorso. */}
-        {kept('wing') && (
-          <g>
-            {bob}
-            <g className="dragon-wing" style={{ transform: `rotate(${WING_DROOP[s]}deg)` }}>
-              <Wing s={s} look={look} />
-            </g>
-          </g>
-        )}
+        {!bare && nearWing}
 
         <g>
           {bob}
           <g className="dragon-head" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
-            <Hide d={NECK_PATH} clip="dragon-neck-clip" fill={skin} field={NECK_SCALES} edge={NECK_EDGE} />
-            <Plates part={THROAT_PLATES} fill={belly} />
-            <Ridge part={NECK_RIDGE} />
+            {!bare && (
+              <>
+                <Hide d={NECK_PATH} clip="dragon-neck-clip" fill={skin} field={NECK_SCALES} edge={NECK_EDGE} />
+                <Plates part={THROAT_PLATES} fill={belly} />
+                <Ridge part={NECK_RIDGE} />
+              </>
+            )}
             {look.neck ? look.neck(s) : s >= 1 && (
               <g fill="none" strokeLinecap="round">
                 <path d="M294 138 Q303 146 310 156 M303 134 Q312 142 319 152" stroke="#2E0807" strokeWidth={3.2} />
@@ -1289,51 +1362,63 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
 
             <g className="dragon-skull">
             <g transform={HEAD_FIT}>
-            <Horn part={FAR_HORN} shade />
-            <path d={MOUTH} fill="url(#dragon-mouth)" />
-            <Hide d={UPPER_PATH} clip="dragon-head-clip" fill={skin} field={HEAD_SCALES} form="url(#dragon-head-form)" />
-            <g clipPath="url(#dragon-head-clip)">
-              <ellipse cx="234" cy="87" rx="16" ry="9" fill="url(#dragon-occlusion)" />
-              <ellipse cx="272" cy="106" rx="16" ry="12" fill="url(#dragon-muscle)" opacity={0.6} />
-            </g>
+            {!bare && (
+              <>
+                <Horn part={FAR_HORN} shade />
+                <path d={MOUTH} fill="url(#dragon-mouth)" />
+                <Hide d={UPPER_PATH} clip="dragon-head-clip" fill={skin} field={HEAD_SCALES} form="url(#dragon-head-form)" />
+                <g clipPath="url(#dragon-head-clip)">
+                  <ellipse cx="234" cy="87" rx="16" ry="9" fill="url(#dragon-occlusion)" />
+                  <ellipse cx="272" cy="106" rx="16" ry="12" fill="url(#dragon-muscle)" opacity={0.6} />
+                </g>
+              </>
+            )}
             {/* Mandíbula: gira na quina da boca para abrir na baforada. */}
             <g>
               {fire > 0 && <animateTransform key={s} attributeName="transform" type="rotate" values={[0, 0, JAW_OPEN, JAW_OPEN, 0, 0].map((a) => `${a} ${pt(HINGE)}`).join(';')} keyTimes={beats(fire, [1, 1.25, 2.3, 2.6])} dur={`${fire}s`} repeatCount="indefinite" />}
-              <Hide d={JAW_PATH} clip="dragon-jaw-clip" fill={skin} field={HEAD_SCALES} form="url(#dragon-head-form)" />
-              <Plates part={CHIN_PLATES} fill={belly} />
-              <Ridge part={JAW_RIDGE} />
-              <path d={LOWER_FANGS} fill="url(#dragon-tooth)" stroke="#5A3B2C" strokeWidth={0.5} />
+              {!bare && (
+                <>
+                  <Hide d={JAW_PATH} clip="dragon-jaw-clip" fill={skin} field={HEAD_SCALES} form="url(#dragon-head-form)" />
+                  <Plates part={CHIN_PLATES} fill={belly} />
+                  <Ridge part={JAW_RIDGE} />
+                  <path d={LOWER_FANGS} fill="url(#dragon-tooth)" stroke="#5A3B2C" strokeWidth={0.5} />
+                </>
+              )}
               {look.jaw?.(s)}
               {s === 4 && <path d="M170 120 Q168 127 155 128.5 Q161 125 161 120Z" fill="#9B4B4B" stroke="#542020" strokeWidth={0.6} />}
             </g>
-            <Ridge part={HEAD_RIDGE} />
-            <path d={FANGS} fill="url(#dragon-tooth)" stroke="#5A3B2C" strokeWidth={0.5} />
+            {!bare && (
+              <>
+                <Ridge part={HEAD_RIDGE} />
+                <path d={FANGS} fill="url(#dragon-tooth)" stroke="#5A3B2C" strokeWidth={0.5} />
 
-            <path d="M145.5 97.5 Q150 94.5 155 97 Q150.5 99 145.5 97.5Z" fill="#120605" />
-            <path d="M145 95.8 Q150 92.6 156 95.4" fill="none" stroke="#FFC9B2" strokeWidth={0.6} opacity={0.5} />
-            {s < 4 && <ellipse className="dragon-ember" cx="150" cy="97.3" rx="3.2" ry="1.7" fill="url(#dragon-ember)" />}
+                <path d="M145.5 97.5 Q150 94.5 155 97 Q150.5 99 145.5 97.5Z" fill="#120605" />
+                <path d="M145 95.8 Q150 92.6 156 95.4" fill="none" stroke="#FFC9B2" strokeWidth={0.6} opacity={0.5} />
+                {s < 4 && <ellipse className="dragon-ember" cx="150" cy="97.3" rx="3.2" ry="1.7" fill="url(#dragon-ember)" />}
 
-            <path d="M220 88 Q229 80.5 244 83.5 Q240 90.5 222 90Z" fill="#160807" />
-            {s < 4 && (
-              <g>
-                <ellipse cx="233" cy="86.2" rx="5.6" ry="4.2" fill="url(#dragon-eye)" />
-                <ellipse cx="234" cy="86.2" rx="1.2" ry="3.9" fill="#120704" />
-                <circle cx="231" cy="84.4" r="1" fill="#FFF4D7" />
-                {s === 3 && <path d="M220 88 Q229 80.5 244 83.5 Q236 88 220 88Z" fill={skin} />}
-              </g>
+                <path d="M220 88 Q229 80.5 244 83.5 Q240 90.5 222 90Z" fill="#160807" />
+                {s < 4 && (
+                  <g>
+                    <ellipse cx="233" cy="86.2" rx="5.6" ry="4.2" fill="url(#dragon-eye)" />
+                    <ellipse cx="234" cy="86.2" rx="1.2" ry="3.9" fill="#120704" />
+                    <circle cx="231" cy="84.4" r="1" fill="#FFF4D7" />
+                    {s === 3 && <path d="M220 88 Q229 80.5 244 83.5 Q236 88 220 88Z" fill={skin} />}
+                  </g>
+                )}
+                {s === 4 && <path d="M220 88 Q229 80.5 244 83.5 Q240 90.5 222 90Z" fill={skin} />}
+                <path d={s === 4 ? 'M220.5 88.6 Q232 91 243.5 84.5' : 'M220 88 Q229 80.5 244 83.5'} fill="none" stroke="#160807" strokeWidth={1.3} strokeLinecap="round" />
+                <path d="M212 84 Q228 72 252 75 Q264 78 270 86 Q254 79 238 80 Q224 81 212 84Z" fill={far} stroke={EDGE} strokeWidth={0.7} />
+                <path d="M214 82.6 Q230 73.4 252 76.2" fill="none" stroke="#FFC9B2" strokeWidth={0.8} opacity={0.45} />
+
+                <Horn part={s < 2 ? NEAR_HORN : BROKEN_HORN} />
+                {s < 4 && (
+                  <g className="dragon-smoke">
+                    {[0, 1, 2, 3, 4].map((k) => <circle key={k} cx={147 - (k % 2) * 2} cy={95} r={3 + (k % 3)} fill="url(#dragon-smoke)" style={{ '--delay': `${-k * 0.52}s` } as CSSProperties} />)}
+                  </g>
+                )}
+                {s >= 2 && <path d="M262 92 Q265 104 260 109 Q255 104 262 92Z" fill={BLOOD} />}
+              </>
             )}
-            {s === 4 && <path d="M220 88 Q229 80.5 244 83.5 Q240 90.5 222 90Z" fill={skin} />}
-            <path d={s === 4 ? 'M220.5 88.6 Q232 91 243.5 84.5' : 'M220 88 Q229 80.5 244 83.5'} fill="none" stroke="#160807" strokeWidth={1.3} strokeLinecap="round" />
-            <path d="M212 84 Q228 72 252 75 Q264 78 270 86 Q254 79 238 80 Q224 81 212 84Z" fill={far} stroke={EDGE} strokeWidth={0.7} />
-            <path d="M214 82.6 Q230 73.4 252 76.2" fill="none" stroke="#FFC9B2" strokeWidth={0.8} opacity={0.45} />
-
-            <Horn part={s < 2 ? NEAR_HORN : BROKEN_HORN} />
-            {s < 4 && (
-              <g className="dragon-smoke">
-                {[0, 1, 2, 3, 4].map((k) => <circle key={k} cx={147 - (k % 2) * 2} cy={95} r={3 + (k % 3)} fill="url(#dragon-smoke)" style={{ '--delay': `${-k * 0.52}s` } as CSSProperties} />)}
-              </g>
-            )}
-            {s >= 2 && <path d="M262 92 Q265 104 260 109 Q255 104 262 92Z" fill={BLOOD} />}
             {look.head?.(s, jaw)}
             {fire > 0 && <Breath key={s} period={fire} />}
             </g>
@@ -1341,16 +1426,19 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
           </g>
         </g>
 
-        <Leg limb={HIND_LIMB} kind="hind" phase={0} s={s} fill={skin} fields={HIND_FIELDS} rot={look.limb?.('hind', s)} />
-        <Leg limb={FRONT_LIMB} kind="front" phase={0.25} s={s} fill={skin} fields={FRONT_FIELDS} rot={look.limb?.('front', s)} />
-        {kept('tail') && (
-          <g>
+        <g transform={tilt}>
+          <Leg limb={HIND_LIMB} kind="hind" phase={0} s={s} fill={skin} fields={HIND_FIELDS} rot={look.limb?.('hind', s)} bones={bones('hind')} tuck={tuck} />
+        </g>
+        <Leg limb={FRONT_LIMB} kind="front" phase={0.25} s={s} fill={skin} fields={FRONT_FIELDS} rot={look.limb?.('front', s)} bones={bones('front')} />
+        {bare && nearWing}
+        {kept('tail') && !bare && (
+          <g transform={tilt}>
             {bob}
             <Tail s={s} fill={skin} belly={belly} blade={far} />
           </g>
         )}
         {look.over?.(s, event, groundSpeed(s), extra)}
-      </g>
+      </g>}
       {look.ground?.(s, extra)}
     </svg>
   )
