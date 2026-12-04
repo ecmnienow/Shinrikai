@@ -102,3 +102,10 @@ export function furStrokes(x0: number, y0: number, x1: number, y1: number, step:
   }
   return { light: light.join(''), dark: dark.join('') }
 }
+
+// Segmento de membro: cápsula de a até b, com raio r1 na raiz e r2 na ponta.
+export const capsule = (a: Pt, b: Pt, r1: number, r2: number) => {
+  const d = angleOf(a, b)
+  return `M${pt(add(a, polar(r1, d - 90)))}L${pt(add(b, polar(r2, d - 90)))}A${r2} ${r2} 0 0 1 ${pt(add(b, polar(r2, d + 90)))}` +
+    `L${pt(add(a, polar(r1, d + 90)))}A${r1} ${r1} 0 0 1 ${pt(add(a, polar(r1, d - 90)))}Z`
+}

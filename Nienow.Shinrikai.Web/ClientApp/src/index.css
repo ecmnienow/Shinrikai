@@ -396,8 +396,87 @@ details { margin-top: 0.75rem; }
 .creature-picker { position: fixed; left: 1rem; bottom: 1rem; z-index: 10; display: flex; flex-direction: column; gap: 0.5rem; background: var(--surface); box-shadow: var(--shadow); }
 .creature-picker input[type='range'] { width: 7rem; }
 .creature-picker .creatures { flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.battle .oni { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+.oni .hit { animation: dragon-hit 0.35s; }
+/* Caminhada, cabelo e fundo são SMIL (no Oni.tsx), em sincronia; aqui só a pancada e a derrota. */
+.oni-pose, .oni-swing, .oni-elbow, .oni-wrist { transform-box: view-box; }
+.oni-swing { transform-origin: 124px 72px; }
+.oni-elbow { transform-origin: 122px 108px; }
+.oni-wrist { transform-origin: 111.46px 92.34px; }
+/*
+ * Postura por faixa: de pé até 50%; curvado arrastando o kanabō pela cabeça (até 25%); de quatro, parado, tronco
+ * deitado e as mãos no chão, ofegando (abaixo de 25%). O tronco inclina no quadril; os ângulos do braço põem o kanabō
+ * arrastado rente ao chão (a caminhada e a pose de quatro são SMIL, no Oni.tsx).
+ */
+.oni-hunch, .oni-pelvis { transform-box: view-box; transform-origin: 130px 122px; }
+/* A tanga acompanha a bacia; de quatro, a barra cai um pouco sobre as coxas. */
+.oni.s2 .oni-pelvis { rotate: -5deg; }
+.oni.s3 .oni-pelvis { rotate: -62deg; }
+.oni.s2 .oni-hunch { rotate: -12deg; }
+.oni.s2 .oni-swing { rotate: 18deg; }
+.oni.s2 .oni-elbow { rotate: -147deg; }
+.oni.s2 .oni-wrist { rotate: -129deg; }
+.oni.s3 .oni-hunch { rotate: -72deg; animation: oni-pant 1.1s ease-in-out infinite; }
+/* Ofegante: o tronco sobe e desce de leve no quadril, sem tirar as mãos do chão. */
+@keyframes oni-pant { 50% { rotate: -71deg; } }
+/* O kanabō cai da mão ao chegar à faixa e fica largado à frente. */
+.oni-dropped { transform-box: fill-box; transform-origin: 80% 50%; animation: oni-drop 0.5s ease-in; }
+@keyframes oni-drop { from { translate: 14px -46px; rotate: 35deg; } }
+/* Curvado, endireita o corpo para a pancada e volta a se curvar; a poeira do arrasto some enquanto o kanabō sobe. */
+.oni .slam .oni-hunch { animation: oni-straighten 1.3s; }
+.oni .slam .oni-drag-dust { animation: oni-hide 1.3s; }
+@keyframes oni-straighten { 22%, 70% { rotate: 0deg; } }
+@keyframes oni-hide { from, to { visibility: hidden; } }
+/* De quatro não bate mais: no ataque só se lança num tranco. */
+.oni.s3 .attack { animation: oni-lurch 0.6s; }
+@keyframes oni-lurch { 50% { translate: -8px 2px; } }
+/*
+ * Pancada (1,3 s, SLAM_MS no Oni.tsx; sozinha de tempos em tempos e em cada ataque): ergue o braço pela frente e arma o kanabō atrás da cabeça, desce acelerando
+ * com o corpo inclinado sobre o pé da frente, crava a ponta no chão em 48% (onde nascem os efeitos do impacto),
+ * segura e volta a apoiar o kanabō no ombro. Os ângulos de ombro, cotovelo e punho põem a ponta rente ao chão.
+ */
+.oni:not(.dead) .slam .oni-pose { transform-origin: 105px 200px; animation: oni-lean 1.3s; }
+.oni .slam .oni-swing { animation: oni-slam 1.3s; }
+.oni .slam .oni-elbow { animation: oni-slam-elbow 1.3s; }
+.oni .slam .oni-wrist { animation: oni-slam-wrist 1.3s; }
+@keyframes oni-lean {
+  0% { animation-timing-function: ease-out; }
+  28% { rotate: 6deg; translate: 4px 0; animation-timing-function: ease-in; }
+  48%, 66% { rotate: -10deg; translate: -10px 4px; animation-timing-function: ease-in-out; }
+  53% { rotate: -10deg; translate: -10px 6px; }
+}
+@keyframes oni-slam {
+  0% { animation-timing-function: ease-out; }
+  28% { rotate: 142deg; animation-timing-function: ease-in; }
+  48%, 66% { rotate: 34deg; animation-timing-function: ease-in-out; }
+}
+@keyframes oni-slam-elbow {
+  0% { animation-timing-function: ease-out; }
+  28% { rotate: -48deg; animation-timing-function: ease-in; }
+  48%, 66% { rotate: -132deg; animation-timing-function: ease-in-out; }
+}
+@keyframes oni-slam-wrist {
+  0% { animation-timing-function: ease-out; }
+  28% { rotate: -77deg; animation-timing-function: ease-in; }
+  48%, 66% { rotate: -68deg; animation-timing-function: ease-in-out; }
+}
+/* Efeitos do impacto: escondidos até a ponta bater (0,62 s) e de novo ao terminar. */
+.oni-impact > * { opacity: 0; transform-box: fill-box; }
+.oni-shock { transform-origin: center; animation: oni-shock 0.7s ease-out 0.62s forwards; }
+.oni-dust { transform-origin: 50% 100%; animation: oni-dust 0.7s ease-out calc(0.62s + var(--i) * 0.04s) forwards; }
+.oni-crack { animation: oni-crack 0.7s 0.62s forwards; }
+.oni-rock { animation: oni-rock 0.7s linear 0.62s forwards; }
+@keyframes oni-shock { from { opacity: 0.9; scale: 0.15 0.3; } to { opacity: 0; scale: 1.3 1.2; } }
+@keyframes oni-dust { from { opacity: 0.9; scale: 0.2; } to { opacity: 0; scale: 1.6; translate: 0 -8px; } }
+@keyframes oni-crack { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes oni-rock {
+  0% { opacity: 1; translate: 0 0; }
+  50% { opacity: 1; translate: calc(var(--dx) * 0.6) var(--dy); }
+  100% { opacity: 0; translate: var(--dx) 2px; }
+}
+.oni.dead .oni-pose { transform-origin: 160px 200px; rotate: 90deg; translate: -40px 2px; animation: dragon-fall 0.9s ease-in; }
 @media (prefers-reduced-motion: reduce) {
-  .dragon *, .kitsune *, .gasha *, .ryu *, .bake *, .battle .hp > div { animation: none !important; transition: none !important; }
+  .dragon *, .kitsune *, .oni *, .gasha *, .ryu *, .bake *, .battle .hp > div { animation: none !important; transition: none !important; }
 }
 
 /* Dragão demoníaco (DemonicDragon.tsx): lava que pulsa, escorre e cai, cabelo e correntes que balançam, asas que abrem
