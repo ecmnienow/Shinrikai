@@ -1,17 +1,20 @@
 import type { ReactNode, SVGProps } from 'react'
 import { add, noise, num, pt, STILL, type Pt } from './art'
-import { CRAWL_PIVOT, CRAWL_TILT, Dragon, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
+import { CRAWL_PIVOT, CRAWL_TILT, Dragon, SLUMP_PIVOT, SLUMP_TILT, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
 import { Graveyard } from './Graveyard'
 
-// Sem a pata de trás de lá, a partir desta faixa ele se arrasta nas patas da frente: o que pende do corpo inclinado
-// gira de volta (hangOf) para pender na vertical, e o que cai dele parte do ponto já inclinado (lean).
+// Sem a pata de trás de lá, a partir desta faixa ele se arrasta nas patas da frente, e no fim (late 2) cai para a
+// frente sobre os braços: o que pende do corpo inclinado gira de volta (hangOf) para pender na vertical, e o que cai
+// dele parte do ponto já inclinado (lean).
 const CRAWL = 3
-const hangOf = (s: number, tilted?: boolean) => (tilted && s >= CRAWL ? -CRAWL_TILT : 0)
-const lean = ([x, y]: Pt, s: number): Pt => {
-  if (s < CRAWL) return [x, y]
-  const a = (CRAWL_TILT * Math.PI) / 180
-  const [dx, dy] = [x - CRAWL_PIVOT[0], y - CRAWL_PIVOT[1]]
-  return [CRAWL_PIVOT[0] + dx * Math.cos(a) - dy * Math.sin(a), CRAWL_PIVOT[1] + dx * Math.sin(a) + dy * Math.cos(a)]
+const hangOf = (s: number, late: number) => (s >= CRAWL ? -CRAWL_TILT : 0) - (late === 2 ? SLUMP_TILT : 0)
+const turn = ([x, y]: Pt, deg: number, [px, py]: Pt): Pt => {
+  const a = (deg * Math.PI) / 180
+  return [px + (x - px) * Math.cos(a) - (y - py) * Math.sin(a), py + (x - px) * Math.sin(a) + (y - py) * Math.cos(a)]
+}
+const lean = (p: Pt, s: number, late: number): Pt => {
+  const crawled = s < CRAWL ? p : turn(p, CRAWL_TILT, CRAWL_PIVOT)
+  return late === 2 ? turn(crawled, SLUMP_TILT, SLUMP_PIVOT) : crawled
 }
 
 const BONE = '#CFC5A6'
@@ -99,7 +102,7 @@ function Bones({ d, width, dash }: { d: string; width: number; dash?: string }) 
 /**
  * Pele derretendo: um fio grosso que pende de at e termina numa gota, esticando e voltando devagar, como gosma. A
  * escala parte do ponto de cima (a origem do g interno), então o fio estica para baixo sem sair do lugar. Na derrota
- * fica parado. hang desfaz a inclinação do corpo que se arrasta, para o fio pender na vertical.
+ * fica parado. hang desfaz a inclinação do corpo, para o fio pender na vertical.
  */
 function Drip({ at, len, w, seed, s, hang }: { at: Pt; len: number; w: number; seed: number; s: number; hang: number }) {
   const bend = (noise(seed) - 0.5) * 4
@@ -116,10 +119,10 @@ function Drip({ at, len, w, seed, s, hang }: { at: Pt; len: number; w: number; s
 }
 
 // Fios de pele derretida, cada um com o ponto de onde pende, o comprimento e a grossura; crescem com o dano. Caído, o
-// corpo está no chão e eles o atravessariam. tilted: pendem de uma parte que inclina quando ele se arrasta.
-function Drips({ list, s, tilted }: { list: [Pt, number, number][]; s: number; tilted?: boolean }) {
+// corpo está no chão e eles o atravessariam. hang: ver Drip.
+function Drips({ list, s, hang = 0 }: { list: [Pt, number, number][]; s: number; hang?: number }) {
   if (s === 4) return null
-  return <g>{list.map(([at, len, w], k) => <Drip key={k} at={at} len={len * (1 + 0.2 * Math.min(s, 3))} w={w} seed={k * 7 + at[0]} s={s} hang={hangOf(s, tilted)} />)}</g>
+  return <g>{list.map(([at, len, w], k) => <Drip key={k} at={at} len={len * (1 + 0.2 * Math.min(s, 3))} w={w} seed={k * 7 + at[0]} s={s} hang={hang} />)}</g>
 }
 
 /**
@@ -228,7 +231,7 @@ function Organs() {
   )
 }
 
-function Torso({ s, extra }: { s: number; extra: boolean }) {
+function Torso({ s, extra, late }: { s: number; extra: boolean; late: number }) {
   return (
     <g>
       {STAINS.map(([c, rx, ry], k) => <path key={k} d={blob(c, rx + s, ry + s * 0.7, 90 + k * 13, 0.45)} fill="#232A1C" opacity={0.65} stroke="#6E7458" strokeWidth={0.6} strokeOpacity={0.4} />)}
@@ -264,9 +267,9 @@ function Torso({ s, extra }: { s: number; extra: boolean }) {
           <Bones d={WING_STUMP} width={6} />
         </g>
       )}
-      <Drips list={TORSO_DRIPS.slice(0, 7 + s)} s={s} tilted />
-      <Bleeding list={TORSO_BLOOD} s={s} tilted />
-      {extra && <Bleeding list={GUT_BLOOD} s={s} tilted />}
+      <Drips list={TORSO_DRIPS.slice(0, 7 + s)} s={s} hang={hangOf(s, late)} />
+      <Bleeding list={TORSO_BLOOD} s={s} hang={hangOf(s, late)} />
+      {extra && <Bleeding list={GUT_BLOOD} s={s} hang={hangOf(s, late)} />}
     </g>
   )
 }
@@ -288,7 +291,7 @@ function Limb({ kind, s }: { kind: 'front' | 'hind'; s: number }) {
           <Bones d={bone} width={kind === 'hind' ? 7 : 5.5} />
         </Hole>
       )}
-      <Drips list={drips.map((at): [Pt, number, number] => [at, 14, 2.6])} s={s} tilted={kind === 'hind'} />
+      <Drips list={drips.map((at): [Pt, number, number] => [at, 14, 2.6])} s={s} hang={kind === 'hind' ? hangOf(s, 0) : 0} />
     </g>
   )
 }
@@ -298,15 +301,16 @@ const NECK_HOLE: Pt = [324, 150]
 const NECK_R = [[24, 9], [27, 10], [30, 11], [33, 12], [33, 12]]
 const NECK_DRIPS: [Pt, number, number][] = [[[314, 164], 16, 2.8], [[284, 160], 12, 2.4], [[340, 190], 16, 2.8], [[300, 176], 10, 2], [[326, 180], 8, 1.8]]
 
-function Neck({ s }: { s: number }) {
+function Neck({ s, late }: { s: number; late: number }) {
+  const hang = late === 2 ? -SLUMP_TILT : 0
   return (
     <g>
       <Flesh id="dracolich-throat" c={[288, 150]} rx={8 + s} ry={16 + s * 2} angle={55} seed={71} rot={-35} />
       <Hole id="dracolich-neck" c={NECK_HOLE} rx={NECK_R[s][0]} ry={NECK_R[s][1]} seed={27} angle={55} rot={52}>
         <Bones d="M296 114 Q316 140 352 188" width={7} dash="6 2.4" />
       </Hole>
-      <Drips list={NECK_DRIPS.slice(0, 3 + s)} s={s} />
-      <Bleeding list={[[[326, 160], 16, 0], [[292, 166], 12, 1]]} s={s} />
+      <Drips list={NECK_DRIPS.slice(0, 3 + s)} s={s} hang={hang} />
+      <Bleeding list={[[[326, 160], 16, 0], [[292, 166], 12, 1]]} s={s} hang={hang} />
     </g>
   )
 }
@@ -635,10 +639,10 @@ function Blood({ from, len, w = 2.6, seed, s, hang = 0 }: { from: Pt; len: numbe
 }
 
 // Fios de sangue (ponto de onde sai, comprimento, faixa em que aparece); caído, o corpo está no chão e eles o
-// atravessariam. tilted: saem de uma parte que inclina quando ele se arrasta.
-function Bleeding({ list, s, tilted }: { list: [Pt, number, number][]; s: number; tilted?: boolean }) {
+// atravessariam. hang: ver Drip.
+function Bleeding({ list, s, hang = 0 }: { list: [Pt, number, number][]; s: number; hang?: number }) {
   if (s === 4) return null
-  return <g>{list.filter(([, , from]) => from <= s).map(([at, len], k) => <Blood key={k} from={at} len={len * (1 + 0.15 * s)} seed={at[0] + k * 5} s={s} hang={hangOf(s, tilted)} />)}</g>
+  return <g>{list.filter(([, , from]) => from <= s).map(([at, len], k) => <Blood key={k} from={at} len={len * (1 + 0.15 * s)} seed={at[0] + k * 5} s={s} hang={hang} />)}</g>
 }
 
 // Pedaços que caem: carne podre, gota de sangue e retalho de couro com a carne por baixo.
@@ -700,13 +704,14 @@ function Falling({ from, piece, speed, begin = 0, every }: { from: Pt; piece: nu
 const BLEED_EVERY = [2.6, 2.2, 1.8, 1.4, 0]
 const DRIP_EVERY = [7, 5.5, 4.5, 3.5, 0]
 
-function Over({ s, event, speed, extra }: { s: number; event: DragonEvent | null; speed: number; extra: boolean }) {
+function Over({ s, event, speed, extra, late }: { s: number; event: DragonEvent | null; speed: number; extra: boolean; late: number }) {
   if (STILL || s === 4) return null
-  const ends = [...TORSO_BLOOD, ...(extra ? GUT_BLOOD : [])].filter(([, , from]) => from <= s).map(([at, len]): Pt => add(lean(at, s), [0, len * (1 + 0.15 * s) + 2]))
-  const holes = [[FLANK, FLANK_R[s]], [HIP, HIP_R[s]], extra ? [GUT, GUT_R] : [BELLY, BELLY_R[s]]].filter(([, r]) => r[0] > 0).map(([c, r]): Pt => lean([c[0], c[1] + r[1]], s))
+  const ends = [...TORSO_BLOOD, ...(extra ? GUT_BLOOD : [])].filter(([, , from]) => from <= s).map(([at, len]): Pt => add(lean(at, s, late), [0, len * (1 + 0.15 * s) + 2]))
+  const holes = [[FLANK, FLANK_R[s]], [HIP, HIP_R[s]], extra ? [GUT, GUT_R] : [BELLY, BELLY_R[s]]].filter(([, r]) => r[0] > 0).map(([c, r]): Pt => lean([c[0], c[1] + r[1]], s, late))
   const hit = event?.kind === 'hit' ? event.id : 0
+  // Caído sobre os braços, o grupo do corpo está girado: desfeito aqui, o que cai segue reto até o chão.
   return (
-    <g>
+    <g transform={late === 2 ? `rotate(${-SLUMP_TILT} ${pt(SLUMP_PIVOT)})` : undefined}>
       {ends.map((from, k) => <Falling key={`b${k}`} from={from} piece={1} speed={speed} every={BLEED_EVERY[s] * (1 + noise(k) * 0.6)} begin={noise(k + 9) * 2} />)}
       {holes.map((from, k) => <Falling key={`m${k}`} from={from} piece={k % 2 ? 2 : 0} speed={speed} every={DRIP_EVERY[s] * holes.length} begin={2 + k * DRIP_EVERY[s]} />)}
       {hit > 0 && [0, 1, 2].map((k) => <Falling key={`h${k}`} from={ends[(hit + k) % ends.length]} piece={1} speed={speed} begin={k * 0.08} />)}
@@ -746,7 +751,7 @@ function Remains({ s, extra }: { s: number; extra: boolean }) {
  * buracos com os ossos (costelas, bacia, fêmur, úmero, vértebras do dorso e do pescoço), o crânio e a mandíbula à mostra, asas rasgadas,
  * olho fundo e fogo verdes. A cada faixa os buracos crescem e abrem outros (a barriga, com as tripas), e partes
  * inteiras se soltam e ficam caídas no chão: a asa de lá a 75%, a cauda a 50% (fica o toco), a asa de cá e a pata de trás de lá a
- * 25%. No estágio extra, a 62,5%, a barriga se rasga e os órgãos caem e ficam no chão até o fim. Sangue verde escorre dos buracos, dos tocos e da boca e pinga no chão, cada vez mais seguido, e de tempos em
+ * 25%, quando passa a se arrastar nas patas da frente; a 12,5% ele para, a cabeça cai e o peito deita sobre os braços. No estágio extra, a 62,5%, a barriga se rasga e os órgãos caem e ficam no chão até o fim. Sangue verde escorre dos buracos, dos tocos e da boca e pinga no chão, cada vez mais seguido, e de tempos em
  * tempos cai um pedaço de carne podre ou de couro; cada golpe do aluno espirra sangue e arranca um pedaço, que correm
  * para trás com o chão. Derrotado, ficam em volta dele poças verdes e pedaços de carne. Caminha por um cemitério à noite (Graveyard).
  */
@@ -774,15 +779,16 @@ const LOOK: DragonLook = {
   rotWings: true,
   detach: { farWing: 1, tail: 2, wing: 3, farHind: 3 },
   crawl: CRAWL,
+  slump: 0.125,
   extraStage: 0.625,
   scene: (_, speed) => <Graveyard speed={speed} />,
   stump: STUMP,
-  torso: (s, extra) => <Torso s={s} extra={extra} />,
-  neck: (s) => <Neck s={s} />,
+  torso: (s, extra, late) => <Torso s={s} extra={extra} late={late} />,
+  neck: (s, late) => <Neck s={s} late={late} />,
   limb: (kind, s) => <Limb kind={kind} s={s} />,
   head: (s, jaw) => <Head s={s} jaw={jaw} />,
   jaw: (s) => <Jaw s={s} />,
-  over: (s, event, speed, extra) => <Over s={s} event={event} speed={speed} extra={extra} />,
+  over: (s, event, speed, extra, late) => <Over s={s} event={event} speed={speed} extra={extra} late={late} />,
   ground: (s, extra) => <Remains s={s} extra={extra} />,
 }
 

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { add, angleOf, at, dist, frame, noise, num, polar, pt, samples, STILL, type Pt } from './art'
 import { Horn, LOWER_HORNS, Mandible, Skull } from './Dracolich'
 import { claw, Dragon, FOLDED, FRONT_LIMB, HEAD_FIT, HIND_LIMB, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, wingJoints, type BonePart, type DragonEvent, type DragonLook } from './Dragon'
@@ -233,7 +233,11 @@ const PIECES: Piece[] = [
   ...wingOf('farWing', true), ...legOf(FRONT_LIMB, 'farFront'), ...legOf(HIND_LIMB, 'farHind'), ...TAIL, ...TORSO,
   ...wingOf('wing', false), ...NECK_BONES, ...HEAD, ...legOf(HIND_LIMB, 'hind'), ...legOf(FRONT_LIMB, 'front'),
 ]
-const draw = (slot: string, s: number) => PIECES.filter((p) => p.slot === slot && p.from > s).map((p, i) => <g key={i}>{p.draw(s)}</g>)
+// Ossos no corpo agora, para os que caem partirem de onde estão (ver placed). upTo: até que faixa ainda vão no corpo.
+const LIVE = new Map<Piece, SVGGElement>()
+const draw = (slot: string, s: number, upTo = s) => PIECES.filter((p) => p.slot === slot && p.from > upTo).map((p, i) => (
+  <g key={i} ref={(el) => (el ? LIVE.set(p, el) : LIVE.delete(p))}>{p.draw(s)}</g>
+))
 
 // Onde fica, no desenho todo, o sistema de cada parte: cabeça (o mesmo HEAD_FIT do Dragon), vértebras da cauda em pé e
 // as partes do lado de lá, deslocadas como no Dragon.
@@ -252,25 +256,49 @@ const placeOf = (slot: string) => {
 const GROUND = 306
 
 /**
+ * Onde o osso está ao cair: a matriz dele no desenho, lida ainda no corpo (o DOM é o da faixa anterior quando a pilha
+ * monta), com a pose, a inclinação e o passo daquele instante; sem ela, a pose em pé (placeOf).
+ */
+const placed = (p: Piece) => {
+  // As asas o Dragon desenha sozinho: o osso vai no sistema da asa que ele marca.
+  const el = LIVE.get(p) ?? (LIVE.values().next().value?.closest('svg.dragon')?.querySelector<SVGGElement>(`[data-wing="${p.slot}"]`) ?? undefined)
+  const root = el?.closest<SVGSVGElement>('svg.dragon')?.getScreenCTM()
+  const own = el?.getScreenCTM()
+  if (root && own) {
+    const m = root.inverse().multiply(own)
+    return { tf: `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map((v) => v.toFixed(3)).join(' ')})`, c: [m.a * p.c[0] + m.c * p.c[1] + m.e, m.b * p.c[0] + m.d * p.c[1] + m.f] as Pt, rot: (Math.atan2(m.b, m.a) * 180) / Math.PI, k: Math.hypot(m.a, m.b) }
+  }
+  const { tf, map, rot, k } = placeOf(p.slot)
+  return { tf: `translate(-24 0) ${tf}`, c: add(map(p.c), [-24, 0]), rot, k }
+}
+
+/**
  * Ossos caindo de onde estão em pé até o chão, girando até deitar e quicando (o index.css anima). Soltos em vida
  * (speed), correm para trás com o chão e somem; na derrota ficam no chão.
  */
 function Pile({ pieces, s, speed }: { pieces: Piece[]; s: number; speed?: number }) {
+  const [spots] = useState(() => pieces.map(placed))
   return (
     <g>
       {pieces.map((p, i) => {
-        const { tf, map, rot, k } = placeOf(p.slot)
-        const [cx, cy] = add(map(p.c), [-24, 0])
+        const { tf, c: [cx, cy], rot, k } = spots[i]
         const a = (((p.axis + rot) % 180) + 180) % 180
         const dy = Math.max(0, GROUND - p.w * k - cy)
         const [dur, delay] = [0.35 + Math.sqrt(dy) / 22, noise(i + 3) * 0.6]
         const style = { transformOrigin: `${num(cx)}px ${num(cy)}px`, '--dx': `${num((noise(i + 1) - 0.5) * 90)}px`, '--dy': `${num(dy)}px`, '--turn': `${num((a <= 90 ? -a : 180 - a) + (noise(i + 7) - 0.5) * 14)}deg`, '--dur': `${num(dur)}s`, '--delay': `${num(delay)}s` } as CSSProperties
-        const bone = <g className="bone-fall" style={style}><g transform={`translate(-24 0) ${tf}`}>{p.draw(s)}</g></g>
+        const bone = <g className="bone-fall" style={style}><g transform={tf}>{p.draw(s)}</g></g>
         if (speed === undefined) return <g key={i}>{bone}</g>
         return <g key={i} className="bone-slide" style={{ '--slide': `${num(speed * 1.6)}px`, '--start': `${num(delay + dur + 0.2)}s` } as CSSProperties}>{bone}</g>
       })}
     </g>
   )
+}
+
+// Derrota: desmontam os ossos que ainda estavam no corpo, de onde estavam; a cabeça e as patas que já tinham caído nas
+// faixas finais (late) ficam onde estão.
+function Collapse({ late }: { late: number }) {
+  const [pieces] = useState(() => PIECES.filter((p) => p.from === 4 && !(late > 0 && HIND_BONES.includes(p)) && !(late === 2 && (p.slot === 'head' || p.slot === 'jaw'))))
+  return <Pile pieces={pieces} s={4} />
 }
 
 // Alma presa na caixa torácica: brilho verde pulsando, mais fraco a cada faixa.
@@ -283,8 +311,11 @@ function Core({ s }: { s: number }) {
   )
 }
 
+// Ossos das patas de trás, que caem juntos quando ele para (late) e ficam no chão até o fim.
+const HIND_BONES = PIECES.filter((p) => /^(far)?[hH]ind\d$/.test(p.slot) && p.from > 3)
+
 // Fundo: os degradês dos ossos, o cemitério e os ossos que caem nesta faixa (por trás do corpo).
-function Scene({ s, speed }: { s: number; speed: number }) {
+function Scene({ s, speed, late }: { s: number; speed: number; late: number }) {
   return (
     <>
       <defs>
@@ -304,7 +335,8 @@ function Scene({ s, speed }: { s: number; speed: number }) {
         </radialGradient>
       </defs>
       <Graveyard speed={speed} />
-      {s > 0 && s < 4 && <Pile key={s} pieces={PIECES.filter((p) => p.from === s)} s={s} speed={speed} />}
+      {s > 0 && s < 4 && late === 0 && <Pile key={s} pieces={PIECES.filter((p) => p.from === s)} s={s} speed={speed} />}
+      {late > 0 && <Pile key="hind" pieces={HIND_BONES} s={s} />}
     </>
   )
 }
@@ -324,14 +356,17 @@ const LOOK: DragonLook = {
   ember: ['#D8FFC2', '#5EDC6A', '#1E8A3A'],
   tornFrom: 0,
   bare: true,
-  scene: (s, speed) => <Scene s={s} speed={speed} />,
+  pinned: 0.17,
+  slump: 0.085,
+  scene: (s, speed, late) => <Scene s={s} speed={speed} late={late} />,
   torso: (s) => <>{draw('back', s)}<Core s={s} />{draw('torso', s)}</>,
   neck: (s) => draw('neck', s),
-  head: (s) => draw('head', s),
-  jaw: (s) => draw('jaw', s),
+  // A cabeça caída no chão (slump) segue inteira na derrota, sem desmontar com o resto.
+  head: (s) => draw('head', s, Math.min(s, 3)),
+  jaw: (s) => draw('jaw', s, Math.min(s, 3)),
   bone: (part, k, s) => draw(`${part}${k}`, s),
   // Num svg interno, não num g: o CSS da derrota desce todo g filho direto do desenho.
-  ground: (s) => s === 4 && <svg overflow="visible"><Pile pieces={PIECES.filter((p) => p.from === 4)} s={4} /></svg>,
+  ground: (s, _, late) => s === 4 && <svg overflow="visible"><Collapse late={late} /></svg>,
 }
 
 /**
@@ -340,7 +375,8 @@ const LOOK: DragonLook = {
  * cauda (com o arco hemal e a lâmina na ponta), costelas dos dois lados, esterno, gastrálias, escápula, bacia, patas
  * com cada osso articulado e asas só de osso. Uma alma verde pulsa entre as costelas e o olho arde na órbita. A cada
  * faixa caem ossos (a ponta da cauda, as últimas costelas e gastrálias, os chifres, os dedos da mão de lá), que correm
- * para trás com o chão e somem; derrotado, desmonta inteiro, cada osso caindo e deitando no chão.
+ * para trás com o chão e somem; a 17% caem as patas de trás e ele fica parado sobre as da frente, a 8,5% a cabeça cai e
+ * o peito deita sobre os braços; derrotado, desmonta inteiro, cada osso caindo e deitando no chão.
  */
 export function BoneDragon(props: { hp: number; max: number; event: DragonEvent | null }) {
   return <Dragon {...props} look={LOOK} />
