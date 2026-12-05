@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { add, noise, num, polar, pt, samples, STILL, type Pt } from './art'
+import { ClockContext } from './Dragon'
 
 // Largura de uma volta: cada camada é desenhada duas vezes, emendada, e corre uma largura inteira por volta.
 const W = 680
@@ -147,9 +148,14 @@ const NEAR_LAYER = (
  * emendadas cobrem a tela enquanto ela corre uma largura inteira. Parado (speed 0), fica onde está.
  */
 function Layer({ speed, factor, children }: { speed: number; factor: number; children: ReactNode }) {
+  // No relógio do dragão: muda de velocidade e para sem saltar (parada, fica onde estava).
+  const clock = useContext(ClockContext)
+  const channel = `graveyard-${factor}`
+  const dur = speed > 0 ? Number(num(W / (speed * factor))) : 0
+  const begin = clock.run(channel, dur)
   return (
-    <g>
-      {speed > 0 && <animateTransform key={speed} attributeName="transform" type="translate" from={`${-W} 0`} to="0 0" dur={`${num(W / (speed * factor))}s`} repeatCount="indefinite" />}
+    <g transform={`translate(${num(W * (clock.phase(channel) - 1))} 0)`}>
+      {dur > 0 && <animateTransform key={speed} attributeName="transform" type="translate" from={`${-W} 0`} to="0 0" dur={`${dur}s`} begin={begin} repeatCount="indefinite" />}
       {children}
       <g transform={`translate(${W} 0)`}>{children}</g>
     </g>

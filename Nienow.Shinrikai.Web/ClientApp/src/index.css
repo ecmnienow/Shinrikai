@@ -256,6 +256,10 @@ details { margin-top: 0.75rem; }
 @keyframes dragon-attack { 50% { translate: -40px 10px; scale: 1.06; } }
 /* Movimento parado: --amp e --cycle vêm da faixa de dano (ver Dragon.tsx); passos, cauda, asas e balanço do corpo são SMIL, lá. */
 .dragon-leg { transform-box: view-box; }
+/* Inclinações e encaixes que mudam com a faixa passam devagar, e a amplitude do movimento parado também. */
+.dragon-glide { transform-box: view-box; transition: rotate 0.8s ease-in-out, translate 0.8s ease-in-out; }
+@property --amp { syntax: '<number>'; inherits: true; initial-value: 0; }
+.dragon { transition: --amp 0.8s; }
 .dragon-head { animation: dragon-lunge calc(var(--cycle) * 2) ease-in-out infinite; }
 @keyframes dragon-lunge { 0%, 55%, 100% { rotate: 0deg; } 20% { rotate: calc(var(--amp) * 9deg); } 32% { rotate: calc(var(--amp) * -11deg); } 42% { rotate: calc(var(--amp) * -4deg); } }
 /* A fumaça e a brasa da narina têm ritmo fixo, sem depender da faixa de dano; somem só na derrota. */

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { add, angleOf, at, dist, frame, noise, num, polar, pt, samples, STILL, type Pt } from './art'
 import { Horn, LOWER_HORNS, Mandible, Skull } from './Dracolich'
-import { claw, Dragon, FOLDED, FRONT_LIMB, HEAD_FIT, HIND_LIMB, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, wingJoints, OPEN, type BonePart, type DragonEvent, type DragonLook, type WingPose } from './Dragon'
+import { claw, Dragon, fingerAt, FOLDED, wingThumb, FRONT_LIMB, HEAD_FIT, HIND_LIMB, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, wingJoints, OPEN, type BonePart, type DragonEvent, type DragonLook, type WingPose } from './Dragon'
 import { Graveyard } from './Graveyard'
 
 const EDGE = '#3A3226'
@@ -216,15 +216,22 @@ const legOf = ({ rest: r, digits, claws, spur }: typeof FRONT_LIMB, part: BonePa
   ]
 }
 
-// Ossos da asa, só para o desmonte e a montagem (no corpo, a asa é a do Dragon): úmero, rádio e ulna e os quatro dedos
-// em três falanges cada. Recolhida, como fica na penúltima faixa, de onde ele desmonta.
+// Ossos da asa, só para o desmonte e a montagem (no corpo, a asa é a do Dragon): úmero, antebraço, os quatro dedos em
+// três falanges cada e a garra do polegar, nas curvas e espessuras do Dragon (a meia largura dele mais o contorno largo
+// que ele dá à asa de ossos, que aqui o Ossa não dá), com o nó de cada junta na raiz. Recolhida, como fica na penúltima
+// faixa, de onde ele desmonta.
+const RIM = 0.8
 const wingOf = (slot: string, far: boolean, pose: WingPose = FOLDED): Piece[] => {
   const { elbow, wrist, tips } = wingJoints(pose)
   const cuts = [0, 0.38, 0.7, 1]
+  const straight = (a: Pt, b: Pt) => [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b]
+  const phalanx = (tip: Pt, u0: number, u1: number) => [0, 1, 2, 3].map((k) => fingerAt(wrist, tip, u0 + ((u1 - u0) * k) / 3))
+  const thumb: Art = { d: wingThumb(wrist), c: add(wrist, [-10, -5]), axis: 0, w: 3 }
   return [
-    ossa(slot, long(SHOULDER, elbow, 8), 4, far),
-    ...pair(elbow, wrist, 4.6, 3.6, 2.2).map((art) => ossa(slot, art, 4, far)),
-    ...tips.flatMap((tip) => [0, 1, 2].map((j) => ossa(slot, long(lerp(wrist, tip, cuts[j] + 0.01), lerp(wrist, tip, cuts[j + 1] - 0.01), [4.4, 3.4, 2.6][j]), 4, far))),
+    ossa(slot, tube(straight(SHOULDER, elbow), 4.6 + RIM, 3.4 + RIM), 4, far),
+    ossa(slot, tube(straight(elbow, wrist), 3.6 + RIM, 2.8 + RIM), 4, far),
+    ...tips.flatMap((tip) => [0, 1, 2].map((j) => ossa(slot, tube(phalanx(tip, cuts[j], cuts[j + 1]), 2.6 - 2 * cuts[j] + RIM, 2.6 - 2 * cuts[j + 1] + RIM), 4, far))),
+    ossa(slot, thumb, 4, far, 'url(#dragon-claw)'),
   ]
 }
 

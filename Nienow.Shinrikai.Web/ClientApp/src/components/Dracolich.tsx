@@ -711,11 +711,11 @@ function Over({ s, event, speed, extra, late }: { s: number; event: DragonEvent 
   const hit = event?.kind === 'hit' ? event.id : 0
   // Caído sobre os braços, o grupo do corpo está girado: desfeito aqui, o que cai segue reto até o chão.
   return (
-    <g transform={late === 2 ? `rotate(${-SLUMP_TILT} ${pt(SLUMP_PIVOT)})` : undefined}>
+    <g className="dragon-glide" style={{ rotate: `${late === 2 ? -SLUMP_TILT : 0}deg`, transformOrigin: `${SLUMP_PIVOT[0]}px ${SLUMP_PIVOT[1]}px` }}>
       {ends.map((from, k) => <Falling key={`b${k}`} from={from} piece={1} speed={speed} every={BLEED_EVERY[s] * (1 + noise(k) * 0.6)} begin={noise(k + 9) * 2} />)}
       {holes.map((from, k) => <Falling key={`m${k}`} from={from} piece={k % 2 ? 2 : 0} speed={speed} every={DRIP_EVERY[s] * holes.length} begin={2 + k * DRIP_EVERY[s]} />)}
-      {hit > 0 && [0, 1, 2].map((k) => <Falling key={`h${k}`} from={ends[(hit + k) % ends.length]} piece={1} speed={speed} begin={k * 0.08} />)}
-      {hit > 0 && <Falling from={holes[hit % holes.length]} piece={hit % 2 ? 2 : 0} speed={speed} begin={0.1} />}
+      {hit > 0 && [0, 1, 2].map((k) => <Falling key={`h${hit}-${k}`} from={ends[(hit + k) % ends.length]} piece={1} speed={speed} begin={k * 0.08} />)}
+      {hit > 0 && <Falling key={`h${hit}`} from={holes[hit % holes.length]} piece={hit % 2 ? 2 : 0} speed={speed} begin={0.1} />}
     </g>
   )
 }
