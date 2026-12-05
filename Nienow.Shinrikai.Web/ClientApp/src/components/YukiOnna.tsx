@@ -30,15 +30,15 @@ const through = (p: Pt[]) => p.slice(0, -1).map((b, i) => {
 
 // Quadros do SMIL: ondas com múltiplos inteiros do ciclo, então o último quadro repete o primeiro e a volta não salta.
 const FRAMES = 12
-const wave = (i: number, n: number, shift: number) => Math.sin(2 * Math.PI * (n * (i / FRAMES) + shift))
-const framesOf = <T,>(amp: number, draw: (i: number) => T) => (amp === 0 ? [draw(0)] : Array.from({ length: FRAMES + 1 }, (_, i) => draw(i)))
+export const wave = (i: number, n: number, shift: number) => Math.sin(2 * Math.PI * (n * (i / FRAMES) + shift))
+export const framesOf = <T,>(amp: number, draw: (i: number) => T) => (amp === 0 ? [draw(0)] : Array.from({ length: FRAMES + 1 }, (_, i) => draw(i)))
 
 /**
  * Mecha de cabelo ao longo de uma espinha cúbica: alarga de w0 para w1, afina de novo no fim e termina em pontas de
  * comprimentos bem diferentes, curvadas para dentro. Devolve o contorno, os fios de brilho por dentro e fios soltos
  * que passam da borda.
  */
-function lock(spine: Pt[], w0: number, w1: number, tips: number, seed: number) {
+export function lock(spine: Pt[], w0: number, w1: number, tips: number, seed: number) {
   const p = (t: number, s: number): Pt => {
     const [x, y] = at(spine, t)
     const { nx, ny } = frame(spine, t)
@@ -126,10 +126,10 @@ const YUKIWA = yukiwa(7)
 const YUKIWA_SPOTS: Pt[] = [[350, 224], [408, 236], [322, 254], [290, 192], [378, 146]]
 
 // Forma animada pelos quadros; com um quadro só (derrotada) ou movimento reduzido, fica parada.
-const flow = (frames: string[], dur: string) => (frames.length > 1 && !STILL ? <animate attributeName="d" values={frames.join(';')} dur={dur} repeatCount="indefinite" /> : null)
+export const flow = (frames: string[], dur: string) => (frames.length > 1 && !STILL ? <animate attributeName="d" values={frames.join(';')} dur={dur} repeatCount="indefinite" /> : null)
 
 // Mecha com contorno, fios soltos e brilho, todos com o mesmo vento.
-function Hair({ frames, dur }: { frames: ReturnType<typeof lock>[]; dur: string }) {
+export function Hair({ frames, dur }: { frames: ReturnType<typeof lock>[]; dur: string }) {
   return (
     <g>
       <path d={frames[0].outline} fill={HAIR}>{flow(frames.map((f) => f.outline), dur)}</path>
@@ -154,16 +154,16 @@ const NECK = 'M344 100C346 108 346 116 343 124L366 124C363 116 363 108 364 100Z'
 // Franja repartida ao meio: cobre o alto da testa e desce pelas têmporas.
 const CAP = 'M334.5 84C333 68 340 53 354 50.5C369 49 380 59 381 75C381 87 379 98 375 108L372.5 88C371 76 365 67 356 63.5C350 66.5 343 71 338.5 77C337 80 335.8 82 334.5 84Z'
 // Kimono amarrado à moda dos mortos (lado direito por cima), como no shiroshōzoku.
-const TORSO = 'M344 118C335 122 327 127 321 134C317 146 319 160 325 174L329 192H395L397 174C401 158 401 144 395 133C389 125 379 120 366 118Z'
-const COLLAR = 'M343 118C350 134 360 152 373 172L379 170C368 150 358 132 351 117Z'
-const UNDER_COLLAR = 'M362 117C359 125 356 133 352 141L356 145C360 136 364 127 368 118Z'
-const OBI = 'M326 168C348 173 374 173 397 166L399 189C375 195 349 195 328 191Z'
-const SLEEVE = 'M331 128C311 128 289 132 266 137L262 157C259 172 258 190 261 206C263 216 268 223 278 224C292 225 306 214 318 200C324 192 329 182 331 170Z'
-const SLEEVE_TORN = 'M331 128C311 128 289 132 266 137L262 157C259 172 258 190 261 206C263 214 266 219 271 222L276 212L281 223C293 223 300 216 304 211L309 218L318 200C324 192 329 182 331 170Z'
-const SLEEVE_BACK = 'M384 128C398 132 407 146 411 162C415 180 421 200 425 218C427 230 420 238 409 238C397 238 390 229 388 214L384 170Z'
-const HAND = 'M265 141C259 140 252 139 246 137.5C242 136.6 238 136.8 234.6 136.4C232.6 136.2 232.4 138.2 234.4 138.8L244.4 140.6C240 141 234.6 141.2 230.4 141.6C228.2 142 228.6 144 230.8 144L244.6 143.6C240.4 144.6 235.4 145.8 231.8 147C230 147.6 230.8 149.6 232.6 149.2L245.6 146.6C242.6 148.2 239.6 150 237.2 151.4C235.6 152.4 236.8 154 238.4 153.4L249 149.2C253 151.6 258 152.6 264 152.6Z'
+export const TORSO = 'M344 118C335 122 327 127 321 134C317 146 319 160 325 174L329 192H395L397 174C401 158 401 144 395 133C389 125 379 120 366 118Z'
+export const COLLAR = 'M343 118C350 134 360 152 373 172L379 170C368 150 358 132 351 117Z'
+export const UNDER_COLLAR = 'M362 117C359 125 356 133 352 141L356 145C360 136 364 127 368 118Z'
+export const OBI = 'M326 168C348 173 374 173 397 166L399 189C375 195 349 195 328 191Z'
+export const SLEEVE = 'M331 128C311 128 289 132 266 137L262 157C259 172 258 190 261 206C263 216 268 223 278 224C292 225 306 214 318 200C324 192 329 182 331 170Z'
+export const SLEEVE_TORN = 'M331 128C311 128 289 132 266 137L262 157C259 172 258 190 261 206C263 214 266 219 271 222L276 212L281 223C293 223 300 216 304 211L309 218L318 200C324 192 329 182 331 170Z'
+export const SLEEVE_BACK = 'M384 128C398 132 407 146 411 162C415 180 421 200 425 218C427 230 420 238 409 238C397 238 390 229 388 214L384 170Z'
+export const HAND = 'M265 141C259 140 252 139 246 137.5C242 136.6 238 136.8 234.6 136.4C232.6 136.2 232.4 138.2 234.4 138.8L244.4 140.6C240 141 234.6 141.2 230.4 141.6C228.2 142 228.6 144 230.8 144L244.6 143.6C240.4 144.6 235.4 145.8 231.8 147C230 147.6 230.8 149.6 232.6 149.2L245.6 146.6C242.6 148.2 239.6 150 237.2 151.4C235.6 152.4 236.8 154 238.4 153.4L249 149.2C253 151.6 258 152.6 264 152.6Z'
 const FOLDS = 'M342 194C338 220 326 248 314 274M358 196C358 226 352 254 346 282M377 196C381 224 389 250 399 278M391 194C403 216 421 238 441 260'
-const SLEEVE_FOLDS = 'M300 140C298 168 292 196 284 220M318 150C316 172 312 192 304 210M276 146C274 170 270 194 268 214'
+export const SLEEVE_FOLDS = 'M300 140C298 168 292 196 284 220M318 150C316 172 312 192 304 210M276 146C274 170 270 194 268 214'
 const MIST: { cx: number; cy: number; rx: number; delay: number }[] = [
   { cx: 316, cy: 288, rx: 70, delay: 0 },
   { cx: 396, cy: 292, rx: 84, delay: -2.4 },

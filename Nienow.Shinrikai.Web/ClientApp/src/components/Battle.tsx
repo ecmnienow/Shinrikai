@@ -6,6 +6,7 @@ import { DemonicDragon } from './DemonicDragon'
 import { Dracolich } from './Dracolich'
 import { Dragon, type DragonEvent } from './Dragon'
 import { Gashadokuro } from './Gashadokuro'
+import { Jorogumo } from './Jorogumo'
 import { Kitsune } from './Kitsune'
 import { Oni } from './Oni'
 import { Ryu } from './Ryu'
@@ -25,6 +26,7 @@ const CREATURES = {
   yukiOnna: { name: 'Yuki-onna', Art: YukiOnna, of: 'da yuki-onna', won: 'Você derrotou a yuki-onna!', lost: 'A yuki-onna venceu esta rodada.' },
   demonicDragon: { name: 'Dragão demoníaco', Art: DemonicDragon, of: 'do dragão demoníaco', won: 'Você derrotou o dragão demoníaco!', lost: 'O dragão demoníaco venceu esta rodada.' },
   tamamo: { name: 'Tamamo-no-Mae', Art: TamamoNoMae, of: 'da Tamamo-no-Mae', won: 'Você derrotou a Tamamo-no-Mae!', lost: 'A Tamamo-no-Mae venceu esta rodada.' },
+  jorogumo: { name: 'Jorōgumo', Art: Jorogumo, of: 'da jorōgumo', won: 'Você derrotou a jorōgumo!', lost: 'A jorōgumo venceu esta rodada.' },
 }
 type Creature = keyof typeof CREATURES
 
@@ -35,8 +37,9 @@ const livesFor = (total: number) => Math.max(3, Math.floor(total * 0.2) + 1)
 
 /**
  * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, dracolich, dragão de ossos, kitsune,
- * gashadokuro, Ryū, bake-danuki, oni, dragão demoníaco, yuki-onna ou Tamamo-no-Mae); cada erro devolve um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha vive
- * só no cliente e recomeça a cada rodada (lista nova). Perder não bloqueia o estudo.
+ * gashadokuro, Ryū, bake-danuki, oni, yuki-onna, Tamamo-no-Mae, dragão demoníaco ou jorōgumo); cada erro devolve um ponto a ela e custa um
+ * coração ao aluno. A correção vem do servidor; a batalha
+ * vive só no cliente e recomeça a cada rodada (lista nova). Perder não bloqueia o estudo.
  */
 export function Battle({ round, total, results }: { round: number; total: number; results: Record<number, { wrong: boolean }> | null }) {
   // Tamanho da lista no início da rodada; a lista encolhe no "Refazer erradas" sem mudar a batalha.
@@ -106,14 +109,17 @@ export function Battle({ round, total, results }: { round: number; total: number
       </div>
       {isEditor && (
         <fieldset className="creature-picker">
-          <legend>Criatura</legend>
-          <div className="row creatures">
-            {(Object.keys(CREATURES) as Creature[]).map((c) => (
-              <label key={c} className="inline">
-                <input type="radio" name="creature" checked={creature === c} onChange={() => setCreature(c)} /> {CREATURES[c].name}
-              </label>
-            ))}
-          </div>
+          {/* A lista fica recolhida, mostrando só a criatura atual; os controles de vida seguem sempre à mão. */}
+          <details>
+            <summary>Criatura: {name}</summary>
+            <div className="row creatures">
+              {(Object.keys(CREATURES) as Creature[]).map((c) => (
+                <label key={c} className="inline">
+                  <input type="radio" name="creature" checked={creature === c} onChange={() => setCreature(c)} /> {CREATURES[c].name}
+                </label>
+              ))}
+            </div>
+          </details>
           <div className="row">
             <label className="inline">
               Vida <input type="range" min={0} max={max} value={hp} onChange={(e) => setHp(Number(e.target.value))} />
