@@ -9,6 +9,7 @@ import { Gashadokuro } from './Gashadokuro'
 import { Kitsune } from './Kitsune'
 import { Oni } from './Oni'
 import { Ryu } from './Ryu'
+import { TamamoNoMae } from './TamamoNoMae'
 import { YukiOnna } from './YukiOnna'
 
 // Criaturas da batalha, com o mesmo contrato de desenho (vida, máximo e último evento).
@@ -23,6 +24,7 @@ const CREATURES = {
   oni: { name: 'Oni', Art: Oni, of: 'do oni', won: 'Você derrotou o oni!', lost: 'O oni venceu esta rodada.' },
   yukiOnna: { name: 'Yuki-onna', Art: YukiOnna, of: 'da yuki-onna', won: 'Você derrotou a yuki-onna!', lost: 'A yuki-onna venceu esta rodada.' },
   demonicDragon: { name: 'Dragão demoníaco', Art: DemonicDragon, of: 'do dragão demoníaco', won: 'Você derrotou o dragão demoníaco!', lost: 'O dragão demoníaco venceu esta rodada.' },
+  tamamo: { name: 'Tamamo-no-Mae', Art: TamamoNoMae, of: 'da Tamamo-no-Mae', won: 'Você derrotou a Tamamo-no-Mae!', lost: 'A Tamamo-no-Mae venceu esta rodada.' },
 }
 type Creature = keyof typeof CREATURES
 
@@ -33,7 +35,7 @@ const livesFor = (total: number) => Math.max(3, Math.floor(total * 0.2) + 1)
 
 /**
  * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, dracolich, dragão de ossos, kitsune,
- * gashadokuro, Ryū, bake-danuki, oni, dragão demoníaco ou yuki-onna); cada erro devolve um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha vive
+ * gashadokuro, Ryū, bake-danuki, oni, dragão demoníaco, yuki-onna ou Tamamo-no-Mae); cada erro devolve um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha vive
  * só no cliente e recomeça a cada rodada (lista nova). Perder não bloqueia o estudo.
  */
 export function Battle({ round, total, results }: { round: number; total: number; results: Record<number, { wrong: boolean }> | null }) {
