@@ -18,7 +18,7 @@ const STATUS: Record<StudyStatus, { mark: string; label: string }> = {
 
 /**
  * Estrutura comum de Views/Grammar/Index.cshtml e Views/Text/Index.cshtml: menu por nível à
- * esquerda, conteúdo à direita, Anterior/Próximo (pulando os bloqueados), "Exercícios" e o
+ * esquerda, conteúdo à direita, Anterior/Próximo (pulando os bloqueados) com "Fazer exercícios" entre eles e o
  * "contador de tempo" que declara o conhecimento após 20 s no mesmo conteúdo.
  */
 export function ContentReader({ basePath, title, help, emptyText, onLocked, exercisesLink, showExercises, editLink, onContentClick }: {
@@ -118,9 +118,6 @@ export function ContentReader({ basePath, title, help, emptyText, onLocked, exer
             ))}
           </ul>
         )}
-        {active && showExercises(active) && (
-          <Link className="button primary block" to={exercisesLink(active.id)}>Exercícios</Link>
-        )}
       </aside>
 
       <section className="reader-content">
@@ -133,6 +130,9 @@ export function ContentReader({ basePath, title, help, emptyText, onLocked, exer
         )}
         <nav className="row center">
           <button type="button" onClick={() => move(-1)} disabled={!active}>Anterior</button>
+          {content && active && showExercises(active) && (
+            <Link className="button primary" to={exercisesLink(active.id)}>Fazer exercícios</Link>
+          )}
           <button type="button" onClick={() => move(1)} disabled={!active}>Próximo</button>
         </nav>
       </section>
