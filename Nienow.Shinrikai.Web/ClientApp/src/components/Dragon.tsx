@@ -337,8 +337,8 @@ const WING_HOLES = [[], [[1, 0.35, 0.75, 7], [2, 0.45, 0.8, 5]],
  * do eixo do corpo: 0 é a asa erguida de perfil, 90 deitada apontando para o aluno, além disso abaixo do ombro). As
  * pontas batem com tip, para se atrasarem em relação ao braço como uma vela cedendo ao ar.
  */
-type WingPose = { arm: number; fore: number; fan: number[]; beat: number; tip: number }
-const OPEN: WingPose = { arm: angleOf(SHOULDER, ELBOW), fore: angleOf(ELBOW, WRIST), fan: TIPS.map((tip) => angleOf(WRIST, tip)), beat: 0, tip: 0 }
+export type WingPose = { arm: number; fore: number; fan: number[]; beat: number; tip: number }
+export const OPEN: WingPose = { arm: angleOf(SHOULDER, ELBOW), fore: angleOf(ELBOW, WRIST), fan: TIPS.map((tip) => angleOf(WRIST, tip)), beat: 0, tip: 0 }
 // Recolhida: cotovelo para trás e para cima, pulso à frente e dedos deitados sobre o dorso, juntos.
 export const FOLDED: WingPose = { arm: -58, fore: -158, fan: [6, 10, 14, 19], beat: 0, tip: 0 }
 const HALF: WingPose = { arm: -86, fore: -138, fan: [-10, 0, 10, 20], beat: 0, tip: 0 }

@@ -282,6 +282,19 @@ details { margin-top: 0.75rem; }
   75% { translate: var(--dx) var(--dy); rotate: var(--turn); animation-timing-function: ease-out; }
   87% { translate: var(--dx) calc(var(--dy) - 6px); animation-timing-function: ease-in; }
 }
+/* Ao sair da isca, a mesma queda ao contrário: do chão até o lugar no esqueleto. */
+.bone-rise { animation-direction: reverse; animation-fill-mode: both; }
+/* O espírito sobe um pouco, mergulha encolhendo na ossada (0,7 s, DIVE no BoneDragon.tsx) e some num clarão. */
+.bone-lair { position: relative; }
+.bone-lair > .dragon + .dragon { position: absolute; top: 0; left: 0; }
+/* Na subida o dragão montado espera escondido e parado sob a isca (ver BoneDragon). */
+/* Opacidade, não visibility: os ids das defs se repetem nos dois desenhos, e o hidden apagaria máscaras usadas pela isca. */
+.bone-rising > .dragon:first-child { opacity: 0; }
+.bone-rising > .dragon:first-child * { animation-play-state: paused !important; }
+.spirit-dive { transform-box: view-box; transform-origin: 436px 300px; animation: spirit-dive 0.7s ease-in forwards; }
+@keyframes spirit-dive { 30% { translate: 0 -6px; scale: 1.05; } 100% { scale: 0.05; opacity: 0; } }
+.spirit-flash { transform-box: fill-box; transform-origin: center; opacity: 0; animation: spirit-flash 0.9s ease-out 0.6s; }
+@keyframes spirit-flash { 0% { scale: 0.2; opacity: 1; } 100% { scale: 2.6; opacity: 0; } }
 .bone-slide { translate: var(--slide) 0; opacity: 0; animation: bone-slide 1.6s linear var(--start) backwards; }
 @keyframes bone-slide { from { translate: 0 0; opacity: 1; } }
 .battle .kitsune { width: 100%; height: auto; max-height: 300px; color: var(--text); }
