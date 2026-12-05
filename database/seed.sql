@@ -6,6 +6,9 @@
  * - SUBJECTS: assuntos iniciais do vocabulário. O sistema não tem tela de cadastro de assuntos
  *   (o menu "Cadastro de assuntos" estava desativado no original) — inclua outros com:
  *     INSERT INTO SUBJECTS (SBJ_ID, SBJ_NAME) VALUES (NEXT VALUE FOR SUBJECTS_ID_GEN, 'Nome');
+ * - Amostra mínima de conteúdo (3 kanjis, 5 palavras, 2 conteúdos de gramática com exercícios e 1 texto),
+ *   só para que cada tela tenha o que mostrar. O conteúdo didático completo não acompanha o código.
+ *   Requisitos e data-id são buscados pelo título/kana, porque os IDs vêm das sequências.
  */
 
 SET SQL DIALECT 3;
@@ -51,5 +54,43 @@ INSERT INTO SUBJECTS (SBJ_ID, SBJ_NAME) VALUES (NEXT VALUE FOR SUBJECTS_ID_GEN, 
 INSERT INTO SUBJECTS (SBJ_ID, SBJ_NAME) VALUES (NEXT VALUE FOR SUBJECTS_ID_GEN, 'Lugares');
 INSERT INTO SUBJECTS (SBJ_ID, SBJ_NAME) VALUES (NEXT VALUE FOR SUBJECTS_ID_GEN, 'Verbos');
 INSERT INTO SUBJECTS (SBJ_ID, SBJ_NAME) VALUES (NEXT VALUE FOR SUBJECTS_ID_GEN, 'Adjetivos');
+
+INSERT INTO KANJI (KNJ_ID, KNJ_KANJI, KNJ_KANA, KNJ_ROMAJI, KNJ_JLPT, KNJ_INFO) VALUES (NEXT VALUE FOR KANJI_ID_GEN, '人', 'ひと,じん,にん', 'hito,jin,nin', 'N5', 'ex: 日本人 => にほんじん (japonês)');
+INSERT INTO KANJI (KNJ_ID, KNJ_KANJI, KNJ_KANA, KNJ_ROMAJI, KNJ_JLPT, KNJ_INFO) VALUES (NEXT VALUE FOR KANJI_ID_GEN, '日', 'ひ,にち,に', 'hi,nichi,ni', 'N5', 'ex: 日本 => にほん (Japão)');
+INSERT INTO KANJI (KNJ_ID, KNJ_KANJI, KNJ_KANA, KNJ_ROMAJI, KNJ_JLPT, KNJ_INFO) VALUES (NEXT VALUE FOR KANJI_ID_GEN, '本', 'ほん,もと', 'hon,moto', 'N5', 'ex: 本 => ほん (livro)');
+
+INSERT INTO VOCABULARY (VCB_ID, VCB_KANA, VCB_ROMAJI, VCB_KANJI_1, VCB_SBJ_ID_1, VCB_TRANSLATION_1) SELECT NEXT VALUE FOR VOCABULARY_ID_GEN, 'ひと', 'hito', '人', SBJ_ID, 'pessoa' FROM SUBJECTS WHERE SBJ_NAME = 'Geral';
+INSERT INTO VOCABULARY (VCB_ID, VCB_KANA, VCB_ROMAJI, VCB_KANJI_1, VCB_SBJ_ID_1, VCB_TRANSLATION_1) SELECT NEXT VALUE FOR VOCABULARY_ID_GEN, 'がくせい', 'gakusei', '学生', SBJ_ID, 'estudante,aluno' FROM SUBJECTS WHERE SBJ_NAME = 'Geral';
+INSERT INTO VOCABULARY (VCB_ID, VCB_KANA, VCB_ROMAJI, VCB_KANJI_1, VCB_SBJ_ID_1, VCB_TRANSLATION_1) SELECT NEXT VALUE FOR VOCABULARY_ID_GEN, 'せんせい', 'sensei', '先生', SBJ_ID, 'professor' FROM SUBJECTS WHERE SBJ_NAME = 'Geral';
+INSERT INTO VOCABULARY (VCB_ID, VCB_KANA, VCB_ROMAJI, VCB_KANJI_1, VCB_SBJ_ID_1, VCB_TRANSLATION_1) SELECT NEXT VALUE FOR VOCABULARY_ID_GEN, 'ほん', 'hon', '本', SBJ_ID, 'livro' FROM SUBJECTS WHERE SBJ_NAME = 'Geral';
+INSERT INTO VOCABULARY (VCB_ID, VCB_KANA, VCB_ROMAJI, VCB_KANJI_1, VCB_SBJ_ID_1, VCB_TRANSLATION_1) SELECT NEXT VALUE FOR VOCABULARY_ID_GEN, 'にほん', 'nihon', '日本', SBJ_ID, 'Japão' FROM SUBJECTS WHERE SBJ_NAME = 'Lugares';
+
+INSERT INTO GRAMMAR (GRM_ID, GRM_TITLE, GRM_LEVEL, GRM_BODY) VALUES (NEXT VALUE FOR GRAMMAR_ID_GEN, 'Partícula は', 'n5',
+'<p>は (lida "wa") marca o tópico da frase: aquilo de que se vai falar.</p>
+<ul><li><ruby><rb>私</rb><rt>わたし</rt></ruby>は ミラーです。 — <i>Eu sou o Miller.</i></li></ul>');
+INSERT INTO GRAMMAR (GRM_ID, GRM_TITLE, GRM_LEVEL, GRM_BODY, GRM_REQUISITES) SELECT NEXT VALUE FOR GRAMMAR_ID_GEN, 'です', 'n5',
+'<p>Substantivo + です fecha a frase de forma polida: "é", "sou".</p>
+<ul><li><ruby><rb>私</rb><rt>わたし</rt></ruby>は <ruby><rb>学生</rb><rt>がくせい</rt></ruby>です。 — <i>Eu sou estudante.</i></li></ul>',
+LPAD(GRM_ID, 3, '0') FROM GRAMMAR WHERE GRM_TITLE = 'Partícula は';
+
+INSERT INTO EXERCISES (EXR_ID, EXR_GRM_ID, EXR_TEXT, EXR_OPTION_1, EXR_OPTION_2, EXR_OPTION_3, EXR_OPTION_4, EXR_RIGHT, EXR_LEVEL)
+  SELECT NEXT VALUE FOR EXERCISES_ID_GEN, GRM_ID, '私「わたし」___ ミラーです。', 'を', 'は', 'に', 'で', 2, 'N5' FROM GRAMMAR WHERE GRM_TITLE = 'Partícula は';
+INSERT INTO EXERCISES (EXR_ID, EXR_GRM_ID, EXR_TEXT, EXR_OPTION_1, EXR_OPTION_2, EXR_OPTION_3, EXR_OPTION_4, EXR_RIGHT, EXR_LEVEL)
+  SELECT NEXT VALUE FOR EXERCISES_ID_GEN, GRM_ID, 'A：あの 人「ひと」は だれですか。
+B：あの 人「ひと」___ 先生「せんせい」です。', 'は', 'を', 'へ', 'で', 1, 'N5' FROM GRAMMAR WHERE GRM_TITLE = 'Partícula は';
+INSERT INTO EXERCISES (EXR_ID, EXR_GRM_ID, EXR_TEXT, EXR_OPTION_1, EXR_OPTION_2, EXR_OPTION_3, EXR_OPTION_4, EXR_RIGHT, EXR_LEVEL)
+  SELECT NEXT VALUE FOR EXERCISES_ID_GEN, GRM_ID, '私「わたし」は 学生「がくせい」___。', 'ます', 'です', 'ません', 'か', 2, 'N5' FROM GRAMMAR WHERE GRM_TITLE = 'です';
+INSERT INTO EXERCISES (EXR_ID, EXR_GRM_ID, EXR_TEXT, EXR_OPTION_1, EXR_OPTION_2, EXR_OPTION_3, EXR_OPTION_4, EXR_RIGHT, EXR_LEVEL)
+  SELECT NEXT VALUE FOR EXERCISES_ID_GEN, GRM_ID, 'A：ミラーさんは 先生「せんせい」ですか。
+B：いいえ、___。', '学生「がくせい」です', '学生「がくせい」ます', '先生「せんせい」です', '学生「がくせい」を です', 1, 'N5' FROM GRAMMAR WHERE GRM_TITLE = 'です';
+
+INSERT INTO TEXTS (TXT_ID, TXT_TITLE, TXT_LEVEL, TXT_BODY)
+  SELECT NEXT VALUE FOR TEXTS_ID_GEN, 'Apresentação', 'n5',
+    '<ruby><rb>私</rb><rt>わたし</rt></ruby>は ミラーです。<br />' ||
+    '<span class="stretchText" data-id="' || (SELECT VCB_ID FROM VOCABULARY WHERE VCB_KANA = 'がくせい') || '"><ruby><rb>学生</rb><rt>がくせい</rt></ruby></span>です。<br />' ||
+    '<span class="stretchText" data-id="' || (SELECT VCB_ID FROM VOCABULARY WHERE VCB_KANA = 'にほん') || '"><ruby><rb>日本</rb><rt>にほん</rt></ruby></span>の <span class="stretchText" data-id="' || (SELECT VCB_ID FROM VOCABULARY WHERE VCB_KANA = 'ほん') || '"><ruby><rb>本</rb><rt>ほん</rt></ruby></span>が すきです。'
+  FROM RDB$DATABASE;
+INSERT INTO EXERCISES (EXR_ID, EXR_TXT_ID, EXR_TEXT, EXR_OPTION_1, EXR_OPTION_2, EXR_OPTION_3, EXR_OPTION_4, EXR_RIGHT, EXR_LEVEL)
+  SELECT NEXT VALUE FOR EXERCISES_ID_GEN, TXT_ID, 'ミラーさんは ___です。', '先生「せんせい」', '学生「がくせい」', '日本人「にほんじん」', '会社員「かいしゃいん」', 2, 'N5' FROM TEXTS WHERE TXT_TITLE = 'Apresentação';
 
 COMMIT;

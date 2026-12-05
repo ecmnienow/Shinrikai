@@ -86,7 +86,7 @@ Nienow.Shinrikai.Web/ClientApp/ front React + Vite + TipTap (build vai para Nien
 tests/Nienow.Shinrikai.Tests/   xUnit; Legacy/ = cópias literais do código original (oráculo)
 database/                       schema.sql, seed.sql e scripts PowerShell (criar, conectar, promover)
 database/docker/                init-shinrikai.sh: schema + seed no Firebird do container (só na criação)
-database/import/                importações pontuais de kanji/vocabulário N5 (EXECUTE BLOCK tudo-ou-nada)
+database/import/                scripts de população (conteúdo didático); fora do Git, só na máquina local
 docs/                           este mapa e relatórios das importações N5
 */Dockerfile                    imagens da API e da interface (contexto: raiz do repositório)
 compose.yaml, .env.example      Firebird 5.0.4 + API + interface; segredos no .env (ignorado pelo git)
@@ -327,12 +327,12 @@ de banco nem referencia Api ou Web (Monitoring chega pelos módulos, por causa d
 | Arquivo | Propósito |
 |---|---|
 | `schema.sql` | 15 generators e 16 tabelas, reconstruídos a partir do SQL legado (Firebird 3/4/5, dialeto 3, UTF8); `USR_PASS` VARCHAR(100), índice único em `UPPER(USR_LOGIN)` |
-| `seed.sql` | notificações de ajuda 1, 3, 4, 5, 6, 7 e 11 assuntos de vocabulário (não cria usuários) |
+| `seed.sql` | notificações de ajuda 1, 3, 4, 5, 6, 7, 11 assuntos de vocabulário e uma amostra mínima de conteúdo (3 kanjis, 5 palavras, 2 conteúdos de gramática com exercícios, 1 texto) para rodar e testar; não cria usuários |
 | `create-database.ps1` | cria `database/data/SHINRIKAI.FDB` via `isql -i`, roda schema e seed, chama `configure-connection.ps1` |
 | `configure-connection.ps1` | grava `ConnectionStrings__ShinrikaiDB` no perfil `Shinrikai` do `launchSettings.json` e em user-secrets |
 | `promote-user.ps1` | define `USERS.USR_TYPE` (A, T ou nulo) de um login |
 | `docker/init-shinrikai.sh` | schema + seed via isql no primeiro start do volume do container |
-| `import/*.sql` | importações N5 pontuais (kanjis do joyokanjikai.com, leituras faltantes, palavras em kanji, contadores); cada uma é um `EXECUTE BLOCK` que aborta se `ROW_COUNT <> 1`. Relatórios em `docs/importacao-n5-joyokanjikai.md` e `docs/kanji-palavras-n5.md` |
+| `import/` | scripts de população do conteúdo didático (kanji, vocabulário, gramática N5), cada um um `EXECUTE BLOCK` tudo-ou-nada. Ignorado pelo Git: o conteúdo não acompanha o código aberto |
 
 ## Fluxos de dados
 

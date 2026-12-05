@@ -357,6 +357,9 @@ database/data/
 *.fdb
 *.fbk
 
+# Scripts de população do banco (conteúdo didático): ficam só fora do repositório público; seed.sql traz a amostra mínima
+database/import/
+
 # Segredos do docker compose (modelo em .env.example)
 .env
 
