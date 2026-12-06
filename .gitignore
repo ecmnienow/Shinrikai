@@ -365,3 +365,6 @@ database/import/
 
 # Segredos do Shinrikai no Azure (gerados por infra/deploy.ps1)
 infra/.azure.env
+
+# Servidores de preview do Claude Code: cada máquina ajusta os seus
+.claude/launch.json
