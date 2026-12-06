@@ -86,7 +86,7 @@ Nienow.Shinrikai.Web/ClientApp/ front React + Vite + TipTap (build vai para Nien
 tests/Nienow.Shinrikai.Tests/   xUnit; Legacy/ = cópias literais do código original (oráculo)
 database/                       schema.sql, seed.sql e scripts PowerShell (criar, conectar, promover)
 database/docker/                init-shinrikai.sh: schema + seed no Firebird do container (só na criação)
-database/import/                scripts de população (conteúdo didático); fora do Git, só na máquina local
+database/import/                conteúdo didático exportado do banco; fora do Git, só na máquina local
 docs/                           este mapa e relatórios das importações N5
 */Dockerfile                    imagens da API e da interface (contexto: raiz do repositório)
 compose.yaml, .env.example      Firebird 5.0.4 + API + interface; segredos no .env (ignorado pelo git)
@@ -332,7 +332,7 @@ de banco nem referencia Api ou Web (Monitoring chega pelos módulos, por causa d
 | `configure-connection.ps1` | grava `ConnectionStrings__ShinrikaiDB` no perfil `Shinrikai` do `launchSettings.json` e em user-secrets |
 | `promote-user.ps1` | define `USERS.USR_TYPE` (A, T ou nulo) de um login |
 | `docker/init-shinrikai.sh` | schema + seed via isql no primeiro start do volume do container |
-| `import/` | scripts de população do conteúdo didático (kanji, vocabulário, gramática N5), cada um um `EXECUTE BLOCK` tudo-ou-nada. Ignorado pelo Git: o conteúdo não acompanha o código aberto |
+| `import/` | conteúdo didático exportado do banco (um arquivo de `INSERT`s por tabela e `load.sql`), num repositório privado próprio. Ignorado pelo Git: o conteúdo não acompanha o código aberto (fluxo em "Guia de navegação") |
 
 ## Fluxos de dados
 
@@ -545,6 +545,22 @@ Depois, `GET /{id}` devolve a pergunta sem a resposta, e o front embaralha as op
   - Criar o banco local: `database/create-database.ps1`.
   - Apontar a API: `database/configure-connection.ps1`.
   - Dar papel de professor/admin: `database/promote-user.ps1 -Login x`.
+- **Conteúdo didático novo (gramática, exercícios, kanji, vocabulário, textos):**
+  - O conteúdo nunca entra neste repositório, que é público. Fica num repositório privado de conteúdo,
+    clonado em `database/import/` (pasta ignorada pelo `.gitignore`). O `seed.sql` guarda só a amostra
+    mínima para rodar e testar e não cresce com conteúdo real.
+  - Para cadastrar:
+    1. Backup (gbak) dos bancos.
+    2. Gravar o conteúdo pelas telas do professor, ou por um script avulso que não é commitado.
+    3. Aplicar no local, no Docker e no Azure.
+  - Depois de gravar, exportar do banco que tem tudo e versionar no repositório de conteúdo:
+    `ISC_USER=SYSDBA ISC_PASSWORD=... node database/import/export.mjs localhost/3050:<banco>`, depois
+    `git -C database/import add -A`, commit e push.
+  - O exportador grava um arquivo de `INSERT`s por tabela de conteúdo, com o ID original e as colunas do
+    `schema.sql`.
+  - Mudou o `schema.sql` numa tabela de conteúdo, então exportar de novo.
+  - Banco novo com o conteúdo: `schema.sql` e depois `isql -b -q -ch UTF8 -i load.sql <banco>`, rodado de dentro de
+    `database/import/`, sem o `seed.sql`, que usa os mesmos IDs.
 - **Hospedagem:**
   - Seção `Kestrel` e `ReverseProxy` do `appsettings.json`.
   - Endereço da API usado pela interface: `ReverseProxy:Clusters:api` no `appsettings.json` do Web.

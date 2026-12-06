@@ -20,6 +20,9 @@ em `tests/Nienow.Shinrikai.Tests/Legacy` (não refatore essas cópias).
 - Interface em `Nienow.Shinrikai.Web/`: host Kestrel que serve o build do React e encaminha `/api` para a
   API via YARP; o fonte React fica em `Nienow.Shinrikai.Web/ClientApp/`.
 - Scripts do banco em `database/`, testes em `tests/`.
+- Conteúdo didático (gramática, exercícios, kanji, vocabulário, textos) nunca é commitado aqui: vive no
+  repositório privado clonado em `database/import/` e o `seed.sql` só tem a amostra mínima. Fluxo para
+  conteúdo novo em [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md), "Guia de navegação".
 
 **Convenções:**
 - `ImplicitUsings` desligado: usings explícitos, `System.*` primeiro.
