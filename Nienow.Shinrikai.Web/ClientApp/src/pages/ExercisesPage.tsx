@@ -88,8 +88,8 @@ export function ExercisesPage() {
         setQuestion(null)
         const right = Object.values(nextStatus).filter((s) => s === 'success').length
         await dialogs.info(`Todos os exercícios respondidos!\nVocê acertou ${right} de ${ids.length}.`)
-        if (grammarId) navigate('/gramatica')
-        else if (textId) navigate('/textos')
+        if (grammarId) navigate(`/gramatica?id=${grammarId}`)
+        else if (textId) navigate(`/textos?id=${textId}`)
         else navigate(0)
       }
     } catch (e) {

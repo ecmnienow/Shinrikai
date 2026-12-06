@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api, errorMessage, fire } from '../api/client'
 import type { ContentGroup, ContentListItem, StudyStatus } from '../api/types'
 import { EditLink, PageTitle } from './common'
@@ -19,7 +19,8 @@ const STATUS: Record<StudyStatus, { mark: string; label: string }> = {
 /**
  * Estrutura comum de Views/Grammar/Index.cshtml e Views/Text/Index.cshtml: menu por nível à
  * esquerda, conteúdo à direita, Anterior/Próximo (pulando os bloqueados) com "Fazer exercícios" entre eles e o
- * "contador de tempo" que declara o conhecimento após 20 s no mesmo conteúdo.
+ * "contador de tempo" que declara o conhecimento após 20 s no mesmo conteúdo. O conteúdo aberto fica em ?id=, para
+ * que voltar dos exercícios (pelo navegador ou ao terminar) reabra o mesmo.
  */
 export function ContentReader({ basePath, title, help, emptyText, onLocked, exercisesLink, showExercises, editLink, onContentClick }: {
   /** "/grammar" ou "/texts": lista em GET {basePath}, conteúdo em GET {basePath}/{id}, conhecimento em POST {basePath}/{id}/knowledge. */
@@ -40,9 +41,16 @@ export function ContentReader({ basePath, title, help, emptyText, onLocked, exer
   const [content, setContent] = useState<{ title: string; body: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const timer = useRef<number | undefined>(undefined)
+  const [params, setParams] = useSearchParams()
 
   useEffect(() => {
-    api<ContentGroup[]>(basePath).then(setGroups).catch((e) => setError(e.message))
+    api<ContentGroup[]>(basePath)
+      .then((list) => {
+        setGroups(list)
+        const item = list.flatMap((g) => g.items).find((i) => i.id === Number(params.get('id')))
+        if (item?.hasEnoughLevel) select(item)
+      })
+      .catch((e) => setError(e.message))
   }, [basePath])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -55,6 +63,7 @@ export function ContentReader({ basePath, title, help, emptyText, onLocked, exer
       return
     }
     setActive(item)
+    setParams({ id: String(item.id) }, { replace: true })
     setOpen((o) => ({ ...o, [item.level]: true }))
     setError(null)
     try {
