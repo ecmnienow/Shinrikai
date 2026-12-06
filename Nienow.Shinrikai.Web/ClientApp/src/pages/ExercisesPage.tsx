@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, errorMessage, post } from '../api/client'
 import type { ExerciseQuestion, Response } from '../api/types'
-import { EditLink, PageTitle, shuffle } from '../components/common'
+import { EditLink, PageTitle, RubyText, shuffle } from '../components/common'
 import { useDialogs } from '../components/Dialogs'
 import { HELP, HelpButton } from '../components/Help'
 
@@ -132,12 +132,12 @@ export function ExercisesPage() {
 
         {question && (
           <form className="card stack" onSubmit={(e) => { e.preventDefault(); check() }}>
-            <div className="question" lang="ja">{question.question}</div>
+            <div className="question" lang="ja"><RubyText text={question.question} /></div>
             <div className="stack" role="radiogroup">
               {question.options.map((o) => (
                 <label key={o.value} className="inline option">
                   <input type="radio" name="answer" checked={answer === o.value} onChange={() => setAnswer(o.value)} />
-                  <span lang="ja">{o.text}</span>
+                  <span lang="ja"><RubyText text={o.text} /></span>
                 </label>
               ))}
             </div>

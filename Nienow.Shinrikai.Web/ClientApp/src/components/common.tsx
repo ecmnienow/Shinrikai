@@ -13,6 +13,14 @@ export function PageTitle({ children, help }: { children: ReactNode; help?: Reac
 }
 
 /** Radios "Nenhum / N5 … N1" usados nos cadastros ("Nível aconselhado"). */
+/** Texto puro com a notação de furigana do original, 漢字「かんじ」, desenhada como <ruby> (exercícios). */
+export function RubyText({ text }: { text: string }) {
+  return <>{text.split(/([一-龠]+「[ぁ-ゔァ-ヴー々〆〤]+」)/).map((part, i) => {
+    const open = part.indexOf('「')
+    return i % 2 ? <ruby key={i}>{part.slice(0, open)}<rt>{part.slice(open + 1, -1)}</rt></ruby> : part
+  })}</>
+}
+
 export function LevelRadios({ value, onChange, name }: { value: Jlpt; onChange: (level: Jlpt) => void; name: string }) {
   return (
     <div className="row" role="radiogroup">

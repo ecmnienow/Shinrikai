@@ -67,7 +67,7 @@ export function ExerciseRegisterPage() {
           <legend>Nível aconselhado</legend>
           <LevelRadios name="exerciseLevel" value={exercise.level} onChange={(level: Jlpt) => set({ level })} />
         </fieldset>
-        <label>Questão<textarea lang="ja" rows={3} value={exercise.question} onChange={(e) => set({ question: e.target.value })} /></label>
+        <label>Questão<textarea lang="ja" rows={3} placeholder="Furigana: 漢字「かんじ」" value={exercise.question} onChange={(e) => set({ question: e.target.value })} /></label>
         <fieldset className="stack">
           <legend>Possíveis respostas <span className="muted">(marque a correta)</span></legend>
           {options.map((text, i) => (
