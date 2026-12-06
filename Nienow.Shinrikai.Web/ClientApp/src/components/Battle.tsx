@@ -8,6 +8,7 @@ import { Dragon, type DragonEvent } from './Dragon'
 import { Gashadokuro } from './Gashadokuro'
 import { Jorogumo } from './Jorogumo'
 import { Kitsune } from './Kitsune'
+import { Nue } from './Nue'
 import { Oni } from './Oni'
 import { Ryu } from './Ryu'
 import { TamamoNoMae } from './TamamoNoMae'
@@ -27,6 +28,7 @@ const CREATURES = {
   demonicDragon: { name: 'Dragão demoníaco', Art: DemonicDragon, of: 'do dragão demoníaco', won: 'Você derrotou o dragão demoníaco!', lost: 'O dragão demoníaco venceu esta rodada.' },
   tamamo: { name: 'Tamamo-no-Mae', Art: TamamoNoMae, of: 'da Tamamo-no-Mae', won: 'Você derrotou a Tamamo-no-Mae!', lost: 'A Tamamo-no-Mae venceu esta rodada.' },
   jorogumo: { name: 'Jorōgumo', Art: Jorogumo, of: 'da jorōgumo', won: 'Você derrotou a jorōgumo!', lost: 'A jorōgumo venceu esta rodada.' },
+  nue: { name: 'Nue', Art: Nue, of: 'do nue', won: 'Você derrotou o nue!', lost: 'O nue venceu esta rodada.' },
 }
 type Creature = keyof typeof CREATURES
 
@@ -37,7 +39,7 @@ const livesFor = (total: number) => Math.max(3, Math.floor(total * 0.2) + 1)
 
 /**
  * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, dracolich, dragão de ossos, kitsune,
- * gashadokuro, Ryū, bake-danuki, oni, yuki-onna, Tamamo-no-Mae, dragão demoníaco ou jorōgumo); cada erro devolve um ponto a ela e custa um
+ * gashadokuro, Ryū, bake-danuki, oni, yuki-onna, Tamamo-no-Mae, dragão demoníaco, jorōgumo ou nue); cada erro devolve um ponto a ela e custa um
  * coração ao aluno. A correção vem do servidor; a batalha
  * vive só no cliente e recomeça a cada rodada (lista nova). Perder não bloqueia o estudo.
  */

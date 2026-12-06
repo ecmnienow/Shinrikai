@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react'
-import { angleOf, capsule, curveOf, fringe, furStrokes, ik, num, pathOf, pt, STILL, type Pt, type Shape } from './art'
+import { angleOf, capsule, curveOf, ellipse, fringe, furStrokes, ik, num, pathOf, pt, STILL, type Pt, type Shape } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 
 // Pelagem mesclada (cinza-acastanhada), barriga clara e pernas escuras; tudo desbota a cada faixa.
@@ -62,19 +62,6 @@ const HAT = 'M0 -64 A52 64 0 1 1 0 64 A52 64 0 1 1 0 -64Z'
 const HAT_TORN = 'M0 -64 A52 64 0 0 1 45 -32 L32 -22 L43 -10 L31 3 L51 13 A52 64 0 0 1 0 64 A52 64 0 1 1 0 -64Z'
 const HAT_WEAVE = [0.3, 0.55, 0.8].map((k) => `M0 ${-64 * k} A${52 * k} ${64 * k} 0 1 1 0 ${64 * k} A${52 * k} ${64 * k} 0 1 1 0 ${-64 * k}`).join('') +
   Array.from({ length: 16 }, (_, i) => `M0 0 L${(52 * Math.cos((i * Math.PI) / 8)).toFixed(1)} ${(64 * Math.sin((i * Math.PI) / 8)).toFixed(1)}`).join('')
-
-const ellipse = (cx: number, cy: number, rx: number, ry: number): Shape => {
-  const k = 0.5523
-  return {
-    start: [cx + rx, cy],
-    segs: [
-      [[cx + rx, cy + ry * k], [cx + rx * k, cy + ry], [cx, cy + ry]],
-      [[cx - rx * k, cy + ry], [cx - rx, cy + ry * k], [cx - rx, cy]],
-      [[cx - rx, cy - ry * k], [cx - rx * k, cy - ry], [cx, cy - ry]],
-      [[cx + rx * k, cy - ry], [cx + rx, cy - ry * k], [cx + rx, cy]],
-    ],
-  }
-}
 
 // Perna: quadril (no meio da coxa), joelho e tornozelo; a coxa é a garupa dobrada e cobre o alto da canela.
 const HIP: Pt = [360, 250]

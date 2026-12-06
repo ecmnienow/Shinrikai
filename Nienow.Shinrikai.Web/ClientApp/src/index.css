@@ -419,6 +419,131 @@ details { margin-top: 0.75rem; }
 .battle .oni { width: 100%; height: auto; max-height: 300px; color: var(--text); }
 .oni .hit { animation: dragon-hit 0.35s; }
 /* Caminhada, cabelo e fundo são SMIL (no Oni.tsx), em sincronia; aqui só a pancada e a derrota. */
+.battle .nue { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+.nue .hit { animation: dragon-hit 0.35s; }
+.nue .attack { animation: dragon-attack 0.5s; }
+.nue-pose, .nue-head, .nue-snake, .nue-jaw, .nue-ear, .nue-breath, .nue-brow, .nue-claw, .nue-viper, .nue-swipe, .nue-swipe-mass, .nue-hackles, .nue-arrow { transform-box: view-box; }
+.nue-pose { transform-origin: 360px 230px; }
+.nue-snake { transform-origin: 458px 186px; }
+.nue-jaw { transform-origin: 2px 4px; animation: nue-hiss calc(var(--cycle) * 4.2) infinite; }
+.nue-viper { transform-origin: 0 0; animation: nue-peer calc(var(--cycle) * 3.6) ease-in-out infinite; }
+/* Movimento parado: a cabeça de macaco olha em volta, pisca, a orelha estremece, o corpo respira e o bafo condensa;
+   a cada tanto ele arreganha os dentes, a careta de ameaça dos macacos. A serpente sibila e espia; os dedos se
+   flexionam um a um; as flechas cravadas balançam (passeio, dedos no passo e serpente ondulando são SMIL, no Nue.tsx). */
+.nue-head { transform-origin: 262px 150px; animation: nue-look calc(var(--cycle) * 3) ease-in-out infinite; }
+.nue-ear { transform-origin: 262px 122px; animation: nue-twitch calc(var(--cycle) * 2.3) infinite; }
+.nue-breath { transform-origin: 360px 250px; animation: nue-breath var(--cycle) ease-in-out infinite; }
+.nue-grin, .nue-ouch, .nue-scream, .nue-cry, .nue-storm, .nue-bolt, .nue-flash, .nue-shot, .nue-spark, .nue-tuft, .nue-venom, .nue-slash, .nue-grooves { opacity: 0; }
+.nue-grin { animation: nue-grin calc(var(--cycle) * 3.4) infinite; }
+.nue-rest { animation: nue-rest calc(var(--cycle) * 3.4) infinite; }
+.nue-brow { animation: nue-scowl calc(var(--cycle) * 3.4) infinite; }
+.nue-lid { transform-box: fill-box; transform-origin: 50% 0; scale: 1 0; animation: nue-blink 4.6s infinite; }
+.nue-tongue { transform-box: fill-box; transform-origin: 0 50%; animation: nue-flick 1.4s infinite; }
+.nue-drip { animation: nue-drip 1.6s ease-in infinite; }
+.nue-claw { scale: 0; }
+.nue-arrow { animation: nue-wobble 0.55s ease-in-out infinite alternate; }
+.nue-vapor circle { opacity: 0; transform-box: fill-box; transform-origin: center; animation: nue-vapor calc(var(--cycle) * 2) ease-out calc(var(--i) * 0.15s) infinite; }
+.nue-miasma ellipse { transform-box: fill-box; transform-origin: center; animation: nue-drift 5s ease-in-out calc(var(--i) * -1.6s) infinite alternate; }
+.nue-crawl { opacity: 0; animation: nue-flicker 4.6s calc(var(--i) * -1.9s) infinite; }
+@keyframes nue-look { 0%, 100% { rotate: 0deg; } 25% { rotate: calc(var(--amp) * -6deg); } 55% { rotate: calc(var(--amp) * 4deg); } 70% { rotate: calc(var(--amp) * -2deg); } }
+@keyframes nue-twitch { 0%, 88%, 100% { rotate: 0deg; } 92% { rotate: calc(var(--amp) * -14deg); } 96% { rotate: calc(var(--amp) * 6deg); } }
+@keyframes nue-breath { 50% { scale: 1 calc(1 + var(--amp) * 0.015); } }
+@keyframes nue-grin { 0%, 58%, 86%, 100% { opacity: 0; } 62%, 82% { opacity: 1; } }
+@keyframes nue-rest { 0%, 58%, 86%, 100% { opacity: 1; } 62%, 82% { opacity: 0; } }
+@keyframes nue-scowl { 0%, 58%, 86%, 100% { translate: 0 0; } 62%, 82% { translate: 0 1.5px; } }
+@keyframes nue-blink { 0%, 93%, 100% { scale: 1 0; } 96% { scale: 1 1; } }
+@keyframes nue-flick { 0%, 60%, 100% { scale: 0 1; } 68% { scale: 1 1; } 74% { scale: 0.5 1; } 80% { scale: 1 1; } 88% { scale: 0 1; } }
+@keyframes nue-drip { from { translate: 0 0; opacity: 1; } to { translate: 0 12px; opacity: 0; } }
+@keyframes nue-hiss { 0%, 80%, 100% { rotate: 0deg; } 85%, 93% { rotate: calc(var(--amp) * 16deg); } }
+@keyframes nue-peer { 0%, 100% { rotate: 0deg; } 30% { rotate: calc(var(--amp) * 10deg); } 60% { rotate: calc(var(--amp) * -6deg); } }
+@keyframes nue-wobble { from { rotate: calc(var(--amp) * -2deg); } to { rotate: calc(var(--amp) * 2deg); } }
+@keyframes nue-vapor { 0% { opacity: 0; scale: 0.4; } 15% { opacity: 0.35; } 100% { opacity: 0; translate: -18px -10px; scale: 2.2; } }
+@keyframes nue-drift { to { translate: 14px -3px; scale: 1.15 1.1; } }
+@keyframes nue-flicker { 0%, 90%, 100% { opacity: 0; } 92% { opacity: 0.9; } 94% { opacity: 0.2; } 96% { opacity: 0.8; } }
+/* Golpe: uma flecha assobiadora vem da esquerda e crava no flanco com um clarão, voam tufos de pelo e escamas, o
+   macaco range os dentes e a serpente recua. */
+.nue .hit .nue-ouch { animation: nue-show 0.5s; }
+.nue .hit .nue-rest, .nue .hit .nue-grin { animation: nue-hide 0.5s; }
+.nue .hit .nue-snake { animation: nue-recoil 0.35s; }
+.nue .hit .nue-shot { animation: nue-shot 0.35s ease-in; }
+.nue .hit .nue-spark { transform-box: fill-box; transform-origin: center; animation: nue-spark 0.4s 0.28s; }
+.nue .hit .nue-tuft { transform-box: fill-box; transform-origin: center; animation: nue-tuft 0.7s ease-out 0.3s; }
+@keyframes nue-recoil { 40% { rotate: 9deg; } }
+@keyframes nue-shot { 0% { opacity: 1; translate: -320px 0; } 85% { opacity: 1; translate: 0 0; } 100% { opacity: 0; } }
+@keyframes nue-spark { 0% { opacity: 1; scale: 0.3; } 100% { opacity: 0; scale: 1.6; } }
+@keyframes nue-tuft { from { opacity: 1; } to { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--turn); } }
+/* Ataque, alternado: o bote da serpente (de boca aberta, pingando veneno) com a nuvem negra soltando um raio, ou o
+   pulo do corpo com a patada que corta o ar e risca a areia. Nos dois, o pelo do dorso se eriça, o macaco grita e
+   mira o aluno e as garras saem, uma a uma. A 25% a serpente desmaiada já não ataca e a nuvem se foi. */
+.nue .attack .nue-scream { animation: nue-show 0.8s; }
+.nue .attack .nue-rest, .nue .attack .nue-grin { animation: nue-hide 0.8s; }
+.nue .attack .nue-cry { transform-box: fill-box; transform-origin: 100% 50%; animation: nue-cry 0.9s ease-out; }
+.nue .attack .nue-gaze { animation: nue-gaze 0.8s; }
+.nue .attack .nue-hackles { transform-origin: 360px 150px; animation: nue-bristle 0.8s; }
+.nue .attack .nue-claw { animation: nue-unsheathe 0.7s calc(var(--i) * 0.05s); }
+.nue .attack:not(.pounce) .nue-snake { animation: nue-strike 0.7s; }
+.nue .attack:not(.pounce) .nue-jaw { animation: nue-bite 0.7s; }
+.nue .attack:not(.pounce) .nue-venom { animation: nue-venom 0.7s; }
+.nue .attack:not(.pounce) .nue-storm { animation: nue-storm 1.1s; }
+.nue .attack:not(.pounce) .nue-bolt { animation: nue-bolt 1.1s; }
+.nue .attack:not(.pounce) .nue-flash { animation: nue-flash 1.1s; }
+.nue .pounce .nue-pose { animation: nue-pounce 0.7s; }
+.nue .pounce .nue-swipe { transform-origin: 296px 194px; animation: nue-swipe 0.7s; }
+/* A espádua não gira com a pata: inclina e estica presa ao corpo, com os valores calculados no componente. */
+.nue .pounce .nue-swipe-mass { transform-origin: 0 var(--hinge); animation: nue-swipe-mass 0.7s; }
+.nue .pounce .nue-slash { animation: nue-slash 0.7s; }
+.nue .pounce .nue-grooves { animation: nue-grooves 1.2s; }
+.nue.s3 .attack .nue-snake, .nue.s3 .attack .nue-jaw, .nue.s3 .attack .nue-venom, .nue.s3 .attack .nue-storm { animation: none; }
+@keyframes nue-show { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
+@keyframes nue-hide { from, to { opacity: 0; } }
+@keyframes nue-cry { 0% { opacity: 0; scale: 0.6; } 20% { opacity: 0.85; } 100% { opacity: 0; scale: 1.4; translate: -20px 0; } }
+@keyframes nue-gaze { 15%, 80% { translate: -1.2px 0; } }
+@keyframes nue-bristle { 20%, 70% { scale: 1 1.12; translate: 0 -2px; } }
+@keyframes nue-unsheathe { 25%, 75% { scale: 1.2; } }
+@keyframes nue-strike { 30% { rotate: 12deg; } 55% { rotate: -26deg; scale: 1.08; } 75% { rotate: -20deg; } }
+@keyframes nue-bite { 0%, 35%, 100% { rotate: 0deg; } 50%, 75% { rotate: 34deg; } }
+@keyframes nue-venom { 0%, 50% { opacity: 0; translate: 0 0; } 58% { opacity: 1; } 100% { opacity: 0; translate: 0 8px; } }
+@keyframes nue-storm { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }
+@keyframes nue-bolt { 0%, 35%, 60%, 100% { opacity: 0; } 38%, 48% { opacity: 1; } 44% { opacity: 0.2; } }
+@keyframes nue-flash { 0%, 35%, 60%, 100% { opacity: 0; } 38%, 48% { opacity: 0.3; } 44% { opacity: 0.05; } }
+@keyframes nue-pounce { 30% { rotate: -5deg; translate: 4px 0; } 55% { rotate: 4deg; translate: -14px -6px; } }
+@keyframes nue-swipe { 35% { rotate: 40deg; } 55% { rotate: -12deg; } 70% { rotate: 0deg; } }
+@keyframes nue-swipe-mass { 35% { transform: skewX(var(--reach-skew)) scale(1, var(--reach-scale)); } 55% { transform: skewX(var(--recoil-skew)) scale(1, var(--recoil-scale)); } 70% { transform: none; } }
+@keyframes nue-slash { 0%, 45% { opacity: 0; } 52% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes nue-grooves { 0%, 50% { opacity: 0; } 58% { opacity: 0.8; } 100% { opacity: 0; } }
+/* Derrotado, deita de lado (as patas se esticam no Nue.tsx) com a cabeça no chão, levantando poeira; a serpente dá um
+   último espasmo, o sangue empoça, a nuvem vira fumaça, uma pena cai e um hototogisu cruza a lua. */
+.nue.dead .nue-pose { translate: 0 66px; animation: dragon-fall 0.8s ease-in; }
+.nue.dead .nue-head { rotate: -14deg; translate: -4px 12px; animation: dragon-fall 0.8s ease-in; }
+.nue.dead .nue-snake { animation: nue-spasm 0.5s 0.9s; }
+.nue.dead .nue-claw { scale: 0.7; }
+.nue-dissipate { transform-box: fill-box; transform-origin: center; animation: nue-dissipate 2.2s ease-out both; }
+.nue-feather { transform-box: fill-box; transform-origin: center; animation: nue-feather 2.4s ease-in both; }
+.nue-dust { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: nue-dust 0.9s ease-out calc(0.5s + var(--i) * 0.05s) forwards; }
+.nue-pool { transform-box: fill-box; transform-origin: center; animation: nue-pool 3s ease-out 0.8s both; }
+.nue-cuckoo { animation: nue-cuckoo 5s linear 1.2s both; }
+.nue-wing { transform-box: fill-box; transform-origin: 30% 100%; animation: nue-flap 0.3s ease-in-out infinite alternate; }
+@keyframes nue-spasm { 30% { rotate: 3deg; } 60% { rotate: -2deg; } }
+@keyframes nue-dissipate { 0% { scale: 0.4; opacity: 0.95; } 100% { scale: 2; opacity: 0; translate: 0 -40px; } }
+@keyframes nue-feather { 0% { translate: 150px -190px; rotate: -60deg; } 30% { translate: 90px -130px; rotate: 30deg; } 60% { translate: 40px -60px; rotate: -40deg; } }
+@keyframes nue-dust { from { opacity: 0.8; scale: 0.3; } to { opacity: 0; scale: 1.8; translate: 0 -10px; } }
+@keyframes nue-pool { from { scale: 0.1; } }
+@keyframes nue-cuckoo { from { translate: 160px 0; } to { translate: -700px -20px; } }
+@keyframes nue-flap { to { scale: 1 -0.6; } }
+/* Cenário do Nue (Seiryoden.tsx): fogueiras de vigia, pétalas da cerejeira ao vento e relâmpagos na nuvem do palácio. */
+.seiryoden-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: seiryoden-flame 0.45s ease-in-out infinite alternate; }
+.seiryoden-glow { animation: seiryoden-glow 1.3s ease-in-out infinite alternate; }
+.seiryoden-petal { transform-box: fill-box; transform-origin: center; animation: seiryoden-petal 7s linear calc(var(--i) * -0.9s) infinite; }
+.seiryoden-flicker { opacity: 0; animation: nue-flicker 6.4s 1.5s infinite; }
+.seiryoden-star { animation: seiryoden-twinkle 3s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
+.seiryoden-spark { animation: seiryoden-spark 1.6s ease-out calc(var(--i) * -0.33s) infinite; }
+.seiryoden-lamplight { animation: seiryoden-glow 2.2s ease-in-out infinite alternate; }
+.seiryoden-mist { transform-box: fill-box; transform-origin: center; animation: nue-drift 9s ease-in-out calc(var(--i) * -2.4s) infinite alternate; }
+@keyframes seiryoden-twinkle { to { opacity: 0.1; } }
+@keyframes seiryoden-spark { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) -34px; } }
+@keyframes seiryoden-flame { to { scale: 0.85 1.12; } }
+@keyframes seiryoden-glow { from { opacity: 0.7; } }
+@keyframes seiryoden-petal { 0% { translate: 0 0; rotate: 0deg; opacity: 0; } 10% { opacity: 0.9; } 50% { translate: 120px 60px; rotate: 200deg; } 90% { opacity: 0.9; } 100% { translate: 220px 130px; rotate: 420deg; opacity: 0; } }
 .oni-pose, .oni-swing, .oni-elbow, .oni-wrist { transform-box: view-box; }
 .oni-swing { transform-origin: 124px 72px; }
 .oni-elbow { transform-origin: 122px 108px; }

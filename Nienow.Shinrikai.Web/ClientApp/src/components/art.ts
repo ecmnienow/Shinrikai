@@ -31,6 +31,20 @@ export const frame = (c: Pt[], t: number) => {
   return { tx, ty, nx: -ty, ny: tx }
 }
 
+const lerp = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+// Divide a cúbica em t (de Casteljau) nas duas metades.
+const split = ([p0, p1, p2, p3]: Pt[], t: number) => {
+  const a = lerp(p0, p1, t)
+  const b = lerp(p1, p2, t)
+  const c = lerp(p2, p3, t)
+  const d = lerp(a, b, t)
+  const e = lerp(b, c, t)
+  const f = lerp(d, e, t)
+  return [[p0, a, d, f], [f, e, c, p3]]
+}
+// Trecho da cúbica entre t0 e t1, para um contorno seguir exatamente parte de outro.
+export const slice = (c: Pt[], t0: number, t1: number) => split(split(c, t1)[0], t0 / t1)[1]
+
 export const pathOf = ({ start, segs }: Shape) => `M${pt(start)}${segs.map(([a, b, c]) => `C${pt(a)} ${pt(b)} ${pt(c)}`).join('')}Z`
 // Trecho k do contorno como curva cúbica completa, para os detalhes nascerem exatamente na borda.
 export const curveOf = ({ start, segs }: Shape, k: number): Pt[] => [k === 0 ? start : segs[k - 1][2], ...segs[k]]
@@ -108,4 +122,36 @@ export const capsule = (a: Pt, b: Pt, r1: number, r2: number) => {
   const d = angleOf(a, b)
   return `M${pt(add(a, polar(r1, d - 90)))}L${pt(add(b, polar(r2, d - 90)))}A${r2} ${r2} 0 0 1 ${pt(add(b, polar(r2, d + 90)))}` +
     `L${pt(add(a, polar(r1, d + 90)))}A${r1} ${r1} 0 0 1 ${pt(add(a, polar(r1, d - 90)))}Z`
+}
+
+// Bordas de um membro que afina em curva de a até b (raio r1 a r2): cheio perto da raiz e estreitando até a ponta,
+// como o antebraço e a canela do gato até o pulso. A primeira é a do lado d - 90 (atrás, num membro que desce).
+export const taperEdges = (a: Pt, b: Pt, r1: number, r2: number) => {
+  const d = angleOf(a, b)
+  const len = dist(a, b)
+  return [-90, 90].map((side) => [
+    add(a, polar(r1, d + side)),
+    add(a, add(polar(len * 0.4, d), polar(r1, d + side))),
+    add(b, add(polar(-len * 0.35, d), polar(r2, d + side))),
+    add(b, polar(r2, d + side)),
+  ])
+}
+// Segmento de membro como a cápsula, mas com as bordas de taperEdges.
+export const taper = (a: Pt, b: Pt, r1: number, r2: number) => {
+  const [back, front] = taperEdges(a, b, r1, r2)
+  return `M${pt(back[0])}C${back.slice(1).map(pt).join(' ')}A${r2} ${r2} 0 0 1 ${pt(front[3])}C${pt(front[2])} ${pt(front[1])} ${pt(front[0])}A${r1} ${r1} 0 0 1 ${pt(back[0])}Z`
+}
+
+// Elipse como contorno de quatro cúbicas (sentido horário, começando à direita), para franjas e recortes.
+export const ellipse = (cx: number, cy: number, rx: number, ry: number): Shape => {
+  const k = 0.5523
+  return {
+    start: [cx + rx, cy],
+    segs: [
+      [[cx + rx, cy + ry * k], [cx + rx * k, cy + ry], [cx, cy + ry]],
+      [[cx - rx * k, cy + ry], [cx - rx, cy + ry * k], [cx - rx, cy]],
+      [[cx - rx, cy - ry * k], [cx - rx * k, cy - ry], [cx, cy - ry]],
+      [[cx + rx * k, cy - ry], [cx + rx, cy - ry * k], [cx + rx, cy]],
+    ],
+  }
 }
