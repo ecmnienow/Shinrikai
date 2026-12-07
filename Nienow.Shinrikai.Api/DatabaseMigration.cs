@@ -9,22 +9,22 @@ using Nienow.DataBaseConn;
 using Nienow.Shinrikai.Battle;
 using Nienow.Shinrikai.User;
 
-namespace Nienow.Shinrikai.Api.Auth
+namespace Nienow.Shinrikai.Api
 {
     /// <summary>
-    /// Ao iniciar a API, cria USERS.USR_CREATED, USR_DELETED e a tabela BATTLES se faltarem e troca por hash as senhas ainda em texto puro
-    /// (herdadas da base original).
+    /// Ao iniciar a API, ajusta o banco ao que o código espera: cria USERS.USR_CREATED, USR_DELETED e a tabela BATTLES se
+    /// faltarem e troca por hash as senhas ainda em texto puro (herdadas da base original).
     /// Roda em segundo plano; enquanto isso, o login aceita a senha antiga e já a converte. Se o banco
     /// ainda não respondeu (a VM do Firebird pode subir depois), tenta de novo algumas vezes.
     /// </summary>
-    public sealed class PasswordMigration(IServiceScopeFactory scopes, IConfiguration configuration, ILogger<PasswordMigration> logger) : BackgroundService
+    public sealed class DatabaseMigration(IServiceScopeFactory scopes, IConfiguration configuration, ILogger<DatabaseMigration> logger) : BackgroundService
     {
         private const int Attempts = 5;
         private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(30);
 
         private readonly IServiceScopeFactory _scopes = scopes;
         private readonly IConfiguration _configuration = configuration;
-        private readonly ILogger<PasswordMigration> _logger = logger;
+        private readonly ILogger<DatabaseMigration> _logger = logger;
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
@@ -52,7 +52,7 @@ namespace Nienow.Shinrikai.Api.Auth
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "Migração das senhas para hash falhou (tentativa {Attempt} de {Attempts}).", attempt, Attempts);
+                    _logger.LogWarning(ex, "Migração do banco falhou (tentativa {Attempt} de {Attempts}).", attempt, Attempts);
                     if (attempt == Attempts)
                         return;
                     await Task.Delay(RetryDelay, stoppingToken);

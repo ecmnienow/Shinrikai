@@ -240,7 +240,7 @@ que são o que os testes cobrem.
 |---|---|---|
 | `Program.cs` | Kestrel (endpoints da config, 20 MB de corpo), proxy reverso opcional, DI, JWT, Swagger (só Development). Não serve o SPA | ~1.950 |
 | `ApiExceptionHandler.cs` | `DatabaseUnavailableException` → 503 com explicação; demais → 500 (detalhe só em Development) | 563 |
-| `Auth/PasswordMigration.cs` | `BackgroundService` que, ao iniciar, cria `USERS.USR_CREATED`, `USR_DELETED` (exclusão lógica) e a tabela `BATTLES` se faltarem e chama `UserService.HashPlainPasswordsAsync` (até 5 tentativas) | — |
+| `DatabaseMigration.cs` | `BackgroundService` que, ao iniciar, cria `USERS.USR_CREATED`, `USR_DELETED` (exclusão lógica) e a tabela `BATTLES` se faltarem e chama `UserService.HashPlainPasswordsAsync` (até 5 tentativas) | — |
 | `Auth/JwtTokenService.cs` | `JwtOptions`, emissão HMAC-SHA256 (480 min), claim `shinrikai_session`, `User.UserId()/SessionId()` e `User.Jlpt(users)` (nível lido do banco) | 874 |
 | `Models/*Model.cs` | Corpos de requisição e resposta da API, um arquivo por controller (`AuthModel.cs`: `LoginRequest`, `AuthenticatedUser`, `UserInfo`; `ProfileModel.cs`: `UserProfile`…), os formulários de cadastro (`KanjiForm`, `WordForm`) e `FormFileExtensions.ReadBytes` | — |
 | `Controllers/*.cs` | 11 controllers, 51 ações. Base `ShinrikaiController` (`[Authorize]`, `Log` em INTERACTIONS com o nome da tela, nível do usuário, `Result`); `StudyController` acrescenta `POST interactions` (vocabulário, transcrição, kanjis) | ~7.800 |
@@ -248,7 +248,7 @@ que são o que os testes cobrem.
 
 **DI:** `TimeProvider`, `IShinrikaiDb`, `JwtTokenService`, `IMonitorStore` e `IKnowledgeStore` são
 singletons. Repositórios e serviços (inclusive `ISubjectRepository`/`SubjectService` e
-`IMonitoringRepository`/`IMonitoringService`) são scoped; `PasswordMigration` é hosted service.
+`IMonitoringRepository`/`IMonitoringService`) são scoped; `DatabaseMigration` é hosted service.
 `ForwardedHeaders` só com `ReverseProxy:Enabled`. Enums trafegam como string (`JsonStringEnumConverter`).
 O nível do aluno é relido do banco (`Jlpt`), então mudar o nível no perfil vale sem novo
 login; já o papel vem do JWT e exige novo login.
@@ -476,7 +476,7 @@ Depois, `GET /{id}` devolve a pergunta sem a resposta, e o front embaralha as op
    só pelo mapa e pela UI; um aluno que chame o endpoint direto recebe o conteúdo.
 7. **Kanji N1 = sem filtro**, inclusive kanjis sem nível; os demais níveis são cumulativos.
 8. **Senhas com hash PBKDF2** (`PasswordHasher`, formato `PBKDF2$SHA256$<iterações>$<sal>$<hash>`).
-   `Auth/PasswordMigration.cs` roda ao iniciar a API: aumenta `USR_PASS` para 100 e converte o texto puro
+   `DatabaseMigration.cs` roda ao iniciar a API: aumenta `USR_PASS` para 100 e converte o texto puro
    da base antiga (não tem volta). Script que gravar senha direto no banco deve gravar o hash, ou a
    próxima subida da API converte.
 9. **Segredos de desenvolvimento versionados:**
