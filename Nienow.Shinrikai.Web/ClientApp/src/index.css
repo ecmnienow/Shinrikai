@@ -259,7 +259,7 @@ details { margin-top: 0.75rem; }
 .battle .hp { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
 .battle .hp > div { height: 100%; background: var(--err); transition: width 0.4s; }
 .battle .dragon { width: 100%; height: auto; max-height: 300px; color: var(--text); }
-.battle .hearts { color: var(--err); font-size: 1.25rem; letter-spacing: 0.15rem; }
+.battle .hearts { display: flex; flex-wrap: wrap; gap: 0 0.15rem; min-width: 0; color: var(--err); font-size: 1.25rem; }
 .battle .hearts .lost { opacity: 0.25; }
 .battle .ok { color: var(--ok); }
 .dragon-head, .dragon-wing { transform-box: view-box; transition: transform 0.4s; }
