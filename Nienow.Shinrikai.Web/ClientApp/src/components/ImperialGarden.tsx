@@ -12,7 +12,8 @@ import { glide, noise, num, samples } from './art'
  * amarelas nas pedras, os Senbon Jizō de babador vermelho com os cata-ventos e a placa do lugar.
  */
 const W = 680
-const MOON_HALO = [0.5, 0.35, 0.12, 0, 0]
+const MOON_HALO = [0.65, 0.45, 0.18, 0.05, 0]
+const MOUNTAINS_BACK = 'M0 184C70 162 140 176 210 156C280 138 350 164 420 150C500 136 580 160 680 146V330H0Z'
 const MOUNTAINS = 'M0 190C50 172 96 182 140 168C190 154 240 170 290 162C350 152 404 170 460 160C520 152 580 168 680 158V330H0Z'
 // Pavilhões ao fundo (x, beiral, largura, altura do telhado, parede): telhado irimoya de casca de cipreste sobre paredes
 // e pilares; as janelas acesas se apagam com o vento.
@@ -85,6 +86,14 @@ const JIZO: [number, number, number][] = [[18, 262, 0.8], [40, 266, 0.9], [62, 2
 const PINWHEELS: [number, number, string][] = [[52, 246, '#E25B5B'], [124, 252, '#E7C64A'], [176, 258, '#5B8FE2']]
 const PINWHEEL = [0, 90, 180, 270].map((a) => `M0 0L${num(Math.cos((a * Math.PI) / 180) * 6)} ${num(Math.sin((a * Math.PI) / 180) * 6)}L${num(Math.cos(((a + 60) * Math.PI) / 180) * 5)} ${num(Math.sin(((a + 60) * Math.PI) / 180) * 5)}Z`).join('')
 const ROCKS = 'M210 300L222 286L240 284L252 296Z M600 302L612 290L632 292L640 304Z M8 300L20 290L36 294L40 304Z'
+// Aresta de cima das pedras, onde bate a luz da lua.
+const ROCK_LIGHT = 'M211 299L222 286L240 284M601 301L612 290L632 292M9 299L20 290L36 294'
+// Amarras nos cruzamentos da cerca.
+const FENCE_TIES = [26, 60, 94, 128].flatMap((x) => [226, 240, 254].map((y) => `M${x - 2} ${y - 2}L${x + 2} ${y + 2}M${x + 2} ${y - 2}L${x - 2} ${y + 2}`)).join('')
+// Sulcos de erosão descendo do cone do Chausu-dake.
+const GULLIES = 'M404 136L380 176L356 206M424 128L414 170L404 214M450 128L462 168L478 210M470 136L506 172L540 200'
+// Shide: tiras de papel em zigue-zague penduradas na corda.
+const SHIDE = [320, 365, 415, 460].map((x) => `M${x} 285l-3 4l3 3l-3 4l3 3`)
 
 // Fração de vida acima da qual cada luz segue acesa.
 const FIRE = 0.82
@@ -110,7 +119,8 @@ export function ImperialGarden({ s, f }: { s: number; f: number }) {
         </linearGradient>
         <linearGradient id="garden-sand" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#B9BBCC" />
-          <stop offset="1" stopColor="#7E8197" />
+          <stop offset=".45" stopColor="#9DA0B6" />
+          <stop offset="1" stopColor="#72758C" />
         </linearGradient>
         <linearGradient id="garden-wood" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#5A4330" />
@@ -122,11 +132,13 @@ export function ImperialGarden({ s, f }: { s: number; f: number }) {
           <stop offset="1" stopColor={hall ? '#9A5A2A' : '#16121A'} />
         </linearGradient>
         <radialGradient id="garden-halo">
-          <stop offset=".3" stopColor="#F6E7C0" stopOpacity={0.45} />
+          <stop offset="0" stopColor="#FFFDF4" stopOpacity={0.9} />
+          <stop offset=".25" stopColor="#F6E7C0" stopOpacity={0.45} />
           <stop offset="1" stopColor="#F6E7C0" stopOpacity={0} />
         </radialGradient>
         <radialGradient id="garden-glow">
-          <stop offset="0" stopColor="#FFD58A" stopOpacity={0.8} />
+          <stop offset="0" stopColor="#FFE4A3" stopOpacity={0.85} />
+          <stop offset=".45" stopColor="#FFB854" stopOpacity={0.35} />
           <stop offset="1" stopColor="#FFB04A" stopOpacity={0} />
         </radialGradient>
         <radialGradient id="garden-smoke">
@@ -141,6 +153,17 @@ export function ImperialGarden({ s, f }: { s: number; f: number }) {
           <stop offset="0" stopColor="#8A8172" />
           <stop offset="1" stopColor="#4E473E" />
         </linearGradient>
+        <linearGradient id="garden-eave" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#120C0A" stopOpacity={0.75} />
+          <stop offset="1" stopColor="#120C0A" stopOpacity={0} />
+        </linearGradient>
+        <filter id="garden-soft-glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="2" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
         <clipPath id="garden-frame"><rect width={W} height={330} rx={14} /></clipPath>
       </defs>
       <g clipPath="url(#garden-frame)">
@@ -154,6 +177,7 @@ export function ImperialGarden({ s, f }: { s: number; f: number }) {
         )}
 
         <g className="garden-palace">
+          <path d={MOUNTAINS_BACK} fill="#25233E" opacity={0.7} />
           <path d={MOUNTAINS} fill="#2E2C4A" opacity={0.85} />
           {HALLS.map((h) => (
             <g key={h[0]} fill="#221F38">
@@ -169,7 +193,8 @@ export function ImperialGarden({ s, f }: { s: number; f: number }) {
           <path d={samples(28).map((u) => `M${num(u * 680)} 210V238`).join('')} stroke="#1C1A2E" strokeWidth={2} />
 
           <path d={GROUND} fill="url(#garden-sand)" />
-          <path d={RAKE} fill="none" stroke="#E4E5EE" strokeWidth={0.7} opacity={0.5} />
+          <path d={RAKE} fill="none" stroke="#5E6178" strokeWidth={0.7} opacity={0.45} transform="translate(0 1.2)" />
+          <path d={RAKE} fill="none" stroke="#E4E5EE" strokeWidth={0.7} opacity={0.55} />
 
           {/* Kuretake atrás da cerca de bambu, balançando com o vento. */}
           <g className="garden-bamboo" style={{ '--sway': wind ? '3deg' : '1deg' } as CSSProperties}>
@@ -185,14 +210,16 @@ export function ImperialGarden({ s, f }: { s: number; f: number }) {
           <path d={FENCE_LATTICE} fill="none" stroke="#8A7850" strokeWidth={1.6} />
           {FENCE_POSTS.map((x) => <rect key={x} x={x - 2.5} y="218" width="5" height="46" rx="1.5" fill="#7A6844" />)}
           <path d="M8 226L44 240M44 226L78 240M78 226L112 240M112 226L146 240" stroke="#5A4A30" strokeWidth={0.9} opacity={0.8} />
+          <path d={FENCE_TIES} stroke="#3A2E1E" strokeWidth={0.9} />
           <path d={ROCKS} fill="#5A5C6E" stroke="#3A3C4C" strokeWidth={0.8} />
+          <path d={ROCK_LIGHT} fill="none" stroke="#9A9CB0" strokeWidth={0.8} opacity={0.7} />
 
           {/* Kagaribi: a cesta de ferro sobre o tripé; o vento a apaga e sobra a brasa fumegando. */}
           <path d={`M${KAGARIBI - 10} 302L${KAGARIBI} 250L${KAGARIBI + 10} 302M${KAGARIBI} 250V300`} fill="none" stroke="#2A2422" strokeWidth={2} />
           <path d={`M${KAGARIBI - 11} 236H${KAGARIBI + 11}L${KAGARIBI + 7} 252H${KAGARIBI - 7}Z`} fill="#2A2422" />
           <path d={`M${KAGARIBI - 9} 240H${KAGARIBI + 9}M${KAGARIBI - 8} 246H${KAGARIBI + 8}M${KAGARIBI - 4} 236V252M${KAGARIBI + 4} 236V252`} stroke="#4A403A" strokeWidth={0.8} />
           {lit ? (
-            <g>
+            <g filter="url(#garden-soft-glow)">
               <circle cx={KAGARIBI} cy="226" r="34" fill="url(#garden-glow)" className="garden-glow" />
               <path className="tamamo-flicker" d={`M${KAGARIBI - 9} 238C${KAGARIBI - 10} 226 ${KAGARIBI - 3} 222 ${KAGARIBI - 2} 208C${KAGARIBI + 4} 218 ${KAGARIBI + 10} 224 ${KAGARIBI + 9} 238Z`} fill="#F2A93B" />
               <path className="tamamo-flicker" d={`M${KAGARIBI - 5} 238C${KAGARIBI - 5} 230 ${KAGARIBI} 226 ${KAGARIBI + 1} 218C${KAGARIBI + 4} 226 ${KAGARIBI + 6} 230 ${KAGARIBI + 5} 238Z`} fill="#FFE29A" />
@@ -234,7 +261,7 @@ export function ImperialGarden({ s, f }: { s: number; f: number }) {
               {k === 2 && (
                 <g>
                   <path d="M640 200V158M632 200H648M634 158H646" stroke="#2A2220" strokeWidth={1.6} />
-                  {lamp && <path className="tamamo-flicker" d="M640 157C637 153 639 149 640 145C641 149 643 153 640 157Z" fill="#FFD27A" />}
+                  {lamp && <path className="tamamo-flicker" filter="url(#garden-soft-glow)" d="M640 157C637 153 639 149 640 145C641 149 643 153 640 157Z" fill="#FFD27A" />}
                   {!lamp && s < 2 && <circle className="garden-smoke" cx="640" cy="150" r="5" fill="url(#garden-smoke)" />}
                 </g>
               )}
@@ -257,7 +284,10 @@ export function ImperialGarden({ s, f }: { s: number; f: number }) {
             )
           })}
           {PILLARS.map((x) => <rect key={x} x={x - 5} y="38" width="10" height="170" fill="url(#garden-wood)" />)}
+          {/* Sombra do beiral sobre a sudare e o salão. */}
+          <rect x="436" y="56" width="244" height="30" fill="url(#garden-eave)" />
           <rect x="436" y="48" width="244" height="8" fill="#5A4330" />
+          <path d="M436 48.6H680" stroke="#9C7C5A" strokeWidth={0.7} />
           <path d={ROOF} fill="#3A2A24" />
           <path d={ROOF_LAYERS} fill="none" stroke="#5E463A" strokeWidth={1.2} />
           <path d={RAFTERS} stroke="#2A1E18" strokeWidth={3} />
@@ -275,7 +305,7 @@ export function ImperialGarden({ s, f }: { s: number; f: number }) {
                 <path d={`M${x} 56V58`} stroke="#3A3A3A" strokeWidth={1} />
                 {on && <circle className="garden-glow" cx={x} cy="76" r="22" fill="url(#garden-glow)" />}
                 <path d={lanternRoof(x)} fill="#5A5A44" />
-                <path d={lantern(x)} fill={on ? '#F4C76A' : '#3E3A34'} stroke="#4A4A38" strokeWidth={1.2} />
+                <path d={lantern(x)} fill={on ? '#F4C76A' : '#3E3A34'} stroke="#4A4A38" strokeWidth={1.2} filter={on ? 'url(#garden-soft-glow)' : undefined} />
                 <path d={`M${x} 66V84M${x - 7} 75H${x + 7}`} stroke="#4A4A38" strokeWidth={1} />
                 <path d={`M${x - 4} 84L${x} 90L${x + 4} 84`} fill="#5A5A44" />
               </g>
@@ -313,6 +343,7 @@ export function ImperialGarden({ s, f }: { s: number; f: number }) {
           <g className="nasu">
             <path d={MOUNTAINS} fill="#4A4448" opacity={0.7} />
             <path d={VOLCANO} fill="#5E554E" />
+            <path d={GULLIES} fill="none" stroke="#3E3832" strokeWidth={1.2} strokeLinecap="round" opacity={0.6} />
             <path d="M392 132Q414 112 438 114Q462 116 480 132L470 140Q450 128 430 128Q410 130 398 140Z" fill="#7A6C5E" />
             <path d={NASU_GROUND} fill="url(#nasu-ground)" />
             {SULFUR.map(([x, y, r]) => (
@@ -322,6 +353,7 @@ export function ImperialGarden({ s, f }: { s: number; f: number }) {
               </g>
             ))}
             <path d={ROCKS} fill="#6A6058" stroke="#3A342E" strokeWidth={0.8} />
+            <path d={ROCK_LIGHT} fill="none" stroke="#9A8E80" strokeWidth={0.8} opacity={0.6} />
             {VENTS.map(([x, y], k) => [0, 1, 2].map((n) => (
               <circle key={`${k}-${n}`} className="nasu-steam" cx={x} cy={y} r="14" fill="url(#nasu-steam)" style={{ animationDelay: `${-n * 1.6 - k}s` }} />
             )))}
@@ -344,6 +376,7 @@ export function ImperialGarden({ s, f }: { s: number; f: number }) {
             {/* Placa de madeira com o nome do lugar, e a cerca baixa de corda em volta da pedra. */}
             <path d="M300 300V280M340 300V278M440 300V278M480 300V280" stroke="#6E5A40" strokeWidth={3} />
             <path d="M300 283Q320 288 340 281Q390 288 440 281Q460 288 480 283" fill="none" stroke="#C9B27A" strokeWidth={1.6} />
+            {SHIDE.map((d, k) => <path key={d} className="garden-shide" d={d} fill="none" stroke="#F4F1EA" strokeWidth={1.4} strokeLinejoin="bevel" style={{ animationDelay: `${-k * 0.6}s` }} />)}
             <rect x="560" y="262" width="4" height="40" fill="#6E5A40" />
             <rect x="550" y="214" width="24" height="54" fill="#B89C70" stroke="#6E5A40" strokeWidth={1} />
             <path d="M548 214L562 206L576 214Z" fill="#5A4834" />

@@ -263,23 +263,28 @@ const SHIDE = [0.3, 0.55, 0.8].map((t) => at(ROPE, t))
 // Roupas caídas em volta da pedra.
 const PILE = 'M256 300C260 292 274 286 294 282C312 276 332 274 350 276L470 276C496 280 520 288 548 294L560 300Z'
 
-// Bordas das camadas do kasane: a mesma linha repetida, deslocada (dx, dy) a cada camada para dentro da peça.
+// Bordas das camadas do kasane: adiciona uma linha interna escura para dar profundidade entre as dobras.
 function Kasane({ d, dx, dy }: { d: string; dx: number; dy: number }) {
   return (
-    <g fill="none" strokeWidth={2.6} strokeLinecap="round">
-      {KASANE.map((c, k) => <path key={c} d={d} stroke={c} transform={`translate(${num(dx * k)} ${num(dy * k)})`} />)}
+    <g fill="none" strokeLinecap="round">
+      {KASANE.map((c, k) => (
+        <g key={c} transform={`translate(${num(dx * k)} ${num(dy * k)})`}>
+          <path d={d} stroke="#2A121A" strokeWidth={3.1} strokeOpacity={0.28} />
+          <path d={d} stroke={c} strokeWidth={2.5} />
+        </g>
+      ))}
     </g>
   )
 }
 
-// Mão fechada; sem contorno no punho, que emenda no braço ou some na manga, e o polegar emenda no dorso.
+// Mão fechada com contorno quente na pele para integrar melhor com o sombreado.
 export function Hand({ skin }: { skin: string }) {
   return (
     <g>
       <path d={HAND} fill={skin} />
-      <path d={HAND.slice(0, -1)} fill="none" stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.5} />
-      <path d={HAND_LINES} fill="none" stroke="#B89488" strokeWidth={0.45} strokeLinecap="round" opacity={0.8} />
-      <path d={THUMB} fill={skin} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.5} />
+      <path d={HAND.slice(0, -1)} fill="none" stroke="#9C6B62" strokeWidth={0.5} strokeOpacity={0.55} />
+      <path d={HAND_LINES} fill="none" stroke="#B8887E" strokeWidth={0.45} strokeLinecap="round" opacity={0.85} />
+      <path d={THUMB} fill={skin} stroke="#9C6B62" strokeWidth={0.5} strokeOpacity={0.55} />
       <ellipse cx="284.8" cy="142.4" rx="1.3" ry="0.8" fill="#EFC3BC" transform="rotate(15 284.8 142.4)" />
     </g>
   )
@@ -542,6 +547,33 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
         <filter id="tamamo-soft-shadow" x="-40%" y="-80%" width="180%" height="260%">
           <feGaussianBlur stdDeviation="5" />
         </filter>
+        <linearGradient id="tamamo-hair-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0D0B12" />
+          <stop offset=".55" stopColor="#1B1624" />
+          <stop offset="1" stopColor="#2F233B" />
+        </linearGradient>
+        <linearGradient id="tamamo-ear-inner" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#F5C6B8" />
+          <stop offset="1" stopColor="#FFF6E5" />
+        </linearGradient>
+        {/* Brocado shippō: círculos entrelaçados. */}
+        <pattern id="tamamo-brocade" width="14" height="14" patternUnits="userSpaceOnUse">
+          <g fill="none" stroke="#FFE29A" strokeWidth={0.45} opacity={0.16}>
+            <circle cx="7" cy="7" r="5.5" />
+            <circle r="5.5" />
+            <circle cx="14" cy="14" r="5.5" />
+          </g>
+        </pattern>
+        <filter id="tamamo-layer-shadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="1.2" dy="2.2" stdDeviation="1.8" floodColor="#180710" floodOpacity="0.38" />
+        </filter>
+        <filter id="tamamo-glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="3" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
         <clipPath id="tamamo-robe-clip"><path d={ROBE} /></clipPath>
         <clipPath id="tamamo-body-clip"><path d={KARAGINU_BODY} /></clipPath>
         <clipPath id="tamamo-sleeve-clip"><path d={sleeve} /></clipPath>
@@ -593,14 +625,15 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
               const tail = TAIL_SHAPES[i % TAIL_SHAPES.length]
               // Raízes espalhadas pela lombar, não num ponto só.
               const root = `${num(TAIL_ROOT[0] + (noise(i + 11) - 0.5) * 12)} ${num(TAIL_ROOT[1] + (noise(i + 13) - 0.5) * 10)}`
+              // Caudas alternadas mais escuras ficam para trás e dão profundidade ao leque.
               return (
-                <g key={i} transform={`translate(${root}) rotate(${num(angle)}) scale(${num(0.9 + noise(i + 7) * 0.12)})`}>
+                <g key={i} transform={`translate(${root}) rotate(${num(angle)}) scale(${num(0.9 + noise(i + 7) * 0.12)})`} style={{ filter: i % 2 ? 'brightness(0.86)' : undefined }}>
                   <g className={reveal ? 'tamamo-unfurl' : undefined} style={{ animationDelay: `${0.35 + i * 0.08}s` }}>
                   <g className="tamamo-tail" style={{ animationDelay: `${-i * 0.22}s` }}>
-                    <path d={tail.outline} fill="url(#tamamo-tail)" stroke="#8A5A1C" strokeWidth={0.5} strokeOpacity={0.4} />
+                    <path d={tail.outline} fill="url(#tamamo-tail)" stroke="#7A4B14" strokeWidth={0.55} strokeOpacity={0.45} />
                     <path d={tail.outline} fill="url(#tamamo-tail-side)" />
-                    <path d={tail.dark} fill="none" stroke="#8A5212" strokeWidth={0.6} strokeLinecap="round" opacity={0.3} />
-                    <path d={tail.light} fill="none" stroke="#FFFFFF" strokeWidth={0.7} strokeLinecap="round" opacity={0.4} />
+                    <path d={tail.dark} fill="none" stroke="#8A5212" strokeWidth={0.6} strokeLinecap="round" opacity={0.32} />
+                    <path d={tail.light} fill="none" stroke="#FFFFFF" strokeWidth={0.75} strokeLinecap="round" opacity={0.48} />
                   </g>
                   </g>
                 </g>
@@ -617,6 +650,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
               <g>
                 <path d={FAR_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
                 <g clipPath="url(#tamamo-far-clip)">
+                  <rect x="380" y="130" width="54" height="130" fill="url(#tamamo-brocade)" />
                   <path d={FAR_SLEEVE} fill="url(#tamamo-cloth)" />
                   <Kasane d="M388 252C404 256 422 254 432 246" dx={0} dy={-2.6} />
                 </g>
@@ -626,25 +660,26 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
             <path d={HAKAMA} fill="#B52A2A" stroke="#6E1414" strokeWidth={0.6} strokeOpacity={0.6} />
             <path d="M276 296C286 292 296 292 304 294" fill="none" stroke="#6E1414" strokeWidth={0.7} opacity={0.5} />
 
-            <path d={NECK} fill={skin} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.4} />
-            <path d="M347.6 101C351 105 356 105 360 100L359.6 106C355 108.4 351 108.4 347.8 106Z" fill="#8A6A60" opacity={0.12} />
+            <path d={NECK} fill={skin} stroke="#9C6B62" strokeWidth={0.5} strokeOpacity={0.45} />
+            <path d="M347.6 101C351 105 356 105 360 100L359.6 106C355 108.4 351 108.4 347.8 106Z" fill="#7A5248" opacity={0.18} />
             <path d={ROBE} fill={UCHIKI} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.6} />
             <g clipPath="url(#tamamo-robe-clip)">
               <path d="M330 214C322 240 312 270 304 298M358 214C356 244 352 274 350 298M386 212C390 240 396 270 402 298" fill="none" stroke="#5E4E7E" strokeWidth={1} opacity={0.5} />
-              {LEAF_SPOTS.map(([x, y], i) => <path key={x} d={LEAF} fill={i % 2 ? '#F5EFE3' : '#6B7A2E'} opacity={0.6} transform={`translate(${x} ${y}) rotate(${num(noise(i + 90) * 360)})`} />)}
+              {LEAF_SPOTS.map(([x, y], i) => <path key={x} d={LEAF} fill={i % 2 ? '#F5EFE3' : '#6B7A2E'} opacity={0.65}transform={`translate(${x} ${y}) rotate(${num(noise(i + 90) * 360)})`} />)}
               <Kasane d="M350 122C340 150 328 190 316 230C308 256 300 280 292 302" dx={2.6} dy={0} />
               <Kasane d="M272 299.5H436" dx={0} dy={-2.6} />
               <rect x="270" y="110" width="170" height="192" fill="url(#tamamo-cloth)" />
             </g>
 
-            <path d={KARAGINU_BODY} fill={KARAGINU} />
-            <g clipPath="url(#tamamo-body-clip)">
-              <path d={KARAHANA} fill={GOLD} opacity={0.8} transform="translate(384 150)" />
-              <path d={KARAHANA} fill={GOLD} opacity={0.8} transform="translate(398 182)" />
-              <path d={KARAHANA} fill={GOLD} opacity={0.8} transform="translate(374 198)" />
-              <Kasane d="M342 118L352 134" dx={-2.4} dy={0.4} />
-              <Kasane d="M366 118L352 134" dx={2.4} dy={0.4} />
-              <rect x="300" y="110" width="116" height="104" fill="url(#tamamo-cloth)" />
+            <g filter="url(#tamamo-layer-shadow)">
+              <path d={KARAGINU_BODY} fill={KARAGINU} />
+              <g clipPath="url(#tamamo-body-clip)">
+                <rect x="300" y="110" width="116" height="104" fill="url(#tamamo-brocade)" />
+                {KARAHANA_SPOTS.map(([x, y], i) => <path key={x} d={KARAHANA} fill={GOLD} opacity={0.82} transform={`translate(${x} ${y}) scale(${num(0.78 + (i % 3) * 0.14)}) rotate(${i * 15})`} />)}
+                <Kasane d="M342 118L352 134" dx={-2.4} dy={0.4} />
+                <Kasane d="M366 118L352 134" dx={2.4} dy={0.4} />
+                <rect x="300" y="110" width="116" height="104" fill="url(#tamamo-cloth)" />
+              </g>
             </g>
             <path d={lure ? 'M304 204C330 212 380 214 413 206' : 'M313 140C309 160 306 182 304 204C330 212 380 214 413 206'} fill="none" stroke={GOLD} strokeWidth={1.4} />
             {lure && (
@@ -697,7 +732,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
               </g>
             )}
 
-            <path d={BACK_HAIR} fill={HAIR} />
+            <path d={BACK_HAIR} fill="url(#tamamo-hair-grad)" />
             <path d={HAIR_SHEEN} fill="none" stroke="#6E6478" strokeWidth={0.7} opacity={0.45} />
             {/* Takenaga: papel branco amarrando o cabelo nas costas. */}
             <path d="M386 184L409 180L411.5 192L388.5 196.5Z" fill="#F7F3EA" />
@@ -746,12 +781,12 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
 
               {CRACKS.filter(([below]) => !lure && f <= below).map(([, d]) => <Crack key={d} d={d} />)}
 
-              <path d={CAP} fill={HAIR} />
+              <path d={CAP} fill="url(#tamamo-hair-grad)" />
               <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke="#6E6478" strokeWidth={0.7} opacity={0.45} />
               {/* Brilho do cabelo: faixa clara em arco no alto da cabeça. */}
               <path d="M341 62Q351 53.4 366 54.6Q374 56 378 62" fill="none" stroke="#9A92B8" strokeWidth={1.8} strokeLinecap="round" opacity={0.45} />
-              <path d={FAR_LOCK} fill={HAIR} />
-              <path d={SIDE_LOCK} fill={HAIR} />
+              <path d={FAR_LOCK} fill="url(#tamamo-hair-grad)" />
+              <path d={SIDE_LOCK} fill="url(#tamamo-hair-grad)" />
               <path d="M342 68C337.6 80 336.6 96 337 112M370 74C372 88 369 104 364 118" fill="none" stroke="#6E6478" strokeWidth={0.6} opacity={0.5} />
               {s === 3 && <path d="M358 52C350 66 356 82 350 96C347 104 348 112 345 120" fill="none" stroke={HAIR} strokeWidth={1.2} strokeLinecap="round" />}
               {s === 0 && (
@@ -771,7 +806,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
               {!lure && (
                 <g transform={earTilt([370, 58])} className={reveal ? 'tamamo-pop' : undefined} style={{ transformOrigin: '370px 58px' }}>
                   <path d={NEAR_EAR} fill={FUR} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
-                  <path d={NEAR_EAR_INNER} fill="#FFF4DC" />
+                  <path d={NEAR_EAR_INNER} fill="url(#tamamo-ear-inner)" />
                   <path d="M366 52q2-8 5-16M370 53q1-9 3-15M374 54q0-7 1.4-12" fill="none" stroke="#E2C9A0" strokeWidth={0.6} />
                   <path d="M369.4 28L372 22L375 28.6Q372 27 369.4 28Z" fill={HAIR} />
                 </g>
@@ -780,6 +815,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
 
             <path d={sleeve} fill={KARAGINU} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
             <g clipPath="url(#tamamo-sleeve-clip)">
+              <rect x="292" y="124" width="84" height="134" fill="url(#tamamo-brocade)" />
               {KARAHANA_SPOTS.slice(3).map(([x, y]) => <path key={x} d={KARAHANA} fill={GOLD} opacity={0.8} transform={`translate(${x} ${y})`} />)}
               <path d="M330 150C328 182 322 214 314 244M350 156C350 188 348 218 346 250" fill="none" stroke="#4A0A14" strokeWidth={0.9} opacity={0.5} />
               {/* Na isca isto é o kimono caído sobre o braço, fixo, atravessado pela gola. */}
@@ -801,9 +837,11 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
             )}
 
             {/* Mecha da frente caindo sobre o ombro. */}
-            <path d={FRONT_LOCKS} fill={HAIR} />
-            <path d={FRONT_SHEEN} fill="none" stroke="#6E6478" strokeWidth={0.6} opacity={0.6} />
-            <path d={STRAYS} fill="none" stroke={HAIR} strokeWidth={0.4} strokeLinecap="round" opacity={0.8} />
+            <g filter="url(#tamamo-layer-shadow)">
+              <path d={FRONT_LOCKS} fill="url(#tamamo-hair-grad)" />
+              <path d={FRONT_SHEEN} fill="none" stroke="#857A94" strokeWidth={0.65} opacity={0.65} />
+              <path d={STRAYS} fill="none" stroke={HAIR} strokeWidth={0.4} strokeLinecap="round" opacity={0.8} />
+            </g>
             {lure && <path d={FOREARM} mask="url(#tamamo-arm-mask)" fill={skin} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.4} className="tamamo-forearm" style={{ '--rest': `path('${FOREARM}')`, '--up': `path('${FOREARM_RAISED}')` } as CSSProperties} />}
             {!lure && BELL}
             {lure && (
@@ -939,7 +977,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
       )}
 
       {FLAME_SPOTS.slice(0, lure ? 0 : Math.ceil((FLAME_SPOTS.length * f) / LURE)).map(([x, y], i) => (
-        <g key={x} transform={`translate(${x} ${y})`} className={reveal ? 'tamamo-ignite' : undefined} style={{ animationDelay: `${num(0.9 + i * 0.15)}s` }}>
+        <g key={x} transform={`translate(${x} ${y})`} filter="url(#tamamo-glow)" className={reveal ? 'tamamo-ignite' : undefined} style={{ animationDelay: `${num(0.9 + i * 0.15)}s` }}>
           <g className="tamamo-flame" style={{ animationDelay: `${-i * 0.6}s` }}>
             <circle cy="-4" r="26" fill="url(#tamamo-flame-glow)" />
             <g className="tamamo-flicker" style={{ animationDelay: `${-i * 0.3}s` }}>
