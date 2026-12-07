@@ -1,26 +1,26 @@
-import type { ReactNode } from 'react'
 import { blob, noise, num, pt, samples, STILL, type Pt } from './art'
-import { Graveyard } from './Graveyard'
+import { DRAGON, DragonHead } from './Dragon'
+import { Geatland } from './Geatland'
 
 /**
- * Ainda sem uso: guardado para a isca do dragão vermelho, o guardião do ouro. Nasceu como isca do dracolich, que foi
- * para Náströnd; ao ligá-lo ao vermelho, troque o cemitério, o pescoço podre, a cabeça (head) e o verde pelos dele.
- *
- * O túmulo do dragão do Beowulf. No poema, um dragão dorme trezentos anos sobre o tesouro de um
+ * Isca do dragão vermelho, o guardião do ouro: o túmulo do dragão do Beowulf. No poema, um dragão dorme trezentos anos sobre o tesouro de um
  * povo extinto, num monte de terra com arcos de pedra sobre pilares, até que um escravo fugido entra e leva uma taça
  * cravejada; ao acordar ele dá pela falta dela e sai queimando a terra. Do draugr nórdico (o haugbúi, "o que mora no
- * monte") vem o morto que guarda o próprio túmulo. Aqui o aluno é o ladrão: no cemitério, o monte coberto de relva com
- * o anel de pedras na base, a fachada de pedra seca e a porta de pilares e verga; da escuridão sai o pescoço podre e a
- * cabeça do dracolich dorme sobre o ouro derramado, com o olho pulsando e a fumaça verde subindo da narina. Em volta,
+ * monte") vem o morto que guarda o próprio túmulo. Aqui o aluno é o ladrão: no cabo sobre o mar da Gautlândia, ainda em
+ * paz (Geatland calmo), o monte coberto de relva com o anel de pedras na base, a fachada de pedra seca e a porta de
+ * pilares e verga; da escuridão sai o pescoço de escamas e a cabeça do próprio Dragon (DragonHead) dorme sobre o ouro
+ * derramado, de olho fechado com a brasa luzindo por baixo da pálpebra e a fumaça subindo da narina. Em volta,
  * moedas, braceletes, a espada cravada, o elmo caído, o escudo encostado e, no alto do monte de ouro, a taça com as
  * granadas, brilhando. Ao lado, uma pedra rúnica pintada de vermelho, com a serpente e as runas ᚢᚱᛘᛦ (ormr, a serpe).
- * Ao sair da isca (wake) a taça some, o chão treme, a cabeça se ergue com o olho aceso, um clarão verde sai da porta e o
- * túmulo se apaga sobre o dracolich, que já anda por baixo.
+ * Ao sair da isca (wake) a taça some, o chão treme, a pálpebra abre, a cabeça se ergue com o olho aceso, o fogo estoura
+ * da porta e o túmulo se apaga sobre o dragão, que já anda por baixo; curado de volta (sleep), o túmulo reaparece. As
+ * escamas, os chifres e o olho usam os degradês e recortes do Dragon montado por baixo (RedDragon).
  */
 const GOLD_EDGE = '#5E4210'
-const STONE = '#2B332D'
-const STONE_EDGE = '#4C5A4F'
-const GREEN = '#7CF08A'
+const STONE = '#2B3030'
+const STONE_EDGE = '#4C5658'
+const FIRE = '#FFB038'
+const SKIN = DRAGON.skin[0]
 
 // Alto do monte: sobe da esquerda até o topo largo, com ondulações na relva.
 const surface = (x: number) => 128 + 180 * (1 - Math.sin((Math.min(1, Math.max(0, (x - 150) / 400)) * Math.PI) / 2)) ** 1.6 + Math.max(0, x - 560) * 0.05 + 1.5 * Math.sin(x / 9)
@@ -68,7 +68,7 @@ const LOOSE = Array.from({ length: 30 }, (_, k) => [80 + noise(k + 2100) * 290, 
 // Moedas por cima da mandíbula, como se ela afundasse no ouro.
 const OVER_JAW = Array.from({ length: 14 }, (_, k) => [226 + noise(k + 2500) * 96, 299 + noise(k + 2600) * 7, (noise(k + 2700) - 0.5) * 60, 1])
 const GLINTS: [Pt, number][] = [[[188, 278], 0], [[250, 297], 1.1], [[154, 303], 2.3], [[310, 304], 0.6], [[120, 316], 1.7], [[205, 302], 2.9]]
-// Brilho fraco das moedas lá dentro, na luz verde do olho.
+// Brilho fraco das moedas lá dentro, na luz da brasa.
 const INSIDE = Array.from({ length: 12 }, (_, k) => [306 + noise(k + 2800) * 56, 296 + noise(k + 2900) * 10])
 
 // Runas da palavra ormr (serpe) em fuþark novo, numa célula de 4 × 8: ᚢ ᚱ ᛘ ᛦ.
@@ -180,48 +180,40 @@ const Ring = ({ c, rx, turn }: { c: Pt; rx: number; turn: number }) => (
   </g>
 )
 
-// Pescoço podre que sai da escuridão até a cabeça, com as pontas das vértebras e manchas.
-// Sai da nuca do crânio (na mesma escala dele) e sobe para dentro da porta.
+// Pescoço que sai da escuridão até a nuca da cabeça (na mesma escala dela) e sobe para dentro da porta, com a crista
+// de espinhos, as placas da garganta e fileiras de escamas.
+// A cabeça deitada no ouro, nas coordenadas do DragonHead, e o olho nelas.
+const HEAD_AT = 'translate(214 302) scale(.66) translate(-140 -136)'
+const EYE: Pt = [233, 87]
 const NECK = 'M300 268C318 258 344 250 372 247V290C350 292 328 296 306 302C298 292 296 278 300 268Z'
 const NECK_SPINES = [0, 1, 2, 3, 4].map((k) => {
   const x = 318 + k * 12
   const y = 261 - k * 3
   return `M${x - 3} ${y + 1}L${x + 2} ${y - 7}L${x + 4} ${y}Z`
 }).join('')
+const NECK_SCALES = [0, 1, 2, 3].map((row) => samples(7).map((u) => {
+  const x = 310 + u * 58 + (row % 2) * 4
+  const y = 266 + row * 8 - u * 16 + (1 - u) * row * 1.5
+  return `M${num(x - 3.5)} ${num(y)}q3.5 3.4 7 0`
+}).join('')).join('')
+const THROAT = 'M306 302C328 296 350 292 372 290'
+const THROAT_SEAMS = samples(6).slice(1, -1).map((u) => `M${num(306 + u * 66)} ${num(302 - u * 12)}l-1 -6`).join('')
 
-// Fumaça verde que sai da narina e sobe para a esquerda, cada baforada crescendo e sumindo.
-const NOSTRIL: Pt = [238, 273]
-function Breath() {
-  if (STILL) return null
+export type BarrowEntry = 'still' | 'wake' | 'sleep'
+
+export function Barrow({ hp, max, entry }: { hp: number; max: number; entry: BarrowEntry }) {
   return (
-    <g>
-      {[0, 1, 2, 3, 4].map((k) => (
-        <circle key={k} cx={NOSTRIL[0]} cy={NOSTRIL[1]} r={3} fill="url(#barrow-smoke)" opacity={0}>
-          <animate attributeName="opacity" values="0;0.8;0" dur="5s" begin={`${k}s`} repeatCount="indefinite" />
-          <animate attributeName="r" values="2;9" dur="5s" begin={`${k}s`} repeatCount="indefinite" />
-          <animateTransform attributeName="transform" type="translate" values={`0 0;${-10 - k * 2} -34`} dur="5s" begin={`${k}s`} repeatCount="indefinite" />
-        </circle>
-      ))}
-    </g>
-  )
-}
-
-export type BarrowEntry = 'still' | 'wake'
-
-/** head: a cabeça do dracolich (mandíbula e crânio, nas coordenadas do Dragon), deitada no ouro diante da porta. */
-export function Barrow({ hp, max, entry, head }: { hp: number; max: number; entry: BarrowEntry; head: ReactNode }) {
-  return (
-    <svg className={`dragon barrow ${entry === 'wake' ? 'barrow-wake' : ''}`} viewBox="0 0 680 330" role="img" aria-label={`Dracolich dormindo no túmulo, sobre o tesouro, com ${hp} de ${max} pontos de vida`}>
+    <svg className={`dragon barrow barrow-${entry}`} viewBox="0 0 680 330" role="img" aria-label={`Dragão dormindo no túmulo, sobre o tesouro, com ${hp} de ${max} pontos de vida`}>
       <defs>
         <linearGradient id="barrow-mound" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#334030" />
-          <stop offset=".5" stopColor="#1E281D" />
-          <stop offset="1" stopColor="#0E130E" />
+          <stop offset="0" stopColor="#2E3836" />
+          <stop offset=".5" stopColor="#1A2221" />
+          <stop offset="1" stopColor="#0B0F0F" />
         </linearGradient>
         <radialGradient id="barrow-dark" cx=".5" cy=".9" r=".9">
-          <stop offset="0" stopColor="#0E2414" />
-          <stop offset=".5" stopColor="#050A06" />
-          <stop offset="1" stopColor="#010201" />
+          <stop offset="0" stopColor="#3A1606" />
+          <stop offset=".5" stopColor="#0C0503" />
+          <stop offset="1" stopColor="#020101" />
         </radialGradient>
         <linearGradient id="barrow-shadow" gradientUnits="userSpaceOnUse" x1="310" y1="0" x2="366" y2="0">
           <stop offset="0" stopColor="#020403" stopOpacity={0} />
@@ -252,29 +244,24 @@ export function Barrow({ hp, max, entry, head }: { hp: number; max: number; entr
           <stop offset="1" stopColor="#FFF4C8" stopOpacity={0} />
         </radialGradient>
         <radialGradient id="barrow-eyelight">
-          <stop offset="0" stopColor={GREEN} stopOpacity={0.45} />
-          <stop offset="1" stopColor={GREEN} stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="barrow-smoke">
-          <stop offset="0" stopColor="#9CDBA0" stopOpacity={0.5} />
-          <stop offset="1" stopColor="#9CDBA0" stopOpacity={0} />
+          <stop offset="0" stopColor={FIRE} stopOpacity={0.45} />
+          <stop offset="1" stopColor={FIRE} stopOpacity={0} />
         </radialGradient>
         <radialGradient id="barrow-burst">
-          <stop offset="0" stopColor="#EAFFD8" />
-          <stop offset=".4" stopColor={GREEN} stopOpacity={0.7} />
-          <stop offset="1" stopColor="#1B5E27" stopOpacity={0} />
+          <stop offset="0" stopColor="#FFF4C2" />
+          <stop offset=".4" stopColor={FIRE} stopOpacity={0.8} />
+          <stop offset="1" stopColor="#B8260E" stopOpacity={0} />
         </radialGradient>
-        {/* Os chifres do crânio, que no corpo o Dragon pinta com o degradê dele. */}
-        <linearGradient id="dragon-horn" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFF0CE" />
-          <stop offset=".42" stopColor="#B8A58A" />
-          <stop offset="1" stopColor="#51463E" />
+        <linearGradient id="barrow-neck" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFC2A6" stopOpacity={0.25} />
+          <stop offset=".45" stopColor="#FFC2A6" stopOpacity={0} />
+          <stop offset="1" stopColor="#1A0605" stopOpacity={0.5} />
         </linearGradient>
         <clipPath id="barrow-left"><path d={FACADE_LEFT} /></clipPath>
         <clipPath id="barrow-right"><path d={FACADE_RIGHT} /></clipPath>
         <clipPath id="barrow-opening"><path d={OPENING} /></clipPath>
       </defs>
-      <Graveyard speed={0} />
+      <Geatland s={0} speed={0} calm />
       <g className="barrow-shake">
         {/* Pedra rúnica: laje com líquen, a serpente pintada de vermelho e as runas ao longo dela. */}
         <g>
@@ -307,7 +294,7 @@ export function Barrow({ hp, max, entry, head }: { hp: number; max: number; entr
           </g>
         ))}
 
-        {/* Fachada de pedra seca e a abertura escura, com o ouro brilhando fraco na luz verde lá dentro. */}
+        {/* Fachada de pedra seca e a abertura escura, com o ouro brilhando fraco na luz da brasa lá dentro. */}
         {[['barrow-left', FACADE_LEFT], ['barrow-right', FACADE_RIGHT]].map(([id, d]) => (
           <g key={id}>
             <path d={d} fill="#141A15" />
@@ -318,21 +305,27 @@ export function Barrow({ hp, max, entry, head }: { hp: number; max: number; entr
           </g>
         ))}
         <path d={OPENING} fill="url(#barrow-dark)" />
-        {INSIDE.map(([x, y], k) => <ellipse key={k} cx={num(x)} cy={num(y)} rx={2.4} ry={1} fill="#8FB86A" opacity={0.25 + noise(k + 3000) * 0.25} />)}
-        <path d={NECK} fill="#4D5244" stroke="#1A1C14" strokeWidth={0.8} />
-        <path d={NECK_SPINES} fill="#8E8468" stroke="#2A2418" strokeWidth={0.5} />
-        {[[332, 268, 7, 4], [352, 280, 6, 5], [318, 290, 5, 3]].map(([x, y, rx, ry], k) => <path key={k} d={blob([x, y], rx, ry, 3100 + k * 7, 0.5)} fill="#232A1C" opacity={0.7} />)}
-        <path d="M302 268C320 259 344 252 368 249" fill="none" stroke="#8A9070" strokeWidth={1} opacity={0.4} />
+        {INSIDE.map(([x, y], k) => <ellipse key={k} cx={num(x)} cy={num(y)} rx={2.4} ry={1} fill="#E8B04A" opacity={0.25 + noise(k + 3000) * 0.25} />)}
+        {/* O pescoço sobe junto com a cabeça, girando na mesma raiz, dentro da porta. */}
+        <g className="barrow-neck">
+          <path d={NECK_SPINES} fill="#E2D1B4" stroke="#2A0E0B" strokeWidth={0.5} />
+          <path d={NECK} fill={SKIN} stroke="#2A0E0B" strokeWidth={0.8} />
+          <path d={NECK_SCALES} fill="none" stroke="#1A0605" strokeWidth={0.6} opacity={0.5} />
+          <path d={`${THROAT}L372 282C350 284 328 288 304 295Z`} fill="#A8714A" />
+          <path d={THROAT_SEAMS} stroke="#4A2614" strokeWidth={0.7} opacity={0.6} />
+          <path d={NECK} fill="url(#barrow-neck)" />
+          <path d="M302 268C320 259 344 252 368 249" fill="none" stroke="#FFC9B2" strokeWidth={1} opacity={0.35} />
+        </g>
         <rect x={296} y={216} width={74} height={94} fill="url(#barrow-shadow)" clipPath="url(#barrow-opening)" />
 
         {/* Pilares e verga, com a luz da lua na quina e o líquen. */}
         {[JAMB_LEFT, JAMB_RIGHT, LINTEL].map((d, k) => <path key={k} d={d} fill={k === 2 ? '#323C35' : STONE} stroke="#0C100D" strokeWidth={0.9} />)}
         <path d="M278 300L276 226M268 208Q332 198 398 208" fill="none" stroke="#7A8A7E" strokeWidth={1.2} opacity={0.5} />
-        <path d="M300 300L298 226M366 300L368 226" fill="none" stroke={GREEN} strokeWidth={1} opacity={0.2} />
+        <path d="M300 300L298 226M366 300L368 226" fill="none" stroke={FIRE} strokeWidth={1} opacity={0.25} />
         {[[286, 250, 4, 6], [380, 270, 4, 7], [300, 212, 8, 3], [370, 211, 6, 2.5]].map(([x, y, rx, ry], k) => <path key={k} d={blob([x, y], rx, ry, 3200 + k * 7, 0.6)} fill="#5A6A3E" opacity={0.4} />)}
         <Shield />
 
-        {/* O ouro derramado diante da porta, na luz verde do olho. */}
+        {/* O ouro derramado diante da porta, na luz da brasa. */}
         <path d={blob(HEAP, HEAP_R[0], HEAP_R[1], 3300, 0.18)} fill="url(#barrow-heap)" />
         <Sword />
         {COINS.map((c, k) => <Coin key={k} c={c} />)}
@@ -342,18 +335,17 @@ export function Barrow({ hp, max, entry, head }: { hp: number; max: number; entr
         <Helmet />
         <ellipse cx={290} cy={300} rx={84} ry={18} fill="url(#barrow-eyelight)" />
 
-        {/* A cabeça dormindo no ouro: ergue-se ao acordar, com o olho pulsando devagar. */}
+        {/* A cabeça dormindo no ouro, com a brasa pulsando devagar sob a pálpebra: ergue-se ao acordar. */}
         <g className="barrow-head">
-          <g transform="translate(214 302) scale(.66) translate(-140 -136)">
-            {head}
-            <circle cx={243} cy={94} r={16} fill="url(#barrow-eyelight)">
+          <g transform={HEAD_AT}>
+            <DragonHead s={0} asleep />
+            <circle cx={EYE[0]} cy={EYE[1]} r={14} fill="url(#barrow-eyelight)">
               {!STILL && <animate attributeName="opacity" values="0.3;1;0.3" dur="4.6s" repeatCount="indefinite" />}
             </circle>
-            <circle className="barrow-flare" cx={243} cy={94} r={22} fill="url(#barrow-burst)" />
+            <circle className="barrow-flare" cx={EYE[0]} cy={EYE[1]} r={20} fill="url(#barrow-burst)" />
           </g>
         </g>
         {OVER_JAW.map((c, k) => <Coin key={k} c={c} />)}
-        <Breath />
         <Cup />
         {GLINTS.map(([at, delay], k) => <Glint key={k} at={at} delay={delay} />)}
       </g>

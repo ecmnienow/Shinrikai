@@ -317,26 +317,56 @@ details { margin-top: 0.75rem; }
 @keyframes spirit-dive { 30% { translate: 0 -6px; scale: 1.05; } 100% { scale: 0.05; opacity: 0; } }
 .spirit-flash { transform-box: fill-box; transform-origin: center; opacity: 0; animation: spirit-flash 0.9s ease-out 0.6s; }
 @keyframes spirit-flash { 0% { scale: 0.2; opacity: 1; } 100% { scale: 2.6; opacity: 0; } }
-/* Túmulo do Beowulf (Barrow), ainda sem uso, guardado para a isca do dragão vermelho: ao acordar a taça sobe e some, o
-   chão treme, a cabeça se ergue com o olho aceso, um clarão sai da porta e o túmulo se apaga sobre o dragão que já anda
-   por baixo (1,9 s). */
+/* Isca do dragão vermelho, o túmulo do Beowulf (Barrow): ao acordar a taça sobe e some, o chão treme, a pálpebra abre,
+   a cabeça se ergue com o olho aceso, o fogo estoura da porta e, no clarão, o túmulo se apaga sobre o dragão que já
+   anda por baixo (até 2 s); curado de volta (sleep), o túmulo reaparece, a taça volta, a cabeça deita e o olho fecha. */
 .barrow-lair { position: relative; }
 .barrow-lair > .dragon + .dragon { position: absolute; top: 0; left: 0; }
 .barrow-flare, .barrow-burst { opacity: 0; }
-.barrow-wake { animation: barrow-out 0.6s ease-in 1.3s forwards; }
+.barrow-wake { animation: barrow-out 0.8s ease-in-out 1.2s forwards; }
 @keyframes barrow-out { to { opacity: 0; } }
 .barrow-wake .barrow-cup { animation: barrow-cup 0.5s ease-in forwards; }
 @keyframes barrow-cup { to { translate: 0 -40px; opacity: 0; } }
 .barrow-wake .barrow-shake { animation: barrow-shake 0.12s linear 0.45s 7; }
 @keyframes barrow-shake { 25% { translate: 2px -1px; } 75% { translate: -2px 1px; } }
-.barrow-head { transform-box: view-box; transform-origin: 340px 300px; }
-.barrow-wake .barrow-head { animation: barrow-head 0.8s ease-out 0.5s forwards; }
-@keyframes barrow-head { to { rotate: 9deg; translate: 0 -12px; } }
+/* Cabeça e pescoço giram juntos na raiz do pescoço, dentro da porta, para a cabeça erguer presa a ele. */
+.barrow-head, .barrow-neck { transform-box: view-box; transform-origin: 372px 268px; }
+.barrow-wake .barrow-head, .barrow-wake .barrow-neck { animation: barrow-head 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.5s forwards; }
+@keyframes barrow-head { 15% { rotate: -1.5deg; } to { rotate: 14deg; } }
 .barrow-wake .barrow-flare { animation: barrow-flare 0.6s ease-out 0.5s forwards; }
 @keyframes barrow-flare { to { opacity: 1; } }
 .barrow-burst { transform-box: fill-box; transform-origin: center; }
-.barrow-wake .barrow-burst { animation: barrow-burst 0.8s ease-out 1s; }
-@keyframes barrow-burst { 0% { scale: 0.2; opacity: 1; } 100% { scale: 3; opacity: 0; } }
+.barrow-wake .barrow-burst { animation: barrow-burst 1.1s ease-out 0.95s; }
+@keyframes barrow-burst { 0% { scale: 0.2; opacity: 1; } 35% { opacity: 1; } 100% { scale: 5; opacity: 0; } }
+.barrow-wake .dragon-lid { animation: barrow-lid 0.25s ease-out 0.45s forwards; }
+@keyframes barrow-lid { to { opacity: 0; } }
+.barrow-sleep { animation: barrow-in 1s ease-out backwards; }
+.barrow-sleep .barrow-cup { animation: barrow-cup 0.6s ease-out 0.8s reverse backwards; }
+.barrow-sleep .barrow-head, .barrow-sleep .barrow-neck { animation: barrow-head 1.1s ease-in-out 0.3s reverse backwards; }
+.barrow-sleep .barrow-flare { animation: barrow-flare 0.6s ease-in 0.9s reverse backwards; }
+.barrow-sleep .dragon-lid { animation: barrow-lid 0.5s ease-in 1.2s reverse backwards; }
+@keyframes barrow-in { from { opacity: 0; } }
+/* Gautlândia (Geatland): o fogo pega e cresce da base, brilho e buracos no colmo acendem devagar, a fumaça cresce, o
+   colmo escurece, o teto em chamas desaba na ruína (a posição final, sumido, fica fora da animação) e o céu muda aos
+   poucos de faixa a faixa. Ao acordar do túmulo, tudo isso espera o túmulo começar a se apagar. */
+.geat-ignite { transform-box: fill-box; transform-origin: 50% 100%; animation: geat-ignite 1.4s cubic-bezier(0.3, 0.7, 0.4, 1) var(--d) backwards; }
+@keyframes geat-ignite { 0% { scale: 0.1 0.05; opacity: 0; } 30% { opacity: 1; } 60% { scale: 1.15 1.25; } }
+.geat-kindle { animation: geat-kindle 2.2s ease-in backwards; }
+.geat-kindle.geat-late { animation-delay: 1.4s; }
+@keyframes geat-kindle { from { opacity: 0; } }
+.geat-plume { transform-box: fill-box; transform-origin: 50% 100%; animation: geat-plume 3s ease-out backwards; }
+@keyframes geat-plume { from { opacity: 0; scale: 0.4 0.2; } }
+.geat-collapse { opacity: 0; animation: geat-collapse 2.4s ease-in; }
+@keyframes geat-collapse { 0% { opacity: 1; translate: 0 0; } 45% { opacity: 1; translate: 0 2px; } 100% { opacity: 0; translate: 0 10px; } }
+.geat-char { transition: fill 2.5s, stroke 2.5s, opacity 2.5s; }
+.geat-fade { transition: opacity 3s ease-in-out; }
+.barrow-lair.wake .geat-ignite { animation-delay: calc(1.1s + var(--d) * 0.4); }
+.barrow-lair.wake .geat-kindle, .barrow-lair.wake .geat-plume { animation-delay: 1s; }
+.barrow-lair.wake .geat-char, .barrow-lair.wake .geat-fade { transition-delay: 0.9s; }
+/* No dragão vermelho, a troca de faixa é mais lenta: as cores do corpo (que mudam por atributo) passam aos poucos, e a
+   cabeça e as asas baixam devagar. O cenário (svg interno) tem as transições dele. */
+.barrow-lair svg.dragon > g path { transition: fill 1.6s ease-in-out, stroke 1.6s ease-in-out; }
+.barrow-lair .dragon-head, .barrow-lair .dragon-wing { transition: transform 1.4s ease-in-out; }
 /* Isca do dracolich: o Dragon parado, descido 190 de 330 sob a linha d'água (WATERLINE, 300) e recortado nela. Ao
    sair da isca (rise, 2,4 s = RISE_MS no Dracolich) os corvos voam, o morto afunda, o veneno espirra e o corpo sobe;
    curado de volta (sink), afunda e a isca reaparece. */

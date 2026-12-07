@@ -2,19 +2,19 @@ import { BakeDanuki } from './BakeDanuki'
 import { BoneDragon } from './BoneDragon'
 import { DemonicDragon } from './DemonicDragon'
 import { Dracolich } from './Dracolich'
-import { Dragon } from './Dragon'
 import { Gashadokuro } from './Gashadokuro'
 import { Jorogumo } from './Jorogumo'
 import { Kitsune } from './Kitsune'
 import { Nue } from './Nue'
 import { Oni } from './Oni'
+import { RedDragon } from './RedDragon'
 import { Ryu } from './Ryu'
 import { TamamoNoMae } from './TamamoNoMae'
 import { YukiOnna } from './YukiOnna'
 
 // Criaturas da batalha, com o mesmo contrato de desenho (vida, máximo e último evento).
 export const CREATURES = {
-  dragon: { name: 'Dragão', Art: Dragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.' },
+  dragon: { name: 'Dragão', Art: RedDragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.' },
   dracolich: { name: 'Dracolich (Níðhöggr)', Art: Dracolich, of: 'do dracolich', won: 'Você derrotou o dracolich!', lost: 'O dracolich venceu esta rodada.' },
   boneDragon: { name: 'Dragão de ossos', Art: BoneDragon, of: 'do dragão de ossos', won: 'Você desmontou o dragão de ossos!', lost: 'O dragão de ossos venceu esta rodada.' },
   kitsune: { name: 'Kitsune', Art: Kitsune, of: 'da kitsune', won: 'Você derrotou a kitsune!', lost: 'A kitsune venceu esta rodada.' },

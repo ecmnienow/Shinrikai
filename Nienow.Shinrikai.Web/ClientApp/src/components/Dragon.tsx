@@ -1191,7 +1191,7 @@ export type DragonLook = {
   bare?: boolean
   bone?: (part: BonePart, k: number, s: number) => ReactNode
 }
-const DRAGON: DragonLook = {
+export const DRAGON: DragonLook = {
   name: 'Dragão',
   skin: SKIN,
   far: FAR,
@@ -1249,6 +1249,80 @@ export const stageOf = (hp: number, max: number) => {
   if (ratio > 0.5) return 1
   if (ratio > 0.25) return 2
   return ratio > 0 ? 3 : 4
+}
+
+/**
+ * Cabeça do dragão, sem o encaixe no pescoço (HEAD_FIT): crânio, mandíbula que abre na baforada (a cada fire segundos,
+ * de fireBegin), olho, narina com fumaça e brasa, chifres e o que a aparência põe nela. asleep fecha o olho com a
+ * pálpebra (dragon-lid), que a isca do túmulo (Barrow) abre ao acordar.
+ */
+export function DragonHead({ s, look = DRAGON, fire = 0, fireBegin, jaw, asleep }: { s: number; look?: DragonLook; fire?: number; fireBegin?: string; jaw?: JawMotion; asleep?: boolean }) {
+  const { bare } = look
+  const [skin, far, belly] = [look.skin[s], look.far[s], look.belly[s]]
+  return (
+    <>
+      {!bare && (
+        <>
+          <Horn part={FAR_HORN} shade />
+          <path d={MOUTH} fill="url(#dragon-mouth)" />
+          <Hide d={UPPER_PATH} clip="dragon-head-clip" fill={skin} field={HEAD_SCALES} form="url(#dragon-head-form)" />
+          <g clipPath="url(#dragon-head-clip)">
+            <ellipse cx="234" cy="87" rx="16" ry="9" fill="url(#dragon-occlusion)" />
+            <ellipse cx="272" cy="106" rx="16" ry="12" fill="url(#dragon-muscle)" opacity={0.6} />
+          </g>
+        </>
+      )}
+      {/* Mandíbula: gira na quina da boca para abrir na baforada. */}
+      <g>
+        {fire > 0 && <animateTransform key={s} attributeName="transform" type="rotate" values={[0, 0, JAW_OPEN, JAW_OPEN, 0, 0].map((a) => `${a} ${pt(HINGE)}`).join(';')} keyTimes={beats(fire, [1, 1.25, 2.3, 2.6])} dur={`${fire}s`} begin={fireBegin} repeatCount="indefinite" />}
+        {!bare && (
+          <>
+            <Hide d={JAW_PATH} clip="dragon-jaw-clip" fill={skin} field={HEAD_SCALES} form="url(#dragon-head-form)" />
+            <Plates part={CHIN_PLATES} fill={belly} />
+            <Ridge part={JAW_RIDGE} />
+            <path d={LOWER_FANGS} fill="url(#dragon-tooth)" stroke="#5A3B2C" strokeWidth={0.5} />
+          </>
+        )}
+        {look.jaw?.(s)}
+        {s === 4 && <path d="M170 120 Q168 127 155 128.5 Q161 125 161 120Z" fill="#9B4B4B" stroke="#542020" strokeWidth={0.6} />}
+      </g>
+      {!bare && (
+        <>
+          <Ridge part={HEAD_RIDGE} />
+          <path d={FANGS} fill="url(#dragon-tooth)" stroke="#5A3B2C" strokeWidth={0.5} />
+
+          <path d="M145.5 97.5 Q150 94.5 155 97 Q150.5 99 145.5 97.5Z" fill="#120605" />
+          <path d="M145 95.8 Q150 92.6 156 95.4" fill="none" stroke="#FFC9B2" strokeWidth={0.6} opacity={0.5} />
+          {s < 4 && <ellipse className="dragon-ember" cx="150" cy="97.3" rx="3.2" ry="1.7" fill="url(#dragon-ember)" />}
+
+          <path d="M220 88 Q229 80.5 244 83.5 Q240 90.5 222 90Z" fill="#160807" />
+          {s < 4 && (
+            <g>
+              <ellipse cx="233" cy="86.2" rx="5.6" ry="4.2" fill="url(#dragon-eye)" />
+              <ellipse cx="234" cy="86.2" rx="1.2" ry="3.9" fill="#120704" />
+              <circle cx="231" cy="84.4" r="1" fill="#FFF4D7" />
+              {s === 3 && <path d="M220 88 Q229 80.5 244 83.5 Q236 88 220 88Z" fill={skin} />}
+            </g>
+          )}
+          {asleep && <path className="dragon-lid" d="M220 88 Q229 80.5 244 83.5 Q240 90.5 222 90Z" fill={skin} stroke="#160807" strokeWidth={0.6} />}
+          {s === 4 && <path d="M220 88 Q229 80.5 244 83.5 Q240 90.5 222 90Z" fill={skin} />}
+          <path d={s === 4 ? 'M220.5 88.6 Q232 91 243.5 84.5' : 'M220 88 Q229 80.5 244 83.5'} fill="none" stroke="#160807" strokeWidth={1.3} strokeLinecap="round" />
+          <path d="M212 84 Q228 72 252 75 Q264 78 270 86 Q254 79 238 80 Q224 81 212 84Z" fill={far} stroke={EDGE} strokeWidth={0.7} />
+          <path d="M214 82.6 Q230 73.4 252 76.2" fill="none" stroke="#FFC9B2" strokeWidth={0.8} opacity={0.45} />
+
+          <Horn part={s < 2 ? NEAR_HORN : BROKEN_HORN} />
+          {s < 4 && (
+            <g className="dragon-smoke">
+              {[0, 1, 2, 3, 4].map((k) => <circle key={k} cx={147 - (k % 2) * 2} cy={95} r={3 + (k % 3)} fill="url(#dragon-smoke)" style={{ '--delay': `${-k * 0.52}s` } as CSSProperties} />)}
+            </g>
+          )}
+          {s >= 2 && <path d="M262 92 Q265 104 260 109 Q255 104 262 92Z" fill={BLOOD} />}
+        </>
+      )}
+      {jaw && look.head?.(s, jaw)}
+      {fireBegin && <Breath key={s} period={fire} begin={fireBegin} />}
+    </>
+  )
 }
 
 /**
@@ -1342,69 +1416,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
     </g>
   )
 
-  const head = (
-    <g transform={HEAD_FIT}>
-      {!bare && (
-        <>
-          <Horn part={FAR_HORN} shade />
-          <path d={MOUTH} fill="url(#dragon-mouth)" />
-          <Hide d={UPPER_PATH} clip="dragon-head-clip" fill={skin} field={HEAD_SCALES} form="url(#dragon-head-form)" />
-          <g clipPath="url(#dragon-head-clip)">
-            <ellipse cx="234" cy="87" rx="16" ry="9" fill="url(#dragon-occlusion)" />
-            <ellipse cx="272" cy="106" rx="16" ry="12" fill="url(#dragon-muscle)" opacity={0.6} />
-          </g>
-        </>
-      )}
-      {/* Mandíbula: gira na quina da boca para abrir na baforada. */}
-      <g>
-        {fire > 0 && <animateTransform key={s} attributeName="transform" type="rotate" values={[0, 0, JAW_OPEN, JAW_OPEN, 0, 0].map((a) => `${a} ${pt(HINGE)}`).join(';')} keyTimes={beats(fire, [1, 1.25, 2.3, 2.6])} dur={`${fire}s`} begin={fireBegin} repeatCount="indefinite" />}
-        {!bare && (
-          <>
-            <Hide d={JAW_PATH} clip="dragon-jaw-clip" fill={skin} field={HEAD_SCALES} form="url(#dragon-head-form)" />
-            <Plates part={CHIN_PLATES} fill={belly} />
-            <Ridge part={JAW_RIDGE} />
-            <path d={LOWER_FANGS} fill="url(#dragon-tooth)" stroke="#5A3B2C" strokeWidth={0.5} />
-          </>
-        )}
-        {look.jaw?.(s)}
-        {s === 4 && <path d="M170 120 Q168 127 155 128.5 Q161 125 161 120Z" fill="#9B4B4B" stroke="#542020" strokeWidth={0.6} />}
-      </g>
-      {!bare && (
-        <>
-          <Ridge part={HEAD_RIDGE} />
-          <path d={FANGS} fill="url(#dragon-tooth)" stroke="#5A3B2C" strokeWidth={0.5} />
-
-          <path d="M145.5 97.5 Q150 94.5 155 97 Q150.5 99 145.5 97.5Z" fill="#120605" />
-          <path d="M145 95.8 Q150 92.6 156 95.4" fill="none" stroke="#FFC9B2" strokeWidth={0.6} opacity={0.5} />
-          {s < 4 && <ellipse className="dragon-ember" cx="150" cy="97.3" rx="3.2" ry="1.7" fill="url(#dragon-ember)" />}
-
-          <path d="M220 88 Q229 80.5 244 83.5 Q240 90.5 222 90Z" fill="#160807" />
-          {s < 4 && (
-            <g>
-              <ellipse cx="233" cy="86.2" rx="5.6" ry="4.2" fill="url(#dragon-eye)" />
-              <ellipse cx="234" cy="86.2" rx="1.2" ry="3.9" fill="#120704" />
-              <circle cx="231" cy="84.4" r="1" fill="#FFF4D7" />
-              {s === 3 && <path d="M220 88 Q229 80.5 244 83.5 Q236 88 220 88Z" fill={skin} />}
-            </g>
-          )}
-          {s === 4 && <path d="M220 88 Q229 80.5 244 83.5 Q240 90.5 222 90Z" fill={skin} />}
-          <path d={s === 4 ? 'M220.5 88.6 Q232 91 243.5 84.5' : 'M220 88 Q229 80.5 244 83.5'} fill="none" stroke="#160807" strokeWidth={1.3} strokeLinecap="round" />
-          <path d="M212 84 Q228 72 252 75 Q264 78 270 86 Q254 79 238 80 Q224 81 212 84Z" fill={far} stroke={EDGE} strokeWidth={0.7} />
-          <path d="M214 82.6 Q230 73.4 252 76.2" fill="none" stroke="#FFC9B2" strokeWidth={0.8} opacity={0.45} />
-
-          <Horn part={s < 2 ? NEAR_HORN : BROKEN_HORN} />
-          {s < 4 && (
-            <g className="dragon-smoke">
-              {[0, 1, 2, 3, 4].map((k) => <circle key={k} cx={147 - (k % 2) * 2} cy={95} r={3 + (k % 3)} fill="url(#dragon-smoke)" style={{ '--delay': `${-k * 0.52}s` } as CSSProperties} />)}
-            </g>
-          )}
-          {s >= 2 && <path d="M262 92 Q265 104 260 109 Q255 104 262 92Z" fill={BLOOD} />}
-        </>
-      )}
-      {look.head?.(s, jaw)}
-      {fireBegin && <Breath key={s} period={fire} begin={fireBegin} />}
-    </g>
-  )
+  const head = <g transform={HEAD_FIT}><DragonHead s={s} look={look} fire={fire} fireBegin={fireBegin} jaw={jaw} /></g>
   return (
     <ClockContext.Provider value={clock}>
     <svg ref={svg} className={`dragon ${s === 4 ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`${look.name} com ${hp} de ${max} pontos de vida`}>
