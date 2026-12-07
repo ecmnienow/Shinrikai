@@ -950,6 +950,13 @@ details { margin-top: 0.75rem; }
 .tamamo .attack .tamamo-blast { transform-box: fill-box; transform-origin: 100% 50%; animation: tamamo-blast 0.8s ease-out; }
 .tamamo .hit .tamamo-sparks > * { transform-box: fill-box; transform-origin: center; animation: tamamo-spark 0.7s ease-out; }
 @keyframes tamamo-flick { 40% { rotate: 22deg; } }
+/* Fora da isca o leque fica fechado e abre no ataque: as lâminas se espalham do feixe e voltam, e os cordões seguem o canto. */
+.tamamo-slat { transform-box: view-box; transform-origin: 288px 152px; rotate: var(--fold); }
+.tamamo-follow { translate: var(--shut); }
+.tamamo .attack .tamamo-slat { animation: tamamo-unfold 1s ease-in-out; }
+.tamamo .attack .tamamo-follow { animation: tamamo-follow 1s ease-in-out; }
+@keyframes tamamo-unfold { 22%, 72% { rotate: 0deg; } }
+@keyframes tamamo-follow { 22%, 72% { translate: 0 0; } }
 @keyframes tamamo-blast { 0% { opacity: 0; scale: 0.1 0.6; } 30% { opacity: 1; } 100% { opacity: 0; scale: 1 1.1; } }
 @keyframes tamamo-spark { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: 140deg; } }
 /* Derrotada, some numa nuvem e a Sesshō-seki surge no lugar: a pose final é estática, a animação só parte dela. */
@@ -985,6 +992,51 @@ details { margin-top: 0.75rem; }
 @keyframes nasu-appear { from { opacity: 0; } }
 @keyframes nasu-steam { 0% { opacity: 0; translate: 0 0; scale: 0.6; } 25% { opacity: 0.9; } 100% { opacity: 0; translate: 14px -70px; scale: 3; } }
 @keyframes nasu-spin { to { rotate: 360deg; } }
+/* Itens de estudo na batalha da Tamamo: os ofuda dos acertos se mostram grandes com leitura e significado e voam para o
+   palácio; os kitsunebi levam as palavras erradas até o aluno; rótulos N5 marcam as viradas da lenda. */
+.tamamo-ofuda, .tamamo-unfurl, .tamamo-pop, .tamamo-wisp, .tamamo-label, .tamamo-throw, .tamamo-arrow, .tamamo-final-arrow { transform-box: view-box; transform-origin: 0 0; }
+.tamamo-gloss { opacity: 0; }
+.tamamo-flying { --flight: 2.8s; animation: tamamo-ofuda var(--flight) ease-in-out var(--delay) backwards; }
+.tamamo-flying .tamamo-gloss { animation: tamamo-gloss var(--flight) var(--delay) backwards; }
+.tamamo-wisp { opacity: 0; animation: tamamo-wisp 3.4s ease-in-out backwards; }
+.tamamo-label { opacity: 0; animation: tamamo-label 3.2s ease-in-out; }
+@keyframes tamamo-ofuda {
+  0% { opacity: 0; translate: var(--fx) var(--fy); scale: 1.4; }
+  10%, 58% { opacity: 1; translate: var(--fx) var(--fy); scale: 2.4; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes tamamo-gloss { 0% { opacity: 0; } 12%, 52% { opacity: 1; } 64%, 100% { opacity: 0; } }
+@keyframes tamamo-wisp {
+  0% { opacity: 0; translate: 0 0; scale: 0.4; }
+  12% { opacity: 1; scale: 1; }
+  80% { opacity: 1; translate: -120px -14px; scale: 1; }
+  100% { opacity: 0; translate: -150px -20px; scale: 1; }
+}
+@keyframes tamamo-label { 0% { opacity: 0; translate: 0 6px; } 15%, 75% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -6px; } }
+/* Revelação ao sair da isca: clarão, caudas abrindo da lombar, orelhas saltando e as chamas acendendo. */
+.tamamo-flash { opacity: 0; transform-box: fill-box; transform-origin: center; animation: tamamo-flash 1.4s ease-out; }
+.tamamo-unfurl { animation: tamamo-unfurl 1.3s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.tamamo-pop { animation: tamamo-pop 0.8s cubic-bezier(0.3, 1.8, 0.5, 1) 0.6s backwards; }
+.tamamo-ignite { animation: tamamo-ignite 0.7s ease-out backwards; }
+@keyframes tamamo-flash { 0% { opacity: 0; scale: 0.3; } 25% { opacity: 1; } 100% { opacity: 0; scale: 1.3; } }
+@keyframes tamamo-unfurl { from { scale: 0; rotate: -50deg; } }
+@keyframes tamamo-pop { from { scale: 1 0; } }
+@keyframes tamamo-ignite { from { opacity: 0; } }
+/* Golpes do aluno (ofuda em branco, flechas, a flecha final) e ataques dela, que a curam (vento com folhas, miasma). */
+.tamamo-throw { opacity: 0; animation: tamamo-throw 0.7s ease-out backwards; }
+.tamamo-arrow { opacity: 0; animation: tamamo-arrow 1.1s ease-out backwards; }
+.tamamo-final-arrow { opacity: 0; animation: tamamo-arrow 1.6s ease-out; }
+.tamamo-heal { opacity: 0; transform-box: fill-box; transform-origin: center; animation: tamamo-heal 1s ease-out; }
+.tamamo-heal-ring { animation-duration: 0.9s; }
+.tamamo-gust > path { opacity: 0; animation: tamamo-gust 0.8s ease-out; }
+.tamamo-gust-leaf { opacity: 0; transform-box: fill-box; transform-origin: center; animation: tamamo-gust-leaf 1.1s ease-out backwards; }
+.tamamo-miasma-puff { opacity: 0; transform-box: fill-box; transform-origin: 100% 50%; animation: tamamo-miasma-puff 1.4s ease-out backwards; }
+@keyframes tamamo-throw { 0% { opacity: 0; translate: -200px 20px; rotate: -300deg; } 20% { opacity: 1; } 75% { opacity: 1; translate: 0 0; rotate: 0deg; } 100% { opacity: 0; } }
+@keyframes tamamo-arrow { 0% { opacity: 0; translate: -260px -30px; } 8% { opacity: 1; } 35%, 80% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 0; } }
+@keyframes tamamo-heal { 0% { opacity: 0; scale: 0.6; } 30% { opacity: 1; } 100% { opacity: 0; scale: 1.25; } }
+@keyframes tamamo-gust { 0% { opacity: 0; translate: 40px 0; } 30% { opacity: 0.75; } 100% { opacity: 0; translate: -80px 0; } }
+@keyframes tamamo-gust-leaf { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 15% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: 540deg; } }
+@keyframes tamamo-miasma-puff { 0% { opacity: 0; scale: 0.3; translate: 60px 0; } 30% { opacity: 1; } 100% { opacity: 0; scale: 1.4; translate: -40px 0; } }
 @media (prefers-reduced-motion: reduce) {
   .dragon *, .kitsune *, .oni *, .gasha *, .ryu *, .bake *, .yuki *, .tamamo *, .joro *, .battle .hp > div { animation: none !important; transition: none !important; }
 }

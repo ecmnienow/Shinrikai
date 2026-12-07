@@ -4,7 +4,7 @@ import { BakeDanuki } from './BakeDanuki'
 import { BoneDragon } from './BoneDragon'
 import { DemonicDragon } from './DemonicDragon'
 import { Dracolich } from './Dracolich'
-import { Dragon, type DragonEvent } from './Dragon'
+import { Dragon, type DragonEvent, type StudyCard } from './Dragon'
 import { Gashadokuro } from './Gashadokuro'
 import { Jorogumo } from './Jorogumo'
 import { Kitsune } from './Kitsune'
@@ -41,9 +41,15 @@ const livesFor = (total: number) => Math.max(3, Math.floor(total * 0.2) + 1)
  * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, dracolich, dragão de ossos, kitsune,
  * gashadokuro, Ryū, bake-danuki, oni, yuki-onna, Tamamo-no-Mae, dragão demoníaco, jorōgumo ou nue); cada erro devolve um ponto a ela e custa um
  * coração ao aluno. A correção vem do servidor; a batalha
+ * repassa à criatura os itens acertados e errados (cards, de qualquer modalidade), que ela pode mostrar. A batalha
  * vive só no cliente e recomeça a cada rodada (lista nova). Perder não bloqueia o estudo.
  */
-export function Battle({ round, total, results }: { round: number; total: number; results: Record<number, { wrong: boolean }> | null }) {
+export function Battle({ round, total, results, cards }: {
+  round: number
+  total: number
+  results: Record<number, { wrong: boolean }> | null
+  cards?: Record<number, StudyCard>
+}) {
   // Tamanho da lista no início da rodada; a lista encolhe no "Refazer erradas" sem mudar a batalha.
   const [words, setWords] = useState(total)
   const max = hpFor(words)
@@ -78,7 +84,8 @@ export function Battle({ round, total, results }: { round: number; total: number
     // Derrotado nesta página, o dragão não se recupera dos erros dela.
     setHp(left === 0 ? 0 : Math.min(max, left + misses))
     setLives(Math.max(0, lives - misses))
-    setEvent({ kind: misses > 0 ? 'attack' : 'hit', id: (event?.id ?? 0) + 1 })
+    const pick = (wrong: boolean) => fresh.filter(([, r]) => r.wrong === wrong).flatMap(([id]) => cards?.[Number(id)] ?? [])
+    setEvent({ kind: misses > 0 ? 'attack' : 'hit', id: (event?.id ?? 0) + 1, right: pick(false), wrong: pick(true) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [results])
 

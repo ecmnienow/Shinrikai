@@ -49,6 +49,13 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
     }),
   })
 
+  // Para a batalha, o lado japonês de cada palavra com a leitura e o significado; só existe depois de corrigir, então
+  // não entrega a leitura antes.
+  const cards = Object.fromEntries(drill.page.map((i) => {
+    const other = drill.resultOf(i)?.expected[0] ?? ''
+    return [i.wordId, promptLang === 'ja' ? { text: i.prompt, reading: i.reading ?? undefined, meaning: other } : { text: other, meaning: i.prompt }]
+  }))
+
   // A recomendação mudou desde a escolha do aluno: a escolha é descartada e passa a valer a recomendada.
   const session = drill.session
   useEffect(() => {
@@ -90,7 +97,7 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
         </fieldset>
       </div>
 
-      {battle && drill.totalItems > 0 && <Battle round={drill.round} total={drill.totalItems} results={drill.results} />}
+      {battle && drill.totalItems > 0 && <Battle round={drill.round} total={drill.totalItems} results={drill.results} cards={cards} />}
 
       <DrillForm drill={drill}>
         {drill.page.map((item) => {

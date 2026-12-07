@@ -1,10 +1,11 @@
-import type { CSSProperties } from 'react'
-import { add, at, frame, noise, num, polar, pt, type Pt } from './art'
-import { stageOf, type DragonEvent } from './Dragon'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { add, at, frame, glide, noise, num, polar, pt, type Pt } from './art'
+import { stageOf, type DragonEvent, type StudyCard } from './Dragon'
+import { ImperialGarden } from './ImperialGarden'
 import { Face, FACES, type Expression, type FacePalette } from './Face'
 
-const TAILS = [9, 7, 5, 3, 1]
-const FLAMES = [4, 3, 2, 1, 0]
+// Fora da isca ela perde as caudas e as chamas uma a uma, em proporção à vida que resta.
+const TAILS = 9
 const FLAME_SPOTS: Pt[] = [[176, 62], [606, 118], [212, 232], [138, 166]]
 // Movimento parado (caudas, cabeça, leque): amplitude e duração do ciclo por faixa; derrotada, não se mexe.
 const AMPLITUDE = [1, 0.7, 0.45, 0.2, 0]
@@ -14,7 +15,7 @@ const HEAD_TILT = [0, 0, -3, -9, -9]
 const MOOD: Expression[] = ['smirk', 'smirk', 'fierce', 'fierce', 'closed']
 const TAMAMO_PALETTE: FacePalette = { skin: '#FBEDE4', lid: '#C0405A', iris: ['#C08A6A', '#5A3020'], lips: '#C8243A', blush: '#F07F92', brow: '#3A2626' }
 const FOX_IRIS: [string, string] = ['#F6D27A', '#C0801C']
-// O disfarce perde a cor a cada faixa; a aura dourada dá lugar à sombra da raposa.
+// O disfarce perde a cor aos poucos (glide); a aura dourada dá lugar à sombra da raposa.
 const SATURATION = [1, 0.9, 0.78, 0.62, 0.62]
 const AURA = [0.55, 0.42, 0.26, 0.12, 0]
 const MALICE = [0, 0, 0.22, 0.4, 0]
@@ -30,7 +31,36 @@ const KASANE = ['#D4A53A', '#6B7A2E', '#E9E2F2', '#C7B8DE', '#8E1B2A', '#F5EFE3'
 const UCHIKI = '#A797C6'
 const KARAGINU = '#9C1C2C'
 const SKY = [1, 0.6, 0.25, 0, 0]
+const RIBBON_FADE = [0.85, 0.5, 0, 0, 0]
+// Rachaduras de porcelana que se abrem conforme a vida cai (limite da fração de vida, traço).
+const CRACKS: [number, string][] = [[0.7, 'M366 66L362 71L365 75'], [0.6, 'M343 74L346.6 78L345 82'], [0.45, 'M361 87L358 92L360.6 96L358.4 101M358 92L353 94']]
 
+// Ofuda pregados com as palavras acertadas (x, y, giro): na cerca à esquerda e nos pilares e na sudare à direita, longe
+// da figura e das caudas.
+const SLOTS: [number, number, number][] = [[24, 236, -5], [62, 230, 4], [100, 238, -3], [138, 232, 5], [628, 96, -3], [650, 148, 4], [668, 98, -2], [670, 152, -4]]
+// Onde cada ofuda novo se mostra grande, com a leitura e o significado, antes de voar para o seu lugar.
+const SHOW: Pt[] = [[150, 84], [226, 70], [112, 156], [200, 150], [76, 96]]
+const FLIGHT_GAP = 0.45
+// Kitsunebi com as palavras erradas: saem dela um a um e flutuam até o aluno.
+const WISPS = 4
+const WISP_GAP = 0.8
+// Rótulos N5 de cada virada da lenda: a lua da isca, o fogo da revelação, o vento que apaga as luzes, as nuvens sobre a
+// lua, o bambu das flechas e a pedra. Ficam no alto à direita, fora de onde os ofuda se mostram (a vida cai num golpe).
+const LABELS: (StudyCard & { at: Pt })[] = [
+  { text: '月', reading: 'つき', meaning: 'lua', at: [160, 44] },
+  { text: '火', reading: 'ひ', meaning: 'fogo', at: [500, 40] },
+  { text: '風', reading: 'かぜ', meaning: 'vento', at: [560, 40] },
+  { text: '雲', reading: 'くも', meaning: 'nuvem', at: [440, 36] },
+  { text: '竹', reading: 'たけ', meaning: 'bambu', at: [540, 40] },
+  { text: '石', reading: 'いし', meaning: 'pedra', at: [520, 214] },
+]
+// Golpes e ataques por faixa: ofuda em branco (sem itens, nos atalhos do professor), flechas, folhas do vento do leque.
+const THROWS: Pt[] = [[318, 128], [334, 160], [322, 192]]
+const ARROW = 'M-40 0H0M-6 -2.6L0 0L-6 2.6M-36 -3.6L-30 0L-36 3.6M-32 -3.6L-26 0L-32 3.6'
+const ARROW_HITS: Pt[] = [[338, 140], [364, 196], [394, 116]]
+const GUST = 'M276 118C232 100 176 110 112 96M284 150C230 144 168 158 90 146M276 184C232 194 178 188 112 204'
+const GUST_LEAVES = [0, 1, 2, 3, 4, 5].map((k) => ({ at: [262 - noise(k + 300) * 30, 104 + k * 18] as Pt, dx: -170 - noise(k + 310) * 90, dy: (noise(k + 320) - 0.5) * 70 }))
+const MIASMA_PUFFS: [number, number, number][] = [[250, 150, 40], [196, 128, 34], [204, 186, 30], [146, 158, 38]]
 /**
  * Cauda de raposa: espinha curva (raiz na origem, ponta para cima arqueando para trás) com meia largura por ponto,
  * estreita na raiz e cheia até perto da ponta, que fecha arredondada como um pincel. O contorno é feito de lóbulos
@@ -72,11 +102,16 @@ const FAN_CORNER = add(FAN_PIVOT, polar(46, -165))
 const FAN_TIPS = Array.from({ length: 25 }, (_, k) => add(FAN_PIVOT, polar(46, -165 + k * 3.75)))
 const FAN = `M${pt(add(FAN_PIVOT, polar(6, -165)))}L${FAN_TIPS.map(pt).join('L')}L${pt(add(FAN_PIVOT, polar(6, -75)))}Z`
 const FAN_RIBS = FAN_TIPS.filter((_, k) => k % 2 === 0).map((tip) => `M${pt(FAN_PIVOT)}L${pt(tip)}`).join('')
-// Fechado, as varetas viram um feixe que alarga até a ponta, de onde passam a pender os cordões.
-const SHUT_TIP = add(FAN_PIVOT, polar(46, -124))
-const FAN_SHUT = `M${pt(add(FAN_PIVOT, polar(1.6, -30)))}L${pt(add(FAN_PIVOT, polar(46, -116)))}L${pt(SHUT_TIP)}L${pt(add(FAN_PIVOT, polar(1.6, 150)))}Z`
-const FAN_SHUT_RIBS = [-121.4, -118.6].map((a) => `M${pt(FAN_PIVOT)}L${pt(add(FAN_PIVOT, polar(46, a)))}`).join('')
-const SHUT_SHIFT = `translate(${num(SHUT_TIP[0] - FAN_CORNER[0])} ${num(SHUT_TIP[1] - FAN_CORNER[1])})`
+// Fora da isca o mesmo leque fica fechado: cada lâmina é um setor de 7,5° da pintura dele, girado até o feixe (centro em
+// -120°); nos ataques as lâminas se espalham até os 90° e voltam. O recorte vai do pivô e passa um pouco das bordas,
+// para não abrir frestas entre as lâminas.
+const SLATS = Array.from({ length: 12 }, (_, k) => {
+  const a = -165 + k * 7.5
+  return { d: `M${pt(FAN_PIVOT)}L${pt(add(FAN_PIVOT, polar(50, a - 0.3)))}L${pt(add(FAN_PIVOT, polar(50, a + 7.8)))}Z`, fold: -123.75 - a }
+})
+// Os cordões acompanham o canto do leque, que fechado vai com a primeira lâmina para a ponta do feixe.
+const CORNER_SHUT = add(FAN_PIVOT, polar(46, -165 + SLATS[0].fold))
+const CORDS_SHUT = `${num(CORNER_SHUT[0] - FAN_CORNER[0])}px ${num(CORNER_SHUT[1] - FAN_CORNER[1])}px`
 // Nuvens pintadas (suyari-gasumi) atravessando o leque, recortadas pelo contorno dele.
 const FAN_CLOUDS = [26, 36].map((r) => `M${pt(add(FAN_PIVOT, polar(r, -160)))}A${r} ${r} 0 0 1 ${pt(add(FAN_PIVOT, polar(r, -80)))}`).join('')
 // Cordões de seda que pendem do canto do leque, nas cores do kasane.
@@ -126,7 +161,7 @@ const RIBBON = (() => {
   return `M${band(1).join('L')}L${band(-1).reverse().join('L')}Z`
 })()
 // Céu noturno: lua crescente e estrelas de quatro pontas que somem com o disfarce.
-const MOON = 'M0 -12A12 12 0 1 0 0 12A9 9 0 1 1 0 -12Z'
+const MOON = 'M0 -12A12 12 0 1 0 0 12A14 14 0 0 1 0 -12Z'
 const STAR = 'M0 -5Q.6 -.6 5 0Q.6 .6 0 5Q-.6 .6 -5 0Q-.6 -.6 0 -5Z'
 const STARS: Pt[] = [[82, 92], [152, 24], [252, 16], [528, 28], [602, 58], [644, 184], [96, 236], [480, 14]]
 // Seigaiha (ondas) na barra branca do mo.
@@ -228,6 +263,85 @@ export function Hand({ skin }: { skin: string }) {
   )
 }
 
+/**
+ * Verdadeiro por ms depois que key muda, e na montagem: marca uma passagem que anima uma vez. A troca é guardada no
+ * próprio render, senão o estado novo aparece um quadro antes da animação; o prazo recomeça a cada troca.
+ */
+function useFresh(key: unknown, ms: number) {
+  const [seen, setSeen] = useState<unknown>(undefined)
+  const [fresh, setFresh] = useState(false)
+  if (seen !== key) {
+    setSeen(key)
+    setFresh(true)
+  }
+  useEffect(() => {
+    const timer = setTimeout(() => setFresh(false), ms)
+    return () => clearTimeout(timer)
+  }, [seen, ms])
+  return fresh
+}
+
+/**
+ * Ofuda pregados com as palavras acertadas na rodada, numerados para cada novo tomar o lugar seguinte (o mais antigo
+ * sai quando os lugares acabam); a rodada nova, com o evento nulo, limpa o palácio.
+ */
+function useOfuda(event: DragonEvent | null) {
+  const [seen, setSeen] = useState(event)
+  const [stuck, setStuck] = useState<{ card: StudyCard; n: number }[]>([])
+  if (seen !== event) {
+    setSeen(event)
+    const next = (stuck[stuck.length - 1]?.n ?? -1) + 1
+    setStuck(event ? [...stuck, ...(event.right ?? []).map((card, k) => ({ card, n: next + k }))].slice(-SLOTS.length) : [])
+  }
+  return stuck
+}
+
+/** Item de estudo legível sobre o cenário: leitura em cima (furigana), texto e significado embaixo, com contorno escuro. */
+function Gloss({ card, size }: { card: StudyCard; size: number }) {
+  return (
+    <g textAnchor="middle" fill="#FFF4D6" stroke="#1A1020" strokeWidth={num(size * 0.14)} strokeLinejoin="round" paintOrder="stroke">
+      {card.reading && <text y={num(-size * 0.68)} fontSize={num(size * 0.42)} lang="ja">{card.reading}</text>}
+      <text y={num(size * 0.36)} fontSize={size} lang="ja">{card.text}</text>
+      {card.meaning && <text y={num(size * 0.92)} fontSize={num(size * 0.42)} lang="pt-BR">{card.meaning}</text>}
+    </g>
+  )
+}
+
+/**
+ * Ofuda de papel com a palavra escrita na vertical (a letra encolhe nas palavras longas) e o selo vermelho embaixo. A
+ * leitura ao lado, como furigana vertical, e o significado embaixo só aparecem enquanto ele se mostra grande.
+ */
+function Ofuda({ card }: { card: StudyCard }) {
+  const size = Math.min(9, 36 / card.text.length)
+  return (
+    <g>
+      <rect x="-7" y="-24" width="14" height="48" fill="#F4EFE2" stroke="#B9B0A0" strokeWidth={0.5} />
+      <rect x="-5.6" y="-22.6" width="11.2" height="38" fill="none" stroke="#C8243A" strokeWidth={0.35} />
+      <text y="-3.4" fontSize={num(size)} fill="#2A2222" writingMode="vertical-rl" textAnchor="middle" fontFamily="serif" lang="ja">{card.text}</text>
+      <rect x="-3" y="17" width="6" height="5" fill="#C8243A" />
+      <g className="tamamo-gloss" textAnchor="middle" fill="#FFF4D6" stroke="#1A1020" strokeWidth={0.6} strokeLinejoin="round" paintOrder="stroke">
+        {card.reading && <text x="10.6" y="-3.4" fontSize="3.6" writingMode="vertical-rl" lang="ja">{card.reading}</text>}
+        {card.meaning && <text y="30" fontSize="4.4" lang="pt-BR">{card.meaning}</text>}
+      </g>
+    </g>
+  )
+}
+
+// Pintura do hiōgi aberto: papel dourado, nuvens suyari-gasumi, o sol vermelho e as varetas.
+function FanArt() {
+  return (
+    <g>
+      <path d={FAN} fill="url(#tamamo-fan)" stroke="#8A5A2A" strokeWidth={0.7} />
+      <g clipPath="url(#tamamo-fan-clip)">
+        <path d={FAN_CLOUDS} fill="none" stroke="#9FC2E0" strokeWidth={5} opacity={0.55} />
+        <path d={FAN_CLOUDS} fill="none" stroke="#F2B8C6" strokeWidth={2} opacity={0.7} transform="translate(0 4)" />
+        <circle cx={FAN_PIVOT[0] - 22} cy={FAN_PIVOT[1] - 24} r="6" fill="#C8243A" opacity={0.8} />
+      </g>
+      <path d={FAN_RIBS} fill="none" stroke="#8A5A2A" strokeWidth={0.4} opacity={0.6} />
+    </g>
+  )
+}
+
 // Rachaduras de porcelana no rosto: brilho claro por baixo, fio escuro por cima.
 function Crack({ d }: { d: string }) {
   return (
@@ -239,38 +353,56 @@ function Crack({ d }: { d: string }) {
 }
 
 /**
- * Tamamo-no-Mae da batalha, alternativa ao dragão com o mesmo contrato: a dama da corte de jūnihitoe (karaginu vermelho
- * com flores douradas sobre kimono lavanda estampado, kasane de ouro, oliva e lavanda nas bordas, guizo dourado com
- * borla na cintura, mo branco arrastando atrás e hakama escarlate), cabelo negro com mechas sobre o ombro e higanbana
+ * Tamamo-no-Mae da batalha, alternativa ao dragão com o mesmo contrato, no jardim do Seiryōden (`ImperialGarden`): a
+ * dama da corte de jūnihitoe (karaginu vermelho com flores douradas sobre kimono lavanda estampado, kasane de ouro,
+ * oliva e lavanda nas bordas, guizo dourado com borla na cintura, mo branco arrastando atrás e hakama escarlate), cabelo
+ * negro com mechas sobre o ombro e higanbana
  * no cabelo, rosto oval maquiado (contorno, iluminador, sombra, delineado em asa, lábios com brilho), hiōgi com
  * cordões de seda, orelhas e nove caudas douradas de pontas brancas, hagoromo flutuando em volta, céu de lua e
  * estrelas e kitsunebi alaranjado. Acima de 87,5% da vida ela é a isca: humana, sem orelhas, caudas nem chamas, com o
  * kimono caído dos ombros e o colo à mostra: puxa a gola cinco vezes, e os seios balançam; na sexta a gola
  * escorrega e fica caída por um instante, ela se assusta, a segura, cora e se esconde atrás do leque, e se recompõe
- * com uma piscadela. Abaixo disso se cobre. Acima de 75% ela se abana com o leque aberto; abaixo, o segura fechado.
- * A cada faixa de vida ela perde caudas (9, 7, 5, 3, 1) e chamas, a cor do disfarce e o céu se apagam e a raposa
- * aparece: os enfeites caem, o hagoromo esmaece e o rosto racha como porcelana (≤75%), o hagoromo some, olhos
+ * com uma piscadela. Abaixo disso se cobre. Na isca ela se abana com o leque sempre aberto; depois o segura fechado e o abre só nos ataques.
+ * Fora da isca ela perde as caudas e as chamas uma a uma conforme a vida cai, a cor do disfarce, a aura, o céu e o
+ * hagoromo se apagam aos poucos (glide), as rachaduras se abrem e, a cada faixa, a raposa aparece: os enfeites caem, o hagoromo esmaece e o rosto racha como porcelana (≤75%), o hagoromo some, olhos
  * dourados de pupila em fenda, marcas vermelhas, manga rasgada e a sombra da raposa ao fundo (≤50%), presas, garras,
  * orelhas para trás e um pedaço do rosto caído mostrando o pelo (≤25%). Derrotada (0), some numa nuvem e vira a
  * Sesshō-seki, a pedra da morte, partida ao meio com a corda sagrada e o miasma em volta, sobre as roupas caídas.
- * As animações ficam no index.css.
+ * Os itens corrigidos (StudyCard, de qualquer modalidade) entram na lenda: cada acerto é um ofuda que se mostra grande
+ * com a leitura e o significado e voa para o palácio, onde fica pregado; cada erro sai dela num kitsunebi com a palavra,
+ * a leitura e o significado. Ao sair da isca ela se revela (clarão, caudas, orelhas e chamas) e cada virada da lenda
+ * mostra um rótulo N5 (月, 火, 風, 雲, 竹, 石). Golpes do aluno: ofuda, as flechas dos caçadores a partir de 25% e a
+ * flecha final; ataques dela, que a curam com a aura pulsando: o vento do leque com folhas, a rajada de kitsunebi
+ * (≤50%) e o miasma (≤25%). As animações ficam no index.css.
  */
 export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
   const s = stageOf(hp, max)
+  const f = max > 0 ? hp / max : 0
   const lure = hp > max * LURE
+  // Ao sair da isca ela se revela uma vez (index.css): um clarão, as caudas se abrem da lombar, as orelhas saltam e as
+  // chamas acendem. Cada virada da lenda mostra o seu rótulo N5.
+  const reveal = useFresh(lure, 2600) && !lure
+  const phase = lure ? 0 : s + 1
+  const announce = useFresh(phase, 3200)
+  const stuck = useOfuda(event)
+  const fresh = event?.right?.length ?? 0
+  const first = (stuck[stuck.length - 1]?.n ?? 0) - fresh + 1
   const sleeve = lure ? SLEEVE_LURE : s < 2 ? SLEEVE : SLEEVE_TORN
   const farSleeve = lure ? FAR_SLEEVE_LURE : FAR_SLEEVE
   const skin = SKIN[s]
   const fox = s >= 2
   const face: FacePalette = { ...TAMAMO_PALETTE, skin, iris: fox ? FOX_IRIS : TAMAMO_PALETTE.iris }
-  const count = lure ? 0 : TAILS[s]
+  const count = lure || s === 4 ? 0 : Math.max(1, Math.ceil((TAILS * f) / LURE))
   const tails = Array.from({ length: count }, (_, i) => (count === 1 ? 30 : -18 + (i * 96) / (count - 1) + (noise(i + 3) - 0.5) * 14))
-  const open = s === 0
+  const open = lure
   const earTilt = (pivot: Pt) => (s >= 3 ? `rotate(26 ${pt(pivot)})` : undefined)
   const motion = { '--amp': AMPLITUDE[s], '--cycle': `${CYCLE[s]}s` } as CSSProperties
+  const sky = glide(SKY, f)
+  const shadow = glide(SHADOW, f)
+  const ribbon = glide(RIBBON_FADE, f)
 
   return (
-    <svg className={`tamamo ${s === 4 ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Tamamo-no-Mae com ${hp} de ${max} pontos de vida`}>
+    <svg className={`tamamo ${s === 4 ? 'dead' : ''} ${reveal ? 'reveal' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Tamamo-no-Mae com ${hp} de ${max} pontos de vida`}>
       <defs>
         <radialGradient id="tamamo-aura">
           <stop offset="0" stopColor="#FFD98A" stopOpacity={0.55} />
@@ -383,14 +515,16 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
         <clipPath id="tamamo-face-clip"><path d={FACE} /></clipPath>
         <clipPath id="tamamo-neckline-clip"><path d={BELOW_NECKLINE} /></clipPath>
         <clipPath id="tamamo-fan-clip"><path d={FAN} /></clipPath>
+        {SLATS.map(({ d }, k) => <clipPath key={d} id={`tamamo-slat-${k}`}><path d={d} /></clipPath>)}
         <clipPath id="tamamo-cuff-clip"><path d={LEFT_CUFF} /></clipPath>
         <clipPath id="tamamo-pile-clip"><path d={PILE} /></clipPath>
       </defs>
 
-      <circle cx="380" cy="150" r="190" fill="url(#tamamo-aura)" opacity={AURA[s]} />
-      <circle cx="320" cy="120" r="180" fill="url(#tamamo-malice)" opacity={MALICE[s]} />
-      {SKY[s] > 0 && (
-        <g opacity={SKY[s]}>
+      <ImperialGarden s={s} f={f} />
+      <circle cx="380" cy="150" r="190" fill="url(#tamamo-aura)" opacity={glide(AURA, f)} />
+      <circle cx="320" cy="120" r="180" fill="url(#tamamo-malice)" opacity={glide(MALICE, f)} />
+      {sky > 0 && (
+        <g opacity={sky}>
           <path d={MOON} fill="#F3D27A" transform="translate(116 46) rotate(-30)" />
           {STARS.map(([x, y], i) => (
             <g key={x} transform={`translate(${x} ${y}) scale(${num(0.6 + noise(i + 70) * 0.6)})`}>
@@ -399,21 +533,20 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
           ))}
         </g>
       )}
-      {SHADOW[s] > 0 && (
-        <g opacity={SHADOW[s]}>
+      {shadow > 0 && (
+        <g opacity={shadow}>
           <path d={FOX_SHADOW} fill="#3B1530" />
           <path d={FOX_EYE} fill="#FFB52A" />
         </g>
       )}
 
       <ellipse cx="400" cy="300" rx="150" ry="6" fill="#161313" opacity={0.28} filter="url(#tamamo-soft-shadow)" />
-      <path d="M54 300 H646" stroke="currentColor" strokeWidth={1} opacity={0.16} />
 
       <g key={event?.id} className={event?.kind}>
-        <g className="tamamo-figure" style={{ filter: `saturate(${SATURATION[s]})` }}>
+        <g className="tamamo-figure" style={{ filter: `saturate(${num(glide(SATURATION, f))})` }}>
           <g className="tamamo-breathe">
-            {s < 2 && (
-              <path className="tamamo-ribbon" d={RIBBON} fill="#7A5274" stroke={GOLD} strokeWidth={0.9} strokeLinejoin="round" opacity={s === 0 ? 0.85 : 0.5} />
+            {ribbon > 0 && (
+              <path className="tamamo-ribbon" d={RIBBON} fill="#7A5274" stroke={GOLD} strokeWidth={0.9} strokeLinejoin="round" opacity={num(ribbon)} />
             )}
             {tails.map((angle, i) => {
               const tail = TAIL_SHAPES[i % TAIL_SHAPES.length]
@@ -421,11 +554,13 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
               const root = `${num(TAIL_ROOT[0] + (noise(i + 11) - 0.5) * 12)} ${num(TAIL_ROOT[1] + (noise(i + 13) - 0.5) * 10)}`
               return (
                 <g key={i} transform={`translate(${root}) rotate(${num(angle)}) scale(${num(0.9 + noise(i + 7) * 0.12)})`}>
+                  <g className={reveal ? 'tamamo-unfurl' : undefined} style={{ animationDelay: `${0.35 + i * 0.08}s` }}>
                   <g className="tamamo-tail" style={{ animationDelay: `${-i * 0.22}s` }}>
                     <path d={tail.outline} fill="url(#tamamo-tail)" stroke="#8A5A1C" strokeWidth={0.5} strokeOpacity={0.4} />
                     <path d={tail.outline} fill="url(#tamamo-tail-side)" />
                     <path d={tail.dark} fill="none" stroke="#8A5212" strokeWidth={0.6} strokeLinecap="round" opacity={0.3} />
                     <path d={tail.light} fill="none" stroke="#FFFFFF" strokeWidth={0.7} strokeLinecap="round" opacity={0.4} />
+                  </g>
                   </g>
                 </g>
               )
@@ -520,7 +655,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
 
             <g className={lure ? 'tamamo-head tamamo-shy' : 'tamamo-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
               {!lure && (
-                <g transform={earTilt([352, 57])}>
+                <g transform={earTilt([352, 57])} className={reveal ? 'tamamo-pop' : undefined} style={{ transformOrigin: '352px 57px' }}>
                   <path d={FAR_EAR} fill="#B9781F" stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
                   <path d="M350.5 30L353 24L356 30.4Q353 29 350.5 30Z" fill={HAIR} />
                 </g>
@@ -559,8 +694,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
                 )}
               </g>
 
-              {s >= 1 && <Crack d="M366 66L362 71L365 75" />}
-              {s >= 2 && <Crack d="M361 87L358 92L360.6 96L358.4 101M358 92L353 94" />}
+              {CRACKS.filter(([below]) => !lure && f <= below).map(([, d]) => <Crack key={d} d={d} />)}
 
               <path d={CAP} fill={HAIR} />
               <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke="#6E6478" strokeWidth={0.7} opacity={0.45} />
@@ -585,7 +719,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
                 </g>
               )}
               {!lure && (
-                <g transform={earTilt([370, 58])}>
+                <g transform={earTilt([370, 58])} className={reveal ? 'tamamo-pop' : undefined} style={{ transformOrigin: '370px 58px' }}>
                   <path d={NEAR_EAR} fill={FUR} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
                   <path d={NEAR_EAR_INNER} fill="#FFF4DC" />
                   <path d="M366 52q2-8 5-16M370 53q1-9 3-15M374 54q0-7 1.4-12" fill="none" stroke="#E2C9A0" strokeWidth={0.6} />
@@ -628,7 +762,8 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
             <g transform={lure ? `translate(0 ${LURE_DROP})` : undefined}>
             <g className={lure ? 'tamamo-raise' : undefined}>
             <g className={open ? 'tamamo-fan tamamo-fanning' : 'tamamo-fan'}>
-              <g className={lure ? 'tamamo-hang' : undefined} transform={open ? undefined : SHUT_SHIFT}>
+              <g className={open ? undefined : 'tamamo-follow'} style={open ? undefined : ({ '--shut': CORDS_SHUT } as CSSProperties)}>
+              <g className={lure ? 'tamamo-hang' : undefined}>
               <g className="tamamo-cords">
                 {CORDS.map((d, k) => <path key={k} d={d} fill="none" stroke={KASANE[k]} strokeWidth={1.1} strokeLinecap="round" />)}
                 <g fill="#F2B8C6" stroke="#B85A72" strokeWidth={0.4}>
@@ -636,22 +771,12 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
                 </g>
               </g>
               </g>
-              {open ? (
-                <g>
-                  <path d={FAN} fill="url(#tamamo-fan)" stroke="#8A5A2A" strokeWidth={0.7} />
-                  <g clipPath="url(#tamamo-fan-clip)">
-                    <path d={FAN_CLOUDS} fill="none" stroke="#9FC2E0" strokeWidth={5} opacity={0.55} />
-                    <path d={FAN_CLOUDS} fill="none" stroke="#F2B8C6" strokeWidth={2} opacity={0.7} transform="translate(0 4)" />
-                    <circle cx={FAN_PIVOT[0] - 22} cy={FAN_PIVOT[1] - 24} r="6" fill="#C8243A" opacity={0.8} />
-                  </g>
-                  <path d={FAN_RIBS} fill="none" stroke="#8A5A2A" strokeWidth={0.4} opacity={0.6} />
+              </g>
+              {open ? <FanArt /> : SLATS.map(({ fold }, k) => (
+                <g key={fold} className="tamamo-slat" style={{ '--fold': `${fold}deg` } as CSSProperties}>
+                  <g clipPath={`url(#tamamo-slat-${k})`}><FanArt /></g>
                 </g>
-              ) : (
-                <g>
-                  <path d={FAN_SHUT} fill="#E6BC55" stroke="#8A5A2A" strokeWidth={0.7} />
-                  <path d={FAN_SHUT_RIBS} fill="none" stroke="#8A5A2A" strokeWidth={0.4} opacity={0.6} />
-                </g>
-              )}
+              ))}
               <Hand skin={skin} />
               {s === 3 && <path d="M284 148q-3.4 -.6 -5 2M283.4 151.6q-3.6 0 -4.6 3M284.4 155q-3 .8 -3.6 3.6" fill="none" stroke="#2A1E1A" strokeWidth={1} strokeLinecap="round" />}
             </g>
@@ -660,16 +785,88 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
           </g>
         </g>
 
-        <g className="tamamo-blast">
-          <path d="M250 136L92 92Q64 144 92 196L250 160Z" fill="url(#tamamo-blast)" />
-          {[[160, 128], [118, 150], [170, 168]].map(([x, y]) => <path key={x} d={FLAME} transform={`translate(${x} ${y}) rotate(-90) scale(.5)`} fill="url(#tamamo-flame-1)" />)}
-        </g>
+        {/* Ataques dela, que também a curam: o vento do leque com folhas (até 50%), a rajada de kitsunebi (≤50%) e o
+            miasma (≤25%); a aura pulsa em volta dela. */}
+        {event?.kind === 'attack' && (
+          <g>
+            <circle className="tamamo-heal" cx="370" cy="170" r="96" fill="url(#tamamo-aura)" />
+            <circle className="tamamo-heal tamamo-heal-ring" cx="370" cy="170" r="70" fill="none" stroke="#FFD98A" strokeWidth={2.4} />
+            {s < 2 && (
+              <g className="tamamo-gust">
+                <path d={GUST} fill="none" stroke="#F4EFE2" strokeWidth={2.2} strokeLinecap="round" strokeDasharray="46 26" opacity={0.75} />
+                {GUST_LEAVES.map(({ at: [x, y], dx, dy }, k) => (
+                  <g key={k} transform={`translate(${num(x)} ${num(y)})`}>
+                    <path className="tamamo-gust-leaf" d={LEAF} fill={k % 2 ? '#C8402A' : '#E28A2A'} transform="scale(1.8)" style={{ '--dx': `${num(dx)}px`, '--dy': `${num(dy)}px`, animationDelay: `${k * 0.06}s` } as CSSProperties} />
+                  </g>
+                ))}
+              </g>
+            )}
+            {s === 2 && (
+              <g className="tamamo-blast">
+                <path d="M250 136L92 92Q64 144 92 196L250 160Z" fill="url(#tamamo-blast)" />
+                {[[160, 128], [118, 150], [170, 168]].map(([x, y]) => <path key={x} d={FLAME} transform={`translate(${x} ${y}) rotate(-90) scale(.5)`} fill="url(#tamamo-flame-1)" />)}
+              </g>
+            )}
+            {s === 3 && MIASMA_PUFFS.map(([x, y, r], k) => (
+              <ellipse key={x} className="tamamo-miasma-puff" cx={x} cy={y} rx={r} ry={r * 0.7} fill="url(#tamamo-miasma)" style={{ animationDelay: `${k * 0.12}s` }} />
+            ))}
+            {(event.wrong ?? []).slice(0, WISPS).map((card, k) => (
+              <g key={k} transform={`translate(214 ${96 + k * 44})`}>
+                <g className="tamamo-wisp" style={{ animationDelay: `${k * WISP_GAP}s` }}>
+                  <g transform="translate(-30 4) scale(.7)">
+                    <circle cy="-4" r="22" fill="url(#tamamo-flame-glow)" />
+                    <path d={FLAME} fill="url(#tamamo-flame-0)" />
+                    <path d={FLAME} fill="url(#tamamo-flame-1)" transform="translate(0 4) scale(.65)" />
+                  </g>
+                  <g transform="translate(20 0)"><Gloss card={card} size={16} /></g>
+                </g>
+              </g>
+            ))}
+          </g>
+        )}
+        {/* Golpes do aluno, conforme a lenda: ofuda (os das palavras voam para o palácio; sem itens, voam em branco) e,
+            a partir de 25%, as flechas dos caçadores de Nasu. */}
+        {event?.kind === 'hit' && s < 3 && fresh === 0 && THROWS.map(([x, y], k) => (
+          <g key={x} transform={`translate(${x} ${y})`}>
+            <g className="tamamo-throw" style={{ animationDelay: `${k * 0.08}s` }}>
+              <rect x="-3.5" y="-12" width="7" height="24" fill="#F4EFE2" stroke="#B9B0A0" strokeWidth={0.4} />
+              <rect x="-1.6" y="7" width="3.2" height="3" fill="#C8243A" />
+            </g>
+          </g>
+        ))}
+        {event?.kind === 'hit' && s === 3 && ARROW_HITS.map(([x, y], k) => (
+          <g key={x} transform={`translate(${x} ${y}) rotate(${-8 + k * 6})`}>
+            <path className="tamamo-arrow" d={ARROW} fill="none" stroke="#8C6C4C" strokeWidth={1.4} strokeLinecap="round" style={{ animationDelay: `${k * 0.12}s` }} />
+          </g>
+        ))}
         <g className="tamamo-sparks" transform="translate(356 176)">
           {SPARKS.map(([dx, dy], k) => (
             <path key={k} d="M0 -5Q2 0 0 5Q-2 0 0 -5Z" fill={k % 2 ? '#F3CF7E' : '#FFFFFF'} style={{ '--dx': `${dx * 1.6}px`, '--dy': `${dy * 1.6}px` } as CSSProperties} />
           ))}
         </g>
       </g>
+
+      {s < 4 && stuck.map(({ card, n }) => {
+        const [x, y, a] = SLOTS[n % SLOTS.length]
+        const [sx, sy] = SHOW[n % SHOW.length]
+        const flying = n >= first
+        return (
+          <g key={n} transform={`translate(${x} ${y})`}>
+            <g
+              className={flying ? 'tamamo-ofuda tamamo-flying' : 'tamamo-ofuda'}
+              style={{ '--fx': `${sx - x}px`, '--fy': `${sy - y}px`, '--delay': `${num((n - first) * FLIGHT_GAP)}s` } as CSSProperties}
+            >
+              <g transform={`rotate(${a})`}><Ofuda card={card} /></g>
+            </g>
+          </g>
+        )
+      })}
+      {announce && (
+        <g key={`label-${phase}`} transform={`translate(${pt(LABELS[phase].at)})`}>
+          <g className="tamamo-label"><Gloss card={LABELS[phase]} size={20} /></g>
+        </g>
+      )}
+      {reveal && <ellipse className="tamamo-flash" cx="370" cy="160" rx="200" ry="150" fill="url(#tamamo-puff)" />}
 
       {s >= 1 && (
         <g transform="translate(236 297) rotate(-8)">
@@ -682,8 +879,8 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
         </g>
       )}
 
-      {FLAME_SPOTS.slice(0, lure ? 0 : FLAMES[s]).map(([x, y], i) => (
-        <g key={x} transform={`translate(${x} ${y})`}>
+      {FLAME_SPOTS.slice(0, lure ? 0 : Math.ceil((FLAME_SPOTS.length * f) / LURE)).map(([x, y], i) => (
+        <g key={x} transform={`translate(${x} ${y})`} className={reveal ? 'tamamo-ignite' : undefined} style={{ animationDelay: `${num(0.9 + i * 0.15)}s` }}>
           <g className="tamamo-flame" style={{ animationDelay: `${-i * 0.6}s` }}>
             <circle cy="-4" r="26" fill="url(#tamamo-flame-glow)" />
             <g className="tamamo-flicker" style={{ animationDelay: `${-i * 0.3}s` }}>
@@ -732,6 +929,10 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
             <ellipse cx="396" cy="196" rx="30" ry="18" fill="url(#tamamo-miasma)" />
           </g>
           <ellipse className="tamamo-poof" cx="380" cy="190" rx="110" ry="90" fill="url(#tamamo-puff)" />
+          {/* A flecha final dos caçadores, que a derruba antes de ela virar pedra. */}
+          <g transform="translate(392 176) rotate(-12)">
+            <path className="tamamo-final-arrow" d={ARROW} fill="none" stroke="#8C6C4C" strokeWidth={2} strokeLinecap="round" transform="scale(1.6)" />
+          </g>
         </g>
       )}
     </svg>

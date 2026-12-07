@@ -155,3 +155,14 @@ export const ellipse = (cx: number, cy: number, rx: number, ry: number): Shape =
     ],
   }
 }
+
+/**
+ * Valor por faixa de vida (as cinco de stageOf) interpolado pela fração de vida, para a mudança andar aos poucos dentro
+ * da faixa em vez de saltar na troca; a última faixa viva segura o próprio valor e a derrota (f = 0) usa o quinto.
+ */
+export const glide = (values: number[], f: number) => {
+  if (f <= 0) return values[4]
+  const p = Math.min(3, (1 - f) * 4)
+  const i = Math.floor(p)
+  return values[i] + (values[Math.min(3, i + 1)] - values[i]) * (p - i)
+}

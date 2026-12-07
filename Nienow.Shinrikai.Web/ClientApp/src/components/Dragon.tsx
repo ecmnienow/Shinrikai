@@ -2,10 +2,23 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, type CSS
 import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, pathOf, polar, pt, samples, STILL, wrap, type Pt, type Shape } from './art'
 
 /** Evento da última correção: golpe do aluno (acertos) ou ataque do dragão (erros). */
+/**
+ * Item corrigido que a criatura pode mostrar, de qualquer modalidade de estudo (palavra, kanji, gramática): o texto
+ * em japonês, a leitura em kana quando ele tem kanji e o significado.
+ */
+export interface StudyCard {
+  text: string
+  reading?: string
+  meaning?: string
+}
+
 export interface DragonEvent {
   kind: 'hit' | 'attack'
   /** Muda a cada correção, para a animação repetir mesmo com o mesmo tipo. */
   id: number
+  /** Itens acertados e errados nesta correção; os atalhos do professor não trazem nenhum. */
+  right?: StudyCard[]
+  wrong?: StudyCard[]
 }
 
 type Edge = (t: number, out: number) => Pt
