@@ -69,12 +69,12 @@ namespace Nienow.Shinrikai.Tests
         }
 
         [Fact]
-        public void Levels_are_cumulative_and_N1_means_all()
+        public void Levels_are_exact_and_N1_adds_the_kanjis_without_level()
         {
-            Assert.Equal(new[] { "N5" }, KanjiLevels.Cumulative("N5"));
-            Assert.Equal(new[] { "N5", "N4", "N3" }, KanjiLevels.Cumulative("n3"));
-            Assert.Null(KanjiLevels.Cumulative("N1"));
-            Assert.Throws<ArgumentException>(() => KanjiLevels.Cumulative("N9"));
+            Assert.Equal(new[] { "N5" }, KanjiLevels.Of("N5"));
+            Assert.Equal(new[] { "N3" }, KanjiLevels.Of("n3"));
+            Assert.Equal(new[] { "N1", null }, KanjiLevels.Of("N1"));
+            Assert.Throws<ArgumentException>(() => KanjiLevels.Of("N9"));
         }
 
         [Theory]

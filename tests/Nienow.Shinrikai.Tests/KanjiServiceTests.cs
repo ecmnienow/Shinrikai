@@ -25,10 +25,10 @@ namespace Nienow.Shinrikai.Tests
 
             public List<VocabularyForm> Forms { get; } = new List<VocabularyForm> { new VocabularyForm(1, "ひ", "日") };
 
-            public Task<IReadOnlyList<TKanji>> GetKanjisAsync(IReadOnlyList<string>? levels, CancellationToken ct = default) =>
+            public Task<IReadOnlyList<TKanji>> GetKanjisAsync(IReadOnlyList<string?>? levels, CancellationToken ct = default) =>
                 Task.FromResult<IReadOnlyList<TKanji>>(OfLevels(levels).ToList());
 
-            public Task<IReadOnlyList<TKanji>> GetMistakesAsync(int userId, IReadOnlyList<string>? levels, CancellationToken ct = default) =>
+            public Task<IReadOnlyList<TKanji>> GetMistakesAsync(int userId, IReadOnlyList<string?>? levels, CancellationToken ct = default) =>
                 Task.FromResult<IReadOnlyList<TKanji>>(OfLevels(levels).Where(k => (_monitors.Find(MonitorTables.Kanji, userId, k.ID)?.Counter ?? 0) > 0).ToList());
 
             public Task<IReadOnlyList<TKanji>> GetByIdsAsync(IReadOnlyList<int> ids, CancellationToken ct = default) =>
@@ -54,7 +54,7 @@ namespace Nienow.Shinrikai.Tests
                 return Task.CompletedTask;
             }
 
-            private IEnumerable<TKanji> OfLevels(IReadOnlyList<string>? levels) =>
+            private IEnumerable<TKanji> OfLevels(IReadOnlyList<string?>? levels) =>
                 levels == null ? Items : Items.Where(k => levels.Contains(k.JLPT));
         }
 
@@ -74,7 +74,7 @@ namespace Nienow.Shinrikai.Tests
             new TKanji { ID = id, KanjiLetter = letter, Kana = kana, Romaji = romaji, Info = info, JLPT = "N5" };
 
         [Fact]
-        public async Task Generate_uses_cumulative_levels_and_the_required_readings()
+        public async Task Generate_uses_only_the_level_kanjis_and_the_required_readings()
         {
             var n5 = await _service.GenerateAsync(7, "n5", false, new Random(1));
             Assert.Equal("N5", n5.Level);
@@ -82,8 +82,11 @@ namespace Nienow.Shinrikai.Tests
             Assert.Equal("日", item.Kanji);
             Assert.Equal(1, item.Inputs); // só ひ é usada no vocabulário; sem as exigências seriam 3
 
+            var n4 = await _service.GenerateAsync(7, "N4", false, new Random(1));
+            Assert.Equal(2, Assert.Single(n4.Pages.SelectMany(p => p)).KanjiId);
+
             var n1 = await _service.GenerateAsync(7, "N1", false, new Random(1));
-            Assert.Equal(new[] { 1, 2, 3 }, n1.Pages.SelectMany(p => p).Select(i => i.KanjiId).OrderBy(id => id));
+            Assert.Equal(3, Assert.Single(n1.Pages.SelectMany(p => p)).KanjiId);
         }
 
         [Fact]

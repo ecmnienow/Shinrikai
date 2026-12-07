@@ -22,7 +22,7 @@ namespace Nienow.Shinrikai.Kanji
 
         public async Task<KanjiSession> GenerateAsync(int userId, string level, bool mistakes, Random? rng = null, CancellationToken ct = default)
         {
-            var levels = KanjiLevels.Cumulative(level);
+            var levels = KanjiLevels.Of(level);
             var kanjis = mistakes
                 ? await _repository.GetMistakesAsync(userId, levels, ct)
                 : await _repository.GetKanjisAsync(levels, ct);

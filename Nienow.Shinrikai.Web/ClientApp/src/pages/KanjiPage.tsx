@@ -17,7 +17,7 @@ function Expected({ result }: { result: KanjiResult }) {
 }
 
 /**
- * Port de Views/Kanjis/Index.cshtml (Leitura de Kanjis): nível N5…N1 (cumulativo), páginas de 10,
+ * Port de Views/Kanjis/Index.cshtml (Leitura de Kanjis): nível N5…N1 (só os kanjis do nível; o N1 traz também os sem nível), páginas de 10,
  * uma caixa por leitura exigida no nível (até 3). O kanji só conta como acerto com todas as leituras certas.
  */
 export function KanjiPage() {

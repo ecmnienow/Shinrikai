@@ -86,17 +86,14 @@ namespace Nienow.Shinrikai.Kanji
         public static readonly string[] All = { "N5", "N4", "N3", "N2", "N1" };
 
         /// <summary>
-        /// KanjiManager.StartLoadingKanjis: níveis cumulativos (N4 = N5 + N4 …). N1 = todos os kanjis,
-        /// inclusive sem nível (null = sem filtro).
+        /// KanjiManager.StartLoadingKanjis: só os kanjis do nível escolhido; o N1 também traz os sem nível (null).
         /// </summary>
-        public static IReadOnlyList<string>? Cumulative(string level)
+        public static IReadOnlyList<string?> Of(string level)
         {
-            var index = Array.IndexOf(All, JlptLevel.Normalize(level));
+            var index = IndexOf(level);
             if (index < 0)
                 throw new ArgumentException($"Nível inválido: {level}", nameof(level));
-            if (index == All.Length - 1)
-                return null;
-            return All.Take(index + 1).ToArray();
+            return index == All.Length - 1 ? new[] { All[index], null } : new[] { All[index] };
         }
 
         /// <summary>Posição do nível em <see cref="All"/>, ou -1.</summary>

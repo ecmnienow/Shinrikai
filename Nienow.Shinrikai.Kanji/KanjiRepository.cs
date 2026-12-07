@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Data.Common;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Nienow.DataBaseConn;
@@ -9,8 +10,8 @@ namespace Nienow.Shinrikai.Kanji
 {
     public interface IKanjiRepository
     {
-        Task<IReadOnlyList<TKanji>> GetKanjisAsync(IReadOnlyList<string>? levels, CancellationToken ct = default);
-        Task<IReadOnlyList<TKanji>> GetMistakesAsync(int userId, IReadOnlyList<string>? levels, CancellationToken ct = default);
+        Task<IReadOnlyList<TKanji>> GetKanjisAsync(IReadOnlyList<string?>? levels, CancellationToken ct = default);
+        Task<IReadOnlyList<TKanji>> GetMistakesAsync(int userId, IReadOnlyList<string?>? levels, CancellationToken ct = default);
         Task<IReadOnlyList<TKanji>> GetByIdsAsync(IReadOnlyList<int> ids, CancellationToken ct = default);
         Task<TKanji?> GetByLetterAsync(string letter, CancellationToken ct = default);
         Task<byte[]?> GetImageAsync(int id, CancellationToken ct = default);
@@ -29,7 +30,7 @@ namespace Nienow.Shinrikai.Kanji
 
         private readonly IShinrikaiDb _db = db;
 
-        public Task<IReadOnlyList<TKanji>> GetKanjisAsync(IReadOnlyList<string>? levels, CancellationToken ct = default)
+        public Task<IReadOnlyList<TKanji>> GetKanjisAsync(IReadOnlyList<string?>? levels, CancellationToken ct = default)
         {
             var parameters = new List<(string Name, object? Value)>();
             var levelFilter = LevelFilter(levels, parameters);
@@ -37,7 +38,7 @@ namespace Nienow.Shinrikai.Kanji
             return _db.QueryAsync(Select + where, Map, ct, parameters.ToArray());
         }
 
-        public Task<IReadOnlyList<TKanji>> GetMistakesAsync(int userId, IReadOnlyList<string>? levels, CancellationToken ct = default)
+        public Task<IReadOnlyList<TKanji>> GetMistakesAsync(int userId, IReadOnlyList<string?>? levels, CancellationToken ct = default)
         {
             var parameters = new List<(string Name, object? Value)> { ("@USR", userId) };
             var levelFilter = LevelFilter(levels, parameters);
@@ -111,12 +112,16 @@ namespace Nienow.Shinrikai.Kanji
                 ct, parameters.ToArray());
         }
 
-        /// <summary>"UPPER(KNJ_JLPT) IN (...)", ou vazio quando <paramref name="levels"/> é null (sem filtro).</summary>
-        private static string LevelFilter(IReadOnlyList<string>? levels, List<(string Name, object? Value)> parameters)
+        /// <summary>
+        /// "UPPER(KNJ_JLPT) IN (...)", mais os kanjis sem nível quando <paramref name="levels"/> tem null;
+        /// vazio quando <paramref name="levels"/> é null (sem filtro).
+        /// </summary>
+        private static string LevelFilter(IReadOnlyList<string?>? levels, List<(string Name, object? Value)> parameters)
         {
             if (levels == null)
                 return "";
-            return $"UPPER(KNJ_JLPT) IN ({DbExtensions.InClause(levels, parameters, "lvl")})";
+            var filter = $"UPPER(KNJ_JLPT) IN ({DbExtensions.InClause(levels.Where(l => l != null), parameters, "lvl")})";
+            return levels.Contains(null) ? $"({filter} OR KNJ_JLPT IS NULL)" : filter;
         }
 
         private static List<(string Name, object? Value)> Parameters(TKanji kanji)
