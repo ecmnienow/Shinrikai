@@ -237,7 +237,7 @@ const sideLock = (i: number, amp: number, root: Pt, end: Pt, seed: number) => lo
  * Jorōgumo da batalha, alternativa ao dragão com o mesmo contrato: mulher de beleza sedutora (coque com kanzashi de
  * ouro, olhos de âmbar delineados de vermelho, kimono negro-violeta bordado com teias de ouro e obi dourado com laço)
  * cujo quadril vira o corpo de uma aranha-jorō, de abdome amarelo listrado e oito patas longas, diante de uma teia
- * dourada com orvalho e entre lírios-aranha. Acima de 87,5% da vida ela é a isca: humana, de kimono até o chão, sem
+ * dourada com orvalho e entre lírios-aranha, na cachoeira de Jōren (`JorenFalls`). Acima de 87,5% da vida ela é a isca: humana, de kimono até o chão, sem
  * aranha nem teia (só a sombra tem patas), chamando com a mão direita e abrindo a gola com a esquerda, no ciclo da
  * Tamamo-no-Mae: cinco puxões com o seio balançando, a aba escorrega, ela se assusta, segura, cora e fecha os olhos
  * virando o rosto, e se recompõe com uma piscadela. Ao sair da isca ela se revela: a saia cai em fumaça,
@@ -369,7 +369,7 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
         <clipPath id="joro-ground"><rect width="680" height="302" /></clipPath>
       </defs>
 
-      <JorenFalls />
+      <JorenFalls s={s} lure={lure} event={event} />
       <circle cx="380" cy="140" r="190" fill="url(#joro-aura)" opacity={AURA[s]} />
       {!lure && (
         <g clipPath="url(#joro-ground)" opacity={GOLD[s] * 0.5 + 0.5}>
