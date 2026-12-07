@@ -1,36 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
-import { BakeDanuki } from './BakeDanuki'
-import { BoneDragon } from './BoneDragon'
-import { DemonicDragon } from './DemonicDragon'
-import { Dracolich } from './Dracolich'
-import { Dragon, type DragonEvent, type StudyCard } from './Dragon'
-import { Gashadokuro } from './Gashadokuro'
-import { Jorogumo } from './Jorogumo'
-import { Kitsune } from './Kitsune'
-import { Nue } from './Nue'
-import { Oni } from './Oni'
-import { Ryu } from './Ryu'
-import { TamamoNoMae } from './TamamoNoMae'
-import { YukiOnna } from './YukiOnna'
-
-// Criaturas da batalha, com o mesmo contrato de desenho (vida, máximo e último evento).
-const CREATURES = {
-  dragon: { name: 'Dragão', Art: Dragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.' },
-  dracolich: { name: 'Dracolich', Art: Dracolich, of: 'do dracolich', won: 'Você derrotou o dracolich!', lost: 'O dracolich venceu esta rodada.' },
-  boneDragon: { name: 'Dragão de ossos', Art: BoneDragon, of: 'do dragão de ossos', won: 'Você desmontou o dragão de ossos!', lost: 'O dragão de ossos venceu esta rodada.' },
-  kitsune: { name: 'Kitsune', Art: Kitsune, of: 'da kitsune', won: 'Você derrotou a kitsune!', lost: 'A kitsune venceu esta rodada.' },
-  gashadokuro: { name: 'Gashadokuro', Art: Gashadokuro, of: 'do gashadokuro', won: 'Você derrotou o gashadokuro!', lost: 'O gashadokuro venceu esta rodada.' },
-  ryu: { name: 'Ryū', Art: Ryu, of: 'do Ryū', won: 'Você derrotou o Ryū!', lost: 'O Ryū venceu esta rodada.' },
-  bakeDanuki: { name: 'Bake-danuki', Art: BakeDanuki, of: 'do bake-danuki', won: 'Você derrotou o bake-danuki!', lost: 'O bake-danuki venceu esta rodada.' },
-  oni: { name: 'Oni', Art: Oni, of: 'do oni', won: 'Você derrotou o oni!', lost: 'O oni venceu esta rodada.' },
-  yukiOnna: { name: 'Yuki-onna', Art: YukiOnna, of: 'da yuki-onna', won: 'Você derrotou a yuki-onna!', lost: 'A yuki-onna venceu esta rodada.' },
-  demonicDragon: { name: 'Dragão demoníaco', Art: DemonicDragon, of: 'do dragão demoníaco', won: 'Você derrotou o dragão demoníaco!', lost: 'O dragão demoníaco venceu esta rodada.' },
-  tamamo: { name: 'Tamamo-no-Mae', Art: TamamoNoMae, of: 'da Tamamo-no-Mae', won: 'Você derrotou a Tamamo-no-Mae!', lost: 'A Tamamo-no-Mae venceu esta rodada.' },
-  jorogumo: { name: 'Jorōgumo', Art: Jorogumo, of: 'da jorōgumo', won: 'Você derrotou a jorōgumo!', lost: 'A jorōgumo venceu esta rodada.' },
-  nue: { name: 'Nue', Art: Nue, of: 'do nue', won: 'Você derrotou o nue!', lost: 'O nue venceu esta rodada.' },
-}
-type Creature = keyof typeof CREATURES
+import { CREATURES, type Creature } from './creatures'
+import type { DragonEvent, StudyCard } from './Dragon'
 
 // Cada palavra é corrigida uma vez e cada erro cura a criatura: com 60% da lista em vida, vencê-la exige uns 80% de
 // acertos; os corações (no mínimo três) acabam logo depois de 20% de erros.

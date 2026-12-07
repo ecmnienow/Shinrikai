@@ -3,19 +3,20 @@ import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } fr
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { DialogProvider } from './components/Dialogs'
 import { ServerStatus } from './components/ServerStatus'
-import { STUDENT_MENU, TEACHER_MENU, type MenuItem } from './menu'
+import { ADMIN_MENU, STUDENT_MENU, TEACHER_MENU, type MenuItem } from './menu'
 import { AboutPage } from './pages/AboutPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { ProfilePage } from './pages/ProfilePage'
 
 /** [Authorize] / [Authorize(Roles = "Administrator, Teacher")] do original. */
-function RequireAuth({ children, editors }: { children: ReactNode; editors?: boolean }) {
-  const { user, isEditor, loading } = useAuth()
+function RequireAuth({ children, editors, admins }: { children: ReactNode; editors?: boolean; admins?: boolean }) {
+  const { user, isEditor, isAdmin, loading } = useAuth()
   const location = useLocation()
   if (loading) return <p className="notice">Carregando…</p>
   if (!user) return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
   if (editors && !isEditor) return <main><p className="notice error">Acesso restrito a professores e administradores.</p></main>
+  if (admins && !isAdmin) return <main><p className="notice error">Acesso restrito a administradores.</p></main>
   return <>{children}</>
 }
 
@@ -52,7 +53,7 @@ function Dropdown({ label, groups }: { label: string; groups: MenuItem[][] }) {
 }
 
 function Header() {
-  const { user, isEditor, logout } = useAuth()
+  const { user, isEditor, isAdmin, logout } = useAuth()
   return (
     <header className="topbar">
       <Link to="/" className="brand">
@@ -62,6 +63,7 @@ function Header() {
         <nav className="menus" aria-label="Menu principal">
           <Dropdown label="Aluno" groups={STUDENT_MENU} />
           {isEditor && <Dropdown label="Professor" groups={[TEACHER_MENU]} />}
+          {isAdmin && <Dropdown label="Administrador" groups={[ADMIN_MENU]} />}
         </nav>
       )}
       <span className="spacer" />
@@ -78,8 +80,8 @@ function Header() {
   )
 }
 
-const routes = (items: MenuItem[], editors?: boolean) =>
-  items.map(({ to, page: Page }) => <Route key={to} path={to} element={<RequireAuth editors={editors}><Page /></RequireAuth>} />)
+const routes = (items: MenuItem[], editors?: boolean, admins?: boolean) =>
+  items.map(({ to, page: Page }) => <Route key={to} path={to} element={<RequireAuth editors={editors} admins={admins}><Page /></RequireAuth>} />)
 
 export default function App() {
   return (
@@ -94,6 +96,7 @@ export default function App() {
             <Route path="/perfil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
             {routes(STUDENT_MENU.flat())}
             {routes(TEACHER_MENU, true)}
+            {routes(ADMIN_MENU, false, true)}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

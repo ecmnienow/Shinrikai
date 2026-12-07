@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import { STUDENT_MENU, TEACHER_MENU, type MenuItem } from '../menu'
+import { ADMIN_MENU, STUDENT_MENU, TEACHER_MENU, type MenuItem } from '../menu'
 
 function Tiles({ title, items }: { title: string; items: MenuItem[] }) {
   return (
@@ -17,7 +17,7 @@ function Tiles({ title, items }: { title: string; items: MenuItem[] }) {
 
 /** Views/Home/Index.cshtml — página inicial com os mesmos atalhos do menu (só autenticado). */
 export function HomePage() {
-  const { isEditor } = useAuth()
+  const { isEditor, isAdmin } = useAuth()
 
   return (
     <main>
@@ -31,6 +31,7 @@ export function HomePage() {
 
       <Tiles title="Aluno" items={STUDENT_MENU.flat()} />
       {isEditor && <Tiles title="Professor" items={TEACHER_MENU} />}
+      {isAdmin && <Tiles title="Administrador" items={ADMIN_MENU} />}
     </main>
   )
 }

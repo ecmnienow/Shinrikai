@@ -1117,3 +1117,12 @@ details { margin-top: 0.75rem; }
 .dd-front-smoke { transition: filter 0.8s; }
 .demon.s3 .dd-front-smoke { filter: saturate(0.6) brightness(0.85); }
 .demon.s4 .dd-front-smoke { filter: grayscale(0.85) brightness(0.6); }
+/* Galeria de criaturas do administrador: miniaturas paradas e a selecionada animada no palco, na largura da página. */
+.creature-card { width: 100%; margin: 0; padding: 0.75rem; text-align: left; border-color: var(--border); }
+.creature-card[aria-pressed='true'] { background: var(--surface); }
+.creature-card.selected { outline: 2px solid var(--accent); }
+.creature-card.paused, .creature-card.paused * { animation-play-state: paused !important; }
+.creature-stage svg { max-height: none !important; }
+.creature-stage .controls { flex-wrap: nowrap; white-space: nowrap; }
+.creature-stage .controls label { flex: 1; min-width: 0; }
+.creature-stage .controls input[type='range'] { flex: 1; min-width: 3rem; width: auto; }

@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { CreaturesPage } from './pages/admin/CreaturesPage'
 import { DictionaryPage } from './pages/DictionaryPage'
 import { ExercisesPage } from './pages/ExercisesPage'
 import { GrammarPage } from './pages/GrammarPage'
@@ -41,4 +42,8 @@ export const TEACHER_MENU: MenuItem[] = [
   { to: '/professor/kanjis', label: 'Cadastro de kanjis', page: KanjiRegisterPage },
   { to: '/professor/textos', label: 'Cadastro de textos', page: TextRegisterPage },
   { to: '/professor/exercicios', label: 'Cadastro de exercícios', page: ExerciseRegisterPage },
+]
+
+export const ADMIN_MENU: MenuItem[] = [
+  { to: '/admin/criaturas', label: 'Criaturas', page: CreaturesPage },
 ]

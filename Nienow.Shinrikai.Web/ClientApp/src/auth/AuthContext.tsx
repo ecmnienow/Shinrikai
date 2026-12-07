@@ -6,6 +6,7 @@ interface AuthState {
   user: UserInfo | null
   /** Administrator ou Teacher ([Authorize(Roles = "Administrator, Teacher")] do original). */
   isEditor: boolean
+  isAdmin: boolean
   loading: boolean
   login: (username: string, password: string) => Promise<void>
   logout: () => Promise<void>
@@ -42,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, isEditor: user?.role === 'Administrator' || user?.role === 'Teacher', loading, login, logout, updateUser: setUser }),
+    () => ({ user, isEditor: user?.role === 'Administrator' || user?.role === 'Teacher', isAdmin: user?.role === 'Administrator', loading, login, logout, updateUser: setUser }),
     [user, loading, login, logout],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
