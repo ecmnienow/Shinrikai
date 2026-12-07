@@ -1,7 +1,7 @@
-import type { ReactNode, SVGProps } from 'react'
-import { add, noise, num, pt, STILL, type Pt } from './art'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type SVGProps } from 'react'
+import { add, blob, noise, num, pt, samples, STILL, type Pt } from './art'
 import { CRAWL_PIVOT, CRAWL_TILT, Dragon, SLUMP_PIVOT, SLUMP_TILT, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
-import { Graveyard } from './Graveyard'
+import { Carrion, Crow, Flying, Nastrond, Shroud, Surface, WATERLINE } from './Nastrond'
 
 // Sem a pata de trás de lá, a partir desta faixa ele se arrasta nas patas da frente, e no fim (late 2) cai para a
 // frente sobre os braços: o que pende do corpo inclinado gira de volta (hangOf) para pender na vertical, e o que cai
@@ -24,20 +24,6 @@ const MEAT = '#5A2A20'
 const FIBER = '#2E120D'
 const ROT = '#4C5A2A'
 const SLIME = '#47503A'
-
-// Contorno irregular e fechado em volta de c: uma elipse girada rot graus, com o raio variando pelo ruído (jag) e
-// suavizada pelos meios.
-const blob = ([cx, cy]: Pt, rx: number, ry: number, seed: number, jag = 0.3, rot = 0) => {
-  const [cos, sin] = [Math.cos((rot * Math.PI) / 180), Math.sin((rot * Math.PI) / 180)]
-  const pts = Array.from({ length: 12 }, (_, i): Pt => {
-    const a = (i / 12) * 2 * Math.PI
-    const k = 1 - jag / 2 + jag * noise(seed + i)
-    const [x, y] = [rx * k * Math.cos(a), ry * k * Math.sin(a)]
-    return [cx + x * cos - y * sin, cy + x * sin + y * cos]
-  })
-  const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-  return `M${pt(mid(pts[11], pts[0]))}${pts.map((p, i) => `Q${pt(p)} ${pt(mid(p, pts[(i + 1) % 12]))}`).join('')}Z`
-}
 
 // Fibras do músculo em volta de c, no sentido angle: riscos paralelos e levemente ondulados, de comprimento variado.
 const fibers = ([cx, cy]: Pt, r: number, angle: number, seed: number) => {
@@ -155,13 +141,36 @@ const TAIL_STUMP: Pt = [540, 198]
 const WING_STUMP = 'M398 168 L386 148'
 
 // Estágio extra (a 62,5%): a barriga se rasga de vez num talho largo, vazio por dentro (só o fundo das costelas), com
-// as pontas cortadas das tripas presas na borda e sangue escorrendo; os órgãos caem e ficam no chão.
+// as pontas cortadas das tripas presas na borda, alças de tripa penduradas balançando e sangue escorrendo; os órgãos
+// despencam do talho e ficam boiando no veneno.
 const GUT: Pt = [420, 238]
 const GUT_R = [34, 15]
 const GUT_BLOOD: [Pt, number, number][] = [[[404, 252], 22, 0], [[428, 253], 26, 0], [[446, 251], 18, 0]]
 const GUT_STUBS: [Pt, number][] = [[[396, 249], 100], [[414, 252], 80], [[438, 252], 95], [[452, 247], 70]]
+// Alças penduradas no talho (ponto de cima e a forma a partir dele): duas em U e um fio rasgado que termina pingando.
+const LOOPS: [Pt, string][] = [
+  [[400, 250], 'M0 0C-9 18 -5 40 8 39C21 38 25 19 22 2'],
+  [[422, 253], 'M0 0C-4 12 2 24 10 22C17 20 17 9 14 0'],
+  [[442, 251], 'M0 0C7 13 -4 28 2 42C4 48 1 53 4 58'],
+]
 
-function Gutted({ s }: { s: number }) {
+// Tripa: contorno escuro, o corpo rosado, os anéis e o brilho de cima.
+function Tube({ d, w = 5.2 }: { d: string; w?: number }) {
+  return (
+    <g fill="none" strokeLinecap="round">
+      <path d={d} stroke="#2E1612" strokeWidth={w + 1.8} />
+      <path d={d} stroke="#8A5E52" strokeWidth={w} />
+      <path d={d} stroke="#5A3A32" strokeWidth={w} strokeDasharray="0.8 5" opacity={0.6} />
+      <path d={d} stroke="#C99A88" strokeWidth={w * 0.27} opacity={0.7} transform="translate(-0.6 -1)" />
+    </g>
+  )
+}
+
+/**
+ * hang desfaz a inclinação do corpo, para as alças penderem na vertical; elas balançam e encurtam quando ele se
+ * arrasta (a barriga perto do chão) e somem na derrota, com o corpo deitado.
+ */
+function Gutted({ s, hang }: { s: number; hang: number }) {
   return (
     <g>
       <Hole id="dracolich-gut" c={GUT} rx={GUT_R[0] + s} ry={GUT_R[1]} seed={23} angle={0}>
@@ -175,58 +184,98 @@ function Gutted({ s }: { s: number }) {
           <ellipse cx={6.4} cy={0} rx={1.4} ry={2} fill="#3A1414" />
         </g>
       ))}
+      {s < 4 && LOOPS.map(([at, d], k) => (
+        <g key={k} transform={`translate(${pt(at)}) rotate(${hang}) scale(1 ${s >= 3 ? 0.6 : 1})`}>
+          <g>
+            {!STILL && <animateTransform attributeName="transform" type="rotate" values="-6;6;-6" dur={`${2.4 + k * 0.5}s`} repeatCount="indefinite" />}
+            <Tube d={d} w={4.6} />
+            {k === 2 && <ellipse cx={4} cy={59} rx={2.6} ry={1.8} fill="#3A1414" />}
+            {k === 2 && <path d="M4 60v6" stroke={BLOOD} strokeWidth={1.6} strokeLinecap="round" />}
+          </g>
+        </g>
+      ))}
     </g>
   )
 }
 
-// Órgão caindo da barriga até o chão (depois de delay segundos), onde fica; parado, já está no chão.
-function Organ({ delay, drop = 64, children }: { delay: number; drop?: number; children: ReactNode }) {
+/**
+ * Órgão que despenca do talho até at, onde fica boiando: sai do meio do talho girando turn graus, cai, quica no veneno
+ * e espirra. As animações começam ao montar (Organs), depois de delay; o relógio do SMIL do desenho já passou do 0
+ * quando a barriga se rasga, e um begin fixo as daria por terminadas. Parado, já está no lugar.
+ */
+function Organ({ at, delay, turn, children }: { at: Pt; delay: number; turn: number; children: ReactNode }) {
   if (STILL) return <g>{children}</g>
-  const dur = delay + 0.7
-  const k = (delay / dur).toFixed(3)
+  const [dx, dy] = [GUT[0] + (at[0] - GUT[0]) * 0.3 - at[0], GUT[1] + 12 - at[1]]
+  const fall = { 'data-delay': delay, begin: 'indefinite', fill: 'freeze' as const }
   return (
     <g>
-      <animate attributeName="opacity" values="0;0;1;1" keyTimes={`0;${k};${(delay / dur + 0.01).toFixed(3)};1`} dur={`${dur}s`} fill="freeze" />
-      <animateTransform attributeName="transform" type="translate" values={`0 ${-drop};0 ${-drop};0 0`} keyTimes={`0;${k};1`} calcMode="spline" keySplines="0 0 1 1;0.5 0 1 1" dur={`${dur}s`} fill="freeze" />
-      {children}
+      <g opacity={0}>
+        <set attributeName="opacity" to="1" {...fall} />
+        <animateTransform attributeName="transform" type="translate" values={`${num(dx)} ${num(dy)};0 0;0 -4;0 0`} keyTimes="0;0.7;0.85;1" calcMode="spline" keySplines="0.5 0 1 1;0 0 0.5 1;0.5 0 1 1" dur="0.9s" {...fall} />
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values={`${turn} ${pt(at)};0 ${pt(at)}`} dur="0.63s" {...fall} />
+          {children}
+        </g>
+      </g>
+      <ellipse cx={at[0]} cy={at[1] + 3} rx={2} ry={1} fill="none" stroke={BLOOD_LIGHT} strokeWidth={0.8} opacity={0}>
+        <animate attributeName="rx" values="2;18" dur="0.6s" {...fall} data-delay={delay + 0.63} />
+        <animate attributeName="ry" values="1;3.4" dur="0.6s" {...fall} data-delay={delay + 0.63} />
+        <animate attributeName="opacity" values="0.9;0" dur="0.6s" {...fall} data-delay={delay + 0.63} />
+      </ellipse>
     </g>
   )
 }
 
-// Tripas enroladas, fígado de dois lobos, estômago e coração, numa poça verde sob a barriga.
+// Tripas em duas voltas e um fio solto, fígado de dois lobos, estômago, coração, pulmão e rins, sobre a poça verde.
 const TUBE = 'M378 306C380 298 392 296 396 302C400 308 390 311 387 305C384 298 396 292 404 297C411 301 408 309 401 307C395 305 398 296 410 296C418 296 420 304 414 307'
+const STRAND = 'M404 309C428 313 450 303 474 308C488 311 498 305 514 308'
+const POOL: Pt = [432, 306]
 
 function Organs() {
+  const ref = useRef<SVGGElement>(null)
+  useEffect(() => ref.current?.querySelectorAll<SVGAnimationElement>('[data-delay]').forEach((a) => a.beginElementAt(Number(a.dataset.delay))), [])
   return (
-    <g transform="translate(-24 0)">
-      <Organ delay={0.55} drop={0}>
-        <path d={blob([424, 309], 38, 4.5, 880, 0.4)} fill={BLOOD} stroke={BLOOD_DARK} strokeWidth={0.6} />
-        <ellipse cx={410} cy={308} rx={10} ry={1.2} fill={BLOOD_LIGHT} opacity={0.6} />
+    <g ref={ref} transform="translate(-24 0)">
+      <path d={blob(POOL, 64, 5.5, 880, 0.4)} fill={BLOOD} stroke={BLOOD_DARK} strokeWidth={0.6} opacity={STILL ? 1 : 0}>
+        {!STILL && <animate attributeName="opacity" to="1" dur="0.8s" begin="indefinite" fill="freeze" data-delay={0.6} />}
+      </path>
+      <ellipse cx={POOL[0] - 20} cy={POOL[1] - 1} rx={16} ry={1.4} fill={BLOOD_LIGHT} opacity={0.5} />
+      <Organ at={[458, 309]} delay={0.14} turn={-30}>
+        <Tube d={STRAND} w={4.4} />
       </Organ>
-      <Organ delay={0}>
-        <g fill="none" strokeLinecap="round">
-          <path d={TUBE} stroke="#2E1612" strokeWidth={7} />
-          <path d={TUBE} stroke="#8A5E52" strokeWidth={5.2} />
-          <path d={TUBE} stroke="#5A3A32" strokeWidth={5.2} strokeDasharray="0.8 5" opacity={0.6} />
-          <path d={TUBE} stroke="#C99A88" strokeWidth={1.4} opacity={0.7} transform="translate(-0.6 -1)" />
-        </g>
+      <Organ at={[398, 302]} delay={0} turn={-40}>
+        <Tube d={TUBE} />
         <path d={blob([398, 304], 8, 3, 884, 0.5)} fill={ROT} opacity={0.4} />
       </Organ>
-      <Organ delay={0.12}>
-        <path d={blob([442, 304], 7, 4.5, 902, 0.25)} fill="#3E1614" stroke="#160606" strokeWidth={0.7} />
-        <path d={blob([432, 302], 11, 5.5, 900, 0.25)} fill="#4A1A18" stroke="#160606" strokeWidth={0.7} />
-        <ellipse cx={429} cy={300} rx={5} ry={1.6} fill="#8A4A44" opacity={0.5} />
-        <path d={blob([436, 304], 4, 2, 904, 0.5)} fill={ROT} opacity={0.45} />
+      <Organ at={[440, 302]} delay={0.08} turn={50}>
+        <g transform="translate(838 1) scale(-1 1)"><Tube d={TUBE} /></g>
       </Organ>
-      <Organ delay={0.22}>
-        <path d={blob([457, 303], 8, 5.5, 910, 0.25)} fill="#7D5E58" stroke="#2A1814" strokeWidth={0.7} />
-        <path d="M451 301Q456 304 462 300M452 305Q457 307 462 304" fill="none" stroke="#4A3430" strokeWidth={0.6} />
+      <Organ at={[474, 302]} delay={0.2} turn={35}>
+        <path d={blob([484, 304], 10, 5.5, 902, 0.25)} fill="#3E1614" stroke="#160606" strokeWidth={0.7} />
+        <path d={blob([470, 302], 14, 6.5, 900, 0.25)} fill="#4A1A18" stroke="#160606" strokeWidth={0.7} />
+        <ellipse cx={466} cy={299.5} rx={7} ry={1.8} fill="#8A4A44" opacity={0.5} />
+        <path d={blob([476, 304], 5, 2.4, 904, 0.5)} fill={ROT} opacity={0.45} />
       </Organ>
-      <Organ delay={0.3}>
-        <path d={blob([470, 305], 5, 4.5, 920, 0.2)} fill="#3A1212" stroke="#120404" strokeWidth={0.7} />
-        <path d="M468 301L467 297M472 301L474 298" stroke="#5A2424" strokeWidth={1.4} strokeLinecap="round" />
-        <ellipse cx={468.5} cy={303.5} rx={1.6} ry={1} fill="#8A3A3A" opacity={0.6} />
+      <Organ at={[500, 302]} delay={0.3} turn={-60}>
+        <path d={blob([500, 302], 10, 7, 910, 0.25)} fill="#7D5E58" stroke="#2A1814" strokeWidth={0.7} />
+        <path d="M493 300Q499 304 506 299M494 305Q500 307 507 303" fill="none" stroke="#4A3430" strokeWidth={0.6} />
+        <path d="M509 298l5 -3" stroke="#6A4A44" strokeWidth={2.4} strokeLinecap="round" />
       </Organ>
+      <Organ at={[364, 304]} delay={0.38} turn={90}>
+        <path d={blob([364, 304], 6.5, 6, 920, 0.2)} fill="#3A1212" stroke="#120404" strokeWidth={0.7} />
+        <path d="M361 299L360 294M366 299L368 295M364 298L364 293" stroke="#5A2424" strokeWidth={1.4} strokeLinecap="round" />
+        <ellipse cx={362} cy={302} rx={2} ry={1.2} fill="#8A3A3A" opacity={0.6} />
+      </Organ>
+      <Organ at={[524, 303]} delay={0.46} turn={-25}>
+        <path d={blob([524, 303], 13, 5.5, 930, 0.3)} fill="#8E6A66" stroke="#2A1814" strokeWidth={0.7} />
+        {samples(9).map((u, k) => <circle key={k} cx={num(514 + u * 20)} cy={num(301 + noise(k + 940) * 4)} r={0.8} fill="#4A2A28" opacity={0.6} />)}
+        <path d={blob([528, 304], 5, 2, 950, 0.5)} fill={ROT} opacity={0.5} />
+      </Organ>
+      {([[350, 307], [452, 309]] as Pt[]).map((at, k) => (
+        <Organ key={k} at={at} delay={0.54 + k * 0.08} turn={120}>
+          <path d={`M${at[0] - 4} ${at[1]}C${at[0] - 4} ${at[1] - 3} ${at[0] + 4} ${at[1] - 3} ${at[0] + 4} ${at[1]}C${at[0] + 4} ${at[1] + 2.6} ${at[0] + 1} ${at[1] + 2.6} ${at[0]} ${at[1] + 1}C${at[0] - 1} ${at[1] + 2.6} ${at[0] - 4} ${at[1] + 2.6} ${at[0] - 4} ${at[1]}Z`} fill="#5A1A1C" stroke="#160606" strokeWidth={0.6} />
+        </Organ>
+      ))}
     </g>
   )
 }
@@ -246,7 +295,7 @@ function Torso({ s, extra, late }: { s: number; extra: boolean; late: number }) 
       <Hole id="dracolich-flank" c={FLANK} rx={FLANK_R[s][0]} ry={FLANK_R[s][1]} seed={11}>
         <Bones d={RIBS} width={4} />
       </Hole>
-      {extra && <Gutted s={s} />}
+      {extra && <Gutted s={s} hang={hangOf(s, late)} />}
       {!extra && BELLY_R[s][0] > 0 && (
         <Hole id="dracolich-belly" c={BELLY} rx={BELLY_R[s][0]} ry={BELLY_R[s][1]} seed={17} angle={0}>
           <path d={GUTS} fill="none" stroke="#3A1E1A" strokeWidth={6.5} />
@@ -753,7 +802,7 @@ function Remains({ s, extra }: { s: number; extra: boolean }) {
  * inteiras se soltam e ficam caídas no chão: a asa de lá a 75%, a cauda a 50% (fica o toco), a asa de cá e a pata de trás de lá a
  * 25%, quando passa a se arrastar nas patas da frente; a 12,5% ele para, a cabeça cai e o peito deita sobre os braços. No estágio extra, a 62,5%, a barriga se rasga e os órgãos caem e ficam no chão até o fim. Sangue verde escorre dos buracos, dos tocos e da boca e pinga no chão, cada vez mais seguido, e de tempos em
  * tempos cai um pedaço de carne podre ou de couro; cada golpe do aluno espirra sangue e arranca um pedaço, que correm
- * para trás com o chão. Derrotado, ficam em volta dele poças verdes e pedaços de carne. Caminha por um cemitério à noite (Graveyard).
+ * para trás com o chão. Derrotado, ficam em volta dele poças verdes e pedaços de carne, e os corvos descem sobre a carcaça. Vadeia o rio de veneno de Náströnd (Nastrond), como Níðhöggr, o dragão que suga os mortos na Völuspá.
  */
 // Corte na raiz da pata de trás caída: carne com as fibras, o fêmur partido no meio e a gosma escorrendo.
 const STUMP = (
@@ -781,7 +830,7 @@ const LOOK: DragonLook = {
   crawl: CRAWL,
   slump: 0.125,
   extraStage: 0.625,
-  scene: (_, speed) => <Graveyard speed={speed} />,
+  scene: (s, speed) => <Nastrond s={s} speed={speed} />,
   stump: STUMP,
   torso: (s, extra, late) => <Torso s={s} extra={extra} late={late} />,
   neck: (s, late) => <Neck s={s} late={late} />,
@@ -789,9 +838,99 @@ const LOOK: DragonLook = {
   head: (s, jaw) => <Head s={s} jaw={jaw} />,
   jaw: (s) => <Jaw s={s} />,
   over: (s, event, speed, extra, late) => <Over s={s} event={event} speed={speed} extra={extra} late={late} />,
-  ground: (s, extra) => <Remains s={s} extra={extra} />,
+  // O que cai boia por cima do veneno.
+  ground: (s, extra) => <><Surface /><Remains s={s} extra={extra} />{s === 4 && <Carrion />}</>,
+}
+
+/**
+ * Isca: com a vida quase cheia (acima de 87,5%, como a dos outros) Níðhöggr espreita submerso no rio de Náströnd, só
+ * com a cabeça fora do veneno, e um morto amortalhado boia diante do focinho com os corvos pousados nele e na cabeça,
+ * achando que é carniça. É o próprio Dragon, parado no primeiro quadro, descido sob a linha d'água (nastrond-sunk no
+ * index.css). Ao sair dela (rise) os corvos levantam voo, o morto afunda puxado por ele, o veneno espirra e o corpo
+ * sobe do rio em RISE_MS; só então ele anda, montado de novo já com o cenário, do mesmo quadro em que parou. Curado de
+ * volta à isca (sink), afunda de novo.
+ */
+const LURE = 0.875
+const RISE_MS = 2400
+type Entry = 'still' | 'rise' | 'sink'
+const SUNK_LOOK: DragonLook = { ...LOOK, scene: undefined, ground: undefined }
+
+// Diante do focinho: o morto boiando, com as moscas, e os corvos nele e no alto do crânio.
+const CORPSE: Pt = [104, 302]
+const LURE_CROWS: [Pt, boolean][] = [[[96, 295], false], [[116, 296], true], [[232, 251], false]]
+const BUBBLES = [[150, 0], [138, 1.3], [160, 2.4], [146, 3.1]]
+
+function Lure({ hp, max }: { hp: number; max: number }) {
+  return (
+    <svg className="dragon nastrond-lure" viewBox="0 0 680 330" role="img" aria-label={`Dracolich espreitando submerso no rio de veneno, com ${hp} de ${max} pontos de vida`}>
+      <Surface />
+      {/* Ondas em volta do pescoço, que entra na água. */}
+      {[0, 1.6].map((delay, k) => (
+        <ellipse key={k} className="nastrond-ripple" cx={236} cy={WATERLINE + 1} rx={30} ry={3} fill="none" stroke="#9AE0A0" strokeWidth={0.8} opacity={STILL ? 0.4 : 0}>
+          {!STILL && <animate attributeName="rx" values="26;60" dur="3.2s" begin={`${delay}s`} repeatCount="indefinite" />}
+          {!STILL && <animate attributeName="opacity" values="0.6;0" dur="3.2s" begin={`${delay}s`} repeatCount="indefinite" />}
+        </ellipse>
+      ))}
+      {!STILL && BUBBLES.map(([x, delay], k) => (
+        <circle key={k} cx={x} cy={WATERLINE} r={1.6} fill="url(#nastrond-bubble)" opacity={0}>
+          <animate attributeName="cy" values={`${WATERLINE + 4};${WATERLINE - 3}`} dur="4s" begin={`${delay}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.2;0.85;1" dur="4s" begin={`${delay}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+      <g className="nastrond-corpse">
+        <g>
+          {!STILL && <animateTransform attributeName="transform" type="translate" values="0 0;3 1.2;0 0" dur="5s" repeatCount="indefinite" />}
+          <Shroud at={CORPSE} turn={-3} k={1.05} />
+          {!STILL && [0, 1, 2, 3, 4].map((k) => (
+            <circle key={k} r={0.7} fill="#0A0A0A">
+              <animateMotion path={`M${CORPSE[0] - 6 + k * 3} ${CORPSE[1] - 14}a${6 + k} ${3 + k * 0.6} 0 1 ${k % 2} 0.1 0`} dur={`${num(1.2 + noise(k + 5300) * 1.4)}s`} repeatCount="indefinite" />
+            </circle>
+          ))}
+        </g>
+      </g>
+      <g className="nastrond-perched">
+        {LURE_CROWS.map(([at, flip], k) => <Crow key={k} at={at} flip={flip} k={0.95} seed={k * 11 + 5400} />)}
+      </g>
+      {/* Os mesmos corvos em voo, escondidos até a saída da isca. */}
+      <g className="nastrond-flock">
+        {LURE_CROWS.map(([at], k) => (
+          <g key={k} transform={`translate(${at[0]} ${at[1] - 8})`}>
+            <g className="nastrond-flight" style={{ '--dx': `${-80 - k * 40}px`, '--dy': `${-150 + k * 20}px`, animationDelay: `${k * 0.12}s` } as CSSProperties}>
+              <Flying k={1.1} seed={k * 5 + 5500} />
+            </g>
+          </g>
+        ))}
+      </g>
+      <ellipse className="nastrond-splash" cx={330} cy={WATERLINE} rx={230} ry={10} fill="url(#nastrond-bubble)" />
+    </svg>
+  )
 }
 
 export function Dracolich(props: { hp: number; max: number; event: DragonEvent | null }) {
-  return <Dragon {...props} look={LOOK} />
+  const lure = props.max > 0 && props.hp / props.max > LURE
+  const [was, setWas] = useState(lure)
+  const [entry, setEntry] = useState<Entry>('still')
+  if (was !== lure) {
+    setWas(lure)
+    setEntry(STILL ? 'still' : lure ? 'sink' : 'rise')
+  }
+  const submerged = lure || entry === 'rise'
+  const box = useRef<HTMLDivElement>(null)
+  // Submerso, o corpo fica no primeiro quadro: ao montar de novo para andar, segue dali sem salto.
+  useLayoutEffect(() => {
+    if (submerged) box.current?.querySelector<SVGSVGElement>('.nastrond-sunk svg.dragon')?.pauseAnimations()
+  }, [submerged])
+  useEffect(() => {
+    if (entry === 'still') return
+    const t = setTimeout(() => setEntry('still'), RISE_MS)
+    return () => clearTimeout(t)
+  }, [entry])
+  if (!submerged) return <div className="nastrond-lair"><Dragon {...props} look={LOOK} /></div>
+  return (
+    <div ref={box} className={`nastrond-lair ${entry}`}>
+      <svg className="dragon" viewBox="0 0 680 330" aria-hidden="true"><Nastrond s={0} speed={0} /></svg>
+      <div className="nastrond-sunk"><Dragon {...props} look={SUNK_LOOK} /></div>
+      <Lure hp={props.hp} max={props.max} />
+    </div>
+  )
 }

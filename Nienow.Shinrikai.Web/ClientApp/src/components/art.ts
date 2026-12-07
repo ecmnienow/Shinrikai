@@ -14,6 +14,20 @@ export const STILL = typeof matchMedia === 'function' && matchMedia('(prefers-re
 export const num = (n: number) => n.toFixed(1)
 export const pt = ([x, y]: Pt) => `${num(x)} ${num(y)}`
 
+// Contorno irregular e fechado em volta de c: uma elipse girada rot graus, com o raio variando pelo ruído (jag) e
+// suavizada pelos meios.
+export const blob = ([cx, cy]: Pt, rx: number, ry: number, seed: number, jag = 0.3, rot = 0) => {
+  const [cos, sin] = [Math.cos((rot * Math.PI) / 180), Math.sin((rot * Math.PI) / 180)]
+  const pts = Array.from({ length: 12 }, (_, i): Pt => {
+    const a = (i / 12) * 2 * Math.PI
+    const k = 1 - jag / 2 + jag * noise(seed + i)
+    const [x, y] = [rx * k * Math.cos(a), ry * k * Math.sin(a)]
+    return [cx + x * cos - y * sin, cy + x * sin + y * cos]
+  })
+  const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  return `M${pt(mid(pts[11], pts[0]))}${pts.map((p, i) => `Q${pt(p)} ${pt(mid(p, pts[(i + 1) % 12]))}`).join('')}Z`
+}
+
 // Ponto da curva de Bézier cúbica c no parâmetro t (fora de 0..1, prolonga a curva).
 export const at = (c: Pt[], t: number): Pt => {
   const u = 1 - t

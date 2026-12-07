@@ -145,9 +145,10 @@ const NEAR_LAYER = (
 
 /**
  * Camada que corre para a direita (o dracolich anda para a esquerda) a factor da velocidade do chão: as duas cópias
- * emendadas cobrem a tela enquanto ela corre uma largura inteira. Parado (speed 0), fica onde está.
+ * emendadas cobrem a tela enquanto ela corre uma largura inteira. Parado (speed 0), fica onde está. Também a usa o
+ * cenário de Náströnd.
  */
-function Layer({ speed, factor, children }: { speed: number; factor: number; children: ReactNode }) {
+export function Layer({ speed, factor, children }: { speed: number; factor: number; children: ReactNode }) {
   // No relógio do dragão: muda de velocidade e para sem saltar (parada, fica onde estava).
   const clock = useContext(ClockContext)
   const channel = `graveyard-${factor}`

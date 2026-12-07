@@ -316,6 +316,61 @@ details { margin-top: 0.75rem; }
 @keyframes spirit-dive { 30% { translate: 0 -6px; scale: 1.05; } 100% { scale: 0.05; opacity: 0; } }
 .spirit-flash { transform-box: fill-box; transform-origin: center; opacity: 0; animation: spirit-flash 0.9s ease-out 0.6s; }
 @keyframes spirit-flash { 0% { scale: 0.2; opacity: 1; } 100% { scale: 2.6; opacity: 0; } }
+/* Túmulo do Beowulf (Barrow), ainda sem uso, guardado para a isca do dragão vermelho: ao acordar a taça sobe e some, o
+   chão treme, a cabeça se ergue com o olho aceso, um clarão sai da porta e o túmulo se apaga sobre o dragão que já anda
+   por baixo (1,9 s). */
+.barrow-lair { position: relative; }
+.barrow-lair > .dragon + .dragon { position: absolute; top: 0; left: 0; }
+.barrow-flare, .barrow-burst { opacity: 0; }
+.barrow-wake { animation: barrow-out 0.6s ease-in 1.3s forwards; }
+@keyframes barrow-out { to { opacity: 0; } }
+.barrow-wake .barrow-cup { animation: barrow-cup 0.5s ease-in forwards; }
+@keyframes barrow-cup { to { translate: 0 -40px; opacity: 0; } }
+.barrow-wake .barrow-shake { animation: barrow-shake 0.12s linear 0.45s 7; }
+@keyframes barrow-shake { 25% { translate: 2px -1px; } 75% { translate: -2px 1px; } }
+.barrow-head { transform-box: view-box; transform-origin: 340px 300px; }
+.barrow-wake .barrow-head { animation: barrow-head 0.8s ease-out 0.5s forwards; }
+@keyframes barrow-head { to { rotate: 9deg; translate: 0 -12px; } }
+.barrow-wake .barrow-flare { animation: barrow-flare 0.6s ease-out 0.5s forwards; }
+@keyframes barrow-flare { to { opacity: 1; } }
+.barrow-burst { transform-box: fill-box; transform-origin: center; }
+.barrow-wake .barrow-burst { animation: barrow-burst 0.8s ease-out 1s; }
+@keyframes barrow-burst { 0% { scale: 0.2; opacity: 1; } 100% { scale: 3; opacity: 0; } }
+/* Isca do dracolich: o Dragon parado, descido 190 de 330 sob a linha d'água (WATERLINE, 300) e recortado nela. Ao
+   sair da isca (rise, 2,4 s = RISE_MS no Dracolich) os corvos voam, o morto afunda, o veneno espirra e o corpo sobe;
+   curado de volta (sink), afunda e a isca reaparece. */
+.nastrond-lair { position: relative; }
+.nastrond-lair > .nastrond-sunk, .nastrond-lair > .nastrond-lure { position: absolute; top: 0; left: 0; width: 100%; }
+.nastrond-sunk { height: 100%; clip-path: inset(0 0 9.09% 0); }
+.nastrond-sunk > .dragon { translate: 0 57.6%; }
+.nastrond-sunk .dragon * { animation-play-state: paused !important; }
+/* Submerso, as asas ficam recolhidas sob o veneno; abrem ao subir, sem a pausa do resto do corpo. */
+.nastrond-sunk .dragon-wing { opacity: 0; }
+.nastrond-lair.rise .nastrond-sunk .dragon-wing { animation: nastrond-wing 1.3s ease-out 1s forwards running !important; }
+@keyframes nastrond-wing { from { opacity: 0; scale: 0.6 0.3; } to { opacity: 1; scale: 1 1; } }
+.nastrond-lair.rise .nastrond-sunk > .dragon { animation: nastrond-rise 1.9s cubic-bezier(0.3, 0.7, 0.4, 1) 0.45s forwards; }
+@keyframes nastrond-rise { to { translate: 0 0; } }
+.nastrond-lair.sink .nastrond-sunk > .dragon { animation: nastrond-sink 1.4s ease-in-out backwards; }
+@keyframes nastrond-sink { from { translate: 0 0; } }
+.nastrond-lair.sink .nastrond-lure { animation: nastrond-show 0.8s ease-out 1.2s backwards; }
+@keyframes nastrond-show { from { opacity: 0; } }
+.nastrond-flock, .nastrond-splash { opacity: 0; }
+.nastrond-lair.rise .nastrond-perched { animation: nastrond-hide 0.15s forwards; }
+@keyframes nastrond-hide { to { opacity: 0; } }
+.nastrond-lair.rise .nastrond-flock { opacity: 1; }
+.nastrond-flight { translate: var(--dx) var(--dy); opacity: 0; }
+.nastrond-lair.rise .nastrond-flight { animation: nastrond-flight 1.6s ease-in backwards; }
+@keyframes nastrond-flight { from { translate: 0 0; opacity: 1; } 80% { opacity: 1; } }
+.nastrond-corpse { transform-box: view-box; }
+.nastrond-lair.rise .nastrond-corpse { animation: nastrond-drag 1s ease-in 0.2s forwards; }
+@keyframes nastrond-drag { 30% { translate: 12px 0; } to { translate: 40px 14px; opacity: 0; } }
+.nastrond-splash { transform-box: fill-box; transform-origin: center; }
+.nastrond-lair.rise .nastrond-splash { animation: nastrond-splash 1.4s ease-out 0.5s; }
+@keyframes nastrond-splash { 0% { opacity: 0.9; scale: 0.4 1; } 100% { opacity: 0; scale: 1.2 3; } }
+/* Na derrota os corvos descem do alto à esquerda sobre a carcaça. */
+.nastrond-land { animation: nastrond-land 1.2s ease-out backwards; }
+@keyframes nastrond-land { from { translate: -60px -140px; opacity: 0; } 20% { opacity: 1; } }
+.nastrond-lair.rise .nastrond-ripple { animation: nastrond-hide 0.4s forwards; }
 .bone-slide { translate: var(--slide) 0; opacity: 0; animation: bone-slide 1.6s linear var(--start) backwards; }
 @keyframes bone-slide { from { translate: 0 0; opacity: 1; } }
 .battle .kitsune { width: 100%; height: auto; max-height: 300px; color: var(--text); }
