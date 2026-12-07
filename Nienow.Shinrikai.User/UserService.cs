@@ -19,8 +19,12 @@ namespace Nienow.Shinrikai.User
 
         private readonly IUserRepository _repository = repository;
 
-        public Task<TUser?> GetUserAsync(string login, CancellationToken ct = default) =>
-            _repository.GetByLoginAsync(login, ct);
+        /// <summary>Usuário excluído vira nulo: o token que ele ainda tiver deixa de valer em /auth/me e no perfil.</summary>
+        public async Task<TUser?> GetUserAsync(string login, CancellationToken ct = default)
+        {
+            var user = await _repository.GetByLoginAsync(login, ct);
+            return user?.Deleted == null ? user : null;
+        }
 
         /// <summary>Mensagem de ajuda da tela; sem <paramref name="force"/>, só se o aluno ainda não clicou em "Entendi".</summary>
         public Task<string> GetNotificationAsync(int userId, int notificationId, bool force, CancellationToken ct = default) =>
@@ -47,6 +51,9 @@ namespace Nienow.Shinrikai.User
                 await _repository.ReplacePasswordAsync(user.ID, stored!, PasswordHasher.Hash(password), ct);
             return user;
         }
+
+        /// <summary>Cria as colunas de cadastro e exclusão lógica, se faltarem (roda a cada início da API).</summary>
+        public Task EnsureUserColumnsAsync(CancellationToken ct = default) => _repository.EnsureUserColumnsAsync(ct);
 
         /// <summary>Troca por hash toda senha ainda em texto puro (roda a cada início da API).</summary>
         public async Task<int> HashPlainPasswordsAsync(CancellationToken ct = default)
@@ -79,7 +86,8 @@ namespace Nienow.Shinrikai.User
             return Response.Fail(string.Join(Environment.NewLine, messages));
         }
 
-        public static Response Validate(TUser user)
+        /// <summary>Sem <paramref name="checksPassword"/> (alteração que mantém a senha), a senha não é conferida.</summary>
+        public static Response Validate(TUser user, bool checksPassword = true)
         {
             if (string.IsNullOrEmpty(user.Name))
                 return Response.Fail("Nome de usuário inválido.");
@@ -87,6 +95,8 @@ namespace Nienow.Shinrikai.User
                 return Response.Fail("Email inválido.");
             if (string.IsNullOrEmpty(user.Login))
                 return Response.Fail("Login inválido.");
+            if (!checksPassword)
+                return Response.Ok();
             if (string.IsNullOrEmpty(user.Password))
                 return Response.Fail("Senha inválida.");
             if (user.Password.Length < MinPasswordLength)
@@ -158,6 +168,71 @@ namespace Nienow.Shinrikai.User
 
             await _repository.SignUpAsync(user, PasswordHasher.Hash(user.Password!), ct);
             return Response.Ok("Usuário cadastrado com sucesso!");
+        }
+
+        // ---- Manutenção pelo administrador ----
+
+        public Task<IReadOnlyList<TUser>> ListAsync(CancellationToken ct = default) => _repository.ListAsync(ct);
+
+        /// <summary>
+        /// ID 0 inclui, outro altera (senha em branco mantém a atual). O administrador
+        /// <paramref name="adminId"/> não pode tirar o próprio acesso: assim sempre resta um administrador.
+        /// </summary>
+        public async Task<Response> SaveAsync(TUser user, int adminId, CancellationToken ct = default)
+        {
+            user.Name = user.Name?.Trim();
+            user.Email = user.Email?.Trim();
+            user.Login = user.Login?.Trim();
+            if (user.Type != "A" && user.Type != "T")
+                user.Type = null;
+
+            if (user.ID == adminId && user.Type != "A")
+                return Response.Fail("Você não pode retirar o seu próprio acesso de administrador.");
+
+            var changesPassword = user.ID == 0 || !string.IsNullOrEmpty(user.Password) || !string.IsNullOrEmpty(user.RepeatPassword);
+            var validation = Validate(user, changesPassword);
+            if (!validation.OK)
+                return validation;
+
+            if (user.ID != 0 && await _repository.GetByIdAsync(user.ID, ct) == null)
+                return Response.Fail("Usuário não encontrado.");
+
+            var sameLogin = await _repository.GetByLoginAsync(user.Login!, ct);
+            if (sameLogin != null && sameLogin.ID != user.ID)
+                return Response.Fail($"O login \"{user.Login}\" já esta em uso.");
+            var sameEmail = await _repository.GetByEmailAsync(user.Email!, ct);
+            if (sameEmail != null && sameEmail.ID != user.ID)
+                return Response.Fail($"O email \"{user.Email}\" já esta em uso.");
+
+            var hash = changesPassword ? PasswordHasher.Hash(user.Password!) : null;
+            if (user.ID == 0)
+            {
+                await _repository.SignUpAsync(user, hash!, ct);
+                return Response.Ok("Usuário cadastrado com sucesso!");
+            }
+
+            await _repository.UpdateAsync(user, hash, ct);
+            return Response.Ok("Usuário alterado com sucesso!");
+        }
+
+        public async Task<Response> DeleteAsync(int userId, int adminId, CancellationToken ct = default)
+        {
+            if (userId == adminId)
+                return Response.Fail("Você não pode excluir o próprio usuário.");
+            if (await _repository.GetByIdAsync(userId, ct) == null)
+                return Response.Fail("Usuário não encontrado.");
+
+            await _repository.DeleteAsync(userId, ct);
+            return Response.Ok("Usuário excluído com sucesso!");
+        }
+
+        public async Task<Response> RestoreAsync(int userId, CancellationToken ct = default)
+        {
+            if (await _repository.GetByIdAsync(userId, ct) == null)
+                return Response.Fail("Usuário não encontrado.");
+
+            await _repository.RestoreAsync(userId, ct);
+            return Response.Ok("Usuário restaurado com sucesso!");
         }
 
         private static bool IsValidEmail(string? email) => !string.IsNullOrEmpty(email) && EmailRegex.IsMatch(email);

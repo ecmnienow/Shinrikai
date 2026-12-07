@@ -4,10 +4,11 @@ using Nienow.Shinrikai.User;
 
 namespace Nienow.Shinrikai.Api.Models
 {
-    /// <summary>Dados do usuário logado, sem a senha. Login e papel vão só para exibição.</summary>
-    public sealed class UserProfile(string? login, string? name, string? email, ESex sex, DateTime? birthday,
-        string? profession, string? otherLanguages, EJLPT jlpt, string role)
+    /// <summary>Dados do usuário sem a senha (no perfil, login e papel vão só para exibição).</summary>
+    public sealed class UserProfile(int id, string? login, string? name, string? email, ESex sex, DateTime? birthday,
+        string? profession, string? otherLanguages, EJLPT jlpt, string role, DateTime? created, DateTime? deleted)
     {
+        public int Id { get; } = id;
         public string? Login { get; } = login;
         public string? Name { get; } = name;
         public string? Email { get; } = email;
@@ -17,13 +18,16 @@ namespace Nienow.Shinrikai.Api.Models
         public string? OtherLanguages { get; } = otherLanguages;
         public EJLPT Jlpt { get; } = jlpt;
         public string Role { get; } = role;
+        /// <summary>Datas do cadastro e da exclusão lógica (para a listagem do administrador).</summary>
+        public DateTime? Created { get; } = created;
+        public DateTime? Deleted { get; } = deleted;
 
         public static UserProfile From(TUser user)
         {
             // Cadastro sem data grava 0001-01-01 (ou NULL): os dois viram "sem data".
             DateTime? birthday = user.Birthday.Year <= 1 ? null : user.Birthday;
-            return new UserProfile(user.Login, user.Name, user.Email, user.Sex, birthday,
-                user.Profession, user.OtherLanguages, user.JLPT, user.Role);
+            return new UserProfile(user.ID, user.Login, user.Name, user.Email, user.Sex, birthday,
+                user.Profession, user.OtherLanguages, user.JLPT, user.Role, user.Created, user.Deleted);
         }
     }
 

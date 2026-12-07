@@ -17,8 +17,9 @@ export interface AuthenticatedUser {
   user: UserInfo
 }
 
-/** GET /api/profile: dados do usuário logado (login e papel só para exibição). */
+/** GET /api/profile (usuário logado) e GET /api/users (manutenção pelo administrador). */
 export interface UserProfile {
+  id: number
   login: string
   name: string | null
   email: string | null
@@ -28,6 +29,10 @@ export interface UserProfile {
   otherLanguages: string | null
   jlpt: Jlpt
   role: Role
+  /** Data do cadastro (só em GET /api/users; nula para usuários antigos sem nenhuma interação). */
+  created?: string | null
+  /** Exclusão lógica (só em GET /api/users): preenchida, o usuário não entra no sistema. */
+  deleted?: string | null
 }
 
 export interface ProfileUpdateResult {

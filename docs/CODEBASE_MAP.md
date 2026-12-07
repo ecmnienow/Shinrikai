@@ -239,7 +239,7 @@ que são o que os testes cobrem.
 |---|---|---|
 | `Program.cs` | Kestrel (endpoints da config, 20 MB de corpo), proxy reverso opcional, DI, JWT, Swagger (só Development). Não serve o SPA | ~1.950 |
 | `ApiExceptionHandler.cs` | `DatabaseUnavailableException` → 503 com explicação; demais → 500 (detalhe só em Development) | 563 |
-| `Auth/PasswordMigration.cs` | `BackgroundService` que, ao iniciar, chama `UserService.HashPlainPasswordsAsync` (até 5 tentativas) | — |
+| `Auth/PasswordMigration.cs` | `BackgroundService` que, ao iniciar, cria `USERS.USR_CREATED` e `USR_DELETED` (exclusão lógica) se faltarem e chama `UserService.HashPlainPasswordsAsync` (até 5 tentativas) | — |
 | `Auth/JwtTokenService.cs` | `JwtOptions`, emissão HMAC-SHA256 (480 min), claim `shinrikai_session`, `User.UserId()/SessionId()` e `User.Jlpt(users)` (nível lido do banco) | 874 |
 | `Models/*Model.cs` | Corpos de requisição e resposta da API, um arquivo por controller (`AuthModel.cs`: `LoginRequest`, `AuthenticatedUser`, `UserInfo`; `ProfileModel.cs`: `UserProfile`…), os formulários de cadastro (`KanjiForm`, `WordForm`) e `FormFileExtensions.ReadBytes` | — |
 | `Controllers/*.cs` | 11 controllers, 51 ações. Base `ShinrikaiController` (`[Authorize]`, `Log` em INTERACTIONS com o nome da tela, nível do usuário, `Result`); `StudyController` acrescenta `POST interactions` (vocabulário, transcrição, kanjis) | ~7.800 |
@@ -544,7 +544,8 @@ Depois, `GET /{id}` devolve a pergunta sem a resposta, e o front embaralha as op
   - Schema: `database/schema.sql`.
   - Criar o banco local: `database/create-database.ps1`.
   - Apontar a API: `database/configure-connection.ps1`.
-  - Dar papel de professor/admin: `database/promote-user.ps1 -Login x`.
+  - Dar papel de professor/admin: tela Administrador → Manutenção de usuários (`/admin/usuarios`, API `/api/users`);
+    o primeiro administrador sai de `database/promote-user.ps1 -Login x`.
 - **Conteúdo didático novo (gramática, exercícios, kanji, vocabulário, textos):**
   - O conteúdo nunca entra neste repositório, que é público. Fica num repositório privado de conteúdo,
     clonado em `database/import/` (pasta ignorada pelo `.gitignore`). O `seed.sql` guarda só a amostra

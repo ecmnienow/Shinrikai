@@ -43,6 +43,8 @@ CREATE TABLE USERS (
   USR_OTHERLANGUAGES  VARCHAR(250),
   USR_JLPT            VARCHAR(4),                 -- 'N5'..'N1' ou NULL
   USR_TYPE            CHAR(1),                    -- 'A' administrador, 'T' professor, NULL/'S' aluno
+  USR_CREATED         TIMESTAMP,                  -- data do cadastro (não existia no original)
+  USR_DELETED         TIMESTAMP,                  -- exclusão lógica: preenchido, o usuário não entra (não existia no original)
   CONSTRAINT PK_USERS PRIMARY KEY (USRID),
   CONSTRAINT UQ_USERS_LOGIN UNIQUE (USR_LOGIN)
 );

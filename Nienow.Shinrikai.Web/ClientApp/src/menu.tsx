@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { CreaturesPage } from './pages/admin/CreaturesPage'
+import { UsersPage } from './pages/admin/UsersPage'
 import { DictionaryPage } from './pages/DictionaryPage'
 import { ExercisesPage } from './pages/ExercisesPage'
 import { GrammarPage } from './pages/GrammarPage'
@@ -45,5 +46,6 @@ export const TEACHER_MENU: MenuItem[] = [
 ]
 
 export const ADMIN_MENU: MenuItem[] = [
+  { to: '/admin/usuarios', label: 'Manutenção de usuários', page: UsersPage },
   { to: '/admin/criaturas', label: 'Criaturas', page: CreaturesPage },
 ]

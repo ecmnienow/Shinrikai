@@ -18,6 +18,10 @@ namespace Nienow.Shinrikai.User
         public ESex Sex { get; set; }
         /// <summary>USR_TYPE: "A" administrador, "T" professor, "S"/null aluno.</summary>
         public string? Type { get; set; }
+        /// <summary>USR_CREATED: nulo para quem é anterior à coluna e nunca usou o sistema.</summary>
+        public DateTime? Created { get; set; }
+        /// <summary>USR_DELETED: exclusão lógica; preenchido, o usuário não entra mais no sistema.</summary>
+        public DateTime? Deleted { get; set; }
 
         public string Role => Roles.FromUserType(Type);
     }

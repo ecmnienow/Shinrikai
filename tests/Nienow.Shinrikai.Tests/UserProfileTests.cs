@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -247,6 +248,96 @@ namespace Nienow.Shinrikai.Tests
             Assert.Empty(repo.Updates);
         }
 
+        private static TUser Edited(int id) =>
+            new TUser { ID = id, Name = "Bia", Email = "bia@b.com", Login = "bia", Type = "T" };
+
+        [Fact]
+        public async Task Admin_edit_without_password_keeps_it()
+        {
+            var repo = new FakeUsers();
+            Assert.True((await new UserService(repo).SaveAsync(Edited(2), 1)).OK);
+            Assert.Single(repo.Edits);
+            Assert.Null(repo.Edits[0].Hash);
+            Assert.Equal("T", repo.Edits[0].User.Type);
+        }
+
+        [Fact]
+        public async Task Admin_edit_with_password_hashes_it()
+        {
+            var repo = new FakeUsers();
+            var user = Edited(2);
+            user.Password = "nova123";
+            user.RepeatPassword = "nova123";
+            Assert.True((await new UserService(repo).SaveAsync(user, 1)).OK);
+            Assert.True(PasswordHasher.Verify("nova123", repo.Edits[0].Hash, out _));
+        }
+
+        [Fact]
+        public async Task Admin_save_rejects_taken_login_and_unknown_type()
+        {
+            var repo = new FakeUsers();
+            var service = new UserService(repo);
+
+            var user = Edited(2);
+            user.Login = "ANA";
+            Assert.False((await service.SaveAsync(user, 1)).OK);
+
+            var other = Edited(2);
+            other.Type = "X";
+            Assert.True((await service.SaveAsync(other, 1)).OK);
+            Assert.Null(repo.Edits.Single().User.Type);
+        }
+
+        [Fact]
+        public async Task Admin_create_requires_password()
+        {
+            var repo = new FakeUsers();
+            var user = new TUser { Name = "Caio", Email = "caio@b.com", Login = "caio", Type = "A" };
+            Assert.False((await new UserService(repo).SaveAsync(user, 1)).OK);
+
+            user.Password = "12345";
+            user.RepeatPassword = "12345";
+            Assert.True((await new UserService(repo).SaveAsync(user, 1)).OK);
+            Assert.Equal("A", (await repo.GetByLoginAsync("caio"))!.Type);
+        }
+
+        [Fact]
+        public async Task Admin_cannot_demote_or_delete_own_user()
+        {
+            var repo = new FakeUsers();
+            var service = new UserService(repo);
+            var self = Edited(1);
+            self.Type = "T";
+            Assert.False((await service.SaveAsync(self, 1)).OK);
+            Assert.False((await service.DeleteAsync(1, 1)).OK);
+            Assert.False((await service.DeleteAsync(99, 1)).OK);
+            Assert.True((await service.DeleteAsync(2, 1)).OK);
+            Assert.NotNull((await repo.GetByIdAsync(2))!.Deleted);
+        }
+
+        [Fact]
+        public async Task Deleted_user_cannot_log_in_until_restored()
+        {
+            var repo = new FakeUsers();
+            var service = new UserService(repo);
+            Assert.True((await service.DeleteAsync(2, 1)).OK);
+
+            // Exclusão lógica: o registro continua lá para o administrador, mas some para o login e o token.
+            Assert.NotNull(await repo.GetByIdAsync(2));
+            Assert.Null(await service.LoginAsync("bia", "senha2"));
+            Assert.Null(await service.GetUserAsync("bia"));
+
+            Assert.True((await service.RestoreAsync(2)).OK);
+            Assert.NotNull(await service.LoginAsync("bia", "senha2"));
+            Assert.False((await service.RestoreAsync(99)).OK);
+        }
+
+        private sealed class UserEditCall(TUser user, string? hash)
+        {
+            public TUser User { get; } = user;
+            public string? Hash { get; } = hash;
+        }
+
         private sealed class ProfileUpdateCall
         {
             public int UserId { get; set; }
@@ -266,21 +357,46 @@ namespace Nienow.Shinrikai.Tests
             private readonly Dictionary<int, string> _passwords = new Dictionary<int, string> { { 1, "senha1" }, { 2, "senha2" } };
 
             public List<ProfileUpdateCall> Updates { get; } = new List<ProfileUpdateCall>();
+            public List<UserEditCall> Edits { get; } = new List<UserEditCall>();
             public bool ColumnEnsured { get; private set; }
+
+            public Task<TUser?> GetByIdAsync(int userId, CancellationToken ct = default) =>
+                Task.FromResult(_users.FirstOrDefault(u => u.ID == userId));
+
+            public Task<IReadOnlyList<TUser>> ListAsync(CancellationToken ct = default) =>
+                Task.FromResult<IReadOnlyList<TUser>>(_users);
+
+            public Task UpdateAsync(TUser user, string? passwordHash, CancellationToken ct = default)
+            {
+                Edits.Add(new UserEditCall(user, passwordHash));
+                return Task.CompletedTask;
+            }
+
+            public Task DeleteAsync(int userId, CancellationToken ct = default)
+            {
+                _users.Single(u => u.ID == userId).Deleted = DateTime.Now;
+                return Task.CompletedTask;
+            }
+
+            public Task RestoreAsync(int userId, CancellationToken ct = default)
+            {
+                _users.Single(u => u.ID == userId).Deleted = null;
+                return Task.CompletedTask;
+            }
 
             public string Password(int id) => _passwords[id];
 
             public void SetPassword(int id, string stored) => _passwords[id] = stored;
 
             public Task<TUser?> GetByLoginAsync(string login, CancellationToken ct = default) =>
-                Task.FromResult(_users.FirstOrDefault(u => u.Login == login));
+                Task.FromResult(_users.FirstOrDefault(u => string.Equals(u.Login, login, StringComparison.OrdinalIgnoreCase)));
 
             public Task<TUser?> GetByEmailAsync(string email, CancellationToken ct = default) =>
                 Task.FromResult(_users.FirstOrDefault(u => u.Email == email));
 
             public Task<string?> GetStoredPasswordAsync(string login, CancellationToken ct = default)
             {
-                var user = _users.FirstOrDefault(u => u.Login == login);
+                var user = _users.FirstOrDefault(u => u.Login == login && u.Deleted == null);
                 return Task.FromResult(user == null ? null : _passwords[user.ID]);
             }
 
@@ -313,6 +429,8 @@ namespace Nienow.Shinrikai.Tests
                     .ToList();
                 return Task.FromResult<IReadOnlyList<PlainPassword>>(plain);
             }
+
+            public Task EnsureUserColumnsAsync(CancellationToken ct = default) => Task.CompletedTask;
 
             public Task EnsurePasswordColumnAsync(CancellationToken ct = default)
             {

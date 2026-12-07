@@ -249,6 +249,11 @@ details { margin-top: 0.75rem; }
 .data-table th { background: var(--surface-2); font-size: 0.9rem; }
 .data-table tr.selected td { background: var(--surface-2); }
 .data-table td.actions { width: 1%; white-space: nowrap; text-align: right; }
+.users-toolbar { margin-bottom: 1rem; }
+.users-toolbar input[type="search"] { flex: 1; min-width: 16rem; max-width: 24rem; }
+.users-toolbar .show-deleted { margin-left: auto; }
+.data-table tr.deleted td { color: var(--muted); }
+.data-table tr.deleted td:first-child { text-decoration: line-through; }
 
 /* Batalha contra o dragão (vocabulário). */
 .battle .hp { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }

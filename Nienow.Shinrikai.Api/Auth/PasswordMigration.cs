@@ -11,7 +11,8 @@ using Nienow.Shinrikai.User;
 namespace Nienow.Shinrikai.Api.Auth
 {
     /// <summary>
-    /// Ao iniciar a API, troca por hash as senhas ainda em texto puro (herdadas da base original).
+    /// Ao iniciar a API, cria USERS.USR_CREATED e USR_DELETED se faltarem e troca por hash as senhas ainda em texto puro
+    /// (herdadas da base original).
     /// Roda em segundo plano; enquanto isso, o login aceita a senha antiga e já a converte. Se o banco
     /// ainda não respondeu (a VM do Firebird pode subir depois), tenta de novo algumas vezes.
     /// </summary>
@@ -36,6 +37,7 @@ namespace Nienow.Shinrikai.Api.Auth
                     using (var scope = _scopes.CreateScope())
                     {
                         var users = scope.ServiceProvider.GetRequiredService<UserService>();
+                        await users.EnsureUserColumnsAsync(stoppingToken);
                         var count = await users.HashPlainPasswordsAsync(stoppingToken);
                         if (count > 0)
                             _logger.LogInformation("Senhas em texto puro convertidas para hash: {Count}.", count);
