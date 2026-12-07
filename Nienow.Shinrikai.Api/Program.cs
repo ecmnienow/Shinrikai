@@ -18,6 +18,7 @@ using Nienow.DataBaseConn;
 using Nienow.Shinrikai.Api;
 using Nienow.Shinrikai.Api.Auth;
 using Nienow.Shinrikai.Api.Controllers;
+using Nienow.Shinrikai.Battle;
 using Nienow.Shinrikai.Dictionary;
 using Nienow.Shinrikai.Exercises;
 using Nienow.Shinrikai.Grammar;
@@ -69,6 +70,7 @@ services.AddScoped<IGrammarRepository, GrammarRepository>().AddScoped<GrammarSer
 services.AddScoped<ITextRepository, TextRepository>().AddScoped<TextService>();
 services.AddScoped<IExerciseRepository, ExerciseRepository>().AddScoped<ExercisesService>();
 services.AddScoped<DictionaryService>();
+services.AddScoped<IBattleRepository, BattleRepository>().AddScoped<BattleService>();
 
 services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 services.AddExceptionHandler<ApiExceptionHandler>();

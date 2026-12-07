@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { LEVELS, type KanjiItem, type KanjiResult } from '../api/types'
+import { Battle } from '../components/Battle'
 import { PageTitle } from '../components/common'
 import { DrillForm, useDrill } from '../components/Drill'
 import { HELP, HelpButton } from '../components/Help'
@@ -39,6 +40,12 @@ export function KanjiPage() {
     }),
   })
 
+  // Para a batalha, cada kanji com as leituras pedidas no nível; só existem depois de corrigir.
+  const cards = Object.fromEntries(drill.page.map((k) => {
+    const r = drill.resultOf(k)
+    return [k.kanjiId, { text: k.kanji, reading: r && (r.required.length > 0 ? r.required : r.expected).join('、') }]
+  }))
+
   function setAnswer(kanjiId: number, index: number, value: string) {
     drill.setAnswers((a) => {
       const current = [...(a[kanjiId] ?? [])]
@@ -58,6 +65,8 @@ export function KanjiPage() {
           </label>
         ))}
       </div>
+
+      {drill.totalItems > 0 && <Battle modality="kanji" round={drill.round} total={drill.totalItems} results={drill.results} cards={cards} />}
 
       <DrillForm drill={drill}>
         {drill.page.map((k) => {

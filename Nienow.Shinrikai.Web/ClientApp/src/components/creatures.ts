@@ -29,3 +29,10 @@ export const CREATURES = {
   nue: { name: 'Nue', Art: Nue, of: 'do nue', won: 'Você derrotou o nue!', lost: 'O nue venceu esta rodada.' },
 }
 export type Creature = keyof typeof CREATURES
+
+/** Modalidades de estudo com batalha; o administrador escolhe a criatura de cada uma. */
+export const MODALITIES = { vocabulary: 'Estudo de vocabulário', kanji: 'Leitura de kanjis' }
+export type Modality = keyof typeof MODALITIES
+
+/** Criatura gravada para a modalidade; uma que não existe mais no cliente vira o dragão. */
+export const toCreature = (key?: string): Creature => (key && key in CREATURES ? key as Creature : 'dragon')

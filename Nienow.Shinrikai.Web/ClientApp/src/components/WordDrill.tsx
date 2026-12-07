@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../api/client'
 import type { Subject, VocabularyItem, VocabularyResult, VocabularyVariation } from '../api/types'
 import { Battle } from './Battle'
+import type { Modality } from './creatures'
 import { DrillForm, useDrill } from './Drill'
 
 /** Variante escolhida pelo aluno, com a aptidão vigente quando ele escolheu. */
@@ -14,7 +15,7 @@ export interface VariationChoice {
  * Tela de estudo em lista: Views/Vocabulary/Index.cshtml e Views/Transcription/Index.cshtml.
  * Assunto → lista embaralhada em páginas de 10 (ver {@link useDrill}).
  */
-export function WordDrill({ basePath, extraControls, sessionParams, promptLang, answerLang, variation, battle = false }: {
+export function WordDrill({ basePath, extraControls, sessionParams, promptLang, answerLang, variation, battle }: {
   /** "/vocabulary" ou "/transcription" */
   basePath: string
   /** Controles extras (ex.: direção da tradução) — mudam a sessão via sessionParams. */
@@ -24,8 +25,8 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
   answerLang: string
   /** Variação de páginas (só vocabulário): o aluno troca livremente entre múltipla escolha e digitação. */
   variation?: { choice: VariationChoice | null; onChange: (choice: VariationChoice | null) => void }
-  /** Mostra a batalha contra o dragão sobre a lista. */
-  battle?: boolean
+  /** Modalidade da batalha mostrada sobre a lista (sem ela, não há batalha). */
+  battle?: Modality
 }) {
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [subject, setSubject] = useState<Subject | null>(null)
@@ -97,7 +98,7 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
         </fieldset>
       </div>
 
-      {battle && drill.totalItems > 0 && <Battle round={drill.round} total={drill.totalItems} results={drill.results} cards={cards} />}
+      {battle && drill.totalItems > 0 && <Battle modality={battle} round={drill.round} total={drill.totalItems} results={drill.results} cards={cards} />}
 
       <DrillForm drill={drill}>
         {drill.page.map((item) => {

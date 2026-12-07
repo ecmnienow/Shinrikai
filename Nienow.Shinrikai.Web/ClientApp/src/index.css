@@ -687,12 +687,6 @@ details { margin-top: 0.75rem; }
 @keyframes seiryoden-flame { to { scale: 0.85 1.12; } }
 @keyframes seiryoden-glow { from { opacity: 0.7; } }
 @keyframes seiryoden-petal { 0% { translate: 0 0; rotate: 0deg; opacity: 0; } 10% { opacity: 0.9; } 50% { translate: 120px 60px; rotate: 200deg; } 90% { opacity: 0.9; } 100% { translate: 220px 130px; rotate: 420deg; opacity: 0; } }
-.creature-picker { position: fixed; left: 1rem; bottom: 1rem; z-index: 10; display: flex; flex-direction: column; gap: 0.5rem; background: var(--surface); box-shadow: var(--shadow); }
-.creature-picker input[type='range'] { width: 7rem; }
-.creature-picker .creatures { flex-direction: column; align-items: flex-start; gap: 0.25rem; }
-.creature-picker details { margin-top: 0; }
-.creature-picker summary { cursor: pointer; }
-.creature-picker details[open] summary { margin-bottom: 0.5rem; }
 .battle .oni { width: 100%; height: auto; max-height: 300px; color: var(--text); }
 .oni .hit { animation: dragon-hit 0.35s; }
 /* Caminhada, cabelo e fundo são SMIL (no Oni.tsx), em sincronia; aqui só a pancada e a derrota. */
@@ -1227,3 +1221,4 @@ details { margin-top: 0.75rem; }
 .creature-stage .controls { flex-wrap: nowrap; white-space: nowrap; }
 .creature-stage .controls label { flex: 1; min-width: 0; }
 .creature-stage .controls input[type='range'] { flex: 1; min-width: 3rem; width: auto; }
+.battle-settings label { flex: 1; min-width: 12rem; }

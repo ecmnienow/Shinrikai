@@ -33,6 +33,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nienow.Shinrikai.Api", "Nie
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nienow.Shinrikai.Web", "Nienow.Shinrikai.Web\Nienow.Shinrikai.Web.csproj", "{8928F61D-8E80-4A28-9F24-DF6318A0492F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nienow.Shinrikai.Battle", "Nienow.Shinrikai.Battle\Nienow.Shinrikai.Battle.csproj", "{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -211,6 +213,18 @@ Global
 		{8928F61D-8E80-4A28-9F24-DF6318A0492F}.Release|x64.Build.0 = Release|Any CPU
 		{8928F61D-8E80-4A28-9F24-DF6318A0492F}.Release|x86.ActiveCfg = Release|Any CPU
 		{8928F61D-8E80-4A28-9F24-DF6318A0492F}.Release|x86.Build.0 = Release|Any CPU
+		{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}.Debug|x64.Build.0 = Debug|Any CPU
+		{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}.Debug|x86.Build.0 = Debug|Any CPU
+		{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}.Release|x64.ActiveCfg = Release|Any CPU
+		{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}.Release|x64.Build.0 = Release|Any CPU
+		{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}.Release|x86.ActiveCfg = Release|Any CPU
+		{EEC2D0DB-6B2B-4B94-981F-9EB90A7D26FC}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

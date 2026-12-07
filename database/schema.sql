@@ -146,6 +146,15 @@ CREATE TABLE TRL_MONITOR (
   CONSTRAINT UQ_TRL_MONITOR UNIQUE (TMN_USR_ID, TMN_VCB_ID)
 );
 
+/* ---------------------------------------------------------------- Batalhas (não existia no original) */
+
+/* Criatura que cada modalidade de estudo ('vocabulary', 'kanji') desafia; sem linha, o dragão. */
+CREATE TABLE BATTLES (
+  BAT_MODALITY  VARCHAR(30) NOT NULL,
+  BAT_CREATURE  VARCHAR(30) NOT NULL,
+  CONSTRAINT PK_BATTLES PRIMARY KEY (BAT_MODALITY)
+);
+
 /* ---------------------------------------------------------------- Kanji (DBKanji) */
 
 CREATE TABLE KANJI (

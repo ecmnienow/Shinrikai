@@ -45,6 +45,12 @@ export interface Response {
   message?: string
 }
 
+/** Criatura que uma modalidade de estudo desafia (escolhida pelo administrador). */
+export interface BattleSetting {
+  modality: string
+  creature: string
+}
+
 export interface Subject {
   id: number
   name: string

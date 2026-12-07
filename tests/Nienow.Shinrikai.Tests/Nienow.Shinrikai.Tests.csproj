@@ -17,5 +17,6 @@
     <ProjectReference Include="..\..\Nienow.Shinrikai.Text\Nienow.Shinrikai.Text.csproj" />
     <ProjectReference Include="..\..\Nienow.Shinrikai.Exercises\Nienow.Shinrikai.Exercises.csproj" />
     <ProjectReference Include="..\..\Nienow.Shinrikai.Dictionary\Nienow.Shinrikai.Dictionary.csproj" />
+    <ProjectReference Include="..\..\Nienow.Shinrikai.Battle\Nienow.Shinrikai.Battle.csproj" />
   </ItemGroup>
 </Project>

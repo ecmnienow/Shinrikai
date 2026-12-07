@@ -6,12 +6,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Nienow.DataBaseConn;
+using Nienow.Shinrikai.Battle;
 using Nienow.Shinrikai.User;
 
 namespace Nienow.Shinrikai.Api.Auth
 {
     /// <summary>
-    /// Ao iniciar a API, cria USERS.USR_CREATED e USR_DELETED se faltarem e troca por hash as senhas ainda em texto puro
+    /// Ao iniciar a API, cria USERS.USR_CREATED, USR_DELETED e a tabela BATTLES se faltarem e troca por hash as senhas ainda em texto puro
     /// (herdadas da base original).
     /// Roda em segundo plano; enquanto isso, o login aceita a senha antiga e já a converte. Se o banco
     /// ainda não respondeu (a VM do Firebird pode subir depois), tenta de novo algumas vezes.
@@ -38,6 +39,7 @@ namespace Nienow.Shinrikai.Api.Auth
                     {
                         var users = scope.ServiceProvider.GetRequiredService<UserService>();
                         await users.EnsureUserColumnsAsync(stoppingToken);
+                        await scope.ServiceProvider.GetRequiredService<BattleService>().EnsureTableAsync(stoppingToken);
                         var count = await users.HashPlainPasswordsAsync(stoppingToken);
                         if (count > 0)
                             _logger.LogInformation("Senhas em texto puro convertidas para hash: {Count}.", count);

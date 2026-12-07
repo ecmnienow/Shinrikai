@@ -1,6 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { api, errorMessage } from '../../api/client'
+import type { BattleSetting, Response } from '../../api/types'
 import { PageTitle } from '../../components/common'
-import { CREATURES, type Creature } from '../../components/creatures'
+import { CREATURES, MODALITIES, toCreature, type Creature, type Modality } from '../../components/creatures'
+import { useDialogs } from '../../components/Dialogs'
 import type { DragonEvent } from '../../components/Dragon'
 
 const MAX = 12
@@ -30,6 +33,39 @@ function CreatureStage({ creature }: { creature: Creature }) {
         <button type="button" onClick={() => nudge(-1)} disabled={hp === 0}>Dano</button>
         <button type="button" onClick={() => nudge(1)} disabled={hp === MAX}>Cura</button>
       </div>
+    </section>
+  )
+}
+
+/** Qual criatura cada modalidade de estudo desafia: a escolha vale na hora, para todos os alunos. */
+function BattleSettings() {
+  const dialogs = useDialogs()
+  const [battles, setBattles] = useState<BattleSetting[] | null>(null)
+  useEffect(() => {
+    api<BattleSetting[]>('/battles').then(setBattles).catch((err) => dialogs.error(errorMessage(err, 'Não foi possível carregar as batalhas.')))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function change(modality: Modality, creature: Creature) {
+    try {
+      await api<Response>(`/battles/${modality}`, { method: 'PUT', json: { creature } })
+      setBattles((list) => list?.map((b) => (b.modality === modality ? { modality, creature } : b)) ?? null)
+    } catch (err) {
+      dialogs.error(errorMessage(err, 'Não foi possível salvar a criatura.'))
+    }
+  }
+
+  if (battles === null) return null
+  return (
+    <section className="card row battle-settings">
+      {(Object.keys(MODALITIES) as Modality[]).map((m) => (
+        <label key={m}>
+          {MODALITIES[m]}
+          <select value={toCreature(battles.find((b) => b.modality === m)?.creature)} onChange={(e) => change(m, e.target.value as Creature)}>
+            {(Object.keys(CREATURES) as Creature[]).map((c) => <option key={c} value={c}>{CREATURES[c].name}</option>)}
+          </select>
+        </label>
+      ))}
     </section>
   )
 }
@@ -64,6 +100,7 @@ export function CreaturesPage() {
   return (
     <main className="stack">
       <PageTitle>Criaturas ({creatures.length})</PageTitle>
+      <BattleSettings />
       <CreatureStage key={selected} creature={selected} />
       <div className="grid2">
         {creatures.map((c) => <CreatureThumb key={c} creature={c} active={c === selected} onSelect={() => select(c)} />)}
