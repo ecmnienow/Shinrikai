@@ -410,15 +410,6 @@ details { margin-top: 0.75rem; }
 @keyframes bake-leaf-fall { 0% { translate: -182px -214px; rotate: -100deg; } 40% { translate: -120px -120px; rotate: -20deg; } 70% { translate: -45px -40px; rotate: -120deg; } }
 @keyframes bake-roll { from { translate: var(--fx) -60px; rotate: -200deg; opacity: 0; } }
 @keyframes bake-poof { 0% { scale: 0.3; opacity: 0.95; } 100% { scale: 1.8; opacity: 0; } }
-.creature-picker { position: fixed; left: 1rem; bottom: 1rem; z-index: 10; display: flex; flex-direction: column; gap: 0.5rem; background: var(--surface); box-shadow: var(--shadow); }
-.creature-picker input[type='range'] { width: 7rem; }
-.creature-picker .creatures { flex-direction: column; align-items: flex-start; gap: 0.25rem; }
-.creature-picker details { margin-top: 0; }
-.creature-picker summary { cursor: pointer; }
-.creature-picker details[open] summary { margin-bottom: 0.5rem; }
-.battle .oni { width: 100%; height: auto; max-height: 300px; color: var(--text); }
-.oni .hit { animation: dragon-hit 0.35s; }
-/* Caminhada, cabelo e fundo são SMIL (no Oni.tsx), em sincronia; aqui só a pancada e a derrota. */
 .battle .nue { width: 100%; height: auto; max-height: 300px; color: var(--text); }
 .nue .hit { animation: dragon-hit 0.35s; }
 .nue .attack { animation: dragon-attack 0.5s; }
@@ -513,7 +504,7 @@ details { margin-top: 0.75rem; }
 @keyframes nue-grooves { 0%, 50% { opacity: 0; } 58% { opacity: 0.8; } 100% { opacity: 0; } }
 /* Derrotado, deita de lado (as patas se esticam no Nue.tsx) com a cabeça no chão, levantando poeira; a serpente dá um
    último espasmo, o sangue empoça, a nuvem vira fumaça, uma pena cai e um hototogisu cruza a lua. */
-.nue.dead .nue-pose { translate: 0 66px; animation: dragon-fall 0.8s ease-in; }
+.nue.dead .nue-pose { translate: 0 66px; animation: dragon-fall 0.8s ease-in, nue-sealed 1.2s 3s forwards; }
 .nue.dead .nue-head { rotate: -14deg; translate: -4px 12px; animation: dragon-fall 0.8s ease-in; }
 .nue.dead .nue-snake { animation: nue-spasm 0.5s 0.9s; }
 .nue.dead .nue-claw { scale: 0.7; }
@@ -530,6 +521,22 @@ details { margin-top: 0.75rem; }
 @keyframes nue-pool { from { scale: 0.1; } }
 @keyframes nue-cuckoo { from { translate: 160px 0; } to { translate: -700px -20px; } }
 @keyframes nue-flap { to { scale: 1 -0.6; } }
+/* Selado no utsubo-bune: o corpo some, o tronco amarrado aparece e a cauda ainda se mexe na fresta. */
+.nue-boat { opacity: 0; animation: nue-boat 1.4s ease-out 3s both; }
+.nue-boat-tail { transform-box: fill-box; transform-origin: 0 50%; animation: nue-tail-twitch 1.1s ease-in-out 4.4s 3; }
+@keyframes nue-sealed { to { opacity: 0; } }
+@keyframes nue-boat { from { opacity: 0; translate: 0 -6px; } to { opacity: 1; } }
+@keyframes nue-tail-twitch { 30% { rotate: -16deg; } 60% { rotate: 7deg; } }
+/* Isca: a flecha de Yorimasa sobe contra a nuvem; ao sair dela, a nuvem desaba num rolo de fumaça com um clarão e o
+   Nue surge de dentro, descendo. */
+.nue-skyshot { opacity: 0; }
+.nue .sky-hit .nue-skyshot { animation: nue-skyshot 0.5s ease-in; }
+.nue-arrival-flash { opacity: 0; animation: nue-flash 1.4s; }
+.nue-burst { opacity: 0; transform-box: fill-box; transform-origin: center; animation: nue-burst 2.4s ease-out calc(var(--i) * 0.08s) both; }
+.nue.reveal .nue-arrive { animation: nue-arrive 2s ease-out both; }
+@keyframes nue-skyshot { 0% { opacity: 1; translate: -260px 180px; } 85% { opacity: 1; translate: 0 0; } 100% { opacity: 0; } }
+@keyframes nue-burst { 0% { opacity: 0; scale: 0.2; } 25% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 2.2; } }
+@keyframes nue-arrive { 0%, 25% { opacity: 0; translate: 0 -36px; } 100% { opacity: 1; translate: 0 0; } }
 /* Cenário do Nue (Seiryoden.tsx): fogueiras de vigia, pétalas da cerejeira ao vento e relâmpagos na nuvem do palácio. */
 .seiryoden-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: seiryoden-flame 0.45s ease-in-out infinite alternate; }
 .seiryoden-glow { animation: seiryoden-glow 1.3s ease-in-out infinite alternate; }
@@ -539,11 +546,43 @@ details { margin-top: 0.75rem; }
 .seiryoden-spark { animation: seiryoden-spark 1.6s ease-out calc(var(--i) * -0.33s) infinite; }
 .seiryoden-lamplight { animation: seiryoden-glow 2.2s ease-in-out infinite alternate; }
 .seiryoden-mist { transform-box: fill-box; transform-origin: center; animation: nue-drift 9s ease-in-out calc(var(--i) * -2.4s) infinite alternate; }
+/* O mito no cenário: ofuda que tremem no ataque e queimam, a lamparina do quarto que quase apaga no ataque (levando as
+   sombras), os olhos e o canto na nuvem da isca, que se desfaz quando o Nue desce, o fio de fumaça e o sino da hora do boi. */
+.seiryoden-ofuda { transform-box: fill-box; transform-origin: 50% 0; }
+.seiryoden-attack .seiryoden-ofuda { animation: seiryoden-gust 1.2s ease-out calc((var(--i) - 200) * 0.0016s) both; }
+.seiryoden-ember { animation: seiryoden-glow 0.7s ease-in-out infinite alternate; }
+.seiryoden-shide { transform-box: view-box; animation: seiryoden-flutter 2s ease-in-out infinite alternate; }
+.seiryoden-cloud-gone { transform-box: view-box; transform-origin: 490px 70px; animation: seiryoden-cloud-gone 2.4s ease-out forwards; }
+.seiryoden-room { animation: seiryoden-lamp 1.6s ease-in-out infinite alternate; }
+.seiryoden-attack .seiryoden-room { animation: seiryoden-dim 1.2s; }
+.seiryoden-eyes { transform-box: view-box; scale: 1 0; animation: seiryoden-eyes 5s calc(var(--i) * -2.3s) infinite; }
+.seiryoden-call path { opacity: 0; animation: seiryoden-call 4.5s ease-out calc(var(--i) * 0.3s) infinite; }
+.seiryoden-wisp path { animation: seiryoden-sway 6s ease-in-out infinite alternate; }
+.seiryoden-puff { transform-box: fill-box; transform-origin: center; animation: nue-drift 4s ease-in-out calc(var(--i) * -1.3s) infinite alternate; }
+.seiryoden-toll { opacity: 0; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: seiryoden-toll 7s ease-out calc(var(--i) * 0.35s) infinite; }
+@keyframes seiryoden-flutter { from { rotate: -4deg; } to { rotate: 5deg; } }
+@keyframes seiryoden-gust { 15% { rotate: 6deg; } 40% { rotate: -2deg; } 65% { rotate: 1deg; } }
+@keyframes seiryoden-cloud-gone { to { opacity: 0; scale: 1.25 1.1; translate: 0 -12px; } }
+@keyframes seiryoden-lamp { from { opacity: calc(var(--room) * 0.85); } to { opacity: var(--room); } }
+@keyframes seiryoden-dim { 0%, 100% { opacity: var(--room); } 15%, 55% { opacity: calc(var(--room) * 0.15); } 30% { opacity: calc(var(--room) * 0.5); } }
+@keyframes seiryoden-eyes { 0%, 20%, 72%, 100% { scale: 1 0; } 26%, 50%, 56%, 66% { scale: 1 1; } 53% { scale: 1 0.1; } }
+@keyframes seiryoden-call { 0% { opacity: 0; translate: 0 0; } 12% { opacity: 0.7; } 60%, 100% { opacity: 0; translate: -46px 22px; } }
+@keyframes seiryoden-sway { to { translate: 6px 3px; } }
+@keyframes seiryoden-toll { 0% { opacity: 0.8; scale: 0.5; } 45% { opacity: 0; scale: 7; } 100% { opacity: 0; scale: 7; } }
 @keyframes seiryoden-twinkle { to { opacity: 0.1; } }
 @keyframes seiryoden-spark { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) -34px; } }
 @keyframes seiryoden-flame { to { scale: 0.85 1.12; } }
 @keyframes seiryoden-glow { from { opacity: 0.7; } }
 @keyframes seiryoden-petal { 0% { translate: 0 0; rotate: 0deg; opacity: 0; } 10% { opacity: 0.9; } 50% { translate: 120px 60px; rotate: 200deg; } 90% { opacity: 0.9; } 100% { translate: 220px 130px; rotate: 420deg; opacity: 0; } }
+.creature-picker { position: fixed; left: 1rem; bottom: 1rem; z-index: 10; display: flex; flex-direction: column; gap: 0.5rem; background: var(--surface); box-shadow: var(--shadow); }
+.creature-picker input[type='range'] { width: 7rem; }
+.creature-picker .creatures { flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.creature-picker details { margin-top: 0; }
+.creature-picker summary { cursor: pointer; }
+.creature-picker details[open] summary { margin-bottom: 0.5rem; }
+.battle .oni { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+.oni .hit { animation: dragon-hit 0.35s; }
+/* Caminhada, cabelo e fundo são SMIL (no Oni.tsx), em sincronia; aqui só a pancada e a derrota. */
 .oni-pose, .oni-swing, .oni-elbow, .oni-wrist { transform-box: view-box; }
 .oni-swing { transform-origin: 124px 72px; }
 .oni-elbow { transform-origin: 122px 108px; }

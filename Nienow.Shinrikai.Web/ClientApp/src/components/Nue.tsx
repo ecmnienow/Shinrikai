@@ -1,7 +1,8 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { add, angleOf, at, capsule, curveOf, dist, frame, slice, fringe, furStrokes, ik, noise, num, pathOf, polar, pt, samples, STILL, taper, taperEdges, wrap, type Pt, type Shape } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Seiryoden } from './Seiryoden'
+import { LURE } from './TamamoNoMae'
 
 // Corpo de tanuki (mesclado, barriga clara, sela escura nos ombros), cabeça de macaco-japonês (rosto vermelho num
 // colar de pelo cinza), patas de tigre e cauda de serpente (mamushi); tudo desbota a cada faixa.
@@ -627,6 +628,27 @@ function Print({ x }: { x: number }) {
     </g>
   )
 }
+// Utsubo-bune: o tronco escavado onde, no conto, selaram o corpo do Nue para largá-lo no rio, com as cordas e os
+// ofuda que o prendem e a ponta da cauda de serpente ainda saindo pela fresta.
+const BOAT = 'M228 300C218 296 218 274 232 268H490C504 272 506 296 494 300Z'
+const BOAT_ROPES = [272, 362, 452]
+
+// true por ms milissegundos quando on liga, para a transformação tocar uma vez.
+function useTurnOn(on: boolean, ms: number) {
+  const [was, setWas] = useState(on)
+  const [fresh, setFresh] = useState(false)
+  if (was !== on) {
+    setWas(on)
+    setFresh(on)
+  }
+  useEffect(() => {
+    if (!fresh) return
+    const timer = setTimeout(() => setFresh(false), ms)
+    return () => clearTimeout(timer)
+  }, [fresh, ms])
+  return fresh
+}
+
 // Pegadas de sangue da pata ferida pelo caminho do passeio, a partir de 50%.
 const PRINTS = [446, 398, 350, 302, 254]
 
@@ -648,10 +670,16 @@ const PRINTS = [446, 398, 350, 302, 254]
  * pata de trás mancando e um rastro de sangue e pegadas (≤50%), segunda flecha, garra quebrada, serpente desmaiada,
  * olhos pesados, orelha caída e para onde estava (≤25%); derrotado, deita de lado com as patas esticadas e os dedos
  * meio fechados, levantando poeira, a serpente estirada no chão, o sangue empoça, a nuvem negra que o trazia se
- * desfaz em fumaça e um hototogisu cruza a lua.
+ * desfaz em fumaça e um hototogisu cruza a lua; depois o corpo é selado no utsubo-bune (tronco oco amarrado com
+ * ofuda) e só a ponta da serpente fica de fora. Acima de LURE da vida é a isca: só o palácio, o imperador doente atrás
+ * da persiana, os olhos na nuvem, o canto e um fio de fumaça descendo ao telhado; ao cair abaixo dela, um clarão e
+ * a fumaça anunciam a chegada (reveal) e a flecha do golpe só sobe ao céu.
  */
 export function Nue({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
   const s = stageOf(hp, max)
+  // Acima de 87,5% da vida é a isca: o palácio na hora do boi, sem o Nue; ao sair dela ele desce da nuvem uma vez.
+  const lure = hp > max * LURE
+  const reveal = useTurnOn(!lure, 2600)
   const fur = FUR[s]
   const motion = { '--amp': AMPLITUDE[s], '--cycle': `${CYCLE[s]}s` } as CSSProperties
   // Cansado, para onde o relógio do passeio o deixou (e virado para onde estava).
@@ -871,7 +899,7 @@ export function Nue({ hp, max, event }: { hp: number; max: number; event: Dragon
   )
 
   return (
-    <svg ref={svg} className={`nue s${s} ${s === 4 ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Nue com ${hp} de ${max} pontos de vida`}>
+    <svg ref={svg} className={`nue s${s} ${s === 4 ? 'dead' : ''} ${reveal ? 'reveal' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Nue com ${hp} de ${max} pontos de vida`}>
       <defs>
         <radialGradient id="nue-body-form" cx=".4" cy=".3" r=".8">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.2} />
@@ -959,7 +987,7 @@ export function Nue({ hp, max, event }: { hp: number; max: number; event: Dragon
         })}
       </defs>
 
-      <Seiryoden />
+      <Seiryoden stage={s} lure={lure} reveal={reveal} event={event} />
       {s >= 2 && (
         <g fill={BLOOD} opacity={0.75}>
           {BLOOD_TRAIL.slice(0, s >= 3 ? 8 : 4).map(([x, r], i) => <ellipse key={i} cx={x} cy={299 + (i % 2)} rx={r} ry={r * 0.35} />)}
@@ -975,9 +1003,26 @@ export function Nue({ hp, max, event }: { hp: number; max: number; event: Dragon
         </g>
       )}
 
-      {/* A nuvem negra que trouxe o Nue, densa enquanto ele tem força e anda. */}
-      {walking && <g opacity={[1, 0.75, 0.5][s]}><Smoke puffs={SMOKE_BACK} /></g>}
+      {/* Na isca, a flecha de Yorimasa vai contra a nuvem, onde a criatura se esconde. */}
+      {lure && (
+        <g key={event?.id} className={event ? `sky-${event.kind}` : undefined}>
+          <g className="nue-skyshot"><Arrow x={462} y={70} a={-34} kabura /></g>
+        </g>
+      )}
+      {/* Ao sair da isca: a nuvem desaba sobre o pátio num rolo de fumaça, com um clarão, e ele surge de dentro dela. */}
+      {reveal && (
+        <g>
+          <rect className="nue-arrival-flash" width="680" height="330" fill="#E8E4FF" />
+          {[[330, 210, 60], [260, 236, 44], [410, 224, 52], [350, 150, 40], [470, 250, 36], [210, 260, 30]].map(([x, y, r], i) => (
+            <circle key={i} className="nue-burst" cx={x} cy={y} r={r} fill="url(#nue-smoke-puff)" style={{ '--i': i } as CSSProperties} />
+          ))}
+        </g>
+      )}
 
+      {/* A nuvem negra que trouxe o Nue, densa enquanto ele tem força e anda. */}
+      {walking && !lure && <g opacity={[1, 0.75, 0.5][s]}><Smoke puffs={SMOKE_BACK} /></g>}
+
+      {!lure && <g className="nue-arrive">
       <Track type="translate" value={`${num(still.x)} 0`} values={walking ? m.move : undefined}>
         <g transform="translate(340 0)">
           {face(
@@ -1218,6 +1263,26 @@ export function Nue({ hp, max, event }: { hp: number; max: number; event: Dragon
                   {[[300, 210, 30], [360, 190, 36], [430, 206, 28], [250, 230, 24], [520, 236, 26], [400, 170, 22]].map(([x, y, r], i) => (
                     <circle key={i} className="nue-dissipate" cx={x} cy={y} r={r} fill="url(#nue-cloud)" style={{ animationDelay: `${i * 0.12}s` }} />
                   ))}
+                  {/* Pouco depois da queda, o corpo some selado no utsubo-bune, com a cauda ainda se mexendo na fresta e o
+                      sangue vazando pela emenda da tampa. */}
+                  <g className="nue-boat">
+                    <path d={BOAT} fill="#4A3826" stroke="#1E160E" strokeWidth={1} />
+                    <path d="M232 276H492M228 290H496M240 296H486" stroke="#2E2216" strokeWidth={0.7} opacity={0.8} />
+                    <path d="M230 280H494" stroke="#120C08" strokeWidth={1.4} />
+                    <path d="M234 270H488" stroke="#7A6448" strokeWidth={0.8} opacity={0.7} />
+                    <ellipse cx="232" cy="284" rx="7" ry="15" fill="#6A5236" stroke="#1E160E" strokeWidth={0.8} />
+                    <path d="M232 274a3 9 0 1 0 0.1 0M232 279a1.4 4.4 0 1 0 0.1 0" fill="none" stroke="#3E2E1C" strokeWidth={0.6} />
+                    {BOAT_ROPES.map((x) => (
+                      <g key={x}>
+                        <path d={`M${x} 268V300M${x + 4} 268V300`} stroke="#B8A47A" strokeWidth={1.6} />
+                        <path d={`M${x - 1} 274h7v12h-7Z`} fill="#EDE4CC" />
+                        <circle cx={x + 2.5} cy="277" r="1.3" fill="#B0302A" />
+                        <path d={`M${x + 2.5} 279.4v5`} stroke="#2A1E18" strokeWidth={0.6} />
+                      </g>
+                    ))}
+                    <path d="M300 281C301 285 299 288 300 292M410 281C409 284 411 287 410 290" fill="none" stroke={BLOOD} strokeWidth={1.4} strokeLinecap="round" />
+                    <path className="nue-boat-tail" d="M494 280C504 276 512 280 514 288C516 294 522 296 528 292" fill="none" stroke="#3E4A2A" strokeWidth={3.4} strokeLinecap="round" />
+                  </g>
                   <g className="nue-feather">
                     <g transform="translate(250 294) rotate(-80)">
                       <path d="M0 0 C-3 -6 -3 -14 0 -20 C3 -14 3 -6 0 0Z" fill="#EDE6D8" stroke="#3A3028" strokeWidth={0.5} />
@@ -1230,8 +1295,9 @@ export function Nue({ hp, max, event }: { hp: number; max: number; event: Dragon
           )}
         </g>
       </Track>
+      </g>}
       {/* Fumaça rala na frente do corpo, para ele ficar no meio dela e não diante dela. */}
-      {walking && <g opacity={[1, 0.75, 0.5][s]}><Smoke puffs={SMOKE_FRONT} /></g>}
+      {walking && !lure && <g opacity={[1, 0.75, 0.5][s]}><Smoke puffs={SMOKE_FRONT} /></g>}
     </svg>
   )
 }
