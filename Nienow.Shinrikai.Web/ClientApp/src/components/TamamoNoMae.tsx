@@ -205,25 +205,47 @@ const THUMB = 'M300.8 144.4C296.4 142.6 290.6 140.8 285.4 140.6C283 140.6 282.6 
 // kimono caído dos ombros. No primeiro golpe que a tira dessa faixa, ela se cobre.
 export const LURE = 0.875
 // A pele desce 14 abaixo da borda do kimono, escondida pela gola, para aparecer quando ela escorrega.
-const DECOLLETE = 'M345 112C340 118 328 121 320 125C314 129 312.6 135 312.6 142L314 164C330 168 346 171 364 169C378 167 390 163 400 160L400 146C401.4 134 396 123 386 120C376 117 366 115 362 110Z'
-const SHOULDERS = 'M345 112C340 118 328 121 320 125C314 129 312.6 135 312.6 142L314 150M362 110C366 115 376 117 386 120C396 123 401.4 134 400 146'
+const DECOLLETE = 'M348.2 108C347.6 113 344 117 336 120C330 122 324 123 320 125C314 129 312.6 135 312.6 142L314 164C330 168 346 171 364 169C378 167 390 163 400 160L400 146C401.4 134 396 123 386 120C376 117 366 116 362 113C360 111 359 109 358.8 107Z'
+const SHOULDERS = 'M348.2 108C347.6 113 344 117 336 120C330 122 324 123 320 125C314 129 312.6 135 312.6 142L314 150M358.8 107C359 109 360 111 362 113C366 116 376 117 386 120C396 123 401.4 134 400 146'
 const NECKLINE = 'M313 150C330 154 346 157 364 155C378 153 390 149 401 146'
 // Tudo abaixo da borda do decote: a gola girando não sobe sobre a pele do outro lado.
 const BELOW_NECKLINE = `M290 144L${NECKLINE.slice(1)}L420 140V210H290Z`
 // O kimono caído desce até o meio do braço: as mangas continuam vestidas e começam na mesma borda do decote, que
-// atravessa o braço. A mão do leque desce junto e sai da boca da manga, abaixo do colo.
-const LURE_DROP = 28
+// atravessa o braço. A borda de fora da manga é a do braço; a boca fica do lado de dentro, embaixo, e por ela sai a mão
+// do leque, espelhada e girada 20° (pivô em 376 194): o antebraço vem do cotovelo, na altura da cintura, quase na
+// horizontal, e o leque abre para o lado do corpo, ao lado do colo. Os cordões giram de volta para continuar pendendo.
+const LURE_ARM = 'translate(664 42) scale(-1 1) rotate(-20 288 152)'
+// A manga do braço do leque é uma peça à parte, pendurada no antebraço: em repouso cai baixa, com a borda de cima na
+// altura do pulso e a gola à mostra acima dela. Ao erguer a mão ela gira para cima (pivô no canto de dentro, index.css), cobre a
+// gola e fica atravessada no antebraço. A bainha é a borda de fora, a abertura larga do kimono, do pulso até o pé.
+const SWING_SLEEVE = 'M300 198C318 193 340 188 358 185C366 205 373 236 371 267C346 260 320 252 296 245C295 230 296 214 300 198Z'
+const SWING_MOUTH = 'M358 185C366 205 373 236 371 267'
 // Passa das bordas da manga, que recorta as pontas das faixas.
 const SLEEVE_TOP = 'M306 148.6C316 150.6 328 153.6 340 156.4C348 158.2 356 159.6 364 160.6'
-const SLEEVE_LURE = 'M313 150C322 152 331 154.4 340 156.4C352 164 362 176 367 192C372 210 374 228 370 246C348 256 320 256 298 246C294 230 294 214 296 198C296 188 298 180 301 174C303 166 307 156 313 150Z'
-const FAR_SLEEVE_TOP = 'M388 150C393 148.6 398 147.4 404 146'
+// Só o kimono caído sobre o braço, até a borda de cima da manga em repouso: quando ela sobe, aparece o vestido.
+const SLEEVE_LURE = 'M313 150C322 152 331 154.4 340 156.4C352 164 360 174 364 186C340 192 318 198 298 204C297 192 298 182 301 174C303 166 307 156 313 150Z'
 // Mão esquerda puxando a gola: o antebraço sobe vestido na manga e a mão, a mesma do leque girada, pinça a borda.
 export const LEFT_HAND = 'translate(91 2) rotate(10 291 152)'
 export const LEFT_CUFF = 'M394.6 147.6C402 160 408 174 414 190C410 198 404 204 398 208C395 192 392 178 389.4 163Z'
 export const LEFT_CUFF_MOUTH = 'M394.6 147.6L389.4 163'
-// Na sexta puxada ela se esconde atrás do leque: o antebraço sai da manga e sobe até o rosto.
-const FOREARM_RAISED = 'M296 186L317.6 127.6Q322.7 126 327.8 131.8L310 192Z'
-const FAR_SLEEVE_LURE = 'M388 150C393 148.6 398 147.4 404 146C410 154 414 168 418 184C422 208 426 228 430 246C422 254 404 256 390 252C386 230 384 200 386 172C386 164 387 156 388 150Z'
+// Na isca a manga de lá é uma só: sobe com o antebraço até a mão e pende embaixo dele. A bainha desce do pulso pela
+// borda da frente, com o mesmo comprimento da manga do leque.
+const LEFT_SLEEVE = 'M396 149C408 156 418 170 422 190C425 206 424 220 419 230C412 235 402 235 393.6 230.8C388 207 387 180 391 157Z'
+const LEFT_SLEEVE_MOUTH = 'M396 149L391 157C387 180 388 207 393.6 230.8'
+// Na sexta puxada ela se esconde atrás do leque: a manga larga escorrega e o antebraço aparece despido, na linha do
+// cotovelo ao pulso, até a mão no rosto. A máscara (a manga, que sobe junto) esconde a parte que fica dentro dela. Em repouso é só o pulso, que sai da manga sob a mão. Fica
+// por cima das mechas da frente, que senão o cobririam.
+const FOREARM = 'M363 188L364 186Q366 184 368 185L368 192Z'
+const FOREARM_RAISED = 'M324.2 202L361 135Q365 132 369 139L335.8 208Z'
+// Guizo dourado com borla, preso por dentro da bainha da manga e pendendo dela.
+const BELL = (
+  <g>
+    <path d="M336 248L338 260" stroke="#6B7A2E" strokeWidth={1.2} />
+    <path d="M335 270L334 290M337 270L337 292M339 270L340 290M341 269L343 288" fill="none" stroke="#6B7A2E" strokeWidth={0.9} strokeLinecap="round" />
+    <circle cx="338" cy="265" r="5.2" fill="url(#tamamo-bell)" stroke="#8A5A1C" strokeWidth={0.5} />
+    <path d="M333.6 265.6H342.4M338 265.6V269.4" stroke="#6A4410" strokeWidth={0.7} />
+  </g>
+)
 // Silhueta da raposa projetada atrás dela quando o disfarce começa a cair.
 const FOX_SHADOW = 'M200 128C222 120 248 112 270 104C284 98 296 92 304 86L318 22L338 78C342 77 346 77 350 78L366 26L376 90C392 104 400 126 402 150C404 168 404 182 404 196C380 190 356 182 334 174C314 166 296 158 280 152C262 146 246 142 232 140C218 138 206 136 200 132Z'
 const FOX_EYE = 'M292 106Q300 100 311 103Q301 108 292 106Z'
@@ -388,7 +410,6 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
   const fresh = event?.right?.length ?? 0
   const first = (stuck[stuck.length - 1]?.n ?? 0) - fresh + 1
   const sleeve = lure ? SLEEVE_LURE : s < 2 ? SLEEVE : SLEEVE_TORN
-  const farSleeve = lure ? FAR_SLEEVE_LURE : FAR_SLEEVE
   const skin = SKIN[s]
   const fox = s >= 2
   const face: FacePalette = { ...TAMAMO_PALETTE, skin, iris: fox ? FOX_IRIS : TAMAMO_PALETTE.iris }
@@ -413,6 +434,19 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
           <stop offset="0" stopColor="#7A1F5C" stopOpacity={0.5} />
           <stop offset=".6" stopColor="#4A1240" stopOpacity={0.18} />
           <stop offset="1" stopColor="#4A1240" stopOpacity={0} />
+        </radialGradient>
+        {/* Gradiente da Aréola: rosa-pêssego suave que desaparece na pele clara */}
+        <radialGradient id="areola-realista" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#cf7674" stopOpacity="0.92" />
+          <stop offset="55%" stopColor="#e0948e" stopOpacity="0.82" />
+          <stop offset="82%" stopColor="#ebb2ac" stopOpacity="0.48" />
+          <stop offset="100%" stopColor="#f5ccc7" stopOpacity="0" />
+        </radialGradient>
+        {/* Gradiente do Mamilo: volume em tons de rosa queimado e malva */}
+        <radialGradient id="mamilo-realista" cx="42%" cy="38%" r="55%">
+          <stop offset="0%" stopColor="#e69793" />
+          <stop offset="55%" stopColor="#bd6463" />
+          <stop offset="100%" stopColor="#944345" />
         </radialGradient>
         {/* Cauda: dourado na raiz clareando até a ponta branca, no sentido da espinha (antes da rotação). */}
         <linearGradient id="tamamo-tail" x1="0" y1="1" x2="0" y2="0">
@@ -511,12 +545,19 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
         <clipPath id="tamamo-robe-clip"><path d={ROBE} /></clipPath>
         <clipPath id="tamamo-body-clip"><path d={KARAGINU_BODY} /></clipPath>
         <clipPath id="tamamo-sleeve-clip"><path d={sleeve} /></clipPath>
-        <clipPath id="tamamo-far-clip"><path d={farSleeve} /></clipPath>
+        <clipPath id="tamamo-swing-clip"><path d={SWING_SLEEVE} /></clipPath>
+        {lure && (
+          <mask id="tamamo-arm-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="330">
+            <rect width="680" height="330" fill="#FFFFFF" />
+            <g className="tamamo-sleeve-swing"><path d={SWING_SLEEVE} fill="#000000" /></g>
+          </mask>
+        )}
+        <clipPath id="tamamo-far-clip"><path d={FAR_SLEEVE} /></clipPath>
         <clipPath id="tamamo-face-clip"><path d={FACE} /></clipPath>
         <clipPath id="tamamo-neckline-clip"><path d={BELOW_NECKLINE} /></clipPath>
         <clipPath id="tamamo-fan-clip"><path d={FAN} /></clipPath>
         {SLATS.map(({ d }, k) => <clipPath key={d} id={`tamamo-slat-${k}`}><path d={d} /></clipPath>)}
-        <clipPath id="tamamo-cuff-clip"><path d={LEFT_CUFF} /></clipPath>
+        <clipPath id="tamamo-cuff-clip"><path d={LEFT_SLEEVE} /></clipPath>
         <clipPath id="tamamo-pile-clip"><path d={PILE} /></clipPath>
       </defs>
 
@@ -572,14 +613,15 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
             <path d={WAVES} fill="none" stroke="#7FA3C4" strokeWidth={0.7} opacity={0.6} />
             <path d="M402 200C398 214 400 232 396 250M408 200C410 216 406 236 410 252" fill="none" stroke="#B8322B" strokeWidth={1.4} strokeLinecap="round" />
 
-            <g>
-              <path d={farSleeve} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
-              <g clipPath="url(#tamamo-far-clip)">
-                <path d={farSleeve} fill="url(#tamamo-cloth)" />
-                {lure && <Kasane d={FAR_SLEEVE_TOP} dx={0} dy={2.6} />}
-                <Kasane d="M388 252C404 256 422 254 432 246" dx={0} dy={-2.6} />
+            {!lure && (
+              <g>
+                <path d={FAR_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
+                <g clipPath="url(#tamamo-far-clip)">
+                  <path d={FAR_SLEEVE} fill="url(#tamamo-cloth)" />
+                  <Kasane d="M388 252C404 256 422 254 432 246" dx={0} dy={-2.6} />
+                </g>
               </g>
-            </g>
+            )}
 
             <path d={HAKAMA} fill="#B52A2A" stroke="#6E1414" strokeWidth={0.6} strokeOpacity={0.6} />
             <path d="M276 296C286 292 296 292 304 294" fill="none" stroke="#6E1414" strokeWidth={0.7} opacity={0.5} />
@@ -625,14 +667,22 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
                   <circle cx="365" cy="155.5" r="13" fill="url(#tamamo-bust)" />
                   <ellipse cx="350.8" cy="156" rx="2.2" ry="5" fill="url(#tamamo-contour)" />
                   <path d="M345 145.5A13 13 0 0 1 349.4 153.2M356.6 145.5A13 13 0 0 0 352.2 153.2M350.6 153Q351.2 158 350.2 162.4M349.6 155.5A13 13 0 0 1 323.6 155.5M378 155.5A13 13 0 0 1 352 155.5" fill="none" stroke="#C99A8E" strokeWidth={0.8} strokeLinecap="round" opacity={0.9} />
-                    <g id="mamilo-esquerdo">
-                      <circle cx="336.6" cy="158.1" r="6" fill="#d99b82" />
-                      <circle cx="336.6" cy="158.1" r="2.5" fill="#b56e54" />
-                    </g>
-                    <g id="mamilo-direito">
-                      <circle cx="365" cy="158.1" r="6" fill="#d99b82" />
-                      <circle cx="365" cy="158.1" r="2.5" fill="#b56e54" />
-                    </g>
+                  {/* Mamilo e Aréola Esquerdos */}
+                  <g id="mamilo-esquerdo">
+                    <ellipse cx="336.6" cy="158.1" rx="6.2" ry="5.8" fill="url(#areola-realista)" />
+                    {/* Sombra ajustada para um tom malva-rosado */}
+                    <circle cx="336.7" cy="158.5" r="2.5" fill="#873c3f" opacity="0.30" />
+                    <circle cx="336.6" cy="158.1" r="2.3" fill="url(#mamilo-realista)" />
+                    {/* Reflexo de luz rosado claro */}
+                    <circle cx="336.0" cy="157.5" r="0.6" fill="#fad7d4" opacity="0.65" />
+                  </g>
+                  {/* Mamilo e Aréola Direitos */}
+                  <g id="mamilo-direito">
+                    <ellipse cx="365" cy="158.1" rx="6.2" ry="5.8" fill="url(#areola-realista)" />
+                    <circle cx="365.1" cy="158.5" r="2.5" fill="#873c3f" opacity="0.30" />
+                    <circle cx="365" cy="158.1" r="2.3" fill="url(#mamilo-realista)" />
+                    <circle cx="364.4" cy="157.5" r="0.6" fill="#fad7d4" opacity="0.65" />
+                  </g>
                 </g>
                 {/* A gola puxada pela mão esquerda gira e desce; a pele e os seios aparecem por baixo. */}
                 <g clipPath="url(#tamamo-neckline-clip)">
@@ -728,42 +778,51 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
               )}
             </g>
 
-            {lure && <path className="tamamo-forearm" d={FOREARM_RAISED} fill={skin} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.4} />}
             <path d={sleeve} fill={KARAGINU} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
             <g clipPath="url(#tamamo-sleeve-clip)">
               {KARAHANA_SPOTS.slice(3).map(([x, y]) => <path key={x} d={KARAHANA} fill={GOLD} opacity={0.8} transform={`translate(${x} ${y})`} />)}
               <path d="M330 150C328 182 322 214 314 244M350 156C350 188 348 218 346 250" fill="none" stroke="#4A0A14" strokeWidth={0.9} opacity={0.5} />
-              <Kasane d={SLEEVE_MOUTH} dx={2.6} dy={0} />
+              {/* Na isca isto é o kimono caído sobre o braço, fixo, atravessado pela gola. */}
               {lure && <Kasane d={SLEEVE_TOP} dx={0} dy={2.6} />}
-              <rect x="292" y="124" width="84" height="134" fill="url(#tamamo-sleeve)" />
               {lure && <path d={SLEEVE_TOP} fill="none" stroke={GOLD} strokeWidth={1.2} transform="translate(0 15.6)" />}
+              {!lure && <Kasane d={SLEEVE_MOUTH} dx={2.6} dy={0} />}
+              <rect x="292" y="124" width="84" height="134" fill="url(#tamamo-sleeve)" />
             </g>
+            {lure && (
+              <g className="tamamo-sleeve-swing">
+                <g className="tamamo-dangle">{BELL}</g>
+                <path d={SWING_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
+                <g clipPath="url(#tamamo-swing-clip)">
+                  {KARAHANA_SPOTS.slice(3).map(([x, y]) => <path key={x} d={KARAHANA} fill={GOLD} opacity={0.8} transform={`translate(${x} ${y + 40})`} />)}
+                  <Kasane d={SWING_MOUTH} dx={-2.6} dy={0} />
+                  <rect x="292" y="176" width="86" height="96" fill="url(#tamamo-sleeve)" />
+                </g>
+              </g>
+            )}
 
-            {/* Mecha da frente caindo sobre o ombro, e o guizo dourado com borla preso à cintura. */}
+            {/* Mecha da frente caindo sobre o ombro. */}
             <path d={FRONT_LOCKS} fill={HAIR} />
             <path d={FRONT_SHEEN} fill="none" stroke="#6E6478" strokeWidth={0.6} opacity={0.6} />
             <path d={STRAYS} fill="none" stroke={HAIR} strokeWidth={0.4} strokeLinecap="round" opacity={0.8} />
-            <path d="M336 248L338 260" stroke="#6B7A2E" strokeWidth={1.2} />
-            <path d="M335 270L334 290M337 270L337 292M339 270L340 290M341 269L343 288" fill="none" stroke="#6B7A2E" strokeWidth={0.9} strokeLinecap="round" />
-            <circle cx="338" cy="265" r="5.2" fill="url(#tamamo-bell)" stroke="#8A5A1C" strokeWidth={0.5} />
-            <path d="M333.6 265.6H342.4M338 265.6V269.4" stroke="#6A4410" strokeWidth={0.7} />
+            {lure && <path d={FOREARM} mask="url(#tamamo-arm-mask)" fill={skin} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.4} className="tamamo-forearm" style={{ '--rest': `path('${FOREARM}')`, '--up': `path('${FOREARM_RAISED}')` } as CSSProperties} />}
+            {!lure && BELL}
             {lure && (
               <g className="tamamo-collar tamamo-grip">
-                <path d={LEFT_CUFF} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
+                <path d={LEFT_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
                 <g clipPath="url(#tamamo-cuff-clip)">
-                  <Kasane d={LEFT_CUFF_MOUTH} dx={1.3} dy={2.2} />
-                  <path d={LEFT_CUFF} fill="url(#tamamo-cloth)" />
+                  <Kasane d={LEFT_SLEEVE_MOUTH} dx={2.6} dy={0} />
+                  <path d={LEFT_SLEEVE} fill="url(#tamamo-cloth)" />
                 </g>
                 <g transform={LEFT_HAND}><Hand skin={skin} /></g>
               </g>
             )}
             {s >= 2 && <path d="M368 108C362 124 352 136 348 152C346 162 348 172 344 184M372 110C368 128 362 142 360 158" fill="none" stroke={HAIR} strokeWidth={1.2} strokeLinecap="round" />}
 
-            <g transform={lure ? `translate(0 ${LURE_DROP})` : undefined}>
+            <g transform={lure ? LURE_ARM : undefined}>
             <g className={lure ? 'tamamo-raise' : undefined}>
             <g className={open ? 'tamamo-fan tamamo-fanning' : 'tamamo-fan'}>
               <g className={open ? undefined : 'tamamo-follow'} style={open ? undefined : ({ '--shut': CORDS_SHUT } as CSSProperties)}>
-              <g className={lure ? 'tamamo-hang' : undefined}>
+              <g className={lure ? 'tamamo-hang' : undefined} transform={lure ? 'rotate(20)' : undefined}>
               <g className="tamamo-cords">
                 {CORDS.map((d, k) => <path key={k} d={d} fill="none" stroke={KASANE[k]} strokeWidth={1.1} strokeLinecap="round" />)}
                 <g fill="#F2B8C6" stroke="#B85A72" strokeWidth={0.4}>

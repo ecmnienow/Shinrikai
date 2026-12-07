@@ -900,22 +900,24 @@ details { margin-top: 0.75rem; }
    leque, e por fim se recompõe com uma piscadela e um sorriso de canto. */
 .tamamo-fanning { animation: tamamo-fanning 1.4s ease-in-out infinite; }
 .tamamo-collar, .tamamo-jiggle, .tamamo-raise, .tamamo-hang { transform-box: view-box; }
-.tamamo-collar { --slip: 22deg; transform-origin: 340px 156px; animation: tamamo-collar 24s ease-in-out infinite; }
-.tamamo-grip { --slip: 3.4deg; }
+.tamamo-collar { --k: 1; --slip: 22deg; transform-origin: 340px 156px; animation: tamamo-collar 24s ease-in-out infinite; }
+/* A mão de lá acompanha a gola girando o antebraço pelo cotovelo, sem tirá-lo do lugar. */
+.tamamo-grip { --k: -0.28; --slip: -0.95deg; transform-origin: 406px 199px; }
+/* O guizo gira ao contrário da manga para continuar pendendo. */
+.tamamo-dangle { transform-box: view-box; transform-origin: 337px 249px; animation: tamamo-dangle 24s ease-in-out infinite; }
+@keyframes tamamo-dangle { 0%, 75%, 90%, 100% { rotate: 0deg; } 77.5%, 86% { rotate: 19deg; } }
 .tamamo-jiggle { animation: tamamo-jiggle 24s ease-out infinite; }
 .tamamo-raise { transform-origin: 288px 152px; animation: tamamo-raise 24s ease-in-out infinite; }
 /* Os cordões giram ao contrário do leque erguido para continuarem pendendo. */
 .tamamo-hang { transform-origin: 241.6px 140.1px; animation: tamamo-hang 24s ease-in-out infinite; }
-.tamamo-forearm { opacity: 0; }
-.tamamo-forearm { animation: tamamo-forearm 24s infinite; }
 .tamamo-head.tamamo-shy { animation: tamamo-shy 24s ease-in-out infinite; }
 @keyframes tamamo-fanning { 0%, 100% { rotate: 0deg; } 35% { rotate: -14deg; } 65% { rotate: 5deg; } }
 @keyframes tamamo-collar {
   0%, 2%, 9%, 12.5%, 14.5%, 21.5%, 25%, 27%, 34%, 37.5%, 39.5%, 46.5%, 50%, 52%, 59%, 62.5%, 64.5%, 78%, 100% { rotate: 0deg; }
-  4%, 7%, 16.5%, 19.5%, 29%, 32%, 41.5%, 44.5%, 54%, 57% { rotate: 3.4deg; }
-  66% { rotate: 3.4deg; animation-timing-function: ease-in; }
+  4%, 7%, 16.5%, 19.5%, 29%, 32%, 41.5%, 44.5%, 54%, 57% { rotate: calc(3.4deg * var(--k)); }
+  66% { rotate: calc(3.4deg * var(--k)); animation-timing-function: ease-in; }
   69%, 73% { rotate: var(--slip); }
-  74.5% { rotate: 17deg; }
+  74.5% { rotate: calc(17deg * var(--k)); }
 }
 @keyframes tamamo-jiggle {
   0%, 4%, 8%, 16.5%, 20.5%, 29%, 33%, 41.5%, 45.5%, 54%, 58%, 68.8%, 73%, 100% { translate: 0 0; }
@@ -924,9 +926,12 @@ details { margin-top: 0.75rem; }
   7%, 19.5%, 32%, 44.5%, 57% { translate: 0 0.8px; }
   69.5% { translate: 0 4px; } 70.5% { translate: 0 -2.8px; } 71.8% { translate: 0 1.4px; }
 }
-@keyframes tamamo-raise { 0%, 75%, 90%, 100% { translate: 0 0; rotate: 0deg; } 77.5%, 86% { translate: 30px -62px; rotate: 75deg; } }
-@keyframes tamamo-hang { 0%, 75%, 90%, 100% { rotate: 0deg; } 77.5%, 86% { rotate: -75deg; } }
-@keyframes tamamo-forearm { 0%, 75.5%, 89.5%, 100% { opacity: 0; } 77%, 88% { opacity: 1; } }
+@keyframes tamamo-raise { 0%, 75%, 90%, 100% { translate: 0 0; rotate: 0deg; } 77.5%, 86% { translate: 27px -62px; rotate: 77deg; } }
+@keyframes tamamo-hang { 0%, 75%, 90%, 100% { rotate: 0deg; } 77.5%, 86% { rotate: -77deg; } }
+.tamamo-forearm { animation: tamamo-forearm 24s ease-in-out infinite; }
+@keyframes tamamo-forearm { 0%, 75%, 90%, 100% { d: var(--rest); } 77.5%, 86% { d: var(--up); } }
+.tamamo-sleeve-swing { transform-box: view-box; transform-origin: 300px 198px; animation: tamamo-sleeve-swing 24s ease-in-out infinite; }
+@keyframes tamamo-sleeve-swing { 0%, 75%, 90%, 100% { translate: 0 0; rotate: 0deg; } 77.5%, 86% { translate: 0 -12px; rotate: -19deg; } }
 @keyframes tamamo-fluster { 0%, 73.5%, 94%, 100% { opacity: 0; } 75%, 88% { opacity: 1; } }
 @keyframes tamamo-shy { 0%, 69.5%, 90%, 98%, 100% { rotate: 0deg; } 71.5%, 73.5%, 94% { rotate: -4deg; } 77.5%, 86% { rotate: 6deg; } }
 @keyframes tamamo-wink { 0%, 91.5%, 96.5%, 100% { opacity: 0; } 92.5%, 95.5% { opacity: 1; } }
