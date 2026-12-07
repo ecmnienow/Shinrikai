@@ -76,6 +76,7 @@ main.study { max-width: 750px; }
 .stack { display: flex; flex-direction: column; gap: 0.75rem; }
 .row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .row.center { justify-content: center; }
+.row .push-right { margin-left: auto; }
 .spacer { flex: 1; }
 .grow { flex: 1; min-width: 0; }
 .muted { color: var(--muted); }

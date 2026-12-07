@@ -64,6 +64,7 @@ export function KanjiPage() {
             <input type="radio" name="kanjiLevel" checked={level === l} onChange={() => setLevel(l)} /> {l}
           </label>
         ))}
+        {drill.totalItems > 0 && <span className="muted push-right">{drill.totalItems} kanjis listados</span>}
       </div>
 
       {drill.totalItems > 0 && <Battle modality="kanji" round={drill.round} total={drill.totalItems} results={drill.results} cards={cards} />}
