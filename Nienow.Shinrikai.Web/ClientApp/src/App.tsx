@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { DialogProvider } from './components/Dialogs'
+import { ServerStatus } from './components/ServerStatus'
 import { STUDENT_MENU, TEACHER_MENU, type MenuItem } from './menu'
 import { AboutPage } from './pages/AboutPage'
 import { HomePage } from './pages/HomePage'
@@ -96,6 +97,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
+        <ServerStatus />
       </DialogProvider>
     </AuthProvider>
   )

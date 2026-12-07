@@ -225,6 +225,18 @@ mark { background: var(--warn-bg); color: inherit; }
 .modal-body { padding: 1rem; overflow: auto; }
 .modal-footer { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.75rem 1rem; border-top: 1px solid var(--border); }
 .dialog-message { white-space: pre-line; }
+/* Acima dos diálogos; o fade com atraso evita piscar quando a API volta em menos de meio segundo. */
+.server-status { z-index: 200; align-items: center; animation: server-status-in 0.3s 0.5s both; }
+.server-status .modal-body { text-align: center; padding: 1.5rem; }
+.server-status h3 { margin: 0.75rem 0 0.5rem; }
+.server-status p { margin: 0.5rem 0 0; }
+/* Só aparece depois de 1 min com a tela aberta: o atraso da animação faz o papel de um timer. */
+.server-status-slow { animation: server-status-slow 0.3s 60s both; }
+@keyframes server-status-slow { from { opacity: 0; visibility: hidden; } }
+.spinner { display: inline-block; width: 2rem; height: 2rem; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes server-status-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
 .viewer-image { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto; }
 .picker-list { list-style: none; padding: 0; margin: 0.75rem 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .picker-list button { width: 100%; text-align: left; }
@@ -947,6 +959,32 @@ details { margin-top: 0.75rem; }
 @keyframes tamamo-vanish { 0% { opacity: 1; translate: 0 0; } 55% { opacity: 0.6; } 100% { translate: 0 16px; } }
 @keyframes tamamo-rise { 0%, 40% { opacity: 0; scale: 1 0.6; } }
 @keyframes tamamo-poof { 0% { opacity: 0; scale: 0.4; } 40% { opacity: 0.9; } 100% { opacity: 0; scale: 1.5; } }
+/* Cenário da Tamamo-no-Mae (ImperialGarden.tsx): lanternas e fogueira tremulam, o vento balança bambu, susuki, sudare
+   e lanternas e leva as folhas de bordo; a fumaça das luzes apagadas sobe; derrotada, o palácio some e Nasu aparece. */
+.garden-glow { animation: garden-glow 2.2s ease-in-out infinite alternate; }
+.garden-smoke, .garden-leaf, .nasu-steam, .nasu-pinwheel { transform-box: fill-box; transform-origin: center; }
+.garden-smoke { opacity: 0; animation: garden-smoke 4.2s ease-out infinite; }
+.garden-bamboo { transform-box: view-box; transform-origin: 74px 252px; animation: garden-sway 4s ease-in-out infinite alternate; }
+.garden-susuki { transform-box: view-box; animation: garden-sway 2.6s ease-in-out infinite alternate; }
+.garden-sudare { transform-box: view-box; animation: garden-billow 2.4s ease-in-out infinite alternate; }
+.garden-swing { transform-box: view-box; animation: garden-swing 1.8s ease-in-out infinite alternate; }
+.garden-leaf { opacity: 0; animation: garden-leaf 7s linear infinite; }
+.garden-clouds { animation: garden-clouds 18s ease-in-out infinite alternate; }
+.tamamo.dead .garden-palace { opacity: 0; animation: garden-fade 1.6s ease-in; }
+.nasu { animation: nasu-appear 1.6s ease-out; }
+.nasu-steam { opacity: 0; animation: nasu-steam 4.8s ease-out infinite; }
+.nasu-pinwheel { animation: nasu-spin 2.4s linear infinite; }
+@keyframes garden-glow { from { opacity: 0.7; } to { opacity: 1; } }
+@keyframes garden-smoke { 0% { opacity: 0; translate: 0 0; scale: 0.5; } 20% { opacity: 0.8; } 100% { opacity: 0; translate: -18px -60px; scale: 2.4; } }
+@keyframes garden-sway { from { rotate: calc(var(--sway) * -1); } to { rotate: var(--sway); } }
+@keyframes garden-billow { from { transform: skewX(-2deg) scaleY(0.98); } to { transform: skewX(3deg) scaleY(1.01); } }
+@keyframes garden-swing { from { rotate: -6deg; } to { rotate: 8deg; } }
+@keyframes garden-leaf { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 10%, 85% { opacity: 1; } 100% { opacity: 0; translate: -460px 150px; rotate: 720deg; } }
+@keyframes garden-clouds { to { translate: 40px 0; } }
+@keyframes garden-fade { from { opacity: 1; } }
+@keyframes nasu-appear { from { opacity: 0; } }
+@keyframes nasu-steam { 0% { opacity: 0; translate: 0 0; scale: 0.6; } 25% { opacity: 0.9; } 100% { opacity: 0; translate: 14px -70px; scale: 3; } }
+@keyframes nasu-spin { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) {
   .dragon *, .kitsune *, .oni *, .gasha *, .ryu *, .bake *, .yuki *, .tamamo *, .joro *, .battle .hp > div { animation: none !important; transition: none !important; }
 }

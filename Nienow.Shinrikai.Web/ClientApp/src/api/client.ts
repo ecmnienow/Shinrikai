@@ -30,11 +30,61 @@ export function setUnauthorizedHandler(handler: () => void) {
   onUnauthorized = handler
 }
 
-function authFetch(path: string, init: RequestInit = {}) {
+// ---- Servidor fora do ar (reinício numa republicação) ----
+
+const listeners = new Set<() => void>()
+let unavailableSince: number | null = null
+let recovery: Promise<void> | null = null
+
+/** Estado lido pelo <ServerStatus> via useSyncExternalStore: desde quando a API não responde (ou null). */
+export const serverStatus = {
+  subscribe: (listener: () => void) => {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  },
+  unavailableSince: () => unavailableSince,
+}
+
+const setUnavailableSince = (value: number | null) => {
+  unavailableSince = value
+  listeners.forEach((l) => l())
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const healthy = () => fetch('/api/health', { cache: 'no-store' }).then((r) => r.ok, () => false)
+
+/** Uma só espera compartilhada por todas as requisições pendentes: consulta /api/health até a API voltar. */
+function waitForServer() {
+  recovery ??= (async () => {
+    setUnavailableSince(Date.now())
+    let delay = 1000
+    while (!(await healthy())) {
+      await sleep(delay)
+      delay = Math.min(delay * 1.5, 5000)
+    }
+    setUnavailableSince(null)
+    recovery = null
+  })()
+  return recovery
+}
+
+/**
+ * Falha de rede, 502/503 (YARP ou Container Apps sem a API de pé, ou a API sem o banco): a requisição não foi
+ * processada e pode ser reenviada. 504 é timeout e um POST pode ter sido gravado, então só GET repete.
+ */
+const unavailable = (res: Response, method: string) =>
+  res.status === 502 || res.status === 503 || (res.status === 504 && method === 'GET')
+
+async function authFetch(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers)
   const token = getToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  return fetch(`/api${path}`, { ...init, headers })
+  const method = init.method ?? 'GET'
+  for (;;) {
+    const res = await fetch(`/api${path}`, { ...init, headers }).catch(() => null)
+    if (res && !unavailable(res, method)) return res
+    await waitForServer()
+  }
 }
 
 export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {

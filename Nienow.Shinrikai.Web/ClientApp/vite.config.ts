@@ -7,7 +7,14 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:5080',
+      '/api': {
+        target: 'http://localhost:5080',
+        // Responde 502 como o YARP (o Vite responderia 500), para a API parada abrir a tela de reconexão.
+        configure: (proxy) =>
+          proxy.on('error', (_err, _req, res) => {
+            if ('writeHead' in res && !res.headersSent) res.writeHead(502).end()
+          }),
+      },
     },
   },
   build: {
