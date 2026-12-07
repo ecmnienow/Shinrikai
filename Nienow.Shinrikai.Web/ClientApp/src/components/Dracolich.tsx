@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type SVGProps } from 'react'
 import { add, blob, noise, num, pt, samples, STILL, type Pt } from './art'
-import { CRAWL_PIVOT, CRAWL_TILT, Dragon, SLUMP_PIVOT, SLUMP_TILT, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
+import { CRAWL_PIVOT, CRAWL_TILT, Dragon, FRONT_LIMB, HIND_LIMB, SLUMP_PIVOT, SLUMP_TILT, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
 import { Carrion, Crow, Flying, Nastrond, Shroud, Surface, WATERLINE } from './Nastrond'
+import { BoneGradients, FAR_RIBS, GASTRALIA, long, NECK_VERTEBRAE, Ossa, PELVIS, RIBS, STERNUM, VERTEBRAE, type Art } from './Skeleton'
 
 // Sem a pata de trás de lá, a partir desta faixa ele se arrasta nas patas da frente, e no fim (late 2) cai para a
 // frente sobre os braços: o que pende do corpo inclinado gira de volta (hangOf) para pender na vertical, e o que cai
@@ -55,9 +56,9 @@ function Flesh({ id, c, rx, ry, angle, seed, rot = 0 }: { id: string; c: Pt; rx:
 
 /**
  * Buraco podre: em volta, um anel de músculo com as fibras à mostra; no meio, o fundo escuro com os ossos dentro e o
- * lábio de cima fazendo sombra, o que dá a profundidade.
+ * lábio de cima fazendo sombra (depth), o que dá a profundidade.
  */
-function Hole({ id, c, rx, ry, seed, angle = 70, rot = 0, children }: { id: string; c: Pt; rx: number; ry: number; seed: number; angle?: number; rot?: number; children: ReactNode }) {
+function Hole({ id, c, rx, ry, seed, angle = 70, rot = 0, depth = 0.5, children }: { id: string; c: Pt; rx: number; ry: number; seed: number; angle?: number; rot?: number; depth?: number; children: ReactNode }) {
   const cavity = blob(c, rx, ry, seed, 0.3, rot)
   return (
     <g>
@@ -67,23 +68,14 @@ function Hole({ id, c, rx, ry, seed, angle = 70, rot = 0, children }: { id: stri
       <clipPath id={id}><path d={cavity} /></clipPath>
       <g clipPath={`url(#${id})`}>
         {children}
-        <path d={blob([c[0], c[1] - ry * 1.1], rx * 1.3, ry, seed + 60, 0.2, rot)} fill="#000" opacity={0.5} />
+        <path d={blob([c[0], c[1] - ry * 1.1], rx * 1.3, ry, seed + 60, 0.2, rot)} fill="#000" opacity={depth} />
       </g>
     </g>
   )
 }
 
-// Osso roliço ao longo de d: contorno escuro, corpo, lado claro e brilho.
-function Bones({ d, width, dash }: { d: string; width: number; dash?: string }) {
-  return (
-    <g fill="none" strokeLinecap="round" strokeDasharray={dash}>
-      <path d={d} stroke="#0A0705" strokeWidth={width + 1.6} opacity={0.6} />
-      <path d={d} stroke={BONE_SHADE} strokeWidth={width} />
-      <path d={d} stroke={BONE} strokeWidth={width * 0.5} transform="translate(-0.6 -0.4)" />
-      <path d={d} stroke="#F2EAD6" strokeWidth={0.6} opacity={0.6} transform="translate(-1 -0.6)" />
-    </g>
-  )
-}
+// Ossos à mostra no fundo de um buraco: os mesmos do dragão de ossos, no mesmo lugar do corpo.
+const Bones = ({ list, far }: { list: Art[]; far?: boolean }) => <>{list.map((art, k) => <Ossa key={k} art={art} far={far} />)}</>
 
 /**
  * Pele derretendo: um fio grosso que pende de at e termina numa gota, esticando e voltando devagar, como gosma. A
@@ -113,8 +105,8 @@ function Drips({ list, s, hang = 0 }: { list: [Pt, number, number][]; s: number;
 
 /**
  * Já no começo o corpo é o de um morto há muito tempo; a cada faixa os buracos crescem e abrem outros. Buracos
- * (centro e meia largura e altura por faixa; zero ainda não abriu): flanco com as costelas, garupa com a bacia e o
- * fêmur, dorso com as vértebras e, a partir de 75%, a barriga com as tripas.
+ * (centro e meia largura e altura por faixa; zero ainda não abriu): flanco com as costelas, garupa com a bacia,
+ * dorso com as vértebras e, a partir de 75%, a barriga com o fígado e o coração.
  */
 const FLANK: Pt = [436, 200]
 const HIP: Pt = [508, 192]
@@ -124,11 +116,6 @@ const FLANK_R = [[30, 22], [33, 24], [36, 26], [40, 28], [40, 28]]
 const HIP_R = [[15, 12], [17, 13], [19, 15], [21, 16], [21, 16]]
 const BACK_R = [[28, 6], [32, 7], [36, 8], [40, 9], [40, 9]]
 const BELLY_R = [[0, 0], [12, 7], [16, 9], [20, 11], [20, 11]]
-const RIBS = Array.from({ length: 10 }, (_, k) => 360 + 12 * k).map((x) => `M${x} 150C${x + 8} 175 ${x + 4} 215 ${x - 12} 248`).join('')
-// Ílio em arco sob a garupa e o fêmur descendo para a coxa.
-const PELVIS = 'M484 188 Q506 170 530 182 M502 182 L514 214'
-const SPINE = Array.from({ length: 8 }, (_, k) => 432 + 10 * k).map((x) => `M${x} 162 L${x + 2} 150`).join('')
-const GUTS = 'M390 230 q6 -6 12 0 t12 0 t12 0 M386 238 q7 6 14 0 t14 0 t12 0'
 // Carne à mostra sem osso (centro, meia largura e altura, sentido das fibras, faixa em que aparece) e manchas.
 const FLAYED: [Pt, number, number, number, number][] = [[[524, 224], 14, 18, 80, 0], [[362, 174], 16, 10, 30, 0], [[470, 238], 18, 8, 0, 0], [[374, 224], 12, 14, 60, 0], [[492, 214], 9, 12, 100, 1], [[404, 176], 12, 7, 10, 2]]
 const STAINS: [Pt, number, number][] = [[[392, 214], 16, 10], [[486, 232], 14, 9], [[534, 196], 10, 12], [[412, 160], 14, 8], [[344, 200], 12, 14], [[456, 182], 10, 6]]
@@ -138,7 +125,7 @@ const TORSO_DRIPS: [Pt, number, number][] = [[[424, 226], 20, 3.2], [[446, 225],
 const TORSO_BLOOD: [Pt, number, number][] = [[[428, 222], 22, 0], [[448, 223], 16, 0], [[506, 205], 20, 0], [[520, 238], 14, 0], [[368, 182], 12, 0], [[404, 242], 14, 1], [[540, 210], 18, 2], [[396, 171], 16, 3]]
 // Tocos que ficam quando a cauda (50%) e a asa de cá (25%) caem.
 const TAIL_STUMP: Pt = [540, 198]
-const WING_STUMP = 'M398 168 L386 148'
+const WING_STUMP = long([398, 168], [386, 148], 5)
 
 // Estágio extra (a 62,5%): a barriga se rasga de vez num talho largo, vazio por dentro (só o fundo das costelas), com
 // as pontas cortadas das tripas presas na borda, alças de tripa penduradas balançando e sangue escorrendo; os órgãos
@@ -174,7 +161,8 @@ function Gutted({ s, hang }: { s: number; hang: number }) {
   return (
     <g>
       <Hole id="dracolich-gut" c={GUT} rx={GUT_R[0] + s} ry={GUT_R[1]} seed={23} angle={0}>
-        <Bones d={RIBS} width={4} />
+        <Bones list={FAR_RIBS} far />
+        <Bones list={[...RIBS, STERNUM, ...GASTRALIA]} />
         <path d={blob([GUT[0], GUT[1] + 6], 30, 8, 41, 0.3)} fill="#2A0E0B" opacity={0.8} />
       </Hole>
       {GUT_STUBS.map(([[x, y], a], k) => (
@@ -280,27 +268,63 @@ function Organs() {
   )
 }
 
+// Vísceras no lugar, entre as costelas do flanco, sobre o fundo de gordura e mesentério que as prende: o pulmão no alto
+// do peito, colado à coluna e indo até o meio do dorso, o fígado embaixo dele, o estômago atrás do pulmão e as alças
+// do intestino no ventre, até perto da bacia, umas por trás do fígado. Com a barriga rasgada (gutted) só o pulmão fica.
+const LUNG: Pt = [420, 187]
+const COIL = 'M436 218C436 208 448 204 453 210C458 216 448 221 443 215C438 208 452 200 462 204C470 208 469 218 461 219C453 220 454 209 464 208'
+const COILS = ['-30 14', '12 15', '0 0']
+
+const Liver = ({ c, rx, ry }: { c: Pt; rx: number; ry: number }) => (
+  <g>
+    <path d={blob(c, rx, ry, 970, 0.25, -8)} fill="#6E2620" stroke="#1E0806" strokeWidth={0.8} />
+    <ellipse cx={c[0] - rx * 0.3} cy={c[1] - ry * 0.45} rx={rx * 0.5} ry={ry * 0.25} fill="#C2675C" opacity={0.55} />
+  </g>
+)
+
+function Viscera({ gutted }: { gutted: boolean }) {
+  return (
+    <g>
+      {!gutted && <path d={blob(FLANK, 46, 32, 955, 0.2)} fill="#4A1C16" />}
+      <path d={blob(LUNG, 32, 12, 960, 0.25, -6)} fill="#B08880" stroke="#2A1814" strokeWidth={0.9} />
+      {samples(18).map((u, k) => <circle key={k} cx={num(LUNG[0] - 26 + u * 52)} cy={num(LUNG[1] - 5 + noise(k + 965) * 10)} r={1} fill="#5A322E" opacity={0.6} />)}
+      <path d="M394 183Q420 175 446 180" fill="none" stroke="#E8C4BC" strokeWidth={1.1} opacity={0.6} />
+      {!gutted && (
+        <g>
+          <path d={blob([454, 197], 12, 9, 980, 0.2, 20)} fill="#C49A8A" stroke="#3A1E1A" strokeWidth={0.8} />
+          <path d="M446 194Q454 190 462 195M445 199Q454 196 463 201" fill="none" stroke="#8A5E52" strokeWidth={0.6} />
+          {COILS.map((at, k) => <g key={k} transform={`translate(${at})`}><Tube d={COIL} w={4.6} /></g>)}
+          <Liver c={[414, 211]} rx={18} ry={8} />
+        </g>
+      )}
+    </g>
+  )
+}
+
 function Torso({ s, extra, late }: { s: number; extra: boolean; late: number }) {
   return (
     <g>
+      <defs><BoneGradients /></defs>
       {STAINS.map(([c, rx, ry], k) => <path key={k} d={blob(c, rx + s, ry + s * 0.7, 90 + k * 13, 0.45)} fill="#232A1C" opacity={0.65} stroke="#6E7458" strokeWidth={0.6} strokeOpacity={0.4} />)}
       {FLAYED.filter(([, , , , from]) => from <= s).map(([c, rx, ry, angle], k) => <Flesh key={k} id={`dracolich-flay-${k}`} c={c} rx={rx + s * 1.5} ry={ry + s} angle={angle} seed={130 + k * 9} />)}
       <Hole id="dracolich-back" c={BACK} rx={BACK_R[s][0]} ry={BACK_R[s][1]} seed={7} angle={0}>
-        <path d="M424 158 L516 158" stroke={BONE_SHADE} strokeWidth={6} />
-        <Bones d={SPINE} width={3.4} />
+        <Bones list={VERTEBRAE} />
       </Hole>
       <Hole id="dracolich-hip" c={HIP} rx={HIP_R[s][0]} ry={HIP_R[s][1]} seed={3}>
-        <Bones d={PELVIS} width={6} />
+        <Bones list={PELVIS} />
       </Hole>
-      <Hole id="dracolich-flank" c={FLANK} rx={FLANK_R[s][0]} ry={FLANK_R[s][1]} seed={11}>
-        <Bones d={RIBS} width={4} />
+      <Hole id="dracolich-flank" c={FLANK} rx={FLANK_R[s][0]} ry={FLANK_R[s][1]} seed={11} depth={extra ? 0.5 : 0.3}>
+        <Bones list={FAR_RIBS} far />
+        <Viscera gutted={extra} />
+        <Bones list={RIBS} />
       </Hole>
       {extra && <Gutted s={s} hang={hangOf(s, late)} />}
       {!extra && BELLY_R[s][0] > 0 && (
         <Hole id="dracolich-belly" c={BELLY} rx={BELLY_R[s][0]} ry={BELLY_R[s][1]} seed={17} angle={0}>
-          <path d={GUTS} fill="none" stroke="#3A1E1A" strokeWidth={6.5} />
-          <path d={GUTS} fill="none" stroke="#7E5A4E" strokeWidth={4.5} />
-          <path d={GUTS} fill="none" stroke="#B48A78" strokeWidth={1.2} opacity={0.6} transform="translate(-0.6 -1)" />
+          <path d={blob(BELLY, 24, 14, 985, 0.2)} fill="#4A1C16" />
+          <Liver c={[410, 230]} rx={18} ry={8} />
+          <path d={blob([389, 237], 7, 6, 975, 0.2)} fill="#3A1212" stroke="#120404" strokeWidth={0.7} />
+          <path d="M387 231L386 226M391 231L393 227" stroke="#5A2424" strokeWidth={1.4} strokeLinecap="round" />
         </Hole>
       )}
       {s >= 2 && (
@@ -313,7 +337,7 @@ function Torso({ s, extra, late }: { s: number; extra: boolean; late: number }) 
       {s >= 3 && (
         <g>
           <Flesh id="dracolich-wing-stump" c={[396, 166]} rx={9} ry={6} angle={-60} seed={61} />
-          <Bones d={WING_STUMP} width={6} />
+          <Ossa art={WING_STUMP} />
         </g>
       )}
       <Drips list={TORSO_DRIPS.slice(0, 7 + s)} s={s} hang={hangOf(s, late)} />
@@ -326,8 +350,8 @@ function Torso({ s, extra, late }: { s: number; extra: boolean; late: number }) 
 // Coxa e ombro (nas coordenadas do osso de cima, que segue o passo): carne à mostra desde o começo e, a partir de 75%
 // (coxa) ou 50% (ombro), um rasgo até o fêmur ou o úmero.
 const LIMB_ROT = {
-  hind: { flesh: [500, 214] as Pt, r: [16, 12], angle: 115, hole: [484, 228] as Pt, bone: 'M497 200 L470 248', from: 1, drips: [[490, 240], [506, 226]] as Pt[] },
-  front: { flesh: [372, 206] as Pt, r: [10, 14], angle: 85, hole: [371, 224] as Pt, bone: 'M368 192 L374 246', from: 2, drips: [[366, 222], [378, 228]] as Pt[] },
+  hind: { flesh: [500, 214] as Pt, r: [16, 12], angle: 115, hole: [484, 228] as Pt, bone: long(HIND_LIMB.rest[0], HIND_LIMB.rest[1], 12), from: 1, drips: [[490, 240], [506, 226]] as Pt[] },
+  front: { flesh: [372, 206] as Pt, r: [10, 14], angle: 85, hole: [371, 224] as Pt, bone: long(FRONT_LIMB.rest[0], FRONT_LIMB.rest[1], 9.5), from: 2, drips: [[366, 222], [378, 228]] as Pt[] },
 }
 
 function Limb({ kind, s }: { kind: 'front' | 'hind'; s: number }) {
@@ -337,7 +361,7 @@ function Limb({ kind, s }: { kind: 'front' | 'hind'; s: number }) {
       <Flesh id={`dracolich-${kind}-flesh`} c={flesh} rx={r[0] + s * 1.5} ry={r[1] + s} angle={angle} seed={kind === 'hind' ? 151 : 163} />
       {s >= from && (
         <Hole id={`dracolich-${kind}-hole`} c={hole} rx={5 + (s - from) * 2} ry={11 + (s - from) * 2} seed={kind === 'hind' ? 171 : 181} angle={angle} rot={kind === 'hind' ? 30 : 5}>
-          <Bones d={bone} width={kind === 'hind' ? 7 : 5.5} />
+          <Ossa art={bone} />
         </Hole>
       )}
       <Drips list={drips.map((at): [Pt, number, number] => [at, 14, 2.6])} s={s} hang={kind === 'hind' ? hangOf(s, 0) : 0} />
@@ -356,7 +380,7 @@ function Neck({ s, late }: { s: number; late: number }) {
     <g>
       <Flesh id="dracolich-throat" c={[288, 150]} rx={8 + s} ry={16 + s * 2} angle={55} seed={71} rot={-35} />
       <Hole id="dracolich-neck" c={NECK_HOLE} rx={NECK_R[s][0]} ry={NECK_R[s][1]} seed={27} angle={55} rot={52}>
-        <Bones d="M296 114 Q316 140 352 188" width={7} dash="6 2.4" />
+        <Bones list={NECK_VERTEBRAE} />
       </Hole>
       <Drips list={NECK_DRIPS.slice(0, 3 + s)} s={s} hang={hang} />
       <Bleeding list={[[[326, 160], 16, 0], [[292, 166], 12, 1]]} s={s} hang={hang} />
@@ -848,7 +872,8 @@ const LOOK: DragonLook = {
  * achando que é carniça. É o próprio Dragon, parado no primeiro quadro, descido sob a linha d'água (nastrond-sunk no
  * index.css). Ao sair dela (rise) os corvos levantam voo, o morto afunda puxado por ele, o veneno espirra e o corpo
  * sobe do rio em RISE_MS; só então ele anda, montado de novo já com o cenário, do mesmo quadro em que parou. Curado de
- * volta à isca (sink), afunda de novo.
+ * volta à isca (sink), afunda de novo com o rio se fechando sobre ele (Surge), e a isca volta: o morto boiando e os
+ * corvos pousando.
  */
 const LURE = 0.875
 const RISE_MS = 2400
@@ -859,11 +884,84 @@ const SUNK_LOOK: DragonLook = { ...LOOK, scene: undefined, ground: undefined }
 const CORPSE: Pt = [104, 302]
 const LURE_CROWS: [Pt, boolean][] = [[[96, 295], false], [[116, 296], true], [[232, 251], false]]
 const BUBBLES = [[150, 0], [138, 1.3], [160, 2.4], [146, 3.1]]
+// Saída do colosso (rise) e volta ao fundo (sink), as mesmas peças em tempos diferentes (index.css): o veneno incha num
+// morro sobre o corpo, com espuma na crista, brilhos e lençóis escorrendo pelos lados, e desaba; colunas de água
+// estouram ao longo do dorso dentro de uma névoa; borrifos voam em arco (cada gota: x, para onde vai, altura, raio,
+// sorteio do atraso); duas ondas quebram, cada uma com outra menor atrás (para fora ao subir, fechando sobre ele ao
+// afundar); anéis e espuma se abrem na superfície; ao subir a água escorre das costas, ao afundar sobem bolhas.
+const SWELL_TOP = `M120 ${WATERLINE}C250 ${WATERLINE} 300 214 420 214C540 214 590 ${WATERLINE} 690 ${WATERLINE}`
+const SWELL_SHINE = 'M318 250Q366 226 420 222M344 266Q392 246 446 242M470 224Q520 228 560 254M300 280Q330 266 352 264'
+const SWELL_SHEETS = [[262, 284, -6], [292, 262, -8], [326, 244, -4], [514, 240, 4], [552, 260, 8], [584, 282, 6]]
+const SPRAY = Array.from({ length: 40 }, (_, k) => {
+  const x = 250 + noise(k + 5700) * 340
+  return [x, (x - 420) * (0.5 + noise(k + 5720) * 0.6), 70 + noise(k + 5740) * 130, 1.6 + noise(k + 5760) * 3.6, noise(k + 5780)]
+})
+const JETS = Array.from({ length: 7 }, (_, k) => [318 + k * 34 + noise(k + 5800) * 10, 60 + noise(k + 5810) * 70, 5 + noise(k + 5820) * 4])
+const POURS = [318, 360, 404, 452, 500, 540]
+const BURSTS = Array.from({ length: 12 }, (_, k) => [290 + noise(k + 5830) * 260, 2 + noise(k + 5840) * 3.5, noise(k + 5850)])
+const CURL = 'M0 0C4 -22 26 -40 50 -30C60 -26 62 -14 54 -10C50 -20 40 -22 34 -14C30 -8 30 0 34 6Z'
+const CURL_FOAM = 'M8 -12C14 -28 32 -36 48 -29M40 -18Q44 -22 50 -19'
+const jet = ([x, h, w]: number[]) => `M${num(x - w)} ${WATERLINE}C${num(x - w * 0.6)} ${num(WATERLINE - h * 0.5)} ${num(x - w * 0.5)} ${num(WATERLINE - h * 0.9)} ${num(x)} ${num(WATERLINE - h)}C${num(x + w * 0.5)} ${num(WATERLINE - h * 0.9)} ${num(x + w * 0.6)} ${num(WATERLINE - h * 0.5)} ${num(x + w)} ${WATERLINE}Z`
+const vars = (v: Record<string, string | number>) => v as CSSProperties
+
+function Surge() {
+  return (
+    <g className="nastrond-surge">
+      <defs>
+        <linearGradient id="nastrond-swell" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#B8F0B0" stopOpacity={0.75} />
+          <stop offset=".25" stopColor="#4FA85A" stopOpacity={0.55} />
+          <stop offset="1" stopColor="#0E2216" stopOpacity={0.9} />
+        </linearGradient>
+        <linearGradient id="nastrond-jet" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#E8FFE0" stopOpacity={0.9} />
+          <stop offset="1" stopColor="#4FA85A" stopOpacity={0.4} />
+        </linearGradient>
+        <filter id="nastrond-mist-blur" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="9" /></filter>
+      </defs>
+      <ellipse className="nastrond-mist" cx={420} cy={262} rx={230} ry={48} fill="#B8F0B0" filter="url(#nastrond-mist-blur)" />
+      {POURS.map((x, k) => <path key={k} className="nastrond-pour" d={`M${x} 160Q${x + 4} 230 ${x + 2} ${WATERLINE}`} fill="none" stroke="#9AE0A0" strokeWidth={2.4 - (k % 3) * 0.5} strokeLinecap="round" style={vars({ '--d': noise(k + 5860) })} />)}
+      <g className="nastrond-swell">
+        <path d={`${SWELL_TOP}Z`} fill="url(#nastrond-swell)" />
+        {SWELL_SHEETS.map(([x, y, lean], k) => <path key={k} d={`M${x} ${y}Q${x + lean} ${(y + WATERLINE) / 2} ${x + lean * 1.6} ${WATERLINE}`} fill="none" stroke="#B8F0B0" strokeWidth={1.2} opacity={0.35} />)}
+        <path d={SWELL_SHINE} fill="none" stroke="#E8FFE0" strokeWidth={1.4} strokeLinecap="round" opacity={0.45} />
+        <path d={SWELL_TOP} fill="none" stroke="#E8FFE0" strokeWidth={2.4} strokeDasharray="10 4 3 6" strokeLinecap="round" opacity={0.8} />
+      </g>
+      {JETS.map((j, k) => (
+        <g key={k} className="nastrond-jet" style={vars({ '--i': k, '--d': noise(k + 5870) })}>
+          <path d={jet(j)} fill="url(#nastrond-jet)" stroke="#E8FFE0" strokeWidth={0.6} strokeOpacity={0.7} />
+          {[-1, 0, 1].map((o) => <circle key={o} cx={num(j[0] + o * j[2] * 0.8)} cy={num(WATERLINE - j[1] - 5 + Math.abs(o) * 6)} r={num(j[2] * 0.4)} fill="url(#nastrond-bubble)" />)}
+        </g>
+      ))}
+      {[-1, 1].map((side) => (
+        <g key={side} transform={`translate(${side < 0 ? 250 : 590} ${WATERLINE}) scale(${side * 1.6} 1.6)`}>
+          <g className="nastrond-turn">
+            {[[-26, 0.6], [0, 1]].map(([x, k]) => (
+              <g key={x} transform={`translate(${x} 0) scale(${k})`}>
+                <g className="nastrond-roll">
+                  <path d={CURL} fill="url(#nastrond-swell)" stroke="#D8FFC8" strokeWidth={0.8} />
+                  <path d={CURL_FOAM} fill="none" stroke="#E8FFE0" strokeWidth={1.2} strokeDasharray="5 2 2 3" strokeLinecap="round" />
+                </g>
+              </g>
+            ))}
+          </g>
+        </g>
+      ))}
+      <ellipse className="nastrond-splash" cx={420} cy={WATERLINE} rx={260} ry={12} fill="url(#nastrond-bubble)" />
+      {[0, 1, 2].map((k) => <ellipse key={k} className="nastrond-ring" cx={420} cy={WATERLINE + 1} rx={150} ry={5} fill="none" stroke="#B8F0B0" strokeWidth={1.2} style={vars({ '--i': k })} />)}
+      {BURSTS.map(([x, r, d], k) => <circle key={k} className="nastrond-burst" cx={num(x)} cy={WATERLINE - r} r={num(r)} fill="url(#nastrond-bubble)" stroke="#D8FFC8" strokeWidth={0.5} style={vars({ '--d': d })} />)}
+      {SPRAY.map(([x, dx, dy, r, d], k) => (
+        <circle key={k} className="nastrond-drop" cx={num(x)} cy={WATERLINE - 4} r={num(r)} fill="url(#nastrond-bubble)" style={vars({ '--dx': `${num(dx)}px`, '--dy': `${num(-dy)}px`, '--d': d })} />
+      ))}
+    </g>
+  )
+}
 
 function Lure({ hp, max }: { hp: number; max: number }) {
   return (
     <svg className="dragon nastrond-lure" viewBox="0 0 680 330" role="img" aria-label={`Dracolich espreitando submerso no rio de veneno, com ${hp} de ${max} pontos de vida`}>
       <Surface />
+      <g className="nastrond-bait">
       {/* Ondas em volta do pescoço, que entra na água. */}
       {[0, 1.6].map((delay, k) => (
         <ellipse key={k} className="nastrond-ripple" cx={236} cy={WATERLINE + 1} rx={30} ry={3} fill="none" stroke="#9AE0A0" strokeWidth={0.8} opacity={STILL ? 0.4 : 0}>
@@ -877,6 +975,7 @@ function Lure({ hp, max }: { hp: number; max: number }) {
           <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.2;0.85;1" dur="4s" begin={`${delay}s`} repeatCount="indefinite" />
         </circle>
       ))}
+      </g>
       <g className="nastrond-corpse">
         <g>
           {!STILL && <animateTransform attributeName="transform" type="translate" values="0 0;3 1.2;0 0" dur="5s" repeatCount="indefinite" />}
@@ -895,13 +994,13 @@ function Lure({ hp, max }: { hp: number; max: number }) {
       <g className="nastrond-flock">
         {LURE_CROWS.map(([at], k) => (
           <g key={k} transform={`translate(${at[0]} ${at[1] - 8})`}>
-            <g className="nastrond-flight" style={{ '--dx': `${-80 - k * 40}px`, '--dy': `${-150 + k * 20}px`, animationDelay: `${k * 0.12}s` } as CSSProperties}>
+            <g className="nastrond-flight" style={vars({ '--dx': `${-80 - k * 40}px`, '--dy': `${-150 + k * 20}px`, '--i': k })}>
               <Flying k={1.1} seed={k * 5 + 5500} />
             </g>
           </g>
         ))}
       </g>
-      <ellipse className="nastrond-splash" cx={330} cy={WATERLINE} rx={230} ry={10} fill="url(#nastrond-bubble)" />
+      {!STILL && <Surge />}
     </svg>
   )
 }

@@ -352,21 +352,62 @@ details { margin-top: 0.75rem; }
 @keyframes nastrond-rise { to { translate: 0 0; } }
 .nastrond-lair.sink .nastrond-sunk > .dragon { animation: nastrond-sink 1.4s ease-in-out backwards; }
 @keyframes nastrond-sink { from { translate: 0 0; } }
-.nastrond-lair.sink .nastrond-lure { animation: nastrond-show 0.8s ease-out 1.2s backwards; }
 @keyframes nastrond-show { from { opacity: 0; } }
-.nastrond-flock, .nastrond-splash { opacity: 0; }
+.nastrond-flock { opacity: 0; }
 .nastrond-lair.rise .nastrond-perched { animation: nastrond-hide 0.15s forwards; }
 @keyframes nastrond-hide { to { opacity: 0; } }
-.nastrond-lair.rise .nastrond-flock { opacity: 1; }
+.nastrond-lair.rise .nastrond-flock, .nastrond-lair.sink .nastrond-flock { opacity: 1; }
 .nastrond-flight { translate: var(--dx) var(--dy); opacity: 0; }
-.nastrond-lair.rise .nastrond-flight { animation: nastrond-flight 1.6s ease-in backwards; }
+.nastrond-lair.rise .nastrond-flight { animation: nastrond-flight 1.6s ease-in calc(var(--i) * 0.12s) backwards; }
 @keyframes nastrond-flight { from { translate: 0 0; opacity: 1; } 80% { opacity: 1; } }
 .nastrond-corpse { transform-box: view-box; }
 .nastrond-lair.rise .nastrond-corpse { animation: nastrond-drag 1s ease-in 0.2s forwards; }
 @keyframes nastrond-drag { 30% { translate: 12px 0; } to { translate: 40px 14px; opacity: 0; } }
-.nastrond-splash { transform-box: fill-box; transform-origin: center; }
-.nastrond-lair.rise .nastrond-splash { animation: nastrond-splash 1.4s ease-out 0.5s; }
-@keyframes nastrond-splash { 0% { opacity: 0.9; scale: 0.4 1; } 100% { opacity: 0; scale: 1.2 3; } }
+/* Ao afundar a isca volta: o morto torna a boiar, os corvos voltam do alto e pousam e as ondas e bolhas reaparecem. */
+.nastrond-lair.sink .nastrond-perched { opacity: 0; }
+.nastrond-lair.sink .nastrond-flight { animation: nastrond-flight 1.1s ease-out calc(1s + var(--i) * 0.12s) reverse both; }
+.nastrond-lair.sink .nastrond-corpse { animation: nastrond-drag 0.9s ease-out 1.4s reverse backwards; }
+.nastrond-lair.sink .nastrond-bait { animation: nastrond-show 0.7s ease-out 1.6s backwards; }
+/* A saída do colosso e a volta ao fundo (Surge no Dracolich): as mesmas peças, ao subir quando ele rompe a água e ao
+   afundar quando ela se fecha sobre ele; nada passa dos 2,4 s, quando a classe sai. */
+.nastrond-lair.rise { animation: nastrond-quake 0.9s linear 0.4s; }
+.nastrond-lair.sink { animation: nastrond-quake 0.7s linear 1s; }
+@keyframes nastrond-quake { 0%, 100% { translate: 0 0; } 15% { translate: -3px 2px; } 30% { translate: 3px -2px; } 45% { translate: -2px 1px; } 60% { translate: 2px -1px; } 80% { translate: -1px 0; } }
+.nastrond-surge { opacity: 0; }
+.nastrond-lair.rise .nastrond-surge, .nastrond-lair.sink .nastrond-surge { opacity: 1; }
+.nastrond-swell, .nastrond-jet, .nastrond-mist, .nastrond-splash, .nastrond-ring, .nastrond-roll, .nastrond-drop, .nastrond-burst { transform-box: fill-box; opacity: 0; }
+.nastrond-swell, .nastrond-jet { transform-origin: bottom center; }
+.nastrond-mist, .nastrond-splash, .nastrond-ring, .nastrond-burst { transform-origin: center; }
+.nastrond-roll { transform-origin: bottom left; }
+.nastrond-lair.rise .nastrond-swell { animation: nastrond-swell 1.9s 0.15s; }
+.nastrond-lair.sink .nastrond-swell { animation: nastrond-swell 1.3s 0.8s; }
+@keyframes nastrond-swell { 0% { opacity: 0.9; scale: 0.5 0; animation-timing-function: ease-out; } 40% { opacity: 0.9; scale: 1 1; animation-timing-function: ease-in; } 100% { opacity: 0; scale: 1.25 0.05; } }
+.nastrond-lair.rise .nastrond-jet { animation: nastrond-jet 0.9s calc(0.5s + var(--i) * 0.07s); }
+.nastrond-lair.sink .nastrond-jet { animation: nastrond-jet 0.8s calc(1.15s + var(--d) * 0.2s); }
+@keyframes nastrond-jet { 0% { opacity: 0.9; scale: 0.6 0; animation-timing-function: ease-out; } 45% { opacity: 0.9; scale: 1 1; animation-timing-function: ease-in; } 100% { opacity: 0; scale: 1.4 0.1; } }
+.nastrond-lair.rise .nastrond-mist { animation: nastrond-mist 1.8s ease-out 0.6s; }
+.nastrond-lair.sink .nastrond-mist { animation: nastrond-mist 1.2s ease-out 1.2s; }
+@keyframes nastrond-mist { 0% { opacity: 0; scale: 0.5 0.4; } 25% { opacity: 0.45; } 100% { opacity: 0; scale: 1.2 1.3; } }
+.nastrond-lair.rise .nastrond-splash { animation: nastrond-splash 1.6s ease-out 0.7s; }
+.nastrond-lair.sink .nastrond-splash { animation: nastrond-splash 1.1s ease-out 1.25s; }
+@keyframes nastrond-splash { 0% { opacity: 0.9; scale: 0.4 1; } 100% { opacity: 0; scale: 1.4 4; } }
+.nastrond-lair.rise .nastrond-ring { animation: nastrond-ring 0.9s ease-out calc(1s + var(--i) * 0.2s); }
+.nastrond-lair.sink .nastrond-ring { animation: nastrond-ring 0.8s ease-out calc(1.3s + var(--i) * 0.15s); }
+@keyframes nastrond-ring { 0% { opacity: 0.8; scale: 0.4 0.6; } 100% { opacity: 0; scale: 2.2 1.8; } }
+/* Ao afundar as ondas viram para dentro e correm uma contra a outra, fechando o rio sobre ele. */
+.nastrond-lair.sink .nastrond-turn { scale: -1 1; }
+.nastrond-lair.rise .nastrond-roll { animation: nastrond-roll 1.5s ease-out 0.75s; }
+.nastrond-lair.sink .nastrond-roll { animation: nastrond-roll 1.1s ease-in 0.55s; }
+@keyframes nastrond-roll { 0% { opacity: 0; scale: 0.3; translate: 0 0; } 20% { opacity: 1; } 60% { opacity: 1; scale: 1.2; } 100% { opacity: 0; scale: 0.6 0.2; translate: 90px 0; } }
+.nastrond-lair.rise .nastrond-drop { animation: nastrond-drop 1.3s calc(0.45s + var(--d) * 0.45s); }
+.nastrond-lair.sink .nastrond-drop { animation: nastrond-drop-low 0.9s calc(1.2s + var(--d) * 0.25s); }
+@keyframes nastrond-drop { 0% { opacity: 1; translate: 0 0; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); } 45% { opacity: 1; translate: calc(var(--dx) * 0.55) var(--dy); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); } 100% { opacity: 0.6; translate: var(--dx) 0; } }
+@keyframes nastrond-drop-low { 0% { opacity: 1; translate: 0 0; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); } 45% { opacity: 1; translate: calc(var(--dx) * -0.2) calc(var(--dy) * 0.6); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); } 100% { opacity: 0.6; translate: calc(var(--dx) * -0.35) 0; } }
+.nastrond-pour { stroke-dasharray: 26 220; stroke-dashoffset: 26; opacity: 0; }
+.nastrond-lair.rise .nastrond-pour { animation: nastrond-pour 1s ease-in calc(1.1s + var(--d) * 0.3s); }
+@keyframes nastrond-pour { from { stroke-dashoffset: 26; opacity: 0.8; } to { stroke-dashoffset: -150; opacity: 0.8; } }
+.nastrond-lair.sink .nastrond-burst { animation: nastrond-burst 0.6s ease-out calc(1.4s + var(--d) * 0.4s); }
+@keyframes nastrond-burst { 0% { opacity: 0.9; translate: 0 8px; scale: 0.6; } 70% { opacity: 0.9; translate: 0 0; scale: 1; } 100% { opacity: 0; scale: 2; } }
 /* Na derrota os corvos descem do alto à esquerda sobre a carcaça. */
 .nastrond-land { animation: nastrond-land 1.2s ease-out backwards; }
 @keyframes nastrond-land { from { translate: -60px -140px; opacity: 0; } 20% { opacity: 1; } }
