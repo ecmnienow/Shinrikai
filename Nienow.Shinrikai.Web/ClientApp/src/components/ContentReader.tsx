@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, errorMessage, fire } from '../api/client'
 import type { ContentGroup, ContentListItem, StudyStatus } from '../api/types'
 import { EditLink, PageTitle } from './common'
@@ -42,20 +42,35 @@ export function ContentReader({ basePath, title, help, emptyText, onLocked, exer
   const [error, setError] = useState<string | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const id = Number(params.get('id'))
 
   useEffect(() => {
-    api<ContentGroup[]>(basePath)
-      .then((list) => {
-        setGroups(list)
-        const item = list.flatMap((g) => g.items).find((i) => i.id === Number(params.get('id')))
-        if (item?.hasEnoughLevel) select(item)
-      })
-      .catch((e) => setError(e.message))
+    api<ContentGroup[]>(basePath).then(setGroups).catch((e) => setError(e.message))
   }, [basePath])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const flat = groups.flatMap((g) => g.items)
+
+  // Abre o ?id= ao carregar e sempre que a URL muda: link do corpo, voltar e avançar do navegador.
+  useEffect(() => {
+    const item = flat.find((i) => i.id === id)
+    if (item?.hasEnoughLevel && item.id !== active?.id) select(item)
+  }, [groups, id])
+
+  /** Link do corpo para outro conteúdo (`<a href="/gramatica?id=105">`) entra no histórico; bloqueado mostra os pré-requisitos. */
+  function onClick(e: MouseEvent<HTMLDivElement>) {
+    const a = (e.target as HTMLElement).closest('a')
+    if (!a || a.origin !== location.origin || e.ctrlKey || e.metaKey || e.shiftKey) {
+      onContentClick?.(e)
+      return
+    }
+    e.preventDefault()
+    const target = a.pathname === location.pathname ? flat.find((i) => i.id === Number(new URL(a.href).searchParams.get('id'))) : undefined
+    if (target && !target.hasEnoughLevel) onLocked?.(target)
+    else navigate(a.pathname + a.search)
+  }
 
   async function select(item: ContentListItem) {
     if (!item.hasEnoughLevel) {
@@ -133,7 +148,7 @@ export function ContentReader({ basePath, title, help, emptyText, onLocked, exer
         <PageTitle help={help}>{content?.title ?? title}</PageTitle>
         {error && <p className="error">{error}</p>}
         {content ? (
-          <div className="card reading" lang="ja" onClick={onContentClick} dangerouslySetInnerHTML={{ __html: content.body }} />
+          <div className="card reading" lang="ja" onClick={onClick} dangerouslySetInnerHTML={{ __html: content.body }} />
         ) : (
           <p className="muted">{groups.length === 0 ? 'Nenhum conteúdo cadastrado.' : emptyText}</p>
         )}
