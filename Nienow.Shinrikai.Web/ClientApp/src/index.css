@@ -543,17 +543,99 @@ details { margin-top: 0.75rem; }
 @keyframes bake-bob { 45% { translate: 0 calc(var(--amp) * 2px); } }
 @keyframes bake-flutter { 0%, 100% { rotate: 0deg; } 50% { rotate: 6deg; } }
 @keyframes bake-drip { from { translate: 0 0; opacity: 1; } to { translate: 0 12px; opacity: 0; } }
-/* Derrotado, cai de costas (as pernas viram para cima no BakeDanuki.tsx); a folha cai da cabeça, a garrafa rola e a transformação vira fumaça. */
-.bake.dead .bake-pose { rotate: 90deg; translate: 20px 8px; animation: dragon-fall 0.8s ease-in; }
-.bake.dead .bake-arm { rotate: 70deg; animation: dragon-fall 0.8s ease-in; }
-.bake.dead .bake-tail { rotate: 70deg; animation: dragon-fall 0.8s ease-in; }
+.bake-ear { transform-box: view-box; transition: rotate 0.6s ease-in-out; }
+.bake-wilt { transform-box: view-box; transform-origin: 0 0; transition: rotate 0.9s ease-in-out; }
+/* Kintama: balança na batida da pança, chacoalha no golpe e incha no ataque, como nos ukiyo-e em que o tanuki o estica. */
+.bake-kintama { transform-box: view-box; transform-origin: 338px 276px; animation: bake-jiggle var(--cycle) ease-in-out infinite; }
+.bake .hit .bake-kintama { animation: bake-wobble 0.5s ease-out; }
+.bake .attack .bake-kintama { animation: bake-swell 0.6s ease-in-out; }
+@keyframes bake-jiggle { 0%, 40%, 100% { scale: 1; } 48% { scale: calc(1 + var(--amp) * 0.05) calc(1 - var(--amp) * 0.06); } 60% { scale: calc(1 - var(--amp) * 0.02) calc(1 + var(--amp) * 0.03); } }
+@keyframes bake-wobble { 20% { rotate: 6deg; } 45% { rotate: -4deg; } 70% { rotate: 2deg; } }
+@keyframes bake-swell { 45% { scale: 1.55 1.35; } 70% { scale: 0.92 1.04; } }
+/* Derrotado: a última batida faz a pança ressoar, a transformação vira fumaça e ele tomba de costas (as pernas viram
+   para cima no BakeDanuki.tsx), com a cabeça caída para trás e o kintama tombado de lado; a folha cai, a garrafa rola. */
+.bake.dead .bake-pose { rotate: 90deg; translate: 18px 6px; animation: bake-topple 1.5s ease-in both; }
+.bake.dead .bake-head { rotate: 42deg; animation: bake-head-flop 1.5s ease-in both; }
+.bake.dead .bake-arm { rotate: 70deg; animation: bake-last-beat 1.5s ease-in both; }
+.bake.dead .bake-tail { rotate: 70deg; animation: bake-limp 1.5s ease-in both; }
+.bake.dead .bake-kintama { rotate: -120deg; animation: bake-flop 1.5s ease-in both; }
+.bake.dead .bake-belly { animation: bake-boom 0.5s ease-out; }
+.bake-last-pon { opacity: 0; transform-box: fill-box; transform-origin: 100% 50%; animation: bake-last-pon 0.9s ease-out calc(0.2s + var(--i) * 0.12s) both; }
+@keyframes bake-topple { 0%, 28% { rotate: 0deg; translate: 0 0; } 80% { rotate: 97deg; translate: 18px 6px; } 90% { rotate: 87deg; } }
+@keyframes bake-head-flop { 0%, 45% { rotate: 0deg; } 85% { rotate: 48deg; } }
+@keyframes bake-last-beat { 0% { rotate: 40deg; } 18%, 30% { rotate: -4deg; } }
+@keyframes bake-limp { 0%, 35% { rotate: 0deg; } }
+@keyframes bake-flop { 0%, 40% { rotate: 0deg; } 85% { rotate: -128deg; } }
+@keyframes bake-boom { 40% { scale: 0.86 1; } }
+@keyframes bake-last-pon { 0% { opacity: 0; scale: 0.6; translate: 0 0; } 15% { opacity: 1; } 100% { opacity: 0; scale: 1.8; translate: -40px 0; } }
 .bake-leaf-fall, .bake-roll { transform-box: fill-box; transform-origin: center; }
-.bake-leaf-fall { animation: bake-leaf-fall 1.4s ease-in both; }
-.bake-roll { animation: bake-roll 0.9s ease-out both; }
+.bake-leaf-fall { animation: bake-leaf-fall 1.4s ease-in 0.4s both; }
+.bake-roll { animation: bake-roll 0.9s ease-out 0.45s both; }
 .bake-poof { transform-box: fill-box; transform-origin: center; animation: bake-poof 1.4s ease-out both; }
 @keyframes bake-leaf-fall { 0% { translate: -182px -214px; rotate: -100deg; } 40% { translate: -120px -120px; rotate: -20deg; } 70% { translate: -45px -40px; rotate: -120deg; } }
 @keyframes bake-roll { from { translate: var(--fx) -60px; rotate: -200deg; opacity: 0; } }
-@keyframes bake-poof { 0% { scale: 0.3; opacity: 0.95; } 100% { scale: 1.8; opacity: 0; } }
+@keyframes bake-poof { 0% { scale: 0.3; opacity: 0; } 10% { opacity: 0.95; } 100% { scale: 1.8; opacity: 0; } }
+/* Isca: a chaleira do Bunbuku chagama ferve no fogareiro, a tampa bate e a ponta da cauda escapa de vez em quando; no
+   golpe ela tine, no ataque a tampa pula com um jato de vapor. Ao sair dela (wake) sacode, salta do fogo criando
+   cabeça, pernas e cauda, pousa e some na nuvem, de onde o bake-danuki surge (bake-arrive); o fogareiro se apaga
+   depois. Curado de volta (sleep), ele some (bake-leave) e ela reaparece no fogo dentro da nuvem. */
+.bake-kettle-body, .bake-lid, .bake-peek { transform-box: view-box; }
+.bake-kettle-body { transform-origin: 338px 274px; animation: bake-simmer 2.6s ease-in-out infinite; }
+.bake-lid { transform-origin: 338px 229px; animation: bake-rattle 3.4s ease-in-out infinite; }
+.bake-peek { transform-origin: 370px 264px; scale: 0 1; animation: bake-peek 7s ease-in-out 2s infinite; }
+.bake-steam { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: bake-steam 3s ease-out calc(var(--i) * -1s) infinite; }
+.bake-coal { animation: bake-coal 1.3s ease-in-out infinite alternate; }
+.kettle-hit .bake-kettle-body { animation: bake-clang 0.45s; }
+.kettle-attack .bake-lid { animation: bake-lid-hop 0.55s ease-out; }
+.kettle-attack .bake-steam { animation: bake-gush 0.8s ease-out; }
+@keyframes bake-simmer { 0%, 100% { rotate: 0deg; } 48% { rotate: 0.6deg; } 52% { rotate: -0.6deg; } }
+@keyframes bake-rattle { 0%, 70%, 100% { translate: 0 0; rotate: 0deg; } 74% { translate: 0 -2px; rotate: -3deg; } 78% { translate: 0 0; } 82% { translate: 0 -1.5px; rotate: 2deg; } 86% { translate: 0 0; rotate: 0deg; } }
+@keyframes bake-peek { 0%, 70%, 100% { scale: 0 1; } 76%, 88% { scale: 1 1; } 82% { scale: 1 1; rotate: -8deg; } }
+@keyframes bake-steam { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 0.5; } 100% { opacity: 0; translate: 4px -22px; } }
+@keyframes bake-coal { from { opacity: 0.7; } to { opacity: 1; } }
+@keyframes bake-clang { 20% { translate: -4px 0; rotate: -3deg; } 45% { translate: 4px 0; rotate: 3deg; } 70% { translate: -2px 0; rotate: -1deg; } }
+@keyframes bake-lid-hop { 35% { translate: 0 -16px; rotate: -14deg; } 60% { translate: 0 0; rotate: 4deg; } 75% { translate: 0 -4px; } }
+@keyframes bake-gush { 0% { opacity: 0.9; translate: 0 0; scale: 1; } 100% { opacity: 0; translate: 0 -36px; scale: 1.6; } }
+.bake-sprout { transform-box: fill-box; scale: 0; }
+.bake-kettle.wake .bake-kettle-body { animation: bake-kettle-run 1.6s ease-in-out forwards; }
+.bake-kettle.wake .bake-sprout { animation: bake-sprout 0.35s cubic-bezier(0.3, 1.6, 0.6, 1) 0.55s forwards; }
+.bake-kettle.wake .bake-pot { animation: bake-gone 0.25s ease-in 1.55s forwards; }
+.bake-kettle.wake .bake-brazier { animation: bake-gone 0.6s ease-in 1.8s forwards; }
+.bake-kettle.wake .bake-steam { animation: bake-gush 0.6s ease-out 3; }
+.bake-burst { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.bake-kettle.wake .bake-burst { animation: bake-poof 1.1s ease-out calc(1.4s + var(--i) * 0.05s) both; }
+.bake-kettle.sleep .bake-burst { animation: bake-poof 1.1s ease-out calc(var(--i) * 0.05s) both; }
+.bake-kettle.sleep .bake-pot { animation: bake-gone 0.4s ease-out 0.35s reverse backwards; }
+.bake-kettle.sleep .bake-brazier { animation: bake-gone 0.5s ease-out reverse backwards; }
+.bake-arrive { animation: bake-arrive 2.3s ease-out both; }
+.bake-leave { animation: bake-gone 0.35s ease-in forwards; }
+@keyframes bake-kettle-run { 0% { translate: 0 0; rotate: 0deg; } 5%, 17%, 29% { rotate: -5deg; } 11%, 23% { rotate: 5deg; } 34% { translate: 0 0; rotate: 0deg; } 54% { translate: -26px -44px; rotate: -12deg; } 74% { translate: -54px 18px; rotate: 2deg; } 80% { translate: -54px 12px; rotate: 0deg; } 86%, 100% { translate: -54px 18px; } }
+@keyframes bake-sprout { to { scale: 1; } }
+@keyframes bake-gone { to { opacity: 0; } }
+@keyframes bake-arrive { 0%, 66% { opacity: 0; translate: -10px 4px; } 100% { opacity: 1; translate: 0 0; } }
+/* Cenário do bake-danuki (Shojoji.tsx): estrelas, bambu e susuki ao vento, a lâmpada que tremula, a orquestra dos
+   tanuki batendo a pança (saltam no ataque e fogem a cada faixa), a palheta do monge e as notas do shamisen, as nuvens
+   cobrindo a lua e, no fim, o incenso no tanuki-zuka. */
+.shojo-star { animation: seiryoden-twinkle 3s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
+.shojo-bamboo, .shojo-plume { transform-box: view-box; animation: shojo-sway 5s ease-in-out calc(var(--i) * -1.3s) infinite alternate; }
+.shojo-glow { animation: seiryoden-glow 1.8s ease-in-out infinite alternate; }
+.shojo-hagi { transform-box: view-box; animation: shojo-sway 7s ease-in-out infinite alternate; }
+.shojo-drummer { transform-box: fill-box; transform-origin: 50% 100%; animation: shojo-bob 0.9s ease-in-out calc(var(--i) * -0.23s) infinite; }
+.shojo-drum-arm { transform-box: view-box; transform-origin: -1px -22px; animation: shojo-drum 0.9s ease-in calc(var(--i) * -0.23s) infinite; }
+.shojo-attack .shojo-drummer { animation: shojo-jump 0.6s ease-out; }
+.shojo-bachi { transform-box: view-box; transform-origin: 562px 208px; animation: shojo-strum 0.45s ease-in-out infinite alternate; }
+.shojo-note { opacity: 0; animation: shojo-note 2.4s ease-out calc(var(--i) * 0.8s) infinite; }
+.shojo-cloud { animation: shojo-cloud 14s ease-in-out calc(var(--i) * -3s) infinite alternate; }
+.shojo-grave { animation: barrow-in 1.6s ease-out 3.2s backwards; }
+.shojo-smoke { animation: shojo-smoke 3s ease-in-out infinite alternate; }
+@keyframes shojo-sway { from { rotate: -1.2deg; } to { rotate: 1.4deg; } }
+@keyframes shojo-bob { 50% { translate: 0 -1.5px; } }
+@keyframes shojo-drum { 0%, 100% { rotate: 30deg; } 45% { rotate: 0deg; } }
+@keyframes shojo-jump { 40% { translate: 0 -12px; } }
+@keyframes shojo-strum { from { rotate: -6deg; } to { rotate: 10deg; } }
+@keyframes shojo-note { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 0.7; } 100% { opacity: 0; translate: -26px -18px; } }
+@keyframes shojo-cloud { from { translate: -10px 0; } to { translate: 14px 2px; } }
+@keyframes shojo-smoke { from { translate: 0 0; } to { translate: 2px -2px; } }
 .battle .nue { width: 100%; height: auto; max-height: 300px; color: var(--text); }
 .nue .hit { animation: dragon-hit 0.35s; }
 .nue .attack { animation: dragon-attack 0.5s; }
