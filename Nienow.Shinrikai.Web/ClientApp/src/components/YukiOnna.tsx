@@ -401,7 +401,7 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
         <clipPath id="yuki-ground"><rect width="680" height="302" /></clipPath>
       </defs>
 
-      <SnowPass />
+      <SnowPass s={s} lure={lure} event={event} />
       {!lure && <circle cx="362" cy="150" r="170" fill="url(#yuki-aura)" opacity={AURA[s]} />}
       {/* Flocos espalhados pela altura toda, para o quadro parado (movimento reduzido) também parecer nevasca. */}
       {Array.from({ length: lure ? 18 : SNOW[s] }, (_, i) => {
