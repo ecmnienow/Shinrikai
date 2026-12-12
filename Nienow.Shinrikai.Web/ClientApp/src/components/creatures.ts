@@ -6,6 +6,7 @@ import { Gashadokuro } from './Gashadokuro'
 import { Jorogumo } from './Jorogumo'
 import { Kitsune } from './Kitsune'
 import { Nue } from './Nue'
+import { NureOnna } from './NureOnna'
 import { Oni } from './Oni'
 import { RedDragon } from './RedDragon'
 import { Ryu } from './Ryu'
@@ -27,6 +28,7 @@ export const CREATURES = {
   tamamo: { name: 'Tamamo-no-Mae', Art: TamamoNoMae, of: 'da Tamamo-no-Mae', won: 'Você derrotou a Tamamo-no-Mae!', lost: 'A Tamamo-no-Mae venceu esta rodada.' },
   jorogumo: { name: 'Jorōgumo', Art: Jorogumo, of: 'da jorōgumo', won: 'Você derrotou a jorōgumo!', lost: 'A jorōgumo venceu esta rodada.' },
   nue: { name: 'Nue', Art: Nue, of: 'do nue', won: 'Você derrotou o nue!', lost: 'O nue venceu esta rodada.' },
+  nureOnna: { name: 'Nure-onna', Art: NureOnna, of: 'da nure-onna', won: 'Você derrotou a nure-onna!', lost: 'A nure-onna venceu esta rodada.' },
 }
 export type Creature = keyof typeof CREATURES
 

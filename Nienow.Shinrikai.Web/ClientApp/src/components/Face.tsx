@@ -1,4 +1,4 @@
-import type { Pt } from './art'
+import { shade, type Pt } from './art'
 
 /**
  * Rosto feminino em três quartos, virado para a esquerda, na estética moe dos animes atuais: crânio grande, olhos
@@ -101,7 +101,6 @@ const E = 128
 const f = (v: number) => +v.toFixed(1)
 const P = (p: Pt) => `${f(p[0])} ${f(p[1])}`
 // Multiplica os canais: k < 1 escurece (sombra da própria pele, quente ou fria), k > 1 clareia até o branco.
-const shade = (hex: string, k: number) => `#${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.substr(i, 2), 16) * k)).toString(16).padStart(2, '0')).join('')}`
 // Mancha difusa: a cor some do centro para a borda, no lugar de um filtro de desfoque, que pesaria com 7 rostos por mulher.
 const Soft = ({ id, color, opacity }: { id: string; color: string; opacity: number }) => (
   <radialGradient id={id}>

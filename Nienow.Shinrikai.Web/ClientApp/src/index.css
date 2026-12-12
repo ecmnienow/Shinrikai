@@ -1117,6 +1117,142 @@ details { margin-top: 0.75rem; }
 @keyframes joro-drop-fall { 0% { opacity: 0; translate: 0 0; scale: 0.4; } 25% { opacity: 1; translate: 0 0; scale: 1; } 90% { opacity: 1; } 100% { opacity: 0; translate: 0 var(--fall); } }
 .joro.dead .joro-drop { display: none; }
 .joro-hemo-pool { transform-box: fill-box; transform-origin: center; animation: joro-pool 4s ease-out backwards; }
+/* Nure-onna (NureOnna.tsx): balança sobre a espiral da serpente, respira, estende a mão ao aluno e lambe com a língua. */
+.battle .nure { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+.nure .hit { animation: dragon-hit 0.35s; }
+.nure-pose, .nure-lift, .nure-upper, .nure-head, .nure-arm, .nure-far-arm, .nure-coils, .nure-breath { transform-box: view-box; }
+.nure-upper { transform-origin: 362px 192px; animation: nure-sway calc(var(--cycle) * 2) ease-in-out infinite; }
+.nure-head { transform-origin: 354px 116px; transition: rotate 0.5s; }
+.nure-breath { transform-origin: 362px 136px; animation: nure-breath var(--cycle) ease-in-out infinite; }
+.nure-arm { transform-origin: 332px 136px; animation: nure-reach calc(var(--cycle) * 2) ease-in-out infinite; }
+.nure-far-arm { transform-origin: 389px 137px; }
+@keyframes nure-sway { 25% { rotate: calc(var(--amp) * -3deg); } 75% { rotate: calc(var(--amp) * 2deg); } }
+@keyframes nure-breath { 50% { scale: 1 calc(1 + var(--amp) * 0.025); } }
+@keyframes nure-reach { 50% { rotate: calc(var(--amp) * 6deg); } }
+.nure:not(.lure) .attack .nure-lift { animation: nure-lunge 0.7s ease-out; }
+.nure .attack .nure-arm { animation: yuki-thrust 0.5s; }
+@keyframes nure-lunge { 35% { rotate: -14deg; } }
+/* A cauda chicoteia no ataque, girando a volta de trás em torno da curva da direita. */
+.nure-tail { transform-box: view-box; transform-origin: 548px 268px; }
+.nure .attack .nure-tail { animation: nure-lash 0.6s ease-out; }
+@keyframes nure-lash { 30% { rotate: -5deg; } 60% { rotate: 3deg; } }
+.nure-tongue { stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; }
+.nure .attack .nure-tongue { animation: nure-lick 0.9s cubic-bezier(0.3, 0.7, 0.4, 1); }
+@keyframes nure-lick { 0% { opacity: 1; stroke-dashoffset: 100; } 35%, 55% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 1; stroke-dashoffset: 100; } }
+.nure-tufts > * { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.nure .hit .nure-tufts > * { animation: yuki-shard 0.6s ease-out; }
+/* Água: pinga do cabelo, do queixo e dos dedos; as feridas da serpente sangram, as poças crescem e as escamas sobem. */
+.nure-drop { opacity: 0; animation: yuki-drop 1.8s ease-in infinite; }
+.nure-ooze { stroke-dasharray: 16; animation: yuki-ooze 2.2s ease-in infinite; }
+.nure-pool { transform-box: fill-box; transform-origin: center; animation: yuki-pool 3s ease-out backwards; }
+.nure-wound, .nure-scales, .nure-scratch { animation: joro-bleed 0.6s ease-out backwards; }
+.nure-kushi { animation: yuki-fall-piece 0.9s cubic-bezier(0.5, 0, 0.8, 1) backwards; }
+/* Isca: na poça, ela lava o cabelo de olhos fechados e cabeça baixa, depois ergue o rosto e pede, com um sorriso de
+   canto no fim do ciclo. Ela sobe da poça ao se revelar e afunda de novo ao voltar para a isca. A subida, a descida e a
+   água são animações, não transições: o golpe que acompanha a troca remonta o grupo (key do evento), e uma transição
+   perdida deixava o tronco já na poça com a cauda ainda de pé; a animação recomeça junto com a da cauda. */
+.nure-lift { transform-origin: 362px 192px; }
+.nure.lure .nure-lift { translate: 0 64px; }
+.nure.reveal .nure-lift { animation: nure-rise 1.6s cubic-bezier(0.4, 0, 0.3, 1.25); }
+.nure.hide .nure-lift { animation: nure-sink 1.8s cubic-bezier(0.6, -0.2, 0.8, 0.6); }
+@keyframes nure-rise { from { translate: 0 64px; } }
+@keyframes nure-sink { from { translate: 0 0; } }
+.nure-pool-water { opacity: 0; }
+.nure.lure .nure-pool-water { opacity: 1; }
+.nure.reveal .nure-pool-water { animation: nure-drain 0.9s 0.6s backwards; }
+.nure.hide .nure-pool-water { animation: nure-fill 0.9s 0.4s backwards; }
+@keyframes nure-drain { from { opacity: 1; } }
+@keyframes nure-fill { from { opacity: 0; } }
+.nure-ripple { transform-box: fill-box; transform-origin: center; animation: nure-ripple 3s ease-out infinite; }
+@keyframes nure-ripple { from { scale: 0.4; opacity: 0.8; } to { scale: 1.7; opacity: 0; } }
+.nure.lure .nure-head { animation: nure-bow 18s ease-in-out infinite; }
+.nure-wash-face, .nure-sly-face { opacity: 0; }
+.nure-wash-face { animation: nure-wash 18s infinite; }
+.nure-sly-face { animation: nure-sly 18s infinite; }
+@keyframes nure-bow { 0%, 40% { rotate: 7deg; } 46%, 100% { rotate: 0deg; } }
+@keyframes nure-wash { 0%, 42% { opacity: 1; } 43%, 100% { opacity: 0; } }
+@keyframes nure-sly { 0%, 77%, 90%, 100% { opacity: 0; } 78%, 89% { opacity: 1; } }
+.nure.reveal { animation: nure-quake 0.5s 0.3s; }
+.nure.reveal .nure-coils { animation: nure-coil-rise 1.6s cubic-bezier(0.3, 1.3, 0.5, 1) 0.2s backwards; }
+.nure.hide .nure-coils { animation: nure-coil-sink 1.8s ease-in forwards; }
+.nure-splash circle { opacity: 0; animation: nure-spray 1.3s ease-out; }
+.nure-column { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: nure-column 1.2s ease-out; }
+@keyframes nure-quake { 20%, 60% { translate: -4px 2px; } 40%, 80% { translate: 4px -2px; } }
+@keyframes nure-coil-rise { from { translate: 0 50px; opacity: 0; } 40% { opacity: 1; } }
+@keyframes nure-coil-sink { to { translate: 0 50px; opacity: 0; } }
+@keyframes nure-spray { 0% { opacity: 1; translate: 0 0; } 55% { opacity: 1; translate: var(--dx) var(--dy); } 100% { opacity: 0; translate: calc(var(--dx) * 1.3) calc(var(--dy) + 90px); } }
+@keyframes nure-column { 0% { opacity: 0.9; scale: 1 0; } 40% { opacity: 0.8; scale: 1 1; } 100% { opacity: 0; scale: 1.4 1.1; } }
+/* Troca de faixa: perdendo, uma onda quebra sobre ela e ela recua; curada, a água do mar sobe em volta e ela se ergue.
+   O tronco só gira em volta da cintura (nunca translada) e o tremor vale para o corpo inteiro, senão solta da cauda. */
+.nure-wave { opacity: 0; animation: nure-wave 1.3s ease-in; }
+.nure.shift-worse .nure-lift { animation: nure-recoil 1s ease-out 0.4s; }
+.nure.shift-worse .nure-pose { animation: dragon-hit 0.4s 0.5s; }
+.nure-heal ellipse { transform-box: fill-box; transform-origin: center; opacity: 0; animation: nure-heal 1.5s ease-out; }
+.nure.shift-better .nure-lift { animation: nure-heal-rise 1.5s ease-in-out; }
+@keyframes nure-wave { 0% { opacity: 0; translate: 120px 10px; } 30% { opacity: 1; } 70% { opacity: 0.9; translate: -60px 20px; } 100% { opacity: 0; translate: -140px 50px; } }
+@keyframes nure-recoil { 30% { rotate: 7deg; } }
+@keyframes nure-heal { 0% { opacity: 0; scale: 0.4; } 35% { opacity: 1; } 100% { opacity: 0; scale: 1.3; } }
+@keyframes nure-heal-rise { 45% { rotate: -4deg; scale: 1.03; } }
+/* Os seios seguem o tranco do tronco com atraso: descem, sobem além e assentam, no ritmo do bote, do recuo e da cura. */
+/* A origem vale também para o giro em SMIL da isca (sway em NureOnna.tsx), cujo pivô é relativo a ela. */
+.nure-jiggle { transform-box: view-box; transform-origin: 362px 141px; }
+.nure:not(.lure) .attack .nure-jiggle { animation: nure-jiggle 0.9s ease-out 0.15s; }
+.nure.shift-worse .nure-jiggle { animation: nure-jiggle 1s ease-out 0.55s; }
+.nure.shift-better .nure-jiggle { animation: nure-jiggle 1.2s ease-out 0.5s; }
+@keyframes nure-jiggle {
+  18% { translate: 0 2.2px; scale: 1 0.95; }
+  38% { translate: 0 -1.8px; scale: 1 1.04; }
+  58% { translate: 0 1px; scale: 1 0.98; }
+  78% { translate: 0 -0.4px; scale: 1 1.01; }
+}
+/* Derrotada, o tronco tomba de rosto para a rocha (a serpente e o cabelo se esticam junto, em SMIL) e os braços se
+   deitam à frente dela. */
+.nure.dead .nure-upper { rotate: -95deg; translate: 0 66px; animation: nure-slump 1.2s ease-in; }
+.nure.dead .nure-arm { rotate: 95deg; animation: nure-slump 1.2s ease-in; }
+.nure.dead .nure-far-arm { rotate: 15deg; animation: nure-slump 1.2s ease-in; }
+/* Tombada, o cotovelo de lá aparece atrás do tronco, mas a mão sairia pela borda do quadril: some na queda. */
+.nure.dead .nure-far-hand { opacity: 0; animation: nure-hand-hide 1.2s; }
+@keyframes nure-hand-hide { 0%, 60% { opacity: 1; } }
+.nure.dead .nure-drop { display: none; }
+@keyframes nure-slump { 0%, 15% { rotate: 0deg; translate: 0 0; } }
+/* Litoral de Iwami atrás da Nure-onna (IwamiShore.tsx): nuvens, chuva, ondas, a lanterna do barco e o ushi-oni. */
+.iwami-clouds path { animation: iwami-drift 14s ease-in-out infinite alternate; }
+.iwami-part path { opacity: 0.45; transition: opacity 3s; }
+@keyframes iwami-drift { to { translate: var(--drift) 0; } }
+.iwami-sun { animation: iwami-dawn 3s ease-out backwards; }
+@keyframes iwami-dawn { from { opacity: 0; } }
+.iwami-swell path { animation: iwami-swell 4s ease-in-out infinite; }
+@keyframes iwami-swell { 50% { translate: 6px 1.5px; } }
+.iwami-foam { animation: iwami-foam 3s ease-in-out infinite; }
+@keyframes iwami-foam { 50% { opacity: 0.2; translate: -4px 2px; } }
+.iwami-oni { transition: translate 2.4s cubic-bezier(0.4, 0, 0.3, 1); }
+.iwami-oni-eyes { animation: iwami-glare 3s ease-in-out infinite; }
+@keyframes iwami-glare { 50% { opacity: 0.45; } }
+.iwami-lantern { transform-box: view-box; transform-origin: 78px 204px; animation: iwami-swing 3s ease-in-out infinite; }
+.iwami-lantern.out { animation-duration: 1.4s; }
+.iwami-glow { animation: iwami-flicker 2.2s ease-in-out infinite; }
+@keyframes iwami-swing { 0%, 100% { rotate: -5deg; } 50% { rotate: 6deg; } }
+@keyframes iwami-flicker { 30% { opacity: 0.7; } 60% { opacity: 1; } 80% { opacity: 0.8; } }
+.iwami-rain path { animation: iwami-rain 0.7s linear infinite; }
+@keyframes iwami-rain { from { translate: 10px -28px; opacity: 0; } 20%, 80% { opacity: 1; } to { translate: -10px 28px; opacity: 0; } }
+.iwami-drip { transform-box: fill-box; transform-origin: center; animation: nure-ripple 2s ease-out infinite; }
+/* O bebê vira pedra: o pano some sobre a concreção. */
+.iwami-cloth { opacity: 0; }
+.nure.reveal .iwami-cloth { animation: iwami-petrify 1.8s ease-in 0.3s backwards; }
+@keyframes iwami-petrify { from { opacity: 1; } }
+.iwami-flash, .iwami-bolt, .iwami-spray path { opacity: 0; animation: iwami-flash 0.8s ease-out; }
+@keyframes iwami-flash { 0% { opacity: 0; } 10% { opacity: 0.6; } 20% { opacity: 0.1; } 30% { opacity: 0.45; } 100% { opacity: 0; } }
+.iwami-spray circle { opacity: 0; animation: yuki-shard 0.9s ease-out; }
+/* Fogos dos barcos de lula no horizonte, respingos da chuva na rocha, caranguejos e o relâmpago ao longe. */
+.iwami-fire { animation: iwami-flicker 1.8s ease-in-out infinite; }
+.iwami-splash { transform-box: fill-box; transform-origin: 50% 100%; animation: iwami-splash 0.9s ease-out infinite; }
+@keyframes iwami-splash { 0% { opacity: 0; scale: 0.3 0.3; } 30% { opacity: 0.8; } 100% { opacity: 0; scale: 1.2 1; } }
+.iwami-crab { animation: iwami-scuttle 6s ease-in-out infinite; }
+@keyframes iwami-scuttle { 0%, 40%, 100% { translate: 0 0; } 50%, 90% { translate: -14px 0; } }
+.nure.reveal .iwami-crab { animation: iwami-flee 1.2s ease-in forwards; }
+@keyframes iwami-flee { to { translate: -80px 4px; opacity: 0; } }
+.iwami-glimmer { opacity: 0; animation: iwami-glimmer 7s infinite; }
+@keyframes iwami-glimmer { 0%, 88%, 92%, 95%, 100% { opacity: 0; } 89%, 94% { opacity: 0.5; } }
 .battle .tamamo { width: 100%; height: auto; max-height: 300px; color: var(--text); }
 .tamamo .hit { animation: dragon-hit 0.35s; }
 .tamamo .attack { animation: dragon-attack 0.5s; }

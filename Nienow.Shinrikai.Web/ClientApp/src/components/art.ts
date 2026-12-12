@@ -12,6 +12,8 @@ export const noise = (i: number) => {
 // O SMIL (chamas, passos) não obedece ao CSS de movimento reduzido; nesse caso o desenho fica no primeiro quadro.
 export const STILL = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 export const num = (n: number) => n.toFixed(1)
+// Cor #RRGGBB com cada canal multiplicado por k: escurece (k < 1) mantendo o tom.
+export const shade = (hex: string, k: number) => `#${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.substr(i, 2), 16) * k)).toString(16).padStart(2, '0')).join('')}`
 export const pt = ([x, y]: Pt) => `${num(x)} ${num(y)}`
 
 // Contorno irregular e fechado em volta de c: uma elipse girada rot graus, com o raio variando pelo ruído (jag) e
