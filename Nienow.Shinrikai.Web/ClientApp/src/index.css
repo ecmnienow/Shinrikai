@@ -646,7 +646,7 @@ details { margin-top: 0.75rem; }
 .ryu-pearl-bob { animation: ryu-bob 2.6s ease-in-out infinite; }
 .ryu-aura { transform-box: fill-box; transform-origin: center; animation: ryu-spin 9s linear infinite; }
 .ryu-cloud { transition: opacity 0.9s; animation: ryu-drift 9s ease-in-out infinite alternate; }
-.ryu.dead .ryu-pearl-bob, .ryu.dead .ryu-aura { animation: none; }
+.ryu.dead .ryu-pearl-bob, .ryu.dead .ryu-aura, .ryu.asleep .ryu-jaw { animation: none; }
 @keyframes ryu-wave { 0%, 100% { rotate: calc(var(--amp) * -3deg); } 50% { rotate: calc(var(--amp) * 3deg); } }
 @keyframes ryu-head { 0%, 100% { rotate: 0deg; } 35% { rotate: calc(var(--amp) * -5deg); } 70% { rotate: calc(var(--amp) * 3deg); } }
 @keyframes ryu-jaw { 0%, 15%, 85%, 100% { rotate: -2deg; } 45%, 60% { rotate: calc(-2deg - var(--amp) * 28deg); } }
@@ -654,6 +654,119 @@ details { margin-top: 0.75rem; }
 @keyframes ryu-bob { 50% { translate: 0 -5px; } }
 @keyframes ryu-spin { to { rotate: 360deg; } }
 @keyframes ryu-drift { from { translate: -10px 0; } to { translate: 10px 0; } }
+/* Isca do Ryū: a tromba-d'água sobe, gira e se desfaz enquanto ele sai do fundo (ryu-surfacing, juntas mais lentas). */
+.itsu-spout { opacity: 0; }
+.itsu-spout.rise { animation: itsu-spout 2.6s ease-in-out both; }
+.itsu-spout.sink { animation: itsu-spout 1.4s ease-in-out both; }
+.itsu-twist { animation: itsu-twist 0.5s linear infinite; }
+.itsu-spray { transform-box: fill-box; transform-origin: center; animation: itsu-spray 0.9s ease-out calc(var(--i) * -0.1s) infinite; }
+@keyframes itsu-spout { 0% { opacity: 0; scale: 1 0.2; } 20%, 70% { opacity: 0.9; scale: 1 1; } 100% { opacity: 0; scale: 1.3 1; } }
+@keyframes itsu-twist { to { translate: 0 22px; } }
+@keyframes itsu-spray { 0% { scale: 0.6; opacity: 0.8; } 100% { scale: 1.5; opacity: 0; translate: 0 -10px; } }
+/* Cenário de Itsukushima: céu, maré e luzes trocam por transição entre as faixas; ondas correm em laço de um
+   comprimento de onda; raios piscam a cada --every. */
+.itsu-fade, .itsu-light-fade { transition: opacity 1.6s ease-in-out; }
+.itsu-tide { transition: transform 2.4s ease-in-out; }
+.itsu-spout { transform-box: view-box; transform-origin: 330px 258px; }
+.itsu-wave { animation: itsu-wave var(--speed) linear infinite; }
+.itsu-light { animation: itsu-light 5s ease-in-out calc(var(--i) * -1.3s) infinite alternate; }
+.itsu-light circle { animation: itsu-flicker 1.4s ease-in-out calc(var(--i) * -0.4s) infinite alternate; }
+.itsu-star { animation: seiryoden-twinkle 3s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
+.itsu-drift { animation: shojo-cloud 16s ease-in-out calc(var(--i) * -2.7s) infinite alternate; }
+.itsu-lamp { animation: itsu-flicker 2s ease-in-out calc(var(--i) * -0.5s) infinite alternate; }
+.itsu-glitter { animation: itsu-flicker 1.2s ease-in-out infinite alternate; }
+.itsu-rain { animation: itsu-rain 0.55s linear infinite; }
+.itsu-bolt { opacity: 0; animation: itsu-bolt var(--every) linear calc(var(--i) * var(--every) * -0.45) infinite; }
+.itsu-strike { opacity: 0; animation: itsu-strike 0.7s ease-out; }
+.itsu-strike rect { opacity: 0.35; }
+.itsu-shadow { animation: itsu-shadow 7s ease-in-out infinite alternate; }
+.itsu-ripple { transform-box: fill-box; transform-origin: center; opacity: 0; animation: itsu-ripple 3s ease-out calc(var(--i) * 1s) infinite; }
+@keyframes itsu-wave { from { translate: 0 0; } to { translate: var(--len) 0; } }
+@keyframes itsu-light { from { translate: -6px 1px; } to { translate: 10px -1px; } }
+@keyframes itsu-flicker { from { opacity: 0.7; } to { opacity: 1; } }
+@keyframes itsu-rain { to { translate: -12px 330px; } }
+@keyframes itsu-bolt { 0%, 90% { opacity: 0; } 91% { opacity: var(--peak, 1); } 92.5% { opacity: calc(var(--peak, 1) * 0.2); } 94% { opacity: var(--peak, 1); } 97%, 100% { opacity: 0; } }
+.itsu-deer { transition: opacity 1.2s ease-in, transform 1.4s ease-in; }
+.itsu-graze { transform-box: view-box; transform-origin: 7px -7px; animation: itsu-graze 6s ease-in-out calc(var(--i) * -2.3s) infinite; }
+.itsu-boat { animation: itsu-boat 26s ease-in-out infinite alternate; }
+.itsu-heron { translate: 760px 0; animation: itsu-heron 22s linear var(--delay) infinite; }
+.itsu-flap { transform-box: fill-box; transform-origin: 50% 100%; animation: itsu-flap 0.9s ease-in-out infinite alternate; }
+.itsu-onusa { transform-box: view-box; transform-origin: -3px -18px; animation: itsu-onusa 1.6s ease-in-out infinite alternate; }
+.itsu-splash { transform-box: fill-box; transform-origin: center; opacity: 0; animation: itsu-ripple 0.9s ease-out calc(var(--i) * -0.27s) infinite; }
+.itsu-spray-up { transform-box: fill-box; transform-origin: 50% 100%; animation: itsu-spray-up 1.3s ease-out calc(var(--i) * -0.23s) infinite; }
+.itsu-glint { animation: itsu-glint 7s ease-in-out infinite; }
+.itsu-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: itsu-ripple 1.2s ease-out calc(var(--i) * 0.35s) 2 backwards; }
+.itsu-dawn-in { animation: barrow-in 2s ease-out 1.6s backwards; }
+@keyframes itsu-graze { 0%, 40%, 100% { rotate: 62deg; } 55%, 85% { rotate: 0deg; } }
+@keyframes itsu-boat { from { translate: -40px 0; } to { translate: 60px 0; } }
+@keyframes itsu-heron { from { translate: 760px 0; } to { translate: -80px -20px; } }
+@keyframes itsu-flap { from { scale: 1 1; } to { scale: 1 -0.7; } }
+@keyframes itsu-onusa { from { rotate: -30deg; } to { rotate: 25deg; } }
+@keyframes itsu-spray-up { 0% { scale: 1 0.1; opacity: 0.9; } 60% { scale: 1 1; opacity: 0.7; } 100% { scale: 1.3 1.1; opacity: 0; } }
+@keyframes itsu-glint { 0%, 55%, 100% { opacity: 0; } 62%, 80% { opacity: 1; } }
+/* Ryū: contorno aceso pelo raio (mesmo ritmo do clarão do cenário), raios na galhada, bafo, olho que pisca e
+   aperta no golpe, sopro de tempestade no ataque, escamas voando, pingos e, na derrota, poeira e vapor. */
+.ryu-lit { opacity: 0; animation: itsu-bolt var(--every) linear infinite; }
+.ryu-arc { opacity: 0; animation: ryu-arc 1.7s steps(1) calc(var(--i) * -0.37s) infinite; }
+.ryu-snort { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ryu-snort calc(var(--cycle) * 2) ease-out calc(var(--i) * var(--cycle) * -0.4) infinite; }
+.ryu-lid { transform-box: fill-box; transform-origin: 50% 0; scale: 1 0; animation: ryu-blink 5.5s ease-in-out infinite; }
+.ryu.dead .ryu-lid { animation: none; }
+.ryu-wince { transform-box: fill-box; opacity: 0; animation: ryu-wince 0.5s ease-out; }
+.ryu-breath { transform-box: view-box; transform-origin: -98px 3px; opacity: 0; animation: ryu-breath 0.9s ease-out 0.3s; }
+.ryu-impact { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ryu-impact 0.35s ease-out; }
+.ryu-shard { opacity: 0; animation: ryu-shard 0.8s cubic-bezier(0.2, 0.6, 0.5, 1); }
+.ryu-drip { opacity: 0; animation: ryu-drip 1.6s ease-in calc(var(--i) * -0.53s) infinite; }
+.ryu-pour .ryu-drip { animation-duration: 0.55s; }
+.ryu-dust { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: ryu-dust 1.2s ease-out calc(0.6s + var(--i) * 0.04s); }
+.ryu-steam { opacity: 0; animation: ryu-steam 6s ease-out calc(1.5s + var(--i) * 1.3s) infinite; }
+.ryu-swirl { transform-box: view-box; transform-origin: 0 0; animation: ryu-spin 3s linear infinite; }
+.ryu.dead .ryu-swirl { animation: none; }
+@keyframes ryu-arc { 0%, 12% { opacity: 1; } 13%, 50% { opacity: 0; } 51%, 58% { opacity: 0.8; } 59%, 100% { opacity: 0; } }
+@keyframes ryu-snort { 0%, 30% { opacity: 0; scale: 0.4; translate: 0 0; } 40% { opacity: 0.55; } 100% { opacity: 0; scale: 2.2; translate: -16px -8px; } }
+@keyframes ryu-blink { 0%, 93%, 100% { scale: 1 0; } 96% { scale: 1 1; } }
+@keyframes ryu-wince { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ryu-breath { 0% { opacity: 1; scale: 0.05; } 35% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.08; } }
+@keyframes ryu-impact { 0% { opacity: 1; scale: 0.3; } 100% { opacity: 0; scale: 1.5; } }
+@keyframes ryu-shard { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 55% { opacity: 1; } 100% { opacity: 0; translate: var(--x) calc(var(--y) + 70px); rotate: var(--r); } }
+@keyframes ryu-drip { 0% { opacity: 0.9; translate: 0 0; } 100% { opacity: 0; translate: 0 70px; } }
+@keyframes ryu-dust { 0% { opacity: 0.9; scale: 0.2; } 100% { opacity: 0; scale: 1.8 1.2; translate: 0 -6px; } }
+@keyframes ryu-steam { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 0.35; } 100% { opacity: 0; translate: 10px -60px; scale: 2; } }
+.ryu-surfacing .ryu-seg, .ryu-surfacing .ryu-root, .ryu-surfacing .ryu-head, .ryu-surfacing .ryu-leg { transition-duration: 2.2s; }
+.ryu-deep-eye { animation: itsu-flicker 2.4s ease-in-out infinite alternate; }
+.ryu-bubble { opacity: 0; animation: ryu-bubble 3.2s ease-in calc(var(--i) * 0.8s) infinite; }
+.ryu-gleam { opacity: 0; animation: ryu-gleam 3.6s ease-in-out calc(var(--i) * 0.07s) infinite; }
+.ryu-wet { animation: seiryoden-twinkle 1.6s ease-in-out calc(var(--i) * -0.3s) infinite alternate; }
+.ryu-charge { opacity: 0; animation: ryu-charge 0.3s ease-out calc((28 - var(--i)) * 0.011s); }
+.ryu-wisp { transition: opacity 1.6s; animation: ryu-drift 4s ease-in-out calc(var(--i) * -1.1s) infinite alternate; }
+/* Nuvens zuiun só no ar: dormindo sob a água ele não as tem, e elas se formam ao acordar. */
+.ryu.asleep .ryu-wisp { opacity: 0; }
+.ryu-ear, .ryu-mane { transform-box: view-box; transition: transform 0.9s ease-in-out; }
+.ryu-ear { transform-origin: -10px -20px; }
+.ryu-mane { transform-origin: -10px -6px; }
+.ryu-ear-flick { transform-box: view-box; transform-origin: -10px -20px; animation: ryu-flick 7s ease-in-out infinite; }
+.ryu.dead .ryu-ear-flick { animation: none; }
+.ryu-gekirin { animation: itsu-flicker 1.8s ease-in-out infinite alternate; }
+.ryu-rage { opacity: 0; animation: ryu-rage 1.6s ease-out 0.35s; }
+.ryu-snarl { opacity: 0; animation: ryu-snarl 0.9s ease-in-out; }
+.ryu-pupil { transform-box: fill-box; transform-origin: center; }
+.ryu-kaen { transform-box: view-box; transform-origin: 0 -14px; animation: ryu-kaen 1.1s ease-in-out infinite alternate; }
+.ryu.dead .ryu-kaen { animation: none; }
+.ryu-mote { opacity: 0; animation: ryu-mote 3.4s ease-out calc(1.2s + var(--i) * 0.45s) infinite; }
+@keyframes ryu-mote { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 0.9; } 100% { opacity: 0; translate: 4px -44px; } }
+.ryu-shed { opacity: 0; animation: ryu-shed 2.2s ease-in calc(0.3s + var(--i) * 0.12s); }
+@keyframes ryu-shed { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 80% { opacity: 1; } 100% { opacity: 0; translate: var(--x) 140px; rotate: var(--r); } }
+.ryu-pulse { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ryu-pulse 1.4s ease-out calc(0.5s + var(--i) * 0.4s); }
+@keyframes ryu-pulse { 0% { opacity: 1; scale: 0.6; } 100% { opacity: 0; scale: 4; } }
+@keyframes ryu-bubble { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 0.9; } 100% { opacity: 0; translate: -4px -26px; } }
+@keyframes ryu-gleam { 0%, 70%, 100% { opacity: 0; } 80% { opacity: 0.8; } }
+@keyframes ryu-charge { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ryu-flick { 0%, 88%, 100% { rotate: 0deg; } 91% { rotate: -14deg; } 94% { rotate: 4deg; } }
+@keyframes ryu-rage { 0% { opacity: 0; } 15%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ryu-snarl { 0% { opacity: 0; } 20%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ryu-kaen { from { scale: 1 0.92; } to { scale: 1.06 1.08; } }
+@keyframes itsu-strike { 0% { opacity: 1; } 12% { opacity: 0.3; } 22% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes itsu-shadow { from { translate: -30px 0; } to { translate: 50px 4px; } }
+@keyframes itsu-ripple { 0% { scale: 0.3; opacity: 0.9; } 100% { scale: 2.6; opacity: 0; } }
 .battle .bake { width: 100%; height: auto; max-height: 300px; color: var(--text); }
 .bake .hit { animation: dragon-hit 0.35s; }
 .bake .attack { animation: dragon-attack 0.5s; }
