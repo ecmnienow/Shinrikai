@@ -317,6 +317,51 @@ details { margin-top: 0.75rem; }
 @keyframes spirit-dive { 30% { translate: 0 -6px; scale: 1.05; } 100% { scale: 0.05; opacity: 0; } }
 .spirit-flash { transform-box: fill-box; transform-origin: center; opacity: 0; animation: spirit-flash 0.9s ease-out 0.6s; }
 @keyframes spirit-flash { 0% { scale: 0.2; opacity: 1; } 100% { scale: 2.6; opacity: 0; } }
+/* Dragão cibernético (CyberDragon): o neon da armadura respira; ao cair, a placa estoura num clarão e o neon morre
+   piscando. A pele de energia da asa tremeluz. */
+.cyber-neon { animation: cyber-hum 2.4s ease-in-out infinite; }
+@keyframes cyber-hum { 50% { opacity: 0.6; } }
+.cyber-pile .cyber-neon { animation: cyber-die 1.4s steps(1, end) forwards; }
+@keyframes cyber-die { 0% { opacity: 1; } 15% { opacity: 0.2; } 25% { opacity: 1; } 40% { opacity: 0.1; } 55% { opacity: 0.7; } 70%, 100% { opacity: 0.08; } }
+.cyber-burst { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cyber-burst 0.5s ease-out var(--delay); }
+@keyframes cyber-burst { 0% { scale: 0.3; opacity: 1; } 100% { scale: 1.9; opacity: 0; } }
+.cyber-flicker { animation: cyber-flicker 1.1s steps(1, end) infinite; }
+@keyframes cyber-flicker { 0% { opacity: 1; } 7% { opacity: 0.35; } 10% { opacity: 1; } 52% { opacity: 0.7; } 55% { opacity: 1; } 80% { opacity: 0.2; } 82% { opacity: 1; } }
+/* Na isca, desligado na doca: deitado inteiro na pose da derrota (rest do Dragon, com a classe dead, mas sem a
+   queda nem o tremor do golpe), com neon, olho e reator (cyber-power) apagados; só a carga corre pelos cabos. Ao
+   ligar (cyber-boot), o console mostra 起動, a carga acelera, o reator acende, o neon desperta, o olho acende por
+   último (--at), os plugues saltam, a talha recolhe os cabos e o do chão cai; levantando (cyber-stand, 1,2 s depois),
+   o corpo sobe e o pescoço, a cabeça, as patas e as asas desfazem os giros da derrota (os mesmos do .dragon.dead),
+   enquanto o Dragon leva os ossos das patas e a cauda à pose de andar. */
+@property --rest-t { syntax: '*'; inherits: false; }
+@property --rest-r { syntax: '*'; inherits: false; }
+@property --rest-s { syntax: '*'; inherits: false; }
+.cyber-lair .dragon.dead > g, .cyber-lair .dragon.dead :is(.dragon-leg, .dragon-head, .dragon-skull, .dragon-wing) { animation: none; }
+.cyber-lair > .dragon:last-child > g { --rest-t: 0 54px; }
+.cyber-lair .dragon-leg.front { --rest-r: 80deg; }
+.cyber-lair .dragon-leg.hind { --rest-r: 8deg; }
+.cyber-lair .dragon-head { --rest-r: -48deg; }
+.cyber-lair .dragon-skull { --rest-r: 40deg; }
+.cyber-lair .dragon-wing { --rest-r: 26deg; --rest-s: 0.7 0.5; }
+.cyber-stand > .dragon:last-child > g, .cyber-stand > .dragon:last-child :is(.dragon-leg, .dragon-head, .dragon-skull, .dragon-wing) {
+  animation: cyber-stand 1.1s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+@keyframes cyber-stand { from { translate: var(--rest-t, 0 0); rotate: var(--rest-r, 0deg); scale: var(--rest-s, 1); } }
+.cyber-off .cyber-neon, .cyber-off .cyber-power { animation: none; opacity: 0.08; }
+.cyber-boot .cyber-neon { animation: cyber-wake 1s ease-in 0.1s both; }
+.cyber-boot .cyber-power { animation: cyber-wake 1s ease-in var(--at) both; }
+@keyframes cyber-wake { 0%, 70% { opacity: 0.08; } 78% { opacity: 1; } 84% { opacity: 0.3; } 100% { opacity: 1; } }
+.cyber-flow { animation: cyber-flow 1.2s linear infinite; }
+@keyframes cyber-flow { to { stroke-dashoffset: -12; } }
+.cyber-boot .cyber-flow { animation-duration: 0.25s; }
+.cyber-boot .cyber-cable { animation: cyber-unplug 0.9s ease-in var(--delay) forwards; }
+@keyframes cyber-unplug { 12% { translate: 0 -7px; } 25% { translate: 0 -4px; } 100% { translate: 0 -300px; } }
+.cyber-boot .cyber-cable.drop { animation-name: cyber-drop; }
+@keyframes cyber-drop { 12% { translate: -5px -4px; } 100% { translate: 14px 60px; opacity: 0; } }
+.cyber-blink { opacity: 0; animation: cyber-blink 0.5s steps(2, end) 0.2s 4 forwards; }
+@keyframes cyber-blink { to { opacity: 1; } }
+/* A garra do polegar da asa, que o Dragon pinta com o degradê de osso, em aço (a regra do CSS vence o atributo). */
+.cyber-lair [data-wing] > use:last-child { fill: url(#cyber-claw); }
 /* Isca do dragão vermelho, o túmulo do Beowulf (Barrow): ao acordar a taça sobe e some, o chão treme, a pálpebra abre,
    a cabeça se ergue com o olho aceso, o fogo estoura da porta e, no clarão, o túmulo se apaga sobre o dragão que já
    anda por baixo (até 2 s); curado de volta (sleep), o túmulo reaparece, a taça volta, a cabeça deita e o olho fecha. */

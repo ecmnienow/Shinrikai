@@ -10,7 +10,7 @@ const hpFor = (total: number) => Math.ceil(total * 0.6)
 const livesFor = (total: number) => Math.max(3, Math.floor(total * 0.2) + 1)
 
 /**
- * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, dracolich, dragão de ossos, kitsune,
+ * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, dracolich, dragão de ossos, dragão cibernético, kitsune,
  * gashadokuro, Ryū, bake-danuki, oni, yuki-onna, Tamamo-no-Mae, dragão demoníaco, jorōgumo, nue ou nure-onna, a que o administrador
  * escolheu para a modalidade); cada erro devolve um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha
  * repassa à criatura os itens acertados e errados (cards, de qualquer modalidade), que ela pode mostrar. A batalha

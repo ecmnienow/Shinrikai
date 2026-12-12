@@ -6,12 +6,13 @@ import { CREATURES, MODALITIES, toCreature, type Creature, type Modality } from 
 import { useDialogs } from '../../components/Dialogs'
 import type { DragonEvent } from '../../components/Dragon'
 
-const MAX = 12
-
-/** A criatura selecionada, animada e com a vida ajustável, para ver as faixas de dano e as reações sem abrir uma batalha. */
+/**
+ * A criatura selecionada, animada e com a vida ajustável, para ver as faixas de dano e as reações sem abrir uma batalha:
+ * a vida é a quantidade de estágios dela (stages), para cada ponto mostrar um.
+ */
 function CreatureStage({ creature }: { creature: Creature }) {
-  const { name, Art, of } = CREATURES[creature]
-  const [hp, setHp] = useState(MAX)
+  const { name, Art, of, stages } = CREATURES[creature]
+  const [hp, setHp] = useState(stages)
   const [event, setEvent] = useState<DragonEvent | null>(null)
   const nudge = (delta: number) => {
     setHp(hp + delta)
@@ -24,14 +25,14 @@ function CreatureStage({ creature }: { creature: Creature }) {
         <span className="spacer" />
         <code className="muted">{creature}</code>
       </div>
-      <Art hp={hp} max={MAX} event={event} />
+      <Art hp={hp} max={stages} event={event} />
       <div className="row controls">
         <label className="inline">
-          Vida <input type="range" min={0} max={MAX} value={hp} aria-label={`Vida ${of}`} onChange={(e) => setHp(Number(e.target.value))} />
+          Vida <input type="range" min={0} max={stages} value={hp} aria-label={`Vida ${of}`} onChange={(e) => setHp(Number(e.target.value))} />
         </label>
-        <span className="muted">{hp} / {MAX}</span>
+        <span className="muted">{hp} / {stages}</span>
         <button type="button" onClick={() => nudge(-1)} disabled={hp === 0}>Dano</button>
-        <button type="button" onClick={() => nudge(1)} disabled={hp === MAX}>Cura</button>
+        <button type="button" onClick={() => nudge(1)} disabled={hp === stages}>Cura</button>
       </div>
     </section>
   )
@@ -72,7 +73,7 @@ function BattleSettings() {
 
 /** Miniatura parada: o CSS (classe paused) e o SMIL ficam congelados. */
 function CreatureThumb({ creature, active, onSelect }: { creature: Creature; active: boolean; onSelect: () => void }) {
-  const { name, Art } = CREATURES[creature]
+  const { name, Art, stages } = CREATURES[creature]
   const box = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     // O oni e o dragão de ossos retomam o próprio SMIL depois de uma pausa sua; congelado, isso não vale.
@@ -84,7 +85,7 @@ function CreatureThumb({ creature, active, onSelect }: { creature: Creature; act
   return (
     <button ref={box} type="button" className={`card stack battle creature-card paused ${active ? 'selected' : ''}`} aria-pressed={active} onClick={onSelect}>
       <strong>{name}</strong>
-      <Art hp={MAX} max={MAX} event={null} />
+      <Art hp={stages} max={stages} event={null} />
     </button>
   )
 }
