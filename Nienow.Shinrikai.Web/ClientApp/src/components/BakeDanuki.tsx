@@ -262,7 +262,7 @@ function Kettle({ entry, event }: { entry: KettleEntry; event: DragonEvent | nul
 }
 
 // Liga ao virar on e desliga ms depois: a transição de entrada ou saída da isca acontece uma vez.
-function useTurnOn(on: boolean, ms: number) {
+export function useTurnOn(on: boolean, ms: number) {
   const [was, setWas] = useState(on)
   const [fresh, setFresh] = useState(false)
   if (was !== on) {
