@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { add, at, frame, glide, noise, num, polar, pt, type Pt } from './art'
+import { add, at, frame, glide, noise, num, polar, pt, STILL, type Pt } from './art'
 import { stageOf, type DragonEvent, type StudyCard } from './Dragon'
 import { ImperialGarden } from './ImperialGarden'
 import { Face, FACES, type Expression, type FacePalette } from './Face'
@@ -236,7 +236,7 @@ const LEFT_SLEEVE_MOUTH = 'M396 149L391 157C387 180 388 207 393.6 230.8'
 // cotovelo ao pulso, até a mão no rosto. A máscara (a manga, que sobe junto) esconde a parte que fica dentro dela. Em repouso é só o pulso, que sai da manga sob a mão. Fica
 // por cima das mechas da frente, que senão o cobririam.
 const FOREARM = 'M363 188L364 186Q366 184 368 185L368 192Z'
-const FOREARM_RAISED = 'M324.2 202L361 135Q365 132 369 139L335.8 208Z'
+const FOREARM_RAISED = 'M350 199L361 135Q365 132 369 139L362 201Z'
 // Guizo dourado com borla, preso por dentro da bainha da manga e pendendo dela.
 const BELL = (
   <g>
@@ -263,6 +263,75 @@ const SHIDE = [0.3, 0.55, 0.8].map((t) => at(ROPE, t))
 // Roupas caídas em volta da pedra.
 const PILE = 'M256 300C260 292 274 286 294 282C312 276 332 274 350 276L470 276C496 280 520 288 548 294L560 300Z'
 
+// Anatomia do colo da isca, à maneira da Nure-onna no tronco da Tamamo (esterno em 353,6): os músculos do pescoço que
+// descem até a fúrcula, a garganta, o trapézio caindo para os ombros, o acrômio na ponta de cada ombro, o rubor do colo
+// e o vale do esterno até os seios; a fogueira do jardim, à esquerda, doura a borda do ombro de cá e tremula com ela.
+const NECK_MUSCLES = 'M347.6 100C348.6 107 350.2 113.4 352.4 120.4M359.8 98.6C359 105 357.8 112 355.4 120.2'
+const NECK_LIGHT = 'M347.2 102C348 108 349.4 114 351 119.6'
+const THROAT = 'M348.6 99.4C351 103 355 104 359.4 102.4'
+const TRAPEZIUS = 'M347.8 112C342 117 334 120 324 123.4M359.4 111.6C365 115.6 374 118 386 120.6'
+const ACROMION = 'M318.4 127.8Q320.4 125.6 323 126.4M386.6 122.4Q389.4 121.6 391.4 123.6'
+const STERNUM = 'M353.6 125C353.2 132 352.6 138 351.4 144.6'
+const FIRELIT = 'M336 120C330 122 324 123 320 125C314 129 312.6 135 312.6 142'
+function Throat() {
+  return (
+    <g fill="none" stroke="#C99A8E" strokeLinecap="round">
+      <path d={THROAT} strokeWidth={2.4} opacity={0.14} />
+      <path d={NECK_MUSCLES} strokeWidth={0.7} opacity={0.4} />
+      <path d={NECK_LIGHT} stroke="#FFFFFF" strokeWidth={0.6} opacity={0.35} />
+      <path d={TRAPEZIUS} strokeWidth={0.7} opacity={0.3} />
+      <path d={ACROMION} strokeWidth={0.6} opacity={0.5} />
+      <ellipse cx="353" cy="138" rx="22" ry="11" fill="url(#tamamo-blush)" stroke="none" />
+      <path d={STERNUM} strokeWidth={3} opacity={0.12} />
+      <path d={FIRELIT} stroke="#FFC48A" strokeWidth={1.4} opacity={0.3}>
+        {!STILL && <animate attributeName="opacity" values="0.3;0.18;0.34;0.22;0.3" dur="1.4s" repeatCount="indefinite" />}
+      </path>
+    </g>
+  )
+}
+
+// Clavículas com a luz em cima e a sombra no vão de baixo, a fúrcula funda e uma pinta sob a clavícula de cá.
+const CLAVICLE_LIGHT = 'M349.4 121.2Q341 119.2 330.4 123M357.6 121Q367 118.2 379.6 120.2'
+const CLAVICLE_HOLLOW = 'M349.2 125.4Q341 123.6 331 127.4M357.6 125.2Q367 122.6 379.4 124.6'
+const NOTCH = 'M351.2 121.8C352.2 124.6 354.8 124.8 356 122C354.8 123.2 352.4 123.2 351.2 121.8Z'
+const MOLE: Pt = [342.6, 134.6]
+function Collarbones() {
+  return (
+    <g fill="none" strokeLinecap="round">
+      <path d={CLAVICLE_HOLLOW} stroke="#C99A8E" strokeWidth={1.6} opacity={0.2} />
+      <path d={CLAVICLE_LIGHT} stroke="#FFFFFF" strokeWidth={0.6} opacity={0.55} />
+      <path d={NOTCH} fill="#C99A8E" opacity={0.4} />
+      <circle cx={MOLE[0]} cy={MOLE[1]} r="0.6" fill="#5A3A34" opacity={0.75} />
+    </g>
+  )
+}
+
+// Detalhe dos seios (círculos de raio 13 em 336,6 e 365): o brilho no alto, a luz refletida na borda de baixo, as
+// glândulas de Montgomery em volta da aréola (graus) e as pregas finas que irradiam do mamilo.
+const TEATS: Pt[] = [[336.6, 158.1], [365, 158.1]]
+const GLANDS = [18, 64, 112, 158, 206, 248, 292, 334]
+const PLEATS = Array.from({ length: 12 }, (_, i) => i * 30 + 9)
+function BustDetail() {
+  return (
+    <g>
+      {TEATS.map(([x, y]) => (
+        <g key={x}>
+          <ellipse cx={x - 3} cy={y - 10} rx="5" ry="2.2" fill="url(#tamamo-highlight)" opacity={0.45} />
+          <path d={`M${num(x - 9)} ${num(y + 6)}Q${x} ${num(y + 11)} ${num(x + 9)} ${num(y + 6)}`} fill="none" stroke="#FFE2CC" strokeWidth={0.8} strokeLinecap="round" opacity={0.3} />
+          {PLEATS.map((a) => {
+            const r = 3 + 1.4 * noise(a + x)
+            return <path key={a} d={`M${pt(add([x, y], polar(2.6, a)))}L${pt(add([x, y], polar(r, a)))}`} stroke="#B86A68" strokeWidth={0.25} opacity={0.18} />
+          })}
+          {GLANDS.map((a) => {
+            const [gx, gy] = add([x, y], polar(4.8 + 0.8 * noise(a + x), a))
+            return <circle key={a} cx={gx} cy={gy} r="0.32" fill="#C47C78" opacity={0.55} />
+          })}
+        </g>
+      ))}
+    </g>
+  )
+}
+
 // Bordas das camadas do kasane: adiciona uma linha interna escura para dar profundidade entre as dobras.
 function Kasane({ d, dx, dy }: { d: string; dx: number; dy: number }) {
   return (
@@ -277,15 +346,33 @@ function Kasane({ d, dx, dy }: { d: string; dx: number; dy: number }) {
   )
 }
 
-// Mão fechada com contorno quente na pele para integrar melhor com o sombreado.
-export function Hand({ skin }: { skin: string }) {
+// Mão fechada com contorno quente na pele para integrar melhor com o sombreado: a fileira dos nós com luz por cima e
+// sombra no vão dos dedos, os tendões do dorso até o pulso, a dobra do polegar e as unhas (x, y, giro, tamanho) nas
+// pontas dobradas, viradas para a ponta de cada dedo; nail tinge a unha (laca da Jorōgumo) e nails=false as tira.
+const HAND_NAILS: [number, number, number, number][] = [[284.8, 149, 4, 0.8], [284.6, 152.6, 0, 0.8], [284.9, 156.2, -4, 0.8], [286.5, 159.2, -20, 0.75]]
+const HAND_TENDONS = 'M292.6 148.6C295 148.2 297.6 147.6 300.2 147M293 152.4C295.6 152.2 298 151.8 300.4 151.2M292.8 155.6C295.4 155.8 297.8 155.4 300.2 154.8'
+const HAND_KNUCKLES = 'M291.2 147.6Q292.4 149 291.6 150.2M291.6 151.4Q292.8 152.8 292 154M291.8 155Q292.8 156.4 292 157.6'
+const HAND_GAPS = 'M286.4 150.8Q288.6 151.6 290.8 151M285.8 154.4Q288.4 155.2 291 154.6M286.4 157.8Q288.8 158.6 291.2 158'
+const THUMB_FOLD = 'M287.6 141.4Q289 142.6 288.6 144'
+export function Hand({ skin, nail = '#F2DEDA', nails = true }: { skin: string; nail?: string; nails?: boolean }) {
   return (
     <g>
       <path d={HAND} fill={skin} />
+      <path d={HAND_GAPS} fill="none" stroke="#9C6B62" strokeWidth={1} strokeLinecap="round" opacity={0.12} />
       <path d={HAND.slice(0, -1)} fill="none" stroke="#9C6B62" strokeWidth={0.5} strokeOpacity={0.55} />
+      <path d={HAND_TENDONS} fill="none" stroke="#B8887E" strokeWidth={0.4} strokeLinecap="round" opacity={0.3} />
+      <path d={HAND_KNUCKLES} fill="none" stroke="#FFFFFF" strokeWidth={0.5} strokeLinecap="round" opacity={0.45} />
       <path d={HAND_LINES} fill="none" stroke="#B8887E" strokeWidth={0.45} strokeLinecap="round" opacity={0.85} />
       <path d={THUMB} fill={skin} stroke="#9C6B62" strokeWidth={0.5} strokeOpacity={0.55} />
-      <ellipse cx="284.8" cy="142.4" rx="1.3" ry="0.8" fill="#EFC3BC" transform="rotate(15 284.8 142.4)" />
+      <path d={THUMB_FOLD} fill="none" stroke="#B8887E" strokeWidth={0.35} strokeLinecap="round" opacity={0.6} />
+      <ellipse cx="284.8" cy="142.4" rx="1.3" ry="0.8" fill={nails ? nail : '#EFC3BC'} transform="rotate(15 284.8 142.4)" />
+      {nails &&
+        HAND_NAILS.map(([x, y, a, r]) => (
+          <g key={y} transform={`rotate(${a} ${x} ${y})`}>
+            <ellipse cx={x} cy={y} rx={1.4 * r} ry={0.75 * r} fill={nail} stroke="#9C6B62" strokeWidth={0.3} strokeOpacity={0.5} />
+            <ellipse cx={x - 0.3 * r} cy={y - 0.25 * r} rx={0.6 * r} ry={0.2 * r} fill="#FFFFFF" opacity={0.6} />
+          </g>
+        ))}
     </g>
   )
 }
@@ -491,6 +578,10 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
           <stop offset="0.55" stopColor="#A86A5E" stopOpacity={0} />
           <stop offset="1" stopColor="#A86A5E" stopOpacity={0.36} />
         </radialGradient>
+        <radialGradient id="tamamo-blush">
+          <stop offset="0" stopColor="#F07F92" stopOpacity={0.3} />
+          <stop offset="1" stopColor="#F07F92" stopOpacity={0} />
+        </radialGradient>
         <radialGradient id="tamamo-highlight">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.75} />
           <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
@@ -687,6 +778,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
                 {/* Ombros e colo à mostra, com as camadas da gola caídas em faixas logo abaixo. */}
                 <path d={DECOLLETE} fill={skin} />
                 <path d={SHOULDERS} fill="none" stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.35} />
+                <Throat />
                 <ellipse cx="322" cy="133" rx="6" ry="3" fill="url(#tamamo-highlight)" opacity={0.6} />
                 <ellipse cx="390" cy="130" rx="6" ry="3" fill="url(#tamamo-highlight)" opacity={0.5} />
                 {/* Seios redondos e do mesmo tamanho, um círculo cada: o degradê dá a luz no alto, que se funde ao colo, e a
@@ -702,6 +794,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
                   <circle cx="365" cy="155.5" r="13" fill="url(#tamamo-bust)" />
                   <ellipse cx="350.8" cy="156" rx="2.2" ry="5" fill="url(#tamamo-contour)" />
                   <path d="M345 145.5A13 13 0 0 1 349.4 153.2M356.6 145.5A13 13 0 0 0 352.2 153.2M350.6 153Q351.2 158 350.2 162.4M349.6 155.5A13 13 0 0 1 323.6 155.5M378 155.5A13 13 0 0 1 352 155.5" fill="none" stroke="#C99A8E" strokeWidth={0.8} strokeLinecap="round" opacity={0.9} />
+                  <BustDetail />
                   {/* Mamilo e Aréola Esquerdos */}
                   <g id="mamilo-esquerdo">
                     <ellipse cx="336.6" cy="158.1" rx="6.2" ry="5.8" fill="url(#areola-realista)" />
@@ -729,6 +822,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
                 {/* Clavículas logo abaixo da base do pescoço, seguindo a linha dos ombros. */}
                 <path d="M349.6 122.6Q341 120.6 330 124.6M357.4 122.4Q367 119.6 380 121.6" fill="none" stroke="#C99A8E" strokeWidth={0.7} strokeLinecap="round" opacity={0.7} />
                 <path d="M351 121.6Q353.6 124 356.4 121.6" fill="none" stroke="#C99A8E" strokeWidth={0.6} opacity={0.6} />
+                <Collarbones />
               </g>
             )}
 
@@ -749,7 +843,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
               {/* Rosto moe padrão: na isca o ciclo de 24 s passa por susto, vergonha, sorriso de canto e piscadela; fora
                   dela a expressão segue a faixa, e golpe e ataque mostram dor e grito. A partir de 50% os olhos viram os da
                   raposa, dourados e de pupila em fenda. */}
-              <Face shape={FACES[0]} palette={face} expression={lure ? 'calm' : MOOD[s]} slit={fox} id="tamamo-face" />
+              <Face shape={FACES[0]} palette={face} expression={lure ? 'sultry' : MOOD[s]} slit={fox} id="tamamo-face" />
               {lure && (
                 <g>
                   <g className="face-gasp"><Face shape={FACES[0]} palette={face} expression="gasp" slit={fox} id="tamamo-gasp" /></g>

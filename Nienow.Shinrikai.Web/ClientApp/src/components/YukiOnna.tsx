@@ -185,6 +185,9 @@ export const COLLAR = 'M343 118C350 134 360 152 373 172L379 170C368 150 358 132 
 export const UNDER_COLLAR = 'M362 117C359 125 356 133 352 141L356 145C360 136 364 127 368 118Z'
 export const OBI = 'M326 168C348 173 374 173 397 166L399 189C375 195 349 195 328 191Z'
 export const SLEEVE = 'M331 128C311 128 289 132 266 137L262 157C259 172 258 190 261 206C263 216 268 223 278 224C292 225 306 214 318 200C324 192 329 182 331 170Z'
+export const SLEEVE_TORN = 'M331 128C311 128 289 132 266 137L262 157C259 172 258 190 261 206C263 214 266 219 271 222L276 212L281 223C293 223 300 216 304 211L309 218L318 200C324 192 329 182 331 170Z'
+export const SLEEVE_BACK = 'M384 128C398 132 407 146 411 162C415 180 421 200 425 218C427 230 420 238 409 238C397 238 390 229 388 214L384 170Z'
+export const HAND = 'M265 141C259 140 252 139 246 137.5C242 136.6 238 136.8 234.6 136.4C232.6 136.2 232.4 138.2 234.4 138.8L244.4 140.6C240 141 234.6 141.2 230.4 141.6C228.2 142 228.6 144 230.8 144L244.6 143.6C240.4 144.6 235.4 145.8 231.8 147C230 147.6 230.8 149.6 232.6 149.2L245.6 146.6C242.6 148.2 239.6 150 237.2 151.4C235.6 152.4 236.8 154 238.4 153.4L249 149.2C253 151.6 258 152.6 264 152.6Z'
 // Detalhe da mão aberta (HAND), comum às mulheres: tendões no dorso que convergem no pulso, luz nos nós, as dobras das
 // juntas e as unhas (x, y, giro, tamanho) giradas com cada dedo, com a ponta corada (tip), a lúnula e o brilho.
 const KNUCKLES = 'M246 140.4L252 141.4M246.4 143.4L252 143.8M247 146.2L252.6 146'
@@ -209,9 +212,6 @@ export function Fingers({ tone, nail = '#F2DEDA', tip = '#F6B8B4', nails = true 
     </g>
   )
 }
-export const SLEEVE_TORN = 'M331 128C311 128 289 132 266 137L262 157C259 172 258 190 261 206C263 214 266 219 271 222L276 212L281 223C293 223 300 216 304 211L309 218L318 200C324 192 329 182 331 170Z'
-export const SLEEVE_BACK = 'M384 128C398 132 407 146 411 162C415 180 421 200 425 218C427 230 420 238 409 238C397 238 390 229 388 214L384 170Z'
-export const HAND = 'M265 141C259 140 252 139 246 137.5C242 136.6 238 136.8 234.6 136.4C232.6 136.2 232.4 138.2 234.4 138.8L244.4 140.6C240 141 234.6 141.2 230.4 141.6C228.2 142 228.6 144 230.8 144L244.6 143.6C240.4 144.6 235.4 145.8 231.8 147C230 147.6 230.8 149.6 232.6 149.2L245.6 146.6C242.6 148.2 239.6 150 237.2 151.4C235.6 152.4 236.8 154 238.4 153.4L249 149.2C253 151.6 258 152.6 264 152.6Z'
 const FOLDS = 'M342 194C338 220 326 248 314 274M358 196C358 226 352 254 346 282M377 196C381 224 389 250 399 278M391 194C403 216 421 238 441 260'
 export const SLEEVE_FOLDS = 'M300 140C298 168 292 196 284 220M318 150C316 172 312 192 304 210M276 146C274 170 270 194 268 214'
 const MIST: { cx: number; cy: number; rx: number; delay: number }[] = [
@@ -281,6 +281,48 @@ const DRIP_FROM: Pt[] = [[300, 214], [382, 262], [232, 152]]
 // caco do rosto (≤25%), que deixa à mostra o vazio gelado por baixo da beleza.
 const PIN = 'M372 62L392 44M392 44l-3 -6l6 3zM392 44l5 2l-5 3z'
 const FACE_CHIP = 'M357.5 84L365 82.5L368.4 89L363.6 96.5L357 94Z'
+
+// Gelo na pele, como a água na da Nure-onna (o rosto de FACE_FIT é o mesmo, no espaço de HEAD): cristais de geada nas
+// maçãs e no queixo que cintilam cada um no seu tempo, o brilho gelado no lábio de baixo, o pescoço (garganta,
+// músculos e a luz da lua) e a neve que pousa no alto do cabelo e nos ombros e não derrete na pele fria.
+const FROST: [number, number, number][] = [[344.4, 94, 0], [364.2, 92.4, 1.3], [353.6, 105.6, 2.6], [340.2, 82.6, 3.4]]
+const LIP_ICE: Pt = [351.6, 101.2]
+const RIME = crystal(1.6)
+const NECK_MUSCLES = 'M348.6 99C350.6 105 353.6 111 357.4 117.6M359.6 98.4C359.2 104 359.8 110 361.8 116.8'
+const NECK_LIGHT = 'M347.8 100C349.6 106 352.4 111.6 356 117.4'
+const THROAT = 'M349.6 97.4C352 101 356 102.6 359.8 101'
+const HAIR_SNOW: [number, number, number][] = [[350, 52.6, 1], [358.6, 50.4, 0.8], [366.4, 52.4, 1.1], [374, 57.6, 0.7], [343.6, 58, 0.7]]
+const SHOULDER_SNOW: [number, number, number][] = [[334, 127.4, 1.2], [340.4, 125, 0.8], [386.4, 127.6, 1], [392, 130.4, 0.7]]
+
+function Frost({ lips }: { lips: boolean }) {
+  return (
+    <g>
+      {FROST.map(([x, y, delay]) => (
+        <g key={x} transform={`translate(${x} ${y})`}>
+          <path d={RIME} fill="none" stroke="#FFFFFF" strokeWidth={0.3} strokeLinecap="round" opacity={0.75} />
+          <circle r="0.35" fill="#FFFFFF" opacity={0}>
+            {!STILL && <animate attributeName="opacity" values="0;0.95;0;0" keyTimes="0;0.08;0.16;1" dur="5s" begin={`${delay}s`} repeatCount="indefinite" />}
+            {!STILL && <animate attributeName="r" values="0.2;1.4;0.2;0.2" keyTimes="0;0.08;0.16;1" dur="5s" begin={`${delay}s`} repeatCount="indefinite" />}
+          </circle>
+        </g>
+      ))}
+      {lips && <ellipse cx={LIP_ICE[0]} cy={LIP_ICE[1]} rx="0.8" ry="0.28" fill="#F4FAFF" opacity={0.75} />}
+    </g>
+  )
+}
+
+function SnowRest({ flakes }: { flakes: [number, number, number][] }) {
+  return (
+    <g>
+      {flakes.map(([x, y, r]) => (
+        <g key={x}>
+          <ellipse cx={x + 0.2} cy={y + 0.4} rx={1.1 * r} ry={0.6 * r} fill="#56708F" opacity={0.2} />
+          <ellipse cx={x} cy={y} rx={1.1 * r} ry={0.65 * r} fill="#FFFFFF" opacity={0.9} />
+        </g>
+      ))}
+    </g>
+  )
+}
 const SCRAP = 'M-12 -3L-4 -6L6 -4L13 -1L8 3L-2 4L-10 2Z'
 const PIECES = [
   { from: 2, rest: [304, 297] as Pt, start: [382, 53] as Pt, turn: -40, kind: 'pin' },
@@ -539,6 +581,11 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
               <g className="yuki-upper">
                 <path className="yuki-skin" d={NECK} fill={skin} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.4} />
                 <path d="M344 112C350 116 358 117 364 112L364 124H343Z" fill="#56708F" opacity={0.22} />
+                <g fill="none" stroke="#56708F" strokeLinecap="round">
+                  <path d={THROAT} strokeWidth={2.4} opacity={0.1} />
+                  <path d={NECK_MUSCLES} strokeWidth={0.7} opacity={0.25} />
+                  <path d={NECK_LIGHT} stroke="#FFFFFF" strokeWidth={0.6} opacity={0.4} />
+                </g>
                 <path d={TORSO} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
                 <path d={TORSO} fill="url(#yuki-cloth)" />
                 <path d={UNDER_COLLAR} fill="#DCEAF7" stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.5} />
@@ -547,6 +594,7 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
                 <path d="M330 150C340 156 352 160 362 162M388 140C390 150 392 160 392 168" fill="none" stroke="#6E86A3" strokeWidth={0.7} opacity={0.35} />
                 <path d={YUKIWA} transform={`translate(${YUKIWA_SPOTS[4][0]} ${YUKIWA_SPOTS[4][1]})`} fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5} />
                 {wounds('torso')}
+                {s < 4 && <SnowRest flakes={SHOULDER_SNOW} />}
                 <path d={OBI} fill="url(#yuki-obi)" stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.6} />
                 <path d="M328 175C350 180 374 180 397 173M329 186C350 190 374 190 398 184" fill="none" stroke="#FFFFFF" strokeWidth={0.7} opacity={0.6} />
                 <path d="M327 180C350 185 374 184 398 178" fill="none" stroke="#6D8DB5" strokeWidth={1.8} />
@@ -571,6 +619,7 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
                     )}
                     {/* Isca: de tempos em tempos ela pisca, com frio. */}
                     {lure && <g className="yuki-blink"><Face shape={FACES[0]} palette={face} expression="plea" eyes="closed" id="yuki-blink" /></g>}
+                    {s < 4 && <Frost lips={s < 3} />}
                     {wounds('head')}
                     {/* A 25% o caco do rosto se solta: por baixo da beleza, o vazio gelado com um brilho frio. */}
                     {s >= 3 && (
@@ -583,6 +632,7 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
 
                     <path d={CAP} fill={HAIR} />
                     <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke="#7D90AE" strokeWidth={0.7} opacity={0.45} />
+                    {s < 4 && <SnowRest flakes={HAIR_SNOW} />}
                     {s >= 3 && <path d="M358 62C356 74 359 86 358 98C357 104 354 108 352 112" fill="none" stroke={HAIR} strokeWidth={1.4} strokeLinecap="round" />}
                     {!lure && s < 2 && <path d={PIN} fill="#E6F6FF" stroke="#6FA6D8" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />}
                     {BREATH[s] > 0 && (
@@ -601,7 +651,7 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
                 <g className="yuki-arm">
                   <g transform={lure ? `translate(${HOLD} 0)` : undefined}>
                     <path className="yuki-skin" d={HAND} fill={skin} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.6} />
-                    <path d="M246 140.4L252 141.4M246.4 143.4L252 143.8M247 146.2L252.6 146" fill="none" stroke="#8193AB" strokeWidth={0.5} opacity={0.6} />
+                    <Fingers tone="#8193AB" nail={s < 2 ? '#EEF4FA' : '#C9D8E8'} tip="#A9C6E6" />
                   </g>
                   <g transform={lure ? LURE_SLEEVE : undefined}>
                   <path d={s < 2 ? SLEEVE : SLEEVE_TORN} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
