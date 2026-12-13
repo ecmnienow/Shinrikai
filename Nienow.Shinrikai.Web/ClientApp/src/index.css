@@ -539,14 +539,26 @@ details { margin-top: 0.75rem; }
 }
 /* Rajada contrária na isca (56% a 82% do ciclo): o vento vem da esquerda, deita a susuki, arrasta os vaga-lumes, os riscos
    e as folhas, esvoaça o cabelo e a manga, gira a lanterna e sacode o guizo; as golas levantam, o decote se abre aos
-   trancos e os seios balançam sob o tecido. Ela leva um susto, a mão de lá sobe e segura as golas até o vento parar, com vergonha, e a ponta da cauda escapa
+   trancos e os seios balançam sob o tecido; a aba da saia voa e a fenda sobe até o quadril, também aos trancos, até o
+   vento parar, já que a mão só dá conta das golas: aparece a perna de lá. Ela leva um susto, a mão de lá sobe e segura as golas até o vento parar, com vergonha, e a ponta da cauda escapa
    da barra e some de novo. */
 .nogitsune-hair, .nogitsune-sleeve, .nogitsune-flap, .nogitsune-jiggle, .nogitsune-clutch, .nogitsune-lantern-gust,
 .nogitsune-bell-gust, .inari-gust-grass { transform-box: view-box; }
 .nogitsune-hair { transform-origin: 352px 56px; animation: nogitsune-blow 24s ease-in-out infinite; }
 .nogitsune-sleeve { transform-origin: 290px 150px; animation: nogitsune-flutter 24s ease-in-out infinite; }
 .nogitsune-flap { scale: 0 1; animation: nogitsune-flap 24s ease-out infinite; }
-.nogitsune-jiggle { animation: nogitsune-jiggle 24s ease-in-out infinite; }
+.nogitsune-jiggle { transform-origin: 362px 141px; animation: nogitsune-jiggle 24s ease-in-out infinite, bust-breath 4.4s ease-in-out infinite; }
+.nogitsune-slit-wide { opacity: 0; animation: nogitsune-slit-wide 24s infinite; }
+.nogitsune-skirt-flutter { transform-box: view-box; transform-origin: 337px 198px; animation: nogitsune-skirt-flutter 0.6s ease-in-out infinite; }
+@keyframes nogitsune-skirt-flutter { 0%, 100% { rotate: 0deg; scale: 1 1; } 30% { rotate: 6deg; scale: 1.04 0.98; } 65% { rotate: -2deg; scale: 0.97 1.01; } }
+/* Corpo realista (6,5 cabeças): o busto sobe inteiro e os pivôs vão para onde o mapa do corpo (Kitsune.tsx, toReal) leva os
+   do corpo SD. O cabelo de dentro da cabeça e o balanço dos seios giram no sistema deles, que já sobe junto. */
+.nogitsune.real .bust { transform: translateY(-29.7px); }
+.nogitsune.real .nogitsune-head { transform-origin: 351.6px 99.2px; }
+.nogitsune.real .nogitsune-body > .nogitsune-hair { transform-origin: 351.3px 53.3px; }
+.nogitsune.real .nogitsune-sleeve { transform-origin: 290px 123.2px; }
+.nogitsune.real .nogitsune-clutch { transform-origin: 403.7px 156.7px; }
+.nogitsune.real .nogitsune-skirt-flutter { transform-origin: 338.7px 173.1px; }
 .nogitsune-clutch { opacity: 0; transform-origin: 410px 184px; animation: nogitsune-clutch 24s ease-in-out infinite; }
 .nogitsune-hip-hand { animation: nogitsune-hip-hand 24s infinite; }
 .nogitsune-lantern-gust { transform-origin: 0 0; animation: nogitsune-lantern-gust 24s ease-in-out infinite; }
@@ -558,12 +570,15 @@ details { margin-top: 0.75rem; }
 .nogitsune-streak { animation: nogitsune-streak 24s linear calc(var(--i) * 0.3s) infinite; }
 .nogitsune-leaf { transform-box: fill-box; transform-origin: center; animation: nogitsune-leaf 24s linear calc(var(--i) * 0.5s) infinite; }
 .nogitsune.reveal :is(.nogitsune-hair, .nogitsune-sleeve, .nogitsune-flap, .nogitsune-jiggle, .nogitsune-clutch, .nogitsune-hip-hand,
-  .nogitsune-lantern-gust, .nogitsune-bell-gust, .nogitsune-open-wide, .nogitsune-gust-gasp, .nogitsune-gust-shy, .nogitsune-streak, .nogitsune-leaf) { animation: none; }
+  .nogitsune-lantern-gust, .nogitsune-bell-gust, .nogitsune-open-wide, .nogitsune-slit-wide, .nogitsune-gust-gasp, .nogitsune-gust-shy, .nogitsune-streak, .nogitsune-leaf) { animation: none; }
 .kitsune.lure .inari-gust-grass { transform-origin: 0 0; animation: inari-gust-grass 24s ease-in-out infinite; }
 .kitsune.lure .inari-gust-drift { animation: inari-gust-drift 24s ease-in-out infinite; }
 @keyframes nogitsune-blow { 0%, 56%, 84%, 100% { transform: skewX(0deg); } 62%, 66%, 70%, 74% { transform: skewX(8deg); } 64%, 68%, 72%, 76% { transform: skewX(5deg); } }
 @keyframes nogitsune-flutter { 0%, 56%, 84%, 100% { transform: skewX(0deg); } 61%, 65%, 69%, 73%, 77% { transform: skewX(14deg); } 63%, 67%, 71%, 75% { transform: skewX(8deg); } }
 @keyframes nogitsune-open-wide { 0%, 58.5%, 61.5%, 66.5%, 100% { opacity: 0; } 59.5%, 60.5%, 62.5%, 65.5% { opacity: 1; } }
+@keyframes nogitsune-slit-wide {
+  0%, 60%, 62%, 63.5%, 65.5%, 67.5%, 69%, 71.5%, 73%, 100% { opacity: 0; } 60.5%, 61.5%, 64%, 65%, 68%, 68.5%, 72%, 72.5% { opacity: 1; }
+}
 @keyframes nogitsune-flap { 0%, 58%, 68%, 100% { scale: 0 1; } 60% { scale: 0.8 1; } 61.5% { scale: 0.4 1; } 63% { scale: 1 1; } 64.5% { scale: 0.5 1; } 66% { scale: 0.7 1; } }
 @keyframes nogitsune-jiggle { 0%, 58%, 72%, 100% { translate: 0 0; } 59.5%, 62.5%, 65.5%, 68.5% { translate: 0 -1.4px; } 61%, 64%, 67%, 70% { translate: 0 1px; } }
 @keyframes nogitsune-clutch { 0%, 63%, 83%, 100% { opacity: 0; rotate: -70deg; } 66%, 79% { opacity: 1; rotate: 0deg; } 72% { opacity: 1; rotate: -3deg; } }
@@ -1605,6 +1620,9 @@ details { margin-top: 0.75rem; }
 .tamamo-dangle { transform-box: view-box; transform-origin: 337px 249px; animation: tamamo-dangle 24s ease-in-out infinite; }
 @keyframes tamamo-dangle { 0%, 75%, 90%, 100% { rotate: 0deg; } 77.5%, 86% { rotate: 19deg; } }
 .tamamo-jiggle { animation: tamamo-jiggle 24s ease-out infinite; }
+/* Respiração no peito das mulheres: os seios sobem e enchem de leve a cada fôlego, por cima do balanço do ciclo da isca
+   (só scale, para não brigar com o translate dele). */
+@keyframes bust-breath { 0%, 100% { scale: 1; } 45% { scale: 1.018 1.03; } }
 .tamamo-raise { transform-origin: 288px 152px; animation: tamamo-raise 24s ease-in-out infinite; }
 /* Os cordões giram ao contrário do leque erguido para continuarem pendendo. */
 .tamamo-hang { transform-origin: 241.6px 140.1px; animation: tamamo-hang 24s ease-in-out infinite; }
@@ -1800,3 +1818,7 @@ details { margin-top: 0.75rem; }
 .creature-stage .controls label { flex: 1; min-width: 0; }
 .creature-stage .controls input[type='range'] { flex: 1; min-width: 3rem; width: auto; }
 .battle-settings label { flex: 1; min-width: 12rem; }
+/* Sem roupa, o palco esconde as camadas marcadas garment; a opção só aparece para quem tem corpo desenhado embaixo. */
+.creature-stage.undressed .garment { display: none; }
+.creature-stage:not(:has(.garment)) .dress { display: none; }
+.creature-stage:not(:has(.bodies)) .body-choice { display: none; }

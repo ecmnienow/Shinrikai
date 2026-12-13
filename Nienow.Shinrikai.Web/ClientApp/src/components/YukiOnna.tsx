@@ -185,6 +185,30 @@ export const COLLAR = 'M343 118C350 134 360 152 373 172L379 170C368 150 358 132 
 export const UNDER_COLLAR = 'M362 117C359 125 356 133 352 141L356 145C360 136 364 127 368 118Z'
 export const OBI = 'M326 168C348 173 374 173 397 166L399 189C375 195 349 195 328 191Z'
 export const SLEEVE = 'M331 128C311 128 289 132 266 137L262 157C259 172 258 190 261 206C263 216 268 223 278 224C292 225 306 214 318 200C324 192 329 182 331 170Z'
+// Detalhe da mão aberta (HAND), comum às mulheres: tendões no dorso que convergem no pulso, luz nos nós, as dobras das
+// juntas e as unhas (x, y, giro, tamanho) giradas com cada dedo, com a ponta corada (tip), a lúnula e o brilho.
+const KNUCKLES = 'M246 140.4L252 141.4M246.4 143.4L252 143.8M247 146.2L252.6 146'
+const TENDONS = 'M252.6 140.6C255.6 141.4 258.6 142.2 262 142.8M252.8 143.6C256 144 259 144.4 262.4 144.8M253.4 146.2C256.4 146.4 259.4 146.6 262.6 146.8'
+const KNUCKLE_LIGHT = 'M250.4 139.4Q251.6 140.4 251 141.2M250.8 142.6Q252 143.4 251.4 144.2M251.4 145.2Q252.4 146 251.8 146.8'
+const FINGER_NAILS: [number, number, number, number][] = [[235.2, 137.9, -8, 1], [231.4, 142.9, -3, 1], [233.2, 148.3, 8, 1], [238.8, 152.6, 22, 1]]
+export function Fingers({ tone, nail = '#F2DEDA', tip = '#F6B8B4', nails = true }: { tone: string; nail?: string; tip?: string; nails?: boolean }) {
+  return (
+    <g fill="none" strokeLinecap="round">
+      <path d={TENDONS} stroke={tone} strokeWidth={0.4} opacity={0.22} />
+      <path d={KNUCKLE_LIGHT} stroke="#FFFFFF" strokeWidth={0.5} opacity={0.4} />
+      <path d={KNUCKLES} stroke={tone} strokeWidth={0.5} opacity={0.6} />
+      {nails &&
+        FINGER_NAILS.map(([x, y, a, r]) => (
+          <g key={y} transform={`rotate(${a} ${x} ${y})`}>
+            <ellipse cx={x + 0.5 * r} cy={y} rx={1.9 * r} ry={1.05 * r} fill={tip} opacity={0.3} />
+            <ellipse cx={x} cy={y} rx={1.4 * r} ry={0.75 * r} fill={nail} stroke={tone} strokeWidth={0.3} strokeOpacity={0.5} />
+            <path d={`M${num(x + 0.9 * r)} ${num(y - 0.5 * r)}Q${num(x + 0.5 * r)} ${y} ${num(x + 0.9 * r)} ${num(y + 0.5 * r)}`} stroke="#FFFFFF" strokeWidth={0.3} opacity={0.5} />
+            <ellipse cx={x - 0.3 * r} cy={y - 0.25 * r} rx={0.6 * r} ry={0.2 * r} fill="#FFFFFF" opacity={0.6} />
+          </g>
+        ))}
+    </g>
+  )
+}
 export const SLEEVE_TORN = 'M331 128C311 128 289 132 266 137L262 157C259 172 258 190 261 206C263 214 266 219 271 222L276 212L281 223C293 223 300 216 304 211L309 218L318 200C324 192 329 182 331 170Z'
 export const SLEEVE_BACK = 'M384 128C398 132 407 146 411 162C415 180 421 200 425 218C427 230 420 238 409 238C397 238 390 229 388 214L384 170Z'
 export const HAND = 'M265 141C259 140 252 139 246 137.5C242 136.6 238 136.8 234.6 136.4C232.6 136.2 232.4 138.2 234.4 138.8L244.4 140.6C240 141 234.6 141.2 230.4 141.6C228.2 142 228.6 144 230.8 144L244.6 143.6C240.4 144.6 235.4 145.8 231.8 147C230 147.6 230.8 149.6 232.6 149.2L245.6 146.6C242.6 148.2 239.6 150 237.2 151.4C235.6 152.4 236.8 154 238.4 153.4L249 149.2C253 151.6 258 152.6 264 152.6Z'

@@ -6,7 +6,7 @@ import { shade, type Pt } from './art'
  * padrão das mulheres das batalhas: desenhado num espaço de 200×240 e encaixado no lugar do rosto da Tamamo-no-Mae
  * por FACE_FIT, entre o cabelo de trás e a franja de cada uma.
  */
-type Mouth = 'smile' | 'smirk' | 'open' | 'flat' | 'cat' | 'o' | 'pant' | 'grit' | 'shout'
+type Mouth = 'smile' | 'smirk' | 'open' | 'flat' | 'cat' | 'o' | 'pant' | 'grit' | 'shout' | 'pout' | 'bite'
 type Eyes = 'open' | 'heavy' | 'closed' | 'squeeze' | 'wink'
 
 export type FaceShape = {
@@ -76,12 +76,14 @@ export const FACES = [
 /**
  * Expressão por situação, somada ao formato: sobrancelha (brow: positivo sobe o começo, aflita; negativo desce, brava;
  * knit: franze para o meio), pálpebra (lid), abertura (open), tamanho da íris (pupil: menor no susto e na raiva),
- * boca, olhos, suor, lágrima e rubor de vergonha (flush). gasp, shy e wink são os momentos do ciclo da isca.
+ * boca, olhos, suor, lágrima, rubor de vergonha (flush) e o olhar (gaze: a íris corre para o canto, negativo para o
+ * lado do aluno). gasp, shy e wink são os momentos do ciclo da isca; sultry (pálpebras pesadas, olhar de canto e a boca
+ * entreaberta) é a isca sedutora e bite, o lábio de baixo preso nos dentes, o momento em que ela provoca.
  */
-export type Expression = 'calm' | 'plea' | 'smirk' | 'fierce' | 'shout' | 'pain' | 'weary' | 'closed' | 'gasp' | 'shy' | 'wink'
-type Mood = { brow: number; knit: number; lid: number; open: number; pupil: number; mouth?: Mouth; eyes: Eyes; sweat: boolean; tear: boolean; flush: boolean }
+export type Expression = 'calm' | 'plea' | 'smirk' | 'fierce' | 'shout' | 'pain' | 'weary' | 'closed' | 'gasp' | 'shy' | 'wink' | 'sultry' | 'bite'
+type Mood = { brow: number; knit: number; lid: number; open: number; pupil: number; gaze: number; mouth?: Mouth; eyes: Eyes; sweat: boolean; tear: boolean; flush: boolean }
 
-const CALM: Mood = { brow: 0, knit: 0, lid: 0, open: 1, pupil: 1, eyes: 'open', sweat: false, tear: false, flush: false }
+const CALM: Mood = { brow: 0, knit: 0, lid: 0, open: 1, pupil: 1, gaze: 0, eyes: 'open', sweat: false, tear: false, flush: false }
 const MOODS: { [k in Expression]: Partial<Mood> } = {
   calm: {},
   plea: { brow: 3, open: 1.05, mouth: 'o', tear: true },
@@ -94,6 +96,8 @@ const MOODS: { [k in Expression]: Partial<Mood> } = {
   gasp: { brow: 3, open: 1.12, pupil: 0.75, mouth: 'o' },
   shy: { brow: 2, eyes: 'closed', flush: true },
   wink: { brow: -1, eyes: 'wink', mouth: 'smirk' },
+  sultry: { brow: -0.8, lid: 0.3, gaze: -0.14, mouth: 'pout' },
+  bite: { brow: 0.6, lid: 0.26, gaze: -0.14, mouth: 'bite', flush: true },
 }
 
 const FACE_FIT = 'translate(325.34 46.51) scale(.29)'
@@ -117,7 +121,7 @@ const closed = (p: Pt[]) => `M${P(p[0])}${p.map((b, i) => {
 }).join('')}Z`
 
 // Olho moe: dir 1 é o de perto (canto de dentro à esquerda), -1 o de longe, mais estreito pelo escorço.
-function Eye({ cx, cy, w, h, dir, p, c, eyes, pupil, slit, id }: { cx: number; cy: number; w: number; h: number; dir: number; p: FaceShape; c: FacePalette; eyes: Eyes; pupil: number; slit: boolean; id: string }) {
+function Eye({ cx, cy, w, h, dir, p, c, eyes, pupil, gaze, slit, id }: { cx: number; cy: number; w: number; h: number; dir: number; p: FaceShape; c: FacePalette; eyes: Eyes; pupil: number; gaze: number; slit: boolean; id: string }) {
   const inner: Pt = [cx - dir * w / 2, cy - h * 0.05]
   const outer: Pt = [cx + dir * w / 2, cy - p.tilt]
   const k = dir > 0 ? 1 : 0.85
@@ -141,7 +145,7 @@ function Eye({ cx, cy, w, h, dir, p, c, eyes, pupil, slit, id }: { cx: number; c
   const lower = `M${P(low)}Q${P([outer[0] - dir * w * 0.12, cy + h * 0.42 + 1.4 * k])} ${P([cx, cy + h * 0.36])}Q${P([outer[0] - dir * w * 0.12, cy + h * 0.33])} ${P(low)}Z`
   // Sombra azulada que a pálpebra projeta no branco e no alto da íris.
   const cast = `M${P(inner)}C${P([lid[0][0], lid[0][1] + h * 0.32])} ${P([lid[1][0], lid[1][1] + h * 0.32])} ${P(outer)}V${f(top - h)}H${f(inner[0])}Z`
-  const iris: Pt = [cx - w * 0.06, cy + h * 0.02]
+  const iris: Pt = [cx - w * (0.06 - gaze), cy + h * 0.02]
   const rx = w * 0.34 * pupil
   const ry = h * 0.5 * pupil
   const glint: Pt = [iris[0] - rx * 0.3, Math.max(iris[1] - ry * 0.38, top + ry * 0.32)]
@@ -198,9 +202,30 @@ const MOUTHS = {
   pant: (m: Pt) => `M${P([m[0] - 5, m[1]])}Q${P([m[0], m[1] - 1])} ${P([m[0] + 5, m[1]])}Q${P([m[0], m[1] + 6])} ${P([m[0] - 5, m[1]])}Z`,
   grit: (m: Pt) => `M${P([m[0] - 8, m[1] - 1])}Q${P([m[0], m[1] - 3])} ${P([m[0] + 8, m[1] - 1])}L${P([m[0] + 7, m[1] + 4])}Q${P([m[0], m[1] + 6])} ${P([m[0] - 7, m[1] + 4])}Z`,
   shout: (m: Pt) => `M${P([m[0] - 9, m[1] - 2])}Q${P([m[0], m[1] - 4])} ${P([m[0] + 9, m[1] - 2])}Q${P([m[0] + 6, m[1] + 14])} ${P([m[0], m[1] + 14])}Q${P([m[0] - 7, m[1] + 13])} ${P([m[0] - 9, m[1] - 2])}Z`,
+  // Entreaberta: uma fresta em lente, mais funda no meio.
+  pout: (m: Pt) => `M${P([m[0] - 4.4, m[1]])}Q${P([m[0], m[1] - 0.9])} ${P([m[0] + 4.8, m[1] - 0.5])}Q${P([m[0] + 0.4, m[1] + 1.8])} ${P([m[0] - 4.4, m[1]])}Z`,
+  // Lábio de cima reto e tenso sobre os dentes que prendem o de baixo.
+  bite: (m: Pt) => `M${P([m[0] - 5, m[1] - 0.2])}Q${P([m[0], m[1] - 1])} ${P([m[0] + 5.4, m[1] - 0.8])}`,
 }
 // Bocas preenchidas: por dentro, a cor do lábio escurecida; os dentes cerrados ficam brancos.
-const FILLED: Mouth[] = ['open', 'o', 'pant', 'shout']
+const FILLED: Mouth[] = ['open', 'o', 'pant', 'shout', 'pout']
+// Bocas fechadas ou quase, que ganham lábios cheios: o arco do cupido em cima e o lábio de baixo em volume, com o
+// brilho úmido; no bite o lábio de baixo fica mais cheio e prensado, com os dentes de cima à mostra.
+const LIPPED: Mouth[] = ['smile', 'smirk', 'flat', 'cat', 'pout', 'bite']
+function Lips({ m, mouth, c }: { m: Pt; mouth: Mouth; c: FacePalette }) {
+  const bite = mouth === 'bite'
+  const low = bite ? 1.4 : 2.2
+  const deep = bite ? 5.6 : 6.6
+  return (
+    <g>
+      <path d={`M${P([m[0] - 5, m[1] - 0.4])}Q${P([m[0] - 2.4, m[1] - 3])} ${P([m[0] - 0.2, m[1] - 1.8])}Q${P([m[0] + 2, m[1] - 3])} ${P([m[0] + 5.4, m[1] - 0.8])}Q${P([m[0] + 0.4, m[1] - 0.4])} ${P([m[0] - 5, m[1] - 0.4])}Z`} fill={c.lips} opacity={0.4} />
+      <path d={`M${P([m[0] - 4.6, m[1] + low])}Q${P([m[0] + 0.4, m[1] + deep + 1])} ${P([m[0] + 5, m[1] + low - 0.2])}Q${P([m[0] + 0.4, m[1] + low + 1.4])} ${P([m[0] - 4.6, m[1] + low])}Z`} fill={c.lips} opacity={bite ? 0.7 : 0.5} />
+      <ellipse cx={m[0] + 0.8} cy={m[1] + low + (deep - low) * 0.55} rx="1.8" ry="0.6" fill="#FFFFFF" opacity={0.6} />
+      {/* Os dentes da frente, de lado, afundando no lábio de baixo. */}
+      {bite && <path d={`M${P([m[0] + 0.2, m[1] - 0.4])}H${f(m[0] + 2.8)}V${f(m[1] + 0.8)}Q${P([m[0] + 1.5, m[1] + 1.5])} ${P([m[0] + 0.2, m[1] + 0.8])}Z`} fill="#FFFFFF" stroke={shade(c.lips, 0.6)} strokeWidth={0.3} />}
+    </g>
+  )
+}
 
 // slit: pupila em fenda, os olhos da raposa.
 export function Face({ shape: p, palette: c, expression = 'calm', eyes, slit = false, id }: { shape: FaceShape; palette: FacePalette; expression?: Expression; eyes?: Eyes; slit?: boolean; id: string }) {
@@ -245,15 +270,16 @@ export function Face({ shape: p, palette: c, expression = 'calm', eyes, slit = f
 
       <path d={`M${P([100 - mood.knit * 2, B - brow * 2 + mood.knit])}Q${P([118, B - 5 - brow * 0.5])} ${P([138, B + 2 + brow])}Q${P([118, B - 3.6 - brow * 0.5])} ${P([100 - mood.knit * 2, B + 1.6 - brow * 2 + mood.knit])}Z`} fill={c.brow} opacity={0.95} />
       <path d={`M${P([76 + mood.knit * 2, B + 1 - brow * 2 + mood.knit])}Q${P([63, B - 3.4 - brow * 0.5])} ${P([54, B + 3.6 + brow])}Q${P([63, B - 2.2 - brow * 0.5])} ${P([76 + mood.knit * 2, B + 2.4 - brow * 2 + mood.knit])}Z`} fill={c.brow} opacity={0.95} />
-      <Eye cx={118} cy={E} w={34 * p.eyeWidth} h={nearH} dir={1} p={q} c={c} eyes={look === 'wink' ? 'closed' : look} pupil={mood.pupil} slit={slit} id={`${id}-near`} />
-      <Eye cx={67} cy={E + 1} w={20 * p.eyeWidth} h={farH} dir={-1} p={q} c={c} eyes={look === 'wink' ? 'open' : look} pupil={mood.pupil} slit={slit} id={`${id}-far`} />
+      <Eye cx={118} cy={E} w={34 * p.eyeWidth} h={nearH} dir={1} p={q} c={c} eyes={look === 'wink' ? 'closed' : look} pupil={mood.pupil} gaze={mood.gaze} slit={slit} id={`${id}-near`} />
+      <Eye cx={67} cy={E + 1} w={20 * p.eyeWidth} h={farH} dir={-1} p={q} c={c} eyes={look === 'wink' ? 'open' : look} pupil={mood.pupil} gaze={mood.gaze} slit={slit} id={`${id}-far`} />
       {mood.tear && look === 'open' && <ellipse cx={126} cy={E + nearH * 0.5} rx="5" ry="1.8" fill="#E2F4FF" opacity={0.85} />}
       {mood.sweat && <path d={`M152 ${E - 40}q-4.4 7.4 0 10.4q4.4 -3 0 -10.4Z`} fill="#D6ECFF" stroke={shade(c.skin, 0.6)} strokeWidth={1} />}
 
       {/* Nariz só em sombra esfumada com um ponto de luz, boca pequena e, na onee-san, a pinta sob o olho. */}
       <ellipse cx="84" cy={E + 35} rx="5" ry="3.6" fill={`url(#${id}-shadow)`} />
       <circle cx="87" cy={E + 32} r=".9" fill="#FFFFFF" opacity={0.6} />
-      <path d={MOUTHS[mouth](m)} fill={mouth === 'grit' ? '#FFFFFF' : FILLED.includes(mouth) ? shade(c.lips, 0.42) : 'none'} stroke={shade(c.lips, 0.4)} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      {LIPPED.includes(mouth) && <Lips m={m} mouth={mouth} c={c} />}
+      <path d={MOUTHS[mouth](m)} fill={mouth === 'grit' ? '#FFFFFF' : mouth === 'pout' ? shade(c.lips, 0.62) : FILLED.includes(mouth) ? shade(c.lips, 0.42) : 'none'} stroke={shade(c.lips, 0.4)} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
       {mouth === 'grit' && <path d={`M${m[0] - 7} ${m[1] + 1.6}H${m[0] + 7}`} stroke={shade(c.lips, 0.6)} strokeWidth={1} />}
       {mouth === 'shout' && <path d={`M${m[0] - 8} ${m[1] - 1.6}Q${m[0]} ${m[1] - 3.4} ${m[0] + 8} ${m[1] - 1.6}L${m[0] + 7.4} ${m[1] + 1.4}Q${m[0]} ${m[1]} ${m[0] - 7.4} ${m[1] + 1.4}Z`} fill="#FFFFFF" />}
       {/* Língua rosada no fundo da boca aberta. */}

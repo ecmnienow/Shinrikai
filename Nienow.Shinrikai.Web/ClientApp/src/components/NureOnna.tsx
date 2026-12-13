@@ -44,6 +44,16 @@ const NECK = 'M347 96C348 106 347 112 344 118H364C360 112 359 106 360.6 95Z'
 const BODY = 'M344 117C340 121 336 125 333 131C331 135 331 139 332 143C333 150 334 157 335 164C336 172 338 179 338 186C337 194 335.5 200 335 206H390.5C389.5 200 387 194 386 186C386 179 388 172 389 164C390 157 391 150 392 143C393 139 393 135 391 131C386 124 374 119 364 117Z'
 const CLAVICLES = 'M336 129C342 131 348 129 353 125M371 125C376 129 382 131 388 129'
 const WAIST_SHADE = 'M335 164C336 172 338 179 338 186C337 194 335.5 200 335 206H344C341 196 341 186 339 172ZM389 164C388 172 386 179 386 186C387 194 389.5 200 390.5 206H381C383 196 383 186 385 172Z'
+// Pescoço: o esternocleidomastóideo, que desce de trás da orelha até a fúrcula (o de cá inteiro, o de lá curto, pelos
+// três quartos), a sombra que o queixo deita na garganta e a dobra macia dela.
+export const NECK_MUSCLES = 'M348.6 99C350.6 105 353.6 111 357.4 117.6M359.6 98.4C359.2 104 359.8 110 361.8 116.8'
+export const NECK_LIGHT = 'M347.8 100C349.6 106 352.4 111.6 356 117.4'
+export const THROAT = 'M349.6 97.4C352 101 356 102.6 359.8 101'
+export const THROAT_FOLD = 'M352.6 106.4C354.4 107.4 356.6 107.4 358.4 106.6'
+// Fúrcula: a cova entre as clavículas.
+export const NOTCH = 'M357.4 121.6C358.6 124.6 360.6 124.8 361.8 121.8C360.6 123 358.6 123 357.4 121.6Z'
+// Luz na pele: branco puro sobre o bege a acinzenta, por isso um branco quente.
+export const GLOW = '#FFF3EA'
 // Os dois seios, simétricos ao esterno, com a mesma forma e o mesmo desenho dos da Jorōgumo.
 // Seios em gota, em três quartos: a encosta de cima sai do peito abaixo da clavícula e a metade de baixo é cheia e
 // redonda. side é o lado de fora (−1 o de cá, à esquerda; 1 o de lá); por dentro os dois se encontram em 362.

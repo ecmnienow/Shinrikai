@@ -1,31 +1,48 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { api, errorMessage } from '../../api/client'
 import type { BattleSetting, Response } from '../../api/types'
 import { PageTitle } from '../../components/common'
 import { CREATURES, MODALITIES, toCreature, type Creature, type Modality } from '../../components/creatures'
 import { useDialogs } from '../../components/Dialogs'
 import type { DragonEvent } from '../../components/Dragon'
+import type { Kitsune } from '../../components/Kitsune'
 
 /**
  * A criatura selecionada, animada e com a vida ajustável, para ver as faixas de dano e as reações sem abrir uma batalha:
- * a vida é a quantidade de estágios dela (stages), para cada ponto mostrar um.
+ * a vida é a quantidade de estágios dela (stages), para cada ponto mostrar um. "Roupa" esconde as camadas garment de
+ * quem tem o corpo desenhado embaixo, para refinar a anatomia; "Corpo" troca, em quem tem os dois, o corpo SD pelo
+ * realista (6,5 cabeças).
  */
 function CreatureStage({ creature }: { creature: Creature }) {
-  const { name, Art, of, stages } = CREATURES[creature]
+  const { name, of, stages } = CREATURES[creature]
+  // Só quem tem dois corpos lê real; os outros ignoram.
+  const Art: ComponentType<Parameters<typeof Kitsune>[0]> = CREATURES[creature].Art
   const [hp, setHp] = useState(stages)
   const [event, setEvent] = useState<DragonEvent | null>(null)
+  const [dressed, setDressed] = useState(true)
+  const [real, setReal] = useState(false)
   const nudge = (delta: number) => {
     setHp(hp + delta)
     setEvent({ kind: delta < 0 ? 'hit' : 'attack', id: (event?.id ?? 0) + 1 })
   }
   return (
-    <section className="card stack battle creature-stage">
+    <section className={`card stack battle creature-stage ${dressed ? '' : 'undressed'}`}>
       <div className="row">
         <strong>{name}</strong>
         <span className="spacer" />
+        <label className="inline dress">
+          <input type="checkbox" checked={dressed} onChange={(e) => setDressed(e.target.checked)} /> Roupa
+        </label>
+        <label className="inline body-choice">
+          Corpo
+          <select value={real ? 'real' : 'sd'} onChange={(e) => setReal(e.target.value === 'real')}>
+            <option value="sd">SD</option>
+            <option value="real">Realista</option>
+          </select>
+        </label>
         <code className="muted">{creature}</code>
       </div>
-      <Art hp={hp} max={stages} event={event} />
+      <Art hp={hp} max={stages} event={event} real={real} />
       <div className="row controls">
         <label className="inline">
           Vida <input type="range" min={0} max={stages} value={hp} aria-label={`Vida ${of}`} onChange={(e) => setHp(Number(e.target.value))} />
