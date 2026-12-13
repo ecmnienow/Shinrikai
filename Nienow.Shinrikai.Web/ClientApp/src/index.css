@@ -1207,7 +1207,157 @@ details { margin-top: 0.75rem; }
   50% { opacity: 1; translate: calc(var(--dx) * 0.6) var(--dy); }
   100% { opacity: 0; translate: var(--dx) 2px; }
 }
-.oni.dead .oni-pose { transform-origin: 160px 200px; rotate: 90deg; translate: -40px 2px; animation: dragon-fall 0.9s ease-in; }
+/*
+ * Derrota (3,2 s, todas as peças na mesma linha do tempo). Parte da pose de quatro da faixa anterior: ergue-se de
+ * joelhos num último rugido (0–22%), cambaleia para a frente (38%) e tomba de costas girando nos joelhos (48–78%); no
+ * tombo as pernas dobram e o braço de lá se lança por cima da cabeça; as costas batem (78%), o corpo quica (86%) e assenta.
+ * A pose final é o valor fora da animação (movimento reduzido a mostra direto); a das pernas vem de DEAD_LEGS.
+ */
+.oni.dead :is(.oni-thigh, .oni-shin, .oni-foot, .oni-far-arm) { transform-box: view-box; transform-origin: var(--at); }
+.oni.dead .oni-pose { transform-origin: 130px 160px; rotate: 90deg; translate: 30px 12px; animation: oni-die 3.2s both; }
+@keyframes oni-die {
+  0%, 30% { rotate: 0deg; translate: 0 28px; }
+  38% { rotate: -6deg; translate: -3px 28px; animation-timing-function: ease-in-out; }
+  48% { rotate: 5deg; translate: 0 28px; animation-timing-function: ease-in; }
+  78% { rotate: 93deg; translate: 30px 14px; animation-timing-function: ease-out; }
+  86% { rotate: 85deg; translate: 30px 6px; animation-timing-function: ease-in; }
+}
+.oni.dead .oni-hunch { animation: oni-die-torso 3.2s both; }
+@keyframes oni-die-torso {
+  0% { rotate: -72deg; animation-timing-function: ease-in-out; }
+  22% { rotate: 10deg; }
+  30% { rotate: 6deg; }
+  38% { rotate: -12deg; }
+  50% { rotate: 6deg; animation-timing-function: ease-in; }
+  78% { rotate: -16deg; }
+  86% { rotate: 5deg; }
+}
+.oni.dead .oni-pelvis { animation: oni-die-pelvis 3.2s both; }
+@keyframes oni-die-pelvis { 0% { rotate: -62deg; } 22% { rotate: 0deg; } }
+.oni.dead .oni-thigh { rotate: var(--th); animation: oni-die-thigh 3.2s both; }
+@keyframes oni-die-thigh { 0%, 48% { rotate: 0deg; } 78% { rotate: calc(var(--th) + 14deg); } 88% { rotate: calc(var(--th) - 6deg); } }
+.oni.dead .oni-shin { rotate: var(--sh); animation: oni-die-shin 3.2s both; }
+@keyframes oni-die-shin { 0%, 48% { rotate: -84deg; } 78% { rotate: calc(var(--sh) - 12deg); } 88% { rotate: calc(var(--sh) + 6deg); } }
+.oni.dead .oni-foot { rotate: var(--ft); animation: oni-die-foot 3.2s both; }
+@keyframes oni-die-foot { 0%, 48% { rotate: -99deg; } 78% { rotate: var(--ft); } }
+/* O braço de lá se lança no tombo e fica estendido no chão por cima da cabeça. */
+.oni.dead .oni-far-arm { rotate: 172deg; animation: oni-die-arm 3.2s both; }
+@keyframes oni-die-arm { 0% { rotate: 70deg; } 22% { rotate: 34deg; } 38% { rotate: -12deg; } 66% { rotate: 150deg; } 80% { rotate: 186deg; } 88% { rotate: 166deg; } }
+/* A cabeça vai para trás no rugido, sacode no tombo e fica pendida para trás, com o queixo caído. */
+.oni.dead .oni-flinch { rotate: 16deg; animation: oni-die-head 3.2s both; }
+@keyframes oni-die-head { 0% { rotate: -30deg; } 22% { rotate: 22deg; } 38% { rotate: -14deg; } 78% { rotate: -6deg; } 86% { rotate: 26deg; } }
+.oni.dead .oni-jaw { rotate: -9deg; animation: oni-die-jaw 3.2s both; }
+@keyframes oni-die-jaw { 0% { rotate: 0deg; } 12%, 28% { rotate: -20deg; } 40% { rotate: -4deg; } }
+/* As flechas das costas se partem sob ele quando bate no chão. */
+.oni.dead .oni-back-arrows { opacity: 0; animation: oni-die-arrows 3.2s both; }
+@keyframes oni-die-arrows { 0%, 76% { opacity: 1; } }
+.oni.dead .oni-shadow { transform-box: fill-box; transform-origin: center; animation: oni-die-shadow 3.2s both; }
+@keyframes oni-die-shadow { 0%, 48% { scale: 0.75 1; translate: -42px 0; } 78% { scale: 1.05 1.2; } }
+.oni-death-dust > * { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: oni-dust 0.9s ease-out calc(2.5s + var(--i) * 0.05s); }
+/* O chão treme quando ele bate. */
+.oni.dead .oeyama { animation: oni-thud 0.4s ease-out 2.5s; }
+@keyframes oni-thud { 25% { translate: 0 2.4px; } 60% { translate: 0 -0.8px; } }
+/* Luz das fogueiras no contorno (--firelight por faixa), tremendo com o fogo. */
+/* Some conforme a caverna fica para trás (--away, do Oni.tsx). */
+.oni-firelit { opacity: calc(var(--firelight) * (1 - var(--away, 0))); animation: oni-firelit 0.5s ease-in-out infinite alternate; }
+@keyframes oni-firelit { to { opacity: calc(var(--firelight) * (1 - var(--away, 0)) * 0.75); } }
+/* Rosto: pisca de tempos em tempos; o bafo sai a cada respiração (--breath); no ataque ruge com o queixo aberto. */
+.oni-lid { transform-box: fill-box; transform-origin: 50% 0%; scale: 1 0; animation: oni-blink 4.6s infinite; }
+@keyframes oni-blink { 0%, 93%, 100% { scale: 1 0; } 95.5% { scale: 1 1; } }
+.oni-breath { opacity: 0; transform-box: fill-box; transform-origin: center; animation: oni-breath var(--breath) ease-out calc(var(--i) * 0.12s) infinite; }
+@keyframes oni-breath { 0%, 40% { opacity: 0; translate: 0 0; scale: 0.4; } 55% { opacity: 0.8; } 100% { opacity: 0; translate: -14px -8px; scale: 1.8; } }
+.oni-jaw { transform-box: view-box; transform-origin: 2px -2px; }
+.oni .attack .oni-jaw, .oni .slam .oni-jaw { animation: oni-roar-jaw 0.9s ease-out; }
+@keyframes oni-roar-jaw { 15%, 70% { rotate: -16deg; } }
+.oni-roar { opacity: 0; }
+.oni .attack .oni-roar { transform-box: view-box; transform-origin: -40px 0px; animation: oni-roar 0.9s ease-out; }
+@keyframes oni-roar { 0% { opacity: 0; scale: 0.4; } 20% { opacity: 1; } 100% { opacity: 0; scale: 1.5; translate: -10px -4px; } }
+/* Golpe: a cabeça recua, as flechas cravadas tremem e o sangue espirra do peito. */
+.oni-flinch { transform-box: view-box; transform-origin: 0px 0px; }
+.oni .hit .oni-flinch { animation: oni-flinch 0.45s ease-out; }
+@keyframes oni-flinch { 30% { rotate: 12deg; translate: 3px -1px; } }
+.oni-arrow { transform-box: view-box; }
+.oni .hit .oni-arrow { animation: oni-quiver 0.6s ease-out; }
+@keyframes oni-quiver { 15% { rotate: 7deg; } 35% { rotate: -5deg; } 55% { rotate: 3deg; } 75% { rotate: -1.5deg; } }
+.oni-spray > * { opacity: 0; }
+.oni .hit .oni-spray > * { animation: oni-spray 0.5s ease-out; }
+@keyframes oni-spray { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) calc(var(--dy) + 10px); } }
+/* Cansado (≤50%): suor escorrendo da testa e a baba pendendo e esticando no canto da boca. */
+.oni-sweat { animation: oni-sweat 1.8s ease-in calc(var(--i) * 0.6s) infinite; }
+@keyframes oni-sweat { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 0.8; } 100% { opacity: 0; translate: -1px 10px; } }
+.oni-drool { transform-box: fill-box; transform-origin: 50% 0%; animation: oni-drool 2.4s ease-in-out infinite; }
+@keyframes oni-drool { 50% { scale: 1 1.5; } }
+/* Veias: a da têmpora pulsa de raiva; as dos braços incham na pancada. Olhar: de relance para a caverna, atrás. */
+.oni-temple { animation: oni-throb 0.9s ease-in-out infinite; }
+@keyframes oni-throb { 50% { stroke-width: 1.7px; } }
+.oni .slam .oni-vein { animation: oni-swell 1.3s; }
+@keyframes oni-swell { 20%, 70% { stroke-width: 1.6px; opacity: 1; } }
+.oni-pupil { animation: oni-glance 7s ease-in-out infinite; }
+@keyframes oni-glance { 0%, 38%, 62%, 100% { translate: 0 0; } 44%, 56% { translate: 1.6px -0.3px; } }
+.oni-kneel-dust > * { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+.oni .attack .oni-kneel-dust > * { animation: oni-dust 0.7s ease-out calc(0.25s + var(--i) * 0.04s); }
+/* Suor brilhando no corpo cansado, com a luz das fogueiras; fios da juba que voam no golpe. */
+.oni-sheen { opacity: 0.35; animation: oni-sheen 1.4s ease-in-out infinite alternate; }
+@keyframes oni-sheen { to { opacity: 0.7; } }
+.oni-loose-hair > * { opacity: 0; }
+.oni .hit .oni-loose-hair > * { animation: oni-loose-hair 1.1s ease-out calc(var(--i) * 0.05s); }
+@keyframes oni-loose-hair { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 100% { opacity: 0; translate: 22px 16px; rotate: 40deg; } }
+/* A ponta do chifre quebrado cai da cabeça girando, quica e fica para trás com o chão (ao chegar à faixa de 50%). */
+.oni-horn-fall { transform-box: view-box; transform-origin: 44px 197px; animation: oni-horn-fall 4s linear forwards; }
+@keyframes oni-horn-fall {
+  0% { translate: 56px -165px; rotate: -260deg; animation-timing-function: ease-in; }
+  20% { translate: 0 0; rotate: 0deg; animation-timing-function: ease-out; }
+  24% { translate: 2px -6px; rotate: -12deg; animation-timing-function: ease-in; }
+  28% { translate: 4px 0; rotate: 0deg; opacity: 1; }
+  100% { translate: 330px 0; opacity: 0; }
+}
+/* Derrotado, o último bafo sobe da boca uma vez e some. */
+.oni-last-breath { opacity: 0; transform-box: fill-box; transform-origin: center; animation: oni-last-breath 3s ease-out calc(0.8s + var(--i) * 0.2s) forwards; }
+@keyframes oni-last-breath { 0% { opacity: 0; scale: 0.4; } 25% { opacity: 0.7; } 100% { opacity: 0; scale: 1.6; translate: -6px -16px; } }
+/* Pancada: fagulhas dos cravos de ferro na pedra, com a ponta batendo (0,62 s). */
+.oni-spark { animation: oni-spark 0.45s ease-out 0.62s forwards; }
+@keyframes oni-spark { 0% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+/* Isca: sai da caverna andando para a esquerda, da sombra para a luz das fogueiras; volta a ela de costas. */
+.oni-arrive, .oni-leave { transform-box: view-box; transform-origin: 130px 200px; }
+.oni-arrive { animation: oni-arrive 2.4s ease-out; }
+.oni-leave { animation: oni-arrive 1.4s ease-in reverse forwards; }
+@keyframes oni-arrive { from { translate: 182px 4px; scale: 0.72; filter: brightness(0.15); opacity: 0.4; } 40% { opacity: 1; } }
+/*
+ * Ōeyama (Oeyama.tsx): estrelas, mar de nuvens, rio, fogueiras e tochas vivos; a cada faixa as fogueiras baixam
+ * (--fire); derrotado o oni, amanhece e a lua some. Na isca o oni dorme na caverna: olhos que piscam e o bafo do ronco.
+ */
+.oeyama-dawn { opacity: 0; transition: opacity 3s; }
+.oeyama.s4 .oeyama-dawn { opacity: 0.85; }
+.oeyama-moon, .oeyama-star { transition: opacity 3s; }
+.oeyama.s4 .oeyama-moon, .oeyama.s4 .oeyama-star { opacity: 0.1; }
+.oeyama-star { animation: oeyama-twinkle 3s ease-in-out calc(var(--i) * -0.41s) infinite alternate; }
+@keyframes oeyama-twinkle { to { opacity: 0.1; } }
+.oeyama-unkai { animation: oeyama-unkai 16s ease-in-out calc(var(--i) * -2.7s) infinite alternate; }
+@keyframes oeyama-unkai { from { translate: -14px 0; } to { translate: 14px -2px; } }
+.oeyama-ripple { animation: oeyama-ripple 2.2s linear calc(var(--i) * -0.55s) infinite; }
+@keyframes oeyama-ripple { 0% { translate: 0 0; opacity: 0; } 30% { opacity: 0.8; } 100% { translate: 10px 2px; opacity: 0; } }
+.oeyama-wash { transform-box: view-box; transform-origin: 1.6px -6.4px; animation: oeyama-wash 1.6s ease-in-out infinite; }
+@keyframes oeyama-wash { 50% { rotate: -14deg; translate: -1px 1px; } }
+.oeyama-fire { transform-box: view-box; scale: var(--fire); transition: scale 1s; }
+.oeyama-fire > path { transform-box: fill-box; transform-origin: 50% 100%; animation: oeyama-flicker 0.5s ease-in-out infinite alternate; }
+.oeyama-fire > path + path { animation-duration: 0.35s; }
+@keyframes oeyama-flicker { from { scale: 0.9 1.08; } to { scale: 1.08 0.92; } }
+.oeyama-spark { animation: oeyama-spark 1.4s ease-out calc(var(--i) * 0.45s) infinite; }
+@keyframes oeyama-spark { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: calc((var(--i) - 1) * 5px) -22px; } }
+.oeyama-smoke { opacity: 0; animation: oeyama-smoke 3s ease-out calc(var(--i) * 1.5s) infinite; }
+@keyframes oeyama-smoke { 0% { opacity: 0; translate: 0 6px; } 30% { opacity: 0.5; } 100% { opacity: 0; translate: 4px -18px; } }
+.oeyama-feast { opacity: calc(0.3 + var(--fire) * 0.7); transition: opacity 1s; }
+.oeyama-torch, .oeyama-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: oeyama-flicker 0.4s ease-in-out infinite alternate; }
+/* Descendo a trilha com o oni, o bando se vira para a esquerda e marcha; com ele caído, para e se vira para ele. */
+.oeyama-monk { transform-box: view-box; transform-origin: 0 0; transition: scale 0.6s; }
+.oeyama.trek .oeyama-monk { scale: -1 1; animation: oeyama-march 0.42s ease-in-out infinite alternate; }
+@keyframes oeyama-march { from { translate: 0 0; } to { translate: 0 -0.8px; } }
+.oeyama-eye { transform-box: view-box; animation: oeyama-blink 5s infinite; }
+@keyframes oeyama-blink { 0%, 44%, 52%, 100% { scale: 1 0.35; } 47%, 49% { scale: 1 0.05; } }
+.oeyama-sleeper.attack .oeyama-eye, .oeyama-sleeper.hit .oeyama-eye { animation: oeyama-glare 1.2s; }
+@keyframes oeyama-glare { 15%, 70% { scale: 1.3 1.4; } }
+.oeyama-snore { opacity: 0; transform-box: fill-box; transform-origin: center; animation: oeyama-snore 3.2s ease-out calc(var(--i) * 0.25s) infinite; }
+@keyframes oeyama-snore { 0%, 30% { opacity: 0; translate: 0 0; scale: 0.4; } 45% { opacity: 0.35; } 100% { opacity: 0; translate: -26px -10px; scale: 1.6; } }
 .battle .yuki { width: 100%; height: auto; max-height: 300px; color: var(--text); }
 .yuki .hit { animation: dragon-hit 0.35s; }
 .yuki .attack { animation: dragon-attack 0.5s; }
