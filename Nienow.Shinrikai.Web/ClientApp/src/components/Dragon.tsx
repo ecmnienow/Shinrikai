@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject, type SVGProps } from 'react'
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject, type SVGProps } from 'react'
 import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, pathOf, polar, pt, samples, STILL, wrap, type Pt, type Shape } from './art'
 
 /** Evento da última correção: golpe do aluno (acertos) ou ataque do dragão (erros). */
@@ -55,6 +55,9 @@ const HEAD_FALL = [-40, 172, 12, 1, 1]
 // cernelha, que no crawl vai com o tronco inclinado.
 const HEAD_ORIGIN: Pt = [355, 205]
 const NECK_ROOT: Pt = [366, 172]
+// Ponto externo onde o contorno cervical encontra o tórax; distinto da dobradiça da coluna interna.
+const NECK_PROFILE_ROOT: Pt = [380, 170]
+const NECK_GIMBAL_ROOT: Pt = [366, 171]
 const spin = (p: Pt, deg: number, c: Pt): Pt => add(c, polar(dist(c, p), angleOf(c, p) + deg))
 const [ROOT_X, ROOT_Y] = spin(NECK_ROOT, CRAWL_TILT, CRAWL_PIVOT)
 const [HEAD_X, HEAD_Y] = spin(NECK_ROOT, HEAD_TILT[3], HEAD_ORIGIN)
@@ -332,6 +335,8 @@ const FLAME = [[130, 22], [104, 14], [70, 7]].map(([len, width], k) => [0, 1, 2,
 
 // Asa: braço (ombro, cotovelo, pulso) e quatro dedos abrindo a membrana até as pontas; a raiz fica presa ao corpo.
 export const SHOULDER: Pt = [398, 166]
+export const FAR_WING_OFFSET: Pt = [18, -6]
+const FAR_WING_PIVOT: Pt = add(SHOULDER, FAR_WING_OFFSET)
 const WRIST: Pt = [340, 48]
 const ELBOW: Pt = [368, 104]
 const TIPS: Pt[] = [[424, 14], [506, 24], [570, 74], [582, 146]]
@@ -524,9 +529,67 @@ const SPRAWLED_HIND: Limb = { ...HIND_LIMB, dead: [90, 105, 85, 90] }
 
 // Quadros de um ciclo de passos; o balanço do corpo usa os mesmos, no mesmo relógio (SMIL), para o pé plantado
 // acompanhar o corpo descendo.
-const FRAMES = 16
+export const GAIT_FRAMES = 16
+export const GAIT_CYCLE = CYCLE
+export const GAIT_PHASES = { front: 0.25, hind: 0, farFront: 0.75, farHind: 0.5 } as const
+// Um quarto de ciclo no ar: com as quatro fases espaçadas igualmente, só uma pata
+// perde contato por vez e as outras três continuam sustentando o corpo na projeção 2D.
+export const GAIT_SWING = 0.25
+
+// Transferência de apoio visual: cada pata cria um pulso suave ao tocar o solo.
+// Não é uma simulação de massa/força; é um sinal 2D sincronizado às quatro fases reais da passada.
+const smootherStep01 = (t: number) => {
+  const v = clamp(t)
+  return v * v * (3 - 2 * v)
+}
+const SUPPORT_TRANSFER_WINDOW = 0.34
+const footTransferPulse = (progress: number, phase: number) => {
+  const p = ((progress + phase) % 1 + 1) % 1
+  const elapsed = (p - GAIT_SWING + 1) % 1
+  return elapsed >= SUPPORT_TRANSFER_WINDOW ? 0 : 1 - smootherStep01(elapsed / SUPPORT_TRANSFER_WINDOW)
+}
+const pairTransfer = (progress: number, a: number, b: number) =>
+  (footTransferPulse(progress, a) + footTransferPulse(progress, b)) / 2
+
+/** Diferença de transferência de apoio entre dianteiras e traseiras (-1 a +1). */
+export const supportBalanceAt = (progress: number) =>
+  Math.max(-1, Math.min(1, (pairTransfer(progress, GAIT_PHASES.front, GAIT_PHASES.farFront) -
+    pairTransfer(progress, GAIT_PHASES.hind, GAIT_PHASES.farHind)) * 2))
+
+/** Derivada suavizada do apoio; usada como impulso visual de aceleração/desaceleração. */
+export const supportTransferRateAt = (progress: number, stage: number) => {
+  if (stage >= 3) return 0
+  const dt = 1 / GAIT_FRAMES
+  const rate = (supportBalanceAt(progress + dt) - supportBalanceAt(progress - dt)) / (2 * dt)
+  return Math.max(-1, Math.min(1, rate * 0.16))
+}
+
+export const HIP_BALANCE_MAX = 1.1
+const HIP_BALANCE_PIVOT: Pt = HIND_LIMB.rest[0]
+export const hipBalanceAt = (progress: number, stage: number) =>
+  stage >= 3 ? 0 : HIP_BALANCE_MAX * AMPLITUDE[stage] * supportBalanceAt(progress)
 // O corpo desce e sobe duas vezes por ciclo, mais baixo no meio de cada passada.
 const bobOf = (p: number, s: number) => 1.5 * AMPLITUDE[s] * (1 - Math.cos(4 * Math.PI * p))
+// A raiz das asas responde ao mesmo heave do tronco, em contrarrolagem sutil e no mesmo relógio walk.
+// O limite baixo evita que esta compensação altere a pose principal de batida da asa.
+export const WING_COUNTERROLL_MAX = 0.45
+export const wingCounterRoll = (progress: number, stage: number) => {
+  if (stage >= 3) return 0
+  const response = 0.5 * bobOf(progress, stage) / 3 +
+    0.32 * supportBalanceAt(progress) * AMPLITUDE[stage] +
+    0.18 * supportTransferRateAt(progress, stage)
+  return Math.max(-WING_COUNTERROLL_MAX, Math.min(WING_COUNTERROLL_MAX, -WING_COUNTERROLL_MAX * response))
+}
+// A cauda combina heave do tórax, transferência entre apoios e variação do próprio sinal de apoio.
+// Os dez segmentos preservam seus comprimentos e sua onda; a correção total fica limitada a 0,8°.
+export const TAIL_COUNTERPITCH_MAX = 0.8
+export const tailCounterPitch = (progress: number, stage: number) => {
+  const response = 0.35 * bobOf(progress, stage) / 3 +
+    0.45 * supportBalanceAt(progress) * AMPLITUDE[stage] +
+    0.2 * supportTransferRateAt(progress, stage)
+  const pitch = -TAIL_COUNTERPITCH_MAX * response
+  return Math.max(-TAIL_COUNTERPITCH_MAX, Math.min(TAIL_COUNTERPITCH_MAX, pitch))
+}
 
 // Juntas a partir da raiz, com os comprimentos da pose em pé e os ângulos dados.
 const fk = (rest: Pt[], angles: number[]) => angles.reduce<Pt[]>((j, deg, k) => [...j, add(j[k], polar(dist(rest[k], rest[k + 1]), deg))], [rest[0]])
@@ -538,11 +601,11 @@ const FRONT_POSE = [undefined, FRONT_LIMB.rest, fk(FRONT_LIMB.rest, [104, 150, 1
 // Deitado inteiro (rest): as patas na pose da derrota.
 const RESTING = { front: fk(FRONT_LIMB.rest, FRONT_LIMB.dead), hind: fk(HIND_LIMB.rest, HIND_LIMB.dead) }
 
-// Caminhada: cada pata passa SWING do ciclo no ar e o resto apoiada; REACH é meia passada, com amplitude 1.
-const SWING = 0.3
+// Caminhada em quatro tempos: cada pata fica no ar por um quarto exato do ciclo; o resto é apoio.
+// As quatro fases espaçadas em 0,25 não se sobrepõem, evitando tirar simultaneamente as duas patas do mesmo lado.
 const REACH = 13
-// Velocidade do chão (px/s): o pé apoiado corre para trás com ele, a passada inteira no tempo de apoio.
-const groundSpeed = (s: number) => (2 * REACH * AMPLITUDE[s]) / ((1 - SWING) * CYCLE[s])
+// Velocidade do chão (px/s): o pé apoiado corre para trás com ele, durante toda a janela de apoio.
+const groundSpeed = (s: number) => (2 * REACH * AMPLITUDE[s]) / ((1 - GAIT_SWING) * CYCLE[s])
 
 /**
  * Pose no instante p do ciclo (0 a 1). O dragão anda sem sair do lugar: quem corre é o chão. Apoiado, o pé fica preso
@@ -551,8 +614,8 @@ const groundSpeed = (s: number) => (2 * REACH * AMPLITUDE[s]) / ((1 - SWING) * C
  * punho, então a pata dobra sozinha quando o peso cai sobre ela.
  */
 const stride = (rest: Pt[], p: number, bob: number, a: number) => {
-  const swing = p < SWING
-  const u = swing ? p / SWING : (p - SWING) / (1 - SWING)
+  const swing = p < GAIT_SWING
+  const u = swing ? p / GAIT_SWING : (p - GAIT_SWING) / (1 - GAIT_SWING)
   const ease = (1 - Math.cos(Math.PI * u)) / 2
   const w = swing ? Math.sin(Math.PI * u) * a : 0
   const dx = (swing ? 1 - 2 * ease : 2 * u - 1) * REACH * a
@@ -567,11 +630,14 @@ const stride = (rest: Pt[], p: number, bob: number, a: number) => {
 }
 // Quadros do passo (o último repete o primeiro, para o laço não saltar); sem movimento, só a pose em pé; derrotado,
 // deitada; com uma pose fixa (pose), só ela.
+export const gaitPose = (rest: Pt[], phase: number, progress: number, stage: number): Pt[] =>
+  stride(rest, (progress + phase) % 1, bobOf(progress, stage), AMPLITUDE[stage])
+
 const posesOf = (limb: Limb, phase: number, s: number, pose?: Pt[]) => {
   if (s === 4) return [fk(limb.rest, limb.dead)]
   if (pose) return [pose]
   if (STILL) return [limb.rest]
-  return samples(FRAMES).map((p) => stride(limb.rest, (p + phase) % 1, bobOf(p, s), AMPLITUDE[s]))
+  return samples(GAIT_FRAMES).map((p) => gaitPose(limb.rest, phase, p, s))
 }
 
 /**
@@ -656,10 +722,13 @@ const tailPoses = (s: number) => {
   const base = s === 3 ? TAIL_DROOP : { pitch: TAIL_PITCH, yaw: TAIL_PITCH.map(() => 0) }
   if (STILL) return [tailOf(base.pitch, base.yaw)]
   const a = AMPLITUDE[s]
-  return samples(TAIL_FRAMES).map((p) => tailOf(
-    base.pitch.map((deg, k) => deg + a * (3 + (9 * k) / (TAIL_N - 1)) * Math.sin(2 * Math.PI * p + 1 - 0.45 * k)),
-    base.yaw.map((deg, k) => deg + a * (12 + (48 * k) / (TAIL_N - 1)) * Math.sin(2 * Math.PI * p - 0.35 * k)),
-  ))
+  return samples(TAIL_FRAMES).map((p) => {
+    const counter = tailCounterPitch(p, s)
+    return tailOf(
+      base.pitch.map((deg, k) => deg + a * (3 + (9 * k) / (TAIL_N - 1)) * Math.sin(2 * Math.PI * p + 1 - 0.45 * k) + counter),
+      base.yaw.map((deg, k) => deg + a * (12 + (48 * k) / (TAIL_N - 1)) * Math.sin(2 * Math.PI * p - 0.35 * k)),
+    )
+  })
 }
 
 /**
@@ -952,15 +1021,42 @@ function Vertebra({ moves, dur, children }: { moves: { at: string; squash: strin
 }
 
 /**
- * Cauda: pele que dobra nas vértebras, escamas de cada uma recortadas por ela, placas, espinhos e a lâmina. Vai duas
- * vezes no desenho: atrás do corpo (back) e, por cima de tudo, a cópia recortada só nas vértebras que vieram para o
- * lado do aluno. Só de ossos (bones), cada vértebra leva os dela, sem pele.
+ * Cauda: pele que dobra nas vértebras, escamas de cada uma recortadas por ela, placas, espinhos e a lâmina. No modo
+ * mecânico ela é composta em dois passes complementares: atrás do corpo, um clipPath inverso deixa visíveis os
+ * segmentos que não vieram para a frente; depois, o passe dianteiro usa TAIL_ART.cover como recorte positivo. Os dois
+ * recortes compartilham os mesmos quadros e uma região folgada, para evitar cortes/falhas quando a cauda excede o
+ * viewBox durante a oscilação. Os ids são únicos por instância de Tail.
  */
 function Tail({ s, fill, belly, blade, back, bones, pose = s }: { s: number; fill: string; belly: string; blade: string; back?: boolean; bones?: (k: number) => ReactNode; pose?: number }) {
   const art = TAIL_ART[pose]
   const dur = `${CYCLE[s]}s`
   const clock = useContext(ClockContext)
-  if (bones) return <g>{TAIL_LEN.map((_, k) => <Vertebra key={k} moves={art.moves[k]} dur={dur}>{bones(k)}</Vertebra>)}</g>
+  const tailId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const frontClipId = `dragon-tail-front-${tailId}`
+  const backClipId = `dragon-tail-back-${tailId}`
+  if (bones) {
+    // O passe traseiro e o dianteiro usam recortes complementares sincronizados.
+    // A versão anterior usava um <mask> limitado ao viewBox 680x330: quando a cauda
+    // se estendia além dessa caixa, a máscara cortava os últimos segmentos e a lâmina.
+    // O recorte inverso abaixo tem uma região folgada e usa evenodd para remover
+    // exatamente os mesmos polígonos que o passe dianteiro revela.
+    const backFrames = art.cover.map((d) => `M-160 -160H840V540H-160Z${d}`)
+    return (
+      <>
+        <defs>
+          <clipPath id={backClipId} clipPathUnits="userSpaceOnUse">
+            <Morph frames={backFrames} dur={dur} fillRule="evenodd" clipRule="evenodd" />
+          </clipPath>
+          <clipPath id={frontClipId} clipPathUnits="userSpaceOnUse">
+            <Morph frames={art.cover} dur={dur} />
+          </clipPath>
+        </defs>
+        <g clipPath={`url(#${back ? backClipId : frontClipId})`}>
+          {TAIL_LEN.map((_, k) => <Vertebra key={k} moves={art.moves[k]} dur={dur}>{bones(k)}</Vertebra>)}
+        </g>
+      </>
+    )
+  }
   const clip = `dragon-tail-${back ? 'back' : 'front'}`
   return (
     <g clipPath={back ? undefined : 'url(#dragon-tail-cover)'}>
@@ -1006,7 +1102,7 @@ function Tail({ s, fill, belly, blade, back, bones, pose = s }: { s: number; fil
  * funde ao corpo no alto. Só de ossos (bones), cada osso da pata leva os dele, sem pele. Com pose, fica parada nela (as
  * juntas, da raiz ao fim dos dedos).
  */
-function Leg({ limb, kind, phase, s, fill, fields, rot, loose, bones, pose, dx = 0, dy = 0 }: { limb: Limb; kind: 'front' | 'hind'; phase: number; s: number; fill: string; fields?: Field[]; rot?: ReactNode; loose?: boolean; bones?: (k: number) => ReactNode; pose?: Pt[]; dx?: number; dy?: number }) {
+function Leg({ limb, kind, phase, s, fill, fields, rot, loose, bones, pose, dx = 0, dy = 0 }: { limb: Limb; kind: 'front' | 'hind'; phase: number; s: number; fill: string; fields?: Field[]; rot?: ReactNode; loose?: boolean; bones?: (k: number, poses?: Pt[][]) => ReactNode; pose?: Pt[]; dx?: number; dy?: number }) {
   const poses = posesOf(limb, phase, s, pose)
   const dur = `${CYCLE[s]}s`
   const moves = (k: number) => poses.map((j) => boneMove(limb.rest, j, k))
@@ -1017,8 +1113,8 @@ function Leg({ limb, kind, phase, s, fill, fields, rot, loose, bones, pose, dx =
     return (
       <g className={`dragon-leg ${kind}`} style={{ transformOrigin: `${limb.origin[0] + dx}px ${limb.origin[1] + dy}px` }}>
         <g transform={`translate(${dx} ${dy})`}>
-          <Bone moves={girdle} dur={dur}>{bones(-1)}</Bone>
-          {[0, 1, 2, 3].map((k) => <Bone key={k} moves={moves(k)} dur={dur}>{bones(k)}</Bone>)}
+          <Bone moves={girdle} dur={dur}>{bones(-1, poses)}</Bone>
+          {[0, 1, 2, 3].map((k) => <Bone key={k} moves={moves(k)} dur={dur}>{bones(k, poses)}</Bone>)}
         </g>
       </g>
     )
@@ -1074,7 +1170,8 @@ function Leg({ limb, kind, phase, s, fill, fields, rot, loose, bones, pose, dx =
  */
 function WingShapes({ s, torn, limp, still }: { s: number; torn: number; limp?: boolean; still?: boolean }) {
   const all = WING_FRAMES[torn]
-  const frames = limp || s === 3 ? [WEAK_WING[torn]] : STILL || still || WING_EVERY[s] === 0 ? [all[0]] : all
+  // Repouso mecânico, crawl final e derrota usam a pose recolhida; STILL global apenas congela a pose corrente inicial.
+  const frames = limp || s >= 3 || still ? [WEAK_WING[torn]] : STILL || WING_EVERY[s] === 0 ? [all[0]] : all
   const timing = { dur: `${WING_EVERY[s]}s`, times: WING_TIMES, channel: 'wing' }
   const id = limp ? 'dragon-limp-wing' : 'dragon-wing'
   return (
@@ -1087,6 +1184,137 @@ function WingShapes({ s, torn, limp, still }: { s: number; torn: number; limp?: 
   )
 }
 
+// A base do atuador fica presa ao berço torácico; só a extremidade no úmero acompanha o ciclo da asa.
+// O ponto fixo é retrotransformado pelo pivô e pela rotação externa para continuar coincidente com o suporte.
+export type WingActuatorArt = { barrel: string; rod: string; highlight: string; baseEye: string; tipEye: string; pivotCap: string; c: Pt; axis: number; w: number }
+export const WING_ACTUATOR_BASE: Pt = [414, 182]
+const rotatePoint = (p: Pt, origin: Pt, deg: number): Pt => {
+  const r = rad(deg)
+  const x = p[0] - origin[0]
+  const y = p[1] - origin[1]
+  return [origin[0] + x * Math.cos(r) - y * Math.sin(r), origin[1] + x * Math.sin(r) + y * Math.cos(r)]
+}
+const capsulePath = (a: Pt, b: Pt, wa: number, wb = wa) => {
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const len = Math.max(0.001, Math.hypot(dx, dy))
+  const n: Pt = [-dy / len, dx / len]
+  const q = (p: Pt, side: number, width: number): Pt => [p[0] + n[0] * side * width, p[1] + n[1] * side * width]
+  return `M${pt(q(a, 1, wa))}L${pt(q(b, 1, wb))}L${pt(q(b, -1, wb))}L${pt(q(a, -1, wa))}Z`
+}
+const circlePath = ([x, y]: Pt, r: number) => `M${x + r} ${y}A${r} ${r} 0 1 0 ${x - r} ${y}A${r} ${r} 0 1 0 ${x + r} ${y}Z`
+export const wingActuatorGeometry = (s: number, far: boolean, pose: WingPose): WingActuatorArt => {
+  const offset: Pt = far ? FAR_WING_OFFSET : [0, 0]
+  const pivot = far ? FAR_WING_PIVOT : SHOULDER
+  const turn = far ? FAR_DROOP[s] : WING_DROOP[s]
+  const fixedWorld = add(WING_ACTUATOR_BASE, offset)
+  const inverse = rotatePoint(fixedWorld, pivot, -turn)
+  const base: Pt = [inverse[0] - offset[0], inverse[1] - offset[1]]
+  const { elbow } = wingJoints(pose)
+  const along = lerp(SHOULDER, elbow, 0.62)
+  const axis = angleOf(SHOULDER, elbow) + 90
+  const attach = add(along, polar(2.1, axis))
+  const barrelEnd = lerp(base, attach, 0.58)
+  const rodStart = lerp(base, attach, 0.53)
+  return {
+    barrel: capsulePath(base, barrelEnd, 2.8, 2.25),
+    rod: capsulePath(rodStart, attach, 1.08, 0.92),
+    highlight: `M${pt(add(base, polar(1.35, angleOf(base, barrelEnd) + 90)))}L${pt(add(barrelEnd, polar(1.05, angleOf(base, barrelEnd) + 90)))}`,
+    baseEye: circlePath(base, 3.65),
+    tipEye: circlePath(attach, 2.65),
+    pivotCap: circlePath(SHOULDER, 6.4) + circlePath(SHOULDER, 4.7) + circlePath(SHOULDER, 2.25),
+    c: lerp(base, attach, 0.5),
+    axis: angleOf(base, attach),
+    w: 4.1,
+  }
+}
+
+const wingCyclePoses = (s: number, still?: boolean): WingPose[] =>
+  s >= 3 || still ? [FOLDED] : STILL || WING_EVERY[s] === 0 ? [poseAt(0)] : WING_T.map(poseAt)
+
+// Pinos do cotovelo e do punho: os centros vêm da mesma cinemática que desenha úmero, rádio/ulna e dedos.
+// Os três quadros de cada junta são concêntricos; os quatro parafusos permanecem nos mesmos ângulos locais.
+export const wingJointHardwareGeometry = (pose: WingPose) => {
+  const { elbow, wrist } = wingJoints(pose)
+  const joints = [
+    { p: elbow, outer: 5.0, rim: 3.85, hub: 1.9, boltOrbit: 3.55, bolt: 0.62 },
+    { p: wrist, outer: 4.35, rim: 3.25, hub: 1.55, boltOrbit: 2.95, bolt: 0.54 },
+  ]
+  return {
+    housings: joints.map(({ p, outer }) => circlePath(p, outer)).join(''),
+    rims: joints.map(({ p, rim }) => circlePath(p, rim)).join(''),
+    hubs: joints.map(({ p, hub }) => circlePath(p, hub)).join(''),
+    fasteners: joints.map(({ p, boltOrbit, bolt }) => Array.from({ length: 4 }, (_, k) => {
+      const q = add(p, polar(boltOrbit, k * 90 + 45))
+      return circlePath(q, bolt)
+    }).join('')).join(''),
+    centers: joints.map(({ p }) => circlePath(p, 0.72)).join(''),
+    c: lerp(elbow, wrist, 0.5),
+    axis: angleOf(elbow, wrist),
+    w: 5.0,
+  }
+}
+
+function WingJointHardware({ s, far, still }: { s: number; far: boolean; still?: boolean }) {
+  const poses = wingCyclePoses(s, still)
+  const frames = poses.map(wingJointHardwareGeometry)
+  const dur = `${WING_EVERY[s]}s`
+  const times = frames.length > 1 ? WING_TIMES : undefined
+  return (
+    <g className="cyber-wing-joints" opacity={far ? 0.78 : 1}>
+      <Morph frames={frames.map((f) => f.housings)} dur={dur} times={times} channel="wing" fill="#101B24" stroke="#02070B" strokeWidth={1.0} />
+      <Morph frames={frames.map((f) => f.rims)} dur={dur} times={times} channel="wing" fill="none" stroke={far ? '#718391' : '#B7C6D0'} strokeWidth={0.82} />
+      <Morph frames={frames.map((f) => f.hubs)} dur={dur} times={times} channel="wing" fill="#304653" stroke="#D0DCE4" strokeWidth={0.58} />
+      <Morph frames={frames.map((f) => f.fasteners)} dur={dur} times={times} channel="wing" fill="#9AABB6" stroke="#071017" strokeWidth={0.42} />
+      <Morph frames={frames.map((f) => f.centers)} dur={dur} times={times} channel="wing" fill="#071017" stroke="#D8E3E9" strokeWidth={0.42} />
+    </g>
+  )
+}
+
+// O olhal-base pertence ao berço torácico, não ao plano frontal da asa. Ele é desenhado
+// antes da membrana para que a asa o encubra quando cruza à frente durante a batida descendente.
+// A geometria continua retrotransformada pelo pivô: o centro permanece preso ao suporte do tórax.
+function WingActuatorBaseEye({ s, far, still }: { s: number; far: boolean; still?: boolean }) {
+  const poses = wingCyclePoses(s, still)
+  const art = poses.map((pose) => wingActuatorGeometry(s, far, pose))
+  const dur = `${WING_EVERY[s]}s`
+  const times = art.length > 1 ? WING_TIMES : undefined
+  return (
+    <g className="cyber-wing-actuator-base-eye">
+      <Morph frames={art.map((a) => a.baseEye)} dur={dur} times={times} channel="wing" fill="#17232D" stroke="#8799A6" strokeWidth={0.75} />
+    </g>
+  )
+}
+
+function WingActuator({ s, far, still }: { s: number; far: boolean; still?: boolean }) {
+  const poses = wingCyclePoses(s, still)
+  const art = poses.map((pose) => wingActuatorGeometry(s, far, pose))
+  const dur = `${WING_EVERY[s]}s`
+  const times = art.length > 1 ? WING_TIMES : undefined
+  return (
+    <g className="cyber-wing-actuator">
+      <Morph frames={art.map((a) => a.barrel)} dur={dur} times={times} channel="wing" fill="#263744" stroke="#050A0F" strokeWidth={1.35} strokeLinejoin="round" />
+      <Morph frames={art.map((a) => a.rod)} dur={dur} times={times} channel="wing" fill="#A7B5BF" stroke="#111B23" strokeWidth={0.85} strokeLinejoin="round" />
+      <Morph frames={art.map((a) => a.highlight)} dur={dur} times={times} channel="wing" fill="none" stroke="#E1EDF3" strokeWidth={0.65} strokeLinecap="round" />
+      <Morph frames={art.map((a) => a.tipEye)} dur={dur} times={times} channel="wing" fill="#243642" stroke="#D0DCE4" strokeWidth={0.65} />
+    </g>
+  )
+}
+
+// Tampa circular do pivô do ombro. É uma peça fixa na raiz, portanto precisa ficar
+// atrás da membrana: na batida descendente a pele da asa passa à frente e a encobre.
+// O osso do úmero e os elementos móveis continuam em primeiro plano depois da membrana.
+function WingShoulderPivot() {
+  return (
+    <g className="cyber-wing-shoulder-pivot" data-depth-layer="under-membrane">
+      <circle cx={SHOULDER[0]} cy={SHOULDER[1]} r={6.4} fill="#15222C" stroke="#03070B" strokeWidth={1.1} />
+      <circle cx={SHOULDER[0]} cy={SHOULDER[1]} r={4.7} fill="none" stroke="#B5C4CE" strokeWidth={0.85} />
+      <circle cx={SHOULDER[0]} cy={SHOULDER[1]} r={2.25} fill="#243947" stroke="#D8E3E9" strokeWidth={0.55} />
+      <path d={`M${SHOULDER[0] - 1.3} ${SHOULDER[1]}h2.6M${SHOULDER[0]} ${SHOULDER[1] - 1.3}v2.6`} stroke="#66DDF2" strokeWidth={0.55} />
+    </g>
+  )
+}
+
 // Asa desenhada com as formas das defs; a do lado de lá (far) usa as cores da sombra e brilha menos.
 function Wing({ s, look, far, limp }: { s: number; look: DragonLook; far?: boolean; limp?: boolean }) {
   const membrane = (far ? look.farMembrane : look.membrane)[s]
@@ -1096,6 +1324,9 @@ function Wing({ s, look, far, limp }: { s: number; look: DragonLook; far?: boole
   // desmonta (ver BoneDragon).
   return (
     <g data-wing={far ? 'farWing' : 'wing'}>
+      {/* Pivô do ombro e olhal fixo do pistão são ancoragens do tronco: ambos ficam sob a membrana. */}
+      {look.mechanicalWing && !limp && <WingShoulderPivot />}
+      {look.mechanicalWing && !limp && <WingActuatorBaseEye s={s} far={!!far} still={look.rest} />}
       {!look.bare && (
         <>
           <use href={`#${id}-membrane`} fill={membrane} fillRule="evenodd" stroke={EDGE} strokeWidth={0.9} strokeOpacity={0.7} />
@@ -1104,14 +1335,52 @@ function Wing({ s, look, far, limp }: { s: number; look: DragonLook; far?: boole
         </>
       )}
       {look.wing?.(id, !!far)}
+      {look.mechanicalWing && !limp && <WingActuator s={s} far={!!far} still={look.rest} />}
       {/* Só de ossos, um contorno largo engrossa os ossos e as juntas dos dedos aparecem. */}
       {look.bare && <use href={`#${id}-bones`} fill="none" stroke={EDGE} strokeWidth={3.4} strokeLinejoin="round" />}
       <use href={`#${id}-bones`} fill={bone} stroke={look.bare ? bone : EDGE} strokeWidth={look.bare ? 1.8 : 0.8} strokeOpacity={look.bare ? 1 : 0.8} strokeLinejoin="round" />
       {!look.bare && <use href={`#${id}-bones`} fill="url(#dragon-membrane)" />}
       <use href={`#${id}-knuckles`} fill={bone} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.8} />
       {look.bare && <use href={`#${id}-joints`} fill={bone} stroke={EDGE} strokeWidth={0.7} />}
+      {look.mechanicalWing && !limp && <WingJointHardware s={s} far={!!far} still={look.rest} />}
       <use href={`#${id}-shine`} fill="none" stroke="#FFC9B2" strokeWidth={0.7} strokeLinecap="round" opacity={far ? 0.15 : 0.45} transform="translate(-0.8 -0.8)" />
       <use href={`#${id}-thumb`} fill="url(#dragon-claw)" stroke="#3A2A22" strokeWidth={0.6} />
+    </g>
+  )
+}
+
+/** Pequena rotação pélvica em torno da raiz do quadril, disparada pela transferência de apoio. */
+function HipBalance({ s, active, children }: { s: number; active: boolean; children: ReactNode }) {
+  const clock = useContext(ClockContext)
+  const phaseTimes = samples(GAIT_FRAMES)
+  const angles = active ? phaseTimes.map((p) => String(num(hipBalanceAt(p, s)))) : ['0']
+  const move = useSettle(angles, angles.join('|'), 'walk', active ? phaseTimes : undefined)
+  const begin = active ? clock.run('walk', CYCLE[s]) : undefined
+  const transformOf = (angle: string) => `${angle} ${HIP_BALANCE_PIVOT[0]} ${HIP_BALANCE_PIVOT[1]}`
+  return (
+    <g transform={`rotate(${angles[0]} ${HIP_BALANCE_PIVOT[0]} ${HIP_BALANCE_PIVOT[1]})`} className="dragon-hip-balance">
+      {begin && <animateTransform key={`hip-balance-${s}`} attributeName="transform" type="rotate" values={angles.map(transformOf).join(';')} keyTimes={phaseTimes.map((p) => p.toFixed(4)).join(';')} dur={`${CYCLE[s]}s`} begin={begin} repeatCount="indefinite" />}
+      {move && <animateTransform key={`hip-balance-settle-${move.at}`} attributeName="transform" type="rotate" values={`${transformOf(move.from)};${transformOf(move.to)}`} begin={`${move.at.toFixed(3)}s`} dur={`${SETTLE}s`} calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1" />}
+      {children}
+    </g>
+  )
+}
+
+/** Contrarrolagem das asas sincronizada ao tórax e à mesma transferência de apoio do quadril. */
+function WingCounterRoll({ s, active, children }: { s: number; active: boolean; children: ReactNode }) {
+  const clock = useContext(ClockContext)
+  const phaseTimes = samples(GAIT_FRAMES)
+  const angles = active ? phaseTimes.map((p) => String(num(wingCounterRoll(p, s)))) : ['0']
+  const move = useSettle(angles, angles.join('|'), 'walk', active ? phaseTimes : undefined)
+  const begin = active ? clock.run('walk', CYCLE[s]) : undefined
+  const transformOf = (angle: string) => `${angle} ${SHOULDER[0]} ${SHOULDER[1]}`
+  const cycleValues = angles.map(transformOf).join(';')
+  const cycleTimes = phaseTimes.map((p) => p.toFixed(4)).join(';')
+  return (
+    <g transform={`rotate(${angles[0]} ${SHOULDER[0]} ${SHOULDER[1]})`} className="dragon-wing-balance">
+      {begin && <animateTransform key={`wing-balance-${s}`} attributeName="transform" type="rotate" values={cycleValues} keyTimes={cycleTimes} dur={`${CYCLE[s]}s`} begin={begin} repeatCount="indefinite" />}
+      {move && <animateTransform key={`wing-balance-settle-${move.at}`} attributeName="transform" type="rotate" values={`${transformOf(move.from)};${transformOf(move.to)}`} begin={`${move.at.toFixed(3)}s`} dur={`${SETTLE}s`} calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1" />}
+      {children}
     </g>
   )
 }
@@ -1182,6 +1451,8 @@ export type DragonLook = {
   rotWings?: boolean
   detach?: Partial<Record<DragonPart, number>>
   crawl?: number
+  /** Congela a passada assim que a aparência entra na postura baixa (crawl). */
+  stopAtCrawl?: boolean
   pinned?: number
   slump?: number
   extraStage?: number
@@ -1189,6 +1460,8 @@ export type DragonLook = {
   stump?: ReactNode
   torso?: (s: number, extra: boolean, late: number) => ReactNode
   neck?: (s: number, late: number) => ReactNode
+  /** Acoplamento externo opcional entre a raiz do tórax e a raiz móvel do pescoço, em coordenadas locais do dragão. */
+  neckRoot?: (s: number, late: number, thoraxAnchor: Pt, neckAnchor: Pt) => ReactNode
   limb?: (kind: 'front' | 'hind', s: number) => ReactNode
   head?: (s: number, jaw: JawMotion) => ReactNode
   jaw?: (s: number) => ReactNode
@@ -1196,8 +1469,10 @@ export type DragonLook = {
   over?: (s: number, event: DragonEvent | null, speed: number, extra: boolean, late: number) => ReactNode
   bare?: boolean
   tongue?: boolean
-  bone?: (part: BonePart, k: number, s: number) => ReactNode
+  bone?: (part: BonePart, k: number, s: number, poses?: Pt[][]) => ReactNode
   wing?: (id: string, far: boolean) => ReactNode
+  /** Estrutura hidráulica de ombro/asa, habilitada somente para o CyberDragon. */
+  mechanicalWing?: boolean
   rest?: boolean
 }
 export const DRAGON: DragonLook = {
@@ -1360,10 +1635,12 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const svg = useRef<SVGSVGElement>(null)
   const body = useRef<SVGGElement>(null)
   const clock = useClock(svg)
-  const pace = STILL || late > 0 || look.rest ? 0 : groundSpeed(s)
+  const crawling = (look.crawl !== undefined && s >= look.crawl && s < 4) || late > 0
+  const gaitStopped = STILL || look.rest || late > 0 || (look.stopAtCrawl === true && crawling)
+  const pace = gaitStopped ? 0 : groundSpeed(s)
   const dash = pace > 0 ? Number(num(24 / pace)) : 0
   const dashBegin = clock.run('dash', dash)
-  const motion = { '--amp': late > 0 || look.rest ? 0 : AMPLITUDE[s], '--cycle': `${CYCLE[s]}s` } as CSSProperties
+  const motion = { '--amp': gaitStopped ? 0 : AMPLITUDE[s], '--cycle': `${CYCLE[s]}s` } as CSSProperties
   const fire = STILL || look.rest ? 0 : FIRE_EVERY[s]
   const fireBegin = fire > 0 ? clock.run('fire', fire, true) : undefined
   // O golpe e o ataque são animações CSS: reiniciadas aqui, sem remontar o corpo (o que cortaria as transições).
@@ -1401,17 +1678,25 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const kept = (part: DragonPart) => !fell(part)
   const drops = (part: DragonPart) => !STILL && (late === 0 ? look.detach?.[part] === s : late === 1 && hindLost(part) && (look.detach?.[part] ?? 5) > s)
   // Somado ao transform do grupo, para não apagar a inclinação de quem se arrasta (crawl).
-  const bob = pace > 0 && <animateTransform key={s} attributeName="transform" type="translate" additive="sum" values={samples(FRAMES).map((p) => `0 ${num(bobOf(p, s))}`).join(';')} dur={`${CYCLE[s]}s`} begin={clock.run('walk', CYCLE[s])} repeatCount="indefinite" />
+  const bob = pace > 0 && <animateTransform key={s} attributeName="transform" type="translate" additive="sum" values={samples(GAIT_FRAMES).map((p) => `0 ${num(bobOf(p, s))}`).join(';')} dur={`${CYCLE[s]}s`} begin={clock.run('walk', CYCLE[s])} repeatCount="indefinite" />
+  const wingBalanceActive = pace > 0 && !STILL && !look.rest && late === 0 && s < 3
+  const hipBalanceActive = pace > 0 && !STILL && !look.rest && late === 0 && s < 3 && !crawling
   const { bare, bone } = look
-  const bones = (part: BonePart) => bone && ((k: number) => bone(part, k, s))
-  const crawling = (look.crawl !== undefined && s >= look.crawl && s < 4) || late > 0
+  const bones = (part: BonePart) => bone && ((k: number, poses?: Pt[][]) => bone(part, k, s, poses))
   // Inclinações e o encaixe do pescoço em CSS (.dragon-glide), para passarem de uma faixa a outra sem salto.
   const tilt = { rotate: `${crawling ? CRAWL_TILT : 0}deg`, transformOrigin: `${CRAWL_PIVOT[0]}px ${CRAWL_PIVOT[1]}px` } as CSSProperties
   const tailPose = look.rest ? 4 : crawling ? 5 + Number(late === 2) : s
   const [rx, ry] = crawling ? spin(NECK_ROOT, CRAWL_TILT, CRAWL_PIVOT) : NECK_ROOT
   const [hx, hy] = spin(NECK_ROOT, HEAD_TILT[s], HEAD_ORIGIN)
   const neckShift = { translate: s < 4 ? `${num(rx - hx)}px ${num(ry - hy)}px` : '0px 0px' } as CSSProperties
+  // Calcula as duas extremidades da junta no mesmo referencial do grupo externo. O esqueleto interno
+  // continua articulado em NECK_ROOT; este segundo ponto acompanha a emenda da carcaça em NECK_PROFILE_ROOT.
+  const thoraxNeckAnchor = crawling ? spin(NECK_GIMBAL_ROOT, CRAWL_TILT, CRAWL_PIVOT) : NECK_GIMBAL_ROOT
+  const [profileX, profileY] = spin(NECK_PROFILE_ROOT, HEAD_TILT[s], HEAD_ORIGIN)
+  const neckProfileAnchor: Pt = [profileX + rx - hx, profileY + ry - hy]
   const headOff = prior === 2
+  // Na postura baixa, as patas dianteiras ficam apoiadas e imóveis; só a próxima faixa de dano desprende a pata distante.
+  const frontPose = look.rest ? RESTING.front : late > 0 ? FRONT_POSE[late] : look.stopAtCrawl && crawling ? FRONT_POSE[1] : undefined
   // Corte na raiz da pata de trás de cá: o stump vem desenhado na raiz da de lá, 32 px à direita e 4 acima.
   const nearStump = <g transform="translate(-32 4)">{look.stump}</g>
   // A asa de cá, com a raiz deitada no dorso: sobre o corpo e, só de ossos, também sobre o pescoço e as patas, que sem
@@ -1419,8 +1704,10 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const nearWing = kept('wing') && (
     <g className="dragon-glide" style={tilt}>
       {bob}
-      <g className="dragon-wing" style={{ transform: `rotate(${WING_DROOP[s]}deg)` }}>
-        <Wing s={s} look={look} />
+      <g className="dragon-wing" style={{ transform: `rotate(${WING_DROOP[s]}deg)`, transformOrigin: `${SHOULDER[0]}px ${SHOULDER[1]}px` }}>
+        <WingCounterRoll s={s} active={wingBalanceActive}>
+          <Wing s={s} look={look} />
+        </WingCounterRoll>
       </g>
     </g>
   )
@@ -1428,7 +1715,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const head = <g transform={HEAD_FIT}><DragonHead s={s} look={look} fire={fire} fireBegin={fireBegin} jaw={jaw} /></g>
   return (
     <ClockContext.Provider value={clock}>
-    <svg ref={svg} className={`dragon ${s === 4 || look.rest ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`${look.name} com ${hp} de ${max} pontos de vida`}>
+    <svg ref={svg} className={`dragon ${s === 4 || look.rest ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" overflow="visible" role="img" aria-label={`${look.name} com ${hp} de ${max} pontos de vida`}>
       <defs>
         <WingShapes s={s} torn={wingRot} still={look.rest} />
         {look.detach && <WingShapes s={s} torn={Math.max(1, wingRot)} limp />}
@@ -1553,31 +1840,34 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
       {!bare && (['farWing', 'wing', 'tail', 'farHind'] as const).some(fell) && (
         <svg overflow="visible">
           <g key={`drop-${s}`} transform="translate(-24 0)">
-            {fell('farWing') && <Drop origin={[415, 160]} to={FALLEN.farWing} falling={drops('farWing')}><g transform="translate(18 -6)"><Wing s={s} look={look} far limp /></g></Drop>}
+            {fell('farWing') && <Drop origin={FAR_WING_PIVOT} to={FALLEN.farWing} falling={drops('farWing')}><g transform={`translate(${pt(FAR_WING_OFFSET)})`}><Wing s={s} look={look} far limp /></g></Drop>}
             {fell('tail') && <Drop origin={[516, 192]} to={FALLEN.tail} falling={drops('tail')}><Tail s={4} fill={skin} belly={belly} blade={far} back /></Drop>}
             {fell('farHind') && <Drop origin={[528, 196]} to={FALLEN.farHind} falling={drops('farHind')}><Leg limb={SEVERED_HIND} kind="hind" phase={0} s={4} fill={skin} fields={HIND_FIELDS} loose dx={32} dy={-4} />{look.stump}</Drop>}
-            {fell('wing') && <Drop origin={[395, 165]} to={FALLEN.wing} falling={drops('wing')}><Wing s={s} look={look} limp /></Drop>}
+            {fell('wing') && <Drop origin={SHOULDER} to={FALLEN.wing} falling={drops('wing')}><Wing s={s} look={look} limp /></Drop>}
           </g>
         </svg>
       )}
 
       {/* Tudo 24 px para a esquerda, para a cauda longa caber. */}
       {!(bare && s === 4) && <g ref={body} className="dragon-glide" transform="translate(-24 0)" style={{ rotate: `${late === 2 ? SLUMP_TILT : 0}deg`, transformOrigin: `${SLUMP_PIVOT[0] - 24}px ${SLUMP_PIVOT[1]}px` }}>
+        <HipBalance s={s} active={hipBalanceActive}>
         {kept('farWing') && (
           <g className="dragon-glide" style={tilt}>
             {bob}
             {/* A asa do lado de lá nasce um pouco atrás e mais alta, mais erguida, e aparece por trás da outra. */}
-            <g className="dragon-wing" style={{ transform: `rotate(${FAR_DROOP[s]}deg)`, transformOrigin: '415px 160px' }}>
-              <g transform="translate(18 -6)">
-                <Wing s={s} look={look} far />
+            <g className="dragon-wing" style={{ transform: `rotate(${FAR_DROOP[s]}deg)`, transformOrigin: `${FAR_WING_PIVOT[0]}px ${FAR_WING_PIVOT[1]}px` }}>
+              <g transform={`translate(${pt(FAR_WING_OFFSET)})`}>
+                <WingCounterRoll s={s} active={wingBalanceActive}>
+                  <Wing s={s} look={look} far />
+                </WingCounterRoll>
               </g>
             </g>
           </g>
         )}
 
         {/* Andar em sequência lateral: trás de cá, frente de cá, trás de lá, frente de lá, a um quarto de ciclo. */}
-        <Leg limb={FRONT_LIMB} kind="front" phase={0.75} s={s} fill={far} dx={24} dy={-3} bones={bones('farFront')} pose={look.rest ? RESTING.front : FRONT_POSE[late]} />
-        {kept('farHind') && <g className="dragon-glide" style={tilt}><Leg limb={HIND_LIMB} kind="hind" phase={0.5} s={s} fill={far} dx={s === 4 ? 14 : 32} dy={-4} bones={bones('farHind')} pose={look.rest ? RESTING.hind : crawling ? TUCKED : undefined} /></g>}
+        <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.farFront} s={s} fill={far} dx={24} dy={-3} bones={bones('farFront')} pose={frontPose} />
+        {kept('farHind') && <g className="dragon-glide" style={tilt}><Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.farHind} s={s} fill={far} dx={s === 4 ? 14 : 32} dy={-4} bones={bones('farHind')} pose={look.rest ? RESTING.hind : crawling ? TUCKED : undefined} /></g>}
 
         <g className="dragon-glide" style={tilt}>
           {bob}
@@ -1596,7 +1886,24 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
           {look.torso ? look.torso(s, extra, late) : s >= 1 && <Wounds s={s} />}
         </g>
 
+        {/* A cauda que cruza para a frente do tronco fica acima dele, mas ainda atrás da asa e das patas próximas. */}
+        {kept('tail') && bare && bone && (
+          <g className="dragon-glide" style={tilt}>
+            {bob}
+            <Tail s={s} fill={skin} belly={belly} blade={far} bones={bones('tail')} pose={tailPose} />
+          </g>
+        )}
+
         {!bare && nearWing}
+
+        {/* A manga flexível une a sela fixa do tórax ao colar móvel do pescoço. Os pontos já incluem as
+            rotações de cada conjunto; a pequena folga da manga absorve também a investida CSS da cabeça. */}
+        {look.neckRoot && s < 4 && (
+          <g className="dragon-glide">
+            {bob}
+            {look.neckRoot(s, late, thoraxNeckAnchor, neckProfileAnchor)}
+          </g>
+        )}
 
         <g className="dragon-glide" style={neckShift}>
           {bob}
@@ -1620,9 +1927,9 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         </g>
 
         <g className="dragon-glide" style={tilt}>
-          {kept('hind') ? <Leg limb={HIND_LIMB} kind="hind" phase={0} s={s} fill={skin} fields={HIND_FIELDS} rot={look.limb?.('hind', s)} bones={bones('hind')} pose={look.rest ? RESTING.hind : crawling ? TUCKED : undefined} /> : nearStump}
+          {kept('hind') ? <Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.hind} s={s} fill={skin} fields={HIND_FIELDS} rot={look.limb?.('hind', s)} bones={bones('hind')} pose={look.rest ? RESTING.hind : crawling ? TUCKED : undefined} /> : nearStump}
         </g>
-        <Leg limb={FRONT_LIMB} kind="front" phase={0.25} s={s} fill={skin} fields={FRONT_FIELDS} rot={look.limb?.('front', s)} bones={bones('front')} pose={look.rest ? RESTING.front : FRONT_POSE[late]} />
+        <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.front} s={s} fill={skin} fields={FRONT_FIELDS} rot={look.limb?.('front', s)} bones={bones('front')} pose={frontPose} />
         {bare && nearWing}
         {kept('tail') && !bare && (
           <g className="dragon-glide" style={tilt}>
@@ -1631,6 +1938,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
           </g>
         )}
         {look.over?.(s, event, pace, extra, late)}
+        </HipBalance>
       </g>}
       {/* A cabeça solta, de onde estava presa ao pescoço até o chão diante do peito, onde fica também na derrota. */}
       {headOff && (

@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, polar, pt, samples, STILL, wrap, type Pt } from './art'
-import { claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, HEAD_FIT, HIND_LIMB, OPEN, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, wingJoints, wingThumb, type BonePart, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
+import { add, angleOf, at, curveOf, dist, frame, noise, num, polar, pt, samples, STILL, wrap, type Pt } from './art'
+import { claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GAIT_PHASES, gaitPose, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
 import { Keihin } from './Keihin'
 import { FAR_RIBS, lerp, oval, RIBS, tube, turn, type Art } from './Skeleton'
 
@@ -13,8 +13,8 @@ import { FAR_RIBS, lerp, oval, RIBS, tube, turn, type Art } from './Skeleton'
  */
 const STEPS = 20
 const FRAME_FROM = 12
-// Último degrau em que ele ainda anda: até aqui as peças soltas correm para trás com o chão.
-const MOVING = 16
+// Último degrau com passada: ao entrar na postura baixa (25% de vida), o chão e o corpo param.
+const MOVING = 14
 const PINNED = 17
 const SLUMP = 19
 // Contado em inteiros, para o degrau virar junto com as faixas do Dragon (pinned e slump comparam a fração da vida).
@@ -37,7 +37,7 @@ type Plate = Art & { glow?: string; bolts?: Pt[]; seams?: string; evenodd?: bool
  * Peça solta: slot diz em que parte do Dragon ela vai (e em que sistema está desenhada), from, o degrau em que cai
  * (20: só na derrota), e spark, de onde espirram faíscas depois que ela sai, enquanto a parte ainda tem corpo.
  */
-type DrawMotion = { enabled: boolean; resting: boolean }
+type DrawMotion = { enabled: boolean; resting: boolean; poses?: Pt[][] }
 type Piece = { slot: string; kind: Kind; draw: (n: number, motion?: DrawMotion) => ReactNode; c: Pt; axis: number; w: number; from: number; spark?: Pt }
 
 const EDGE: Record<Kind, string> = { armor: '#070B10', frame: '#141A20' }
@@ -400,13 +400,18 @@ const CHEST: Plate = (() => {
   const back = samples(6).map((v) => hullAt(398 - 4 * v, v))
   const bottom = samples(4).map((u) => add(hullAt(394 - 38 * u, 1), [0, 1.5]))
   return {
-    d: poly([...front, ...top.slice(1), ...back, ...bottom]),
+    // A abertura oval remove apenas o material externo da armadura. O gimbal continua atrás das costelas,
+    // e passa a ficar visível através do alojamento, em vez de parecer uma peça instalada sobre a placa.
+    d: poly([...front, ...top.slice(1), ...back, ...bottom]) +
+      'M382.3 177.2 C379.7 183.6 370.8 186.0 362.3 182.6 C353.9 179.2 349.1 171.2 351.7 164.8 C354.3 158.4 363.2 156.0 371.7 159.4 C380.1 162.8 384.9 170.8 382.3 177.2Z',
+    evenodd: true,
     light: open(top.map((p) => add(p, [1, 2]))),
     shade: open(bottom.map((p) => add(p, [0, -2]))),
-    seams: 'M342 214Q368 220 396 214M352 168Q358 200 366 246',
-    glow: 'M348 192L370 210L392 192',
+    // As emendas foram desviadas do alojamento para não atravessar o rolamento cervical exposto.
+    seams: 'M342 214Q368 220 396 214M342 188Q346 193 350 199M390 188Q394 193 397 199',
+    glow: 'M348 195L370 211L392 195',
     holes: oval([372, 228], 6.4),
-    bolts: [[346, 178], [390, 160], [392, 240], [356, 238]],
+    bolts: [[344, 205], [394, 202], [392, 240], [356, 238]],
     c: [366, 206],
     axis: 0,
     w: 8,
@@ -428,6 +433,34 @@ const CHEST_PIECE: Piece = {
     </g>
   ),
 }
+
+// Componente desenhado à mão, com o degrau em que cai e como deita no chão (c, axis, w, como em Piece).
+const gadget = (slot: string, from: number, c: Pt, axis: number, w: number, draw: (n: number) => ReactNode, spark?: Pt): Piece => ({ slot, kind: 'frame', from, c, axis, w, spark, draw })
+
+// Flange de encaixe cervical fixado ao tórax. O anel é anular: o centro permanece transparente para
+// mostrar o CERVICAL_ROOT_GIMBAL que está alojado atrás das costelas e da armadura peitoral.
+const CERVICAL_SOCKET_FLANGE = gadget('torso', 20, [369, 172], 22, 21, () => (
+  <g transform="translate(369 172) rotate(22)" strokeLinecap="round" strokeLinejoin="round">
+    <path
+      d="M20.5 0 C20.5 8.3 11.3 15 0 15 C-11.3 15 -20.5 8.3 -20.5 0 C-20.5 -8.3 -11.3 -15 0 -15 C11.3 -15 20.5 -8.3 20.5 0Z M14.3 -0.2 C14.3 6.7 6.9 12.3 -2.2 12.3 C-11.3 12.3 -18.7 6.7 -18.7 -0.2 C-18.7 -7.1 -11.3 -12.7 -2.2 -12.7 C6.9 -12.7 14.3 -7.1 14.3 -0.2Z"
+      fill="#14222D" fillRule="evenodd" stroke="#050A10" strokeWidth={1.8}
+    />
+    <path d="M20.5 0 C20.5 8.3 11.3 15 0 15 C-11.3 15 -20.5 8.3 -20.5 0 C-20.5 -8.3 -11.3 -15 0 -15 C11.3 -15 20.5 -8.3 20.5 0Z" fill="none" stroke="#91A5B3" strokeWidth={1.0} />
+    <path d="M14.3 -0.2 C14.3 6.7 6.9 12.3 -2.2 12.3 C-11.3 12.3 -18.7 6.7 -18.7 -0.2 C-18.7 -7.1 -11.3 -12.7 -2.2 -12.7 C6.9 -12.7 14.3 -7.1 14.3 -0.2Z" fill="none" stroke="#B6C6D0" strokeWidth={0.85} />
+    <path d="M-14.5 -7.8Q-11.0 -13.0 -4.8 -14.2M8.0 13.0Q15.0 11.0 17.5 4.5" fill="none" stroke="#D6E4EB" strokeWidth={0.7} opacity={0.85} />
+    {[
+      [-13.2, -8.0], [13.2, -8.0], [-13.2, 8.0], [13.2, 8.0],
+    ].map(([x, y], k) => (
+      <g key={k}>
+        <circle cx={x} cy={y} r={1.75} fill="#0B141D" stroke="#03080D" strokeWidth={0.55} />
+        <circle cx={x} cy={y} r={1.05} fill="#AABAC5" stroke="#273A47" strokeWidth={0.45} />
+        <path d={`M${x - 0.55} ${y}h1.1`} stroke="#344B59" strokeWidth={0.45} />
+      </g>
+    ))}
+    <path d="M-20 -2.8L-22.2 -1L-21 3.8L-18.5 2.6M18.5 -2.6L21 -3.8L22.2 1L20 2.8" fill="#263946" stroke="#050A10" strokeWidth={0.8} />
+    <path d="M-18.5 -2.2L-20 -0.9M18.5 2.2L20 0.9" stroke="#B7C7D1" strokeWidth={0.6} />
+  </g>
+), [369, 172])
 // Anca: placa que acompanha a curva da garupa.
 const RUMP: Plate = (() => {
   const curve = samples(8).map((t) => add(at(curveOf(TORSO, 2), t), [1.5, 0]))
@@ -468,16 +501,12 @@ const FINS = samples(7).map((u, i) => {
 
 // ——— Eletrônica dentro do esqueleto, entre as costelas de lá e as de cá: cada componente cai sozinho ———
 
-// Componente desenhado à mão, com o degrau em que cai e como deita no chão (c, axis, w, como em Piece).
-const gadget = (slot: string, from: number, c: Pt, axis: number, w: number, draw: (n: number) => ReactNode, spark?: Pt): Piece => ({ slot, kind: 'frame', from, c, axis, w, spark, draw })
-
 // Refrigeração líquida: mangueira com camisa, núcleo de fluido translúcido e bolhas que percorrem o traçado.
 // A falha começa ao atingir 25% de vida: n=15 corresponde a 75% de dano acumulado.
 const COOLANT_SPEED = 24
 const COOLANT_FAILURE_STEP = 15
-// A ruptura começa em 25% de vida; o circuito continua pressurizado durante a falha e só corta
-// dois degraus depois, alinhado ao início visível da sobrecarga do reator.
-const COOLANT_CUTOFF_STEP = COOLANT_FAILURE_STEP + 2
+// A ruptura, a interrupção do fluxo e o início da instabilidade pertencem ao mesmo degrau: 25% de vida.
+const COOLANT_CUTOFF_STEP = COOLANT_FAILURE_STEP
 const COOLANT_DAMAGE_DURATION = 1.35
 const polylineLength = (line: Pt[]) => line.slice(1).reduce((sum, p, i) => sum + dist(line[i], p), 0)
 const cubicLength = (curve: Pt[]) => samples(32).slice(1).reduce((sum, t, i) => sum + dist(at(curve, i / 32), at(curve, t)), 0)
@@ -784,9 +813,9 @@ const THORAX_COOLANT = gadget('back', 20, [439, 191], 0, 3.2, (n) => {
   const stopped = n >= COOLANT_CUTOFF_STEP
   return (
   <g>
-    {liquidTube(COOLANT_THORAX_SUPPLY, '#48D7F1', 1.55, COOLANT_THORAX_SUPPLY_LENGTH / COOLANT_SPEED, 5, NECK_COOLANT_SUPPLY_LENGTH / COOLANT_SPEED, stopped)}
-    {liquidTube(COOLANT_REAR_BRIDGE, '#3BC5E2', 1.45, COOLANT_REAR_BRIDGE_LENGTH / COOLANT_SPEED, 2, (NECK_COOLANT_SUPPLY_LENGTH + COOLANT_THORAX_SUPPLY_LENGTH) / COOLANT_SPEED, stopped)}
-    {liquidTube(COOLANT_THORAX_RETURN, '#299FC5', 1.45, COOLANT_THORAX_RETURN_LENGTH / COOLANT_SPEED, 5, (NECK_COOLANT_SUPPLY_LENGTH + COOLANT_THORAX_SUPPLY_LENGTH + COOLANT_REAR_BRIDGE_LENGTH) / COOLANT_SPEED, stopped)}
+    {liquidTube(COOLANT_THORAX_SUPPLY, '#48D7F1', 1.55, COOLANT_THORAX_SUPPLY_LENGTH / COOLANT_SPEED, 5, (HEAD_COOLANT_SUPPLY_LENGTH + NECK_COOLANT_SUPPLY_LENGTH) / COOLANT_SPEED, stopped)}
+    {liquidTube(COOLANT_REAR_BRIDGE, '#3BC5E2', 1.45, COOLANT_REAR_BRIDGE_LENGTH / COOLANT_SPEED, 2, (HEAD_COOLANT_SUPPLY_LENGTH + NECK_COOLANT_SUPPLY_LENGTH + COOLANT_THORAX_SUPPLY_LENGTH) / COOLANT_SPEED, stopped)}
+    {liquidTube(COOLANT_THORAX_RETURN, '#299FC5', 1.45, COOLANT_THORAX_RETURN_LENGTH / COOLANT_SPEED, 5, (HEAD_COOLANT_SUPPLY_LENGTH + NECK_COOLANT_SUPPLY_LENGTH + COOLANT_THORAX_SUPPLY_LENGTH + COOLANT_REAR_BRIDGE_LENGTH) / COOLANT_SPEED, stopped)}
     <CoolantRupture active={n >= COOLANT_FAILURE_STEP} />
     {[[364,176],[363,180],[510,184],[510,202]].map(([x,y], k) => (
       <g key={k} transform={`translate(${x} ${y}) rotate(${k < 2 ? -18 : 18})`}>
@@ -1020,11 +1049,63 @@ const DORSAL_GYRO = gadget('torso', 18, [443.5, 171.5], 0, 7.5, (n) => {
   )
 }, [443.5, 171.5])
 
+// Sela cardânica da raiz cervical: ancorada à coluna dorsal e instalada atrás das costelas frontais.
+const CERVICAL_ROOT_GIMBAL = gadget('torso', 20, [366, 171], 0, 11, () => (
+  <g>
+    <path d="M350 162L357 156H374L382 163V178L374 185H357L350 179Z" fill="#101922" stroke="#03070B" strokeWidth={1.8} strokeLinejoin="round" />
+    <path d="M354 164L360 159H372L378 164V177L372 182H360L354 177Z" fill="#354957" stroke="#8195A3" strokeWidth={0.9} strokeLinejoin="round" />
+    <path d="M357 160L353 156M375 160L379 156M357 181L353 185M375 181L379 185" stroke="#050A0E" strokeWidth={3.6} strokeLinecap="round" />
+    <path d="M357 160L353 156M375 160L379 156M357 181L353 185M375 181L379 185" stroke="#A8BAC6" strokeWidth={1.25} strokeLinecap="round" />
+    <circle cx={366} cy={171} r={8.1} fill="#080F15" stroke="#B7C6D0" strokeWidth={1.35} />
+    <circle cx={366} cy={171} r={5.8} fill="#263C49" stroke="#668395" strokeWidth={0.9} />
+    <circle cx={366} cy={171} r={3.0} fill="#0A141B" stroke="#D2E0E7" strokeWidth={0.85} />
+    <path d="M366 167.5V174.5M362.5 171H369.5" stroke="#9FB2BF" strokeWidth={0.8} />
+    {[[356, 163], [376, 163], [356, 179], [376, 179]].map(([x, y], k) => (
+      <g key={k}>
+        <circle cx={x} cy={y} r={1.65} fill="#0C151C" stroke="#C0CDD5" strokeWidth={0.75} />
+        <path d={`M${x - 0.7} ${y}h1.4`} stroke="#667E8D" strokeWidth={0.45} />
+      </g>
+    ))}
+  </g>
+), [366, 171])
+
 // Sistemas alojados na cavidade torácica: desenhados atrás das costelas frontais, visíveis nos intervalos entre elas.
 const INTRACOSTAL_SYSTEMS: Piece[] = [
   REGULATOR, FUSE_BANK, COOLANT_LOOP, THORAX_COOLANT, DATA_LOOM, POWER_BUS, POWER_LOOM,
-  HYDRAULIC_MANIFOLD, HIP_GEARBOX, DORSAL_GYRO,
+  HYDRAULIC_MANIFOLD, HIP_GEARBOX, DORSAL_GYRO, CERVICAL_ROOT_GIMBAL,
 ]
+
+// Berços escapulares externos: as bases ficam presas à superfície lateral do tórax, fora da cavidade protegida.
+// A articulação do lado distante é menor e mais escura; os olhais inferiores recebem os atuadores que acompanham as asas.
+const shoulderMount = (far: boolean): Piece => {
+  const offset: Pt = far ? FAR_WING_OFFSET : [0, 0]
+  const center = add(SHOULDER, offset)
+  const anchor = add(WING_ACTUATOR_BASE, offset)
+  const scale = far ? 0.78 : 1
+  const ring = far ? 5.2 : 7.1
+  const platePoints: Pt[] = [[-11, -7], [-7, -12], [5, -11], [12, -5], [12, 4], [5, 10], [-7, 9], [-12, 2]].map(([x, y]) => [center[0] + x * scale, center[1] + y * scale])
+  return gadget('torso', 20, center, 0, 13 * scale, (n) => (
+    <g>
+      <path d={`M${pt(add(center, [0, 0]))}L${pt(anchor)}`} stroke="#05090E" strokeWidth={6.2 * scale} strokeLinecap="round" />
+      <path d={`M${pt(center)}L${pt(anchor)}`} stroke={far ? '#3A4855' : '#566A79'} strokeWidth={3.4 * scale} strokeLinecap="round" />
+      <path d={`M${pt(center)}L${pt(anchor)}`} stroke={far ? '#71818D' : '#B7C6D0'} strokeWidth={0.65 * scale} strokeLinecap="round" opacity={0.8} />
+      <path d={poly(platePoints)} fill={far ? '#17232D' : '#263744'} stroke="#050A0F" strokeWidth={1.5 * scale} strokeLinejoin="round" />
+      <path d={poly(platePoints.map(([x, y]) => [center[0] + (x - center[0]) * 0.78, center[1] + (y - center[1]) * 0.78]))} fill="none" stroke={far ? '#4B5B68' : '#8497A5'} strokeWidth={0.75 * scale} />
+      {[-1, 1].flatMap((sx) => [-1, 1].map((sy) => {
+        const x = center[0] + sx * 8 * scale
+        const y = center[1] + sy * 5.5 * scale
+        return <g key={`${sx}-${sy}`}><circle cx={x} cy={y} r={1.1 * scale} fill="#101922" stroke="#C0CDD5" strokeWidth={0.45 * scale} /><path d={`M${x - 0.55 * scale} ${y}h${1.1 * scale}`} stroke="#667D8C" strokeWidth={0.35 * scale} /></g>
+      }))}
+      <circle cx={center[0]} cy={center[1]} r={ring} fill="#080F15" stroke="#05080C" strokeWidth={1.1 * scale} />
+      <circle cx={center[0]} cy={center[1]} r={ring * 0.78} fill="none" stroke={far ? '#687987' : '#AABBC6'} strokeWidth={1.0 * scale} />
+      <circle cx={center[0]} cy={center[1]} r={ring * 0.53} fill="#111D27" stroke={far ? '#4A5D6A' : '#5F7788'} strokeWidth={0.85 * scale} />
+      <circle cx={anchor[0]} cy={anchor[1]} r={3.4 * scale} fill="#101922" stroke={far ? '#667987' : '#C1CFD8'} strokeWidth={0.8 * scale} />
+      <circle cx={anchor[0]} cy={anchor[1]} r={1.25 * scale} fill="#050A0F" stroke="#8DA0AD" strokeWidth={0.45 * scale} />
+      {far && n >= 15 && <path d={`M${anchor[0] - 2} ${anchor[1] - 2}l4 4m0 -4l-4 4`} stroke="#D08D50" strokeWidth={0.8} opacity={0.8} />}
+    </g>
+  ), anchor)
+}
+const WING_SHOULDER_MOUNTS = [shoulderMount(true), shoulderMount(false)]
 
 const TORSO_PIECES: Piece[] = [
   ...FINS,
@@ -1049,6 +1130,8 @@ const TORSO_PIECES: Piece[] = [
   ...FLANK,
   part('torso', 'armor', RUMP, 9, false, [526, 200]),
   CHEST_PIECE,
+  CERVICAL_SOCKET_FLANGE,
+  ...WING_SHOULDER_MOUNTS,
 ]
 
 // ——— Pescoço: da nuca à cernelha ———
@@ -1057,24 +1140,107 @@ const NECK_LINE: Pt[] = [[276, 96], [290, 128], [326, 156], [366, 172]]
 const up = (t: number) => 9 + 12 * t
 const down = (t: number) => 14 + 26 * t
 // Os colares encavalam da cernelha para a nuca (o da frente por cima) e caem juntos.
-const COLLARS = Array.from({ length: 7 }, (_, i) => band(NECK_LINE, i / 7 - 0.02, (i + 1) / 7 + 0.03, up, down)).reverse()
+const COLLARS = Array.from({ length: 7 }, (_, i) => {
+  if (i !== 6) return band(NECK_LINE, i / 7 - 0.02, (i + 1) / 7 + 0.03, up, down)
+  // O colar da raiz afina progressivamente nos últimos milímetros para entrar no flange, sem cobrir a placa peitoral.
+  const blend = (t: number) => Math.min(1, Math.max(0, (t - 0.82) / 0.18))
+  const rootUp = (t: number) => up(t) * (1 - 0.22 * blend(t))
+  const rootDown = (t: number) => down(t) * (1 - 0.34 * blend(t))
+  return band(NECK_LINE, i / 7 - 0.02, (i + 1) / 7 + 0.03, rootUp, rootDown)
+}).reverse()
 const NECK_HOSE = samples(12).map((t) => beside(NECK_LINE, t, down(t) * 0.55))
 const NECK_LINE_UP = samples(12).map((t) => beside(NECK_LINE, t, -up(t) * 0.45))
-// Refrigeração cervical: dois tubos finos em canal próprio, paralelos ao eixo das vértebras.
-// A ida desce da cabeça ao tórax; o retorno sobe pelo segundo tubo. Ambos ficam atrás dos blocos cervicais e dos colares.
-const NECK_COOLANT_SUPPLY_POINTS = samples(18).map((t) => beside(NECK_LINE, t, down(t) * 0.12))
-const NECK_COOLANT_RETURN_POINTS = samples(18).reverse().map((t) => beside(NECK_LINE, t, down(t) * 0.22))
+// União rotativa de dois canais concêntricos na raiz do crânio. O estator fica no pescoço
+// e o rotor acompanha o crânio; ambos partilham o eixo [272,92] depois de HEAD_FIT.
+// Os dois canais têm raios locais 6.0 e 4.2, reduzidos a 4.32 e 3.024 no SVG global.
+const HEAD_COOLANT_SUPPLY_CURVE: Pt[] = [[287.42, 110.49], [291.6, 106.3], [291.4, 100.1], [284, 98]]
+const HEAD_COOLANT_RETURN_CURVE: Pt[] = [[279.8, 104], [277.5, 108], [279.5, 113.9], [284.4, 114.1]]
+const HEAD_COOLANT_SUPPLY_PATH = cubicPath(HEAD_COOLANT_SUPPLY_CURVE)
+const HEAD_COOLANT_RETURN_PATH = cubicPath(HEAD_COOLANT_RETURN_CURVE)
+const HEAD_COOLANT_SUPPLY_LENGTH = cubicLength(HEAD_COOLANT_SUPPLY_CURVE)
+const HEAD_COOLANT_RETURN_LENGTH = cubicLength(HEAD_COOLANT_RETURN_CURVE)
+// No lado fixo, a ida entra no canal externo no topo e o retorno sai do canal interno à esquerda.
+// Os conectores são cúbicas curtas e tangentes à rota cervical, evitando pontas rígidas cruzadas.
+const NECK_COOLANT_SUPPLY_ROOT_CURVE: Pt[] = [[272, 87.68], [271.3, 91.2], [275.4, 93.8], beside(NECK_LINE, 0, down(0) * 0.12)]
+const NECK_COOLANT_RETURN_ROOT_CURVE: Pt[] = [beside(NECK_LINE, 0, down(0) * 0.12 + 3.8), [269.1, 97.0], [267.3, 94.0], [268.976, 92]]
+const neckCoolantSupplyOffset = (t: number) => down(t) * 0.12
+// A separação física nominal entre as duas mangueiras é mantida em 3.8 unidades ao longo do pescoço.
+const neckCoolantReturnOffset = (t: number) => neckCoolantSupplyOffset(t) + 3.8
+const NECK_COOLANT_SUPPLY_POINTS = [
+  ...samples(10).map((t) => at(NECK_COOLANT_SUPPLY_ROOT_CURVE, t)),
+  ...samples(18).slice(1).map((t) => beside(NECK_LINE, t, neckCoolantSupplyOffset(t))),
+]
+const NECK_COOLANT_RETURN_POINTS = [
+  ...samples(18).reverse().map((t) => beside(NECK_LINE, t, neckCoolantReturnOffset(t))),
+  ...samples(10).slice(1).map((t) => at(NECK_COOLANT_RETURN_ROOT_CURVE, t)),
+]
 const NECK_COOLANT_SUPPLY_PATH = open(NECK_COOLANT_SUPPLY_POINTS)
 const NECK_COOLANT_RETURN_PATH = open(NECK_COOLANT_RETURN_POINTS)
 const NECK_COOLANT_SUPPLY_LENGTH = polylineLength(NECK_COOLANT_SUPPLY_POINTS)
 const NECK_COOLANT_RETURN_LENGTH = polylineLength(NECK_COOLANT_RETURN_POINTS)
-const NECK_COOLANT = gadget('neck', 20, at(NECK_LINE, 0.5), angleOf(NECK_LINE[0], NECK_LINE[3]), 1.8, (n) => {
+const NECK_COOLANT = gadget('neck', 20, at(NECK_LINE, 0.5), angleOf(NECK_LINE[0], NECK_LINE[3]), 3.1, (n) => {
   const stopped = n >= COOLANT_CUTOFF_STEP
+  const supplyPhase = HEAD_COOLANT_SUPPLY_LENGTH / COOLANT_SPEED
+  const returnPhase = (HEAD_COOLANT_SUPPLY_LENGTH + NECK_COOLANT_SUPPLY_LENGTH + COOLANT_THORAX_SUPPLY_LENGTH + COOLANT_REAR_BRIDGE_LENGTH + COOLANT_THORAX_RETURN_LENGTH) / COOLANT_SPEED
+  // A linha de fluido é desenhada primeiro. A blindagem passa por cima como uma malha aberta,
+  // deixando o núcleo interno visível em vez de formar um segundo tubo preto e opaco.
+  const braidBed = stopped ? '#26343D' : '#425B6A'
+  const braidMetal = stopped ? '#52616A' : '#A7BBC8'
+  const offsetRail = (points: Pt[], offset: number) => open(points.map((p, i) => {
+    const before = points[Math.max(0, i - 1)]
+    const after = points[Math.min(points.length - 1, i + 1)]
+    const dx = after[0] - before[0]
+    const dy = after[1] - before[1]
+    const length = Math.max(0.001, Math.hypot(dx, dy))
+    const nx = -dy / length
+    const ny = dx / length
+    return [p[0] + nx * offset, p[1] + ny * offset] as Pt
+  }))
+  const guarded = (points: Pt[], width: number, tone: string) => {
+    const railOffset = width + 0.28
+    const upperRail = offsetRail(points, railOffset)
+    const lowerRail = offsetRail(points, -railOffset)
+    // Segmentos diagonais alternados simulam a trama helicoidal de uma mangueira trançada.
+    const weave = points.slice(1, -1).map((p, k) => {
+      const i = k + 1
+      const before = points[i - 1]
+      const after = points[i + 1]
+      const dx = after[0] - before[0]
+      const dy = after[1] - before[1]
+      const length = Math.max(0.001, Math.hypot(dx, dy))
+      const tx = dx / length
+      const ty = dy / length
+      const nx = -ty
+      const ny = tx
+      const run = Math.min(0.9, length * 0.22)
+      const cross = width * 0.94 * (i % 2 === 0 ? 1 : -1)
+      const a: Pt = [p[0] - tx * run - nx * cross, p[1] - ty * run - ny * cross]
+      const b: Pt = [p[0] + tx * run + nx * cross, p[1] + ty * run + ny * cross]
+      return open([a, b])
+    }).join('')
+    return (
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {/* Guias laterais da capa, elevadas sobre o tubo flexível. */}
+        <path d={upperRail} stroke="#03080D" strokeWidth={1.15} />
+        <path d={lowerRail} stroke="#03080D" strokeWidth={1.15} />
+        <path d={upperRail} stroke={braidBed} strokeWidth={0.82} />
+        <path d={lowerRail} stroke={braidBed} strokeWidth={0.82} />
+        <path d={upperRail} stroke={braidMetal} strokeWidth={0.34} opacity={stopped ? 0.58 : 0.92} />
+        <path d={lowerRail} stroke={braidMetal} strokeWidth={0.34} opacity={stopped ? 0.58 : 0.92} />
+        {/* A trama interrompida é intencional: o fluido permanece legível entre os elos metálicos. */}
+        <path d={weave} stroke="#03080D" strokeWidth={1.12} opacity={0.95} />
+        <path d={weave} stroke={stopped ? '#687A85' : '#B8C8D1'} strokeWidth={0.5} opacity={stopped ? 0.82 : 0.96} />
+        <path d={upperRail} stroke={tone} strokeWidth={0.28} strokeDasharray="0.75 3.2" opacity={stopped ? 0.25 : 0.72} />
+      </g>
+    )
+  }
   return (
-  <g>
-    {liquidTube(NECK_COOLANT_SUPPLY_PATH, '#4ADAF2', 1.28, NECK_COOLANT_SUPPLY_LENGTH / COOLANT_SPEED, 4, 0, stopped)}
-    {liquidTube(NECK_COOLANT_RETURN_PATH, '#278FB8', 1.18, NECK_COOLANT_RETURN_LENGTH / COOLANT_SPEED, 4, (NECK_COOLANT_SUPPLY_LENGTH + COOLANT_THORAX_SUPPLY_LENGTH + COOLANT_REAR_BRIDGE_LENGTH + COOLANT_THORAX_RETURN_LENGTH) / COOLANT_SPEED, stopped)}
-  </g>
+    <g data-coolant-state={stopped ? 'isolated' : 'flowing'}>
+      {liquidTube(NECK_COOLANT_SUPPLY_PATH, '#4ADAF2', 1.28, NECK_COOLANT_SUPPLY_LENGTH / COOLANT_SPEED, 4, supplyPhase, stopped)}
+      {liquidTube(NECK_COOLANT_RETURN_PATH, '#278FB8', 1.18, NECK_COOLANT_RETURN_LENGTH / COOLANT_SPEED, 4, returnPhase, stopped)}
+      {guarded(NECK_COOLANT_SUPPLY_POINTS, 1.28, '#53DDF4')}
+      {guarded(NECK_COOLANT_RETURN_POINTS, 1.18, '#3AAFD0')}
+    </g>
   )
 }, at(NECK_LINE, 0.5))
 // Barramento de dados, sob as vértebras: o cabo plano que leva os sinais da cabeça até a placa do peito, com
@@ -1165,17 +1331,207 @@ const NECK_FLEX_HARNESS = gadget('neck', 19, beside(NECK_LINE, 0.5, -up(0.5) * 0
   )
 }, beside(NECK_LINE, 0.5, -up(0.5) * 0.7))
 
+// Colar de raiz: aperta a carcaça cervical sobre a última vértebra e recebe a manga flexível do tórax.
+const CERVICAL_ROOT_CLAMP = gadget('neck', 20, [380, 170], 22, 8.5, () => (
+  <g transform="translate(380 170) rotate(22)">
+    <path d="M-8.2 -4.0L-5.5 -6.7H5.5L8.2 -4.0V4.0L5.5 6.7H-5.5L-8.2 4.0Z" fill="#0B131B" stroke="#03070B" strokeWidth={1.35} strokeLinejoin="round" />
+    <ellipse rx={7.35} ry={4.55} fill="#263946" stroke="#93A8B6" strokeWidth={1.05} />
+    <ellipse rx={5.55} ry={3.05} fill="#0B141C" stroke="#0A1219" strokeWidth={1.1} />
+    <ellipse rx={4.1} ry={2.0} fill="none" stroke="#6B8595" strokeWidth={0.65} />
+    <path d="M-6.1 -2.1H6.1M-6.1 2.1H6.1" stroke="#6B8595" strokeWidth={0.6} opacity={0.9} />
+    {[-1, 1].flatMap((side) => [-1, 1].map((up) => (
+      <circle key={`${side}-${up}`} cx={side * 6.1} cy={up * 3.0} r={1.05} fill="#101A22" stroke="#C6D1D8" strokeWidth={0.65} />
+    )))}
+    <path d="M-2.8 -4.9L-1.3 -6.2H1.3L2.8 -4.9" fill="none" stroke="#C9F8FF" strokeWidth={0.7} />
+  </g>
+), [380, 170])
+
+// Manga sanfonada entre a sela torácica e o colar cervical. Os extremos são recalculados pelo Dragon
+// em cada faixa de pose, para a ligação acompanhar o crawl sem deslocar a coluna interna.
+function CervicalRootCoupling({ thorax, neck }: { thorax: Pt; neck: Pt }) {
+  const dx = neck[0] - thorax[0]
+  const dy = neck[1] - thorax[1]
+  const length = Math.max(1, Math.hypot(dx, dy))
+  const ux = dx / length
+  const uy = dy / length
+  const nx = -uy
+  const ny = ux
+  const start: Pt = [thorax[0] - ux * 5, thorax[1] - uy * 5]
+  const end: Pt = [neck[0] + ux * 6, neck[1] + uy * 6]
+  const ex = end[0] - start[0]
+  const ey = end[1] - start[1]
+  const center = (t: number): Pt => [
+    start[0] + ex * t + nx * Math.sin(Math.PI * t) * 0.8,
+    start[1] + ey * t + ny * Math.sin(Math.PI * t) * 0.8,
+  ]
+  const half = (t: number) => 4.2 - Math.sin(Math.PI * t) * 0.35
+  const side = (sign: number) => samples(14).map((t) => {
+    const c = center(t)
+    const w = half(t) * sign
+    return [c[0] + nx * w, c[1] + ny * w] as Pt
+  })
+  const upper = side(1)
+  const lower = side(-1).reverse()
+  const shell = `M${pt(upper[0])}${upper.slice(1).map((p) => `L${pt(p)}`).join('')}L${lower.map((p) => pt(p)).join('L')}Z`
+  const rails = (sign: number) => samples(12).map((t) => {
+    const c = center(t)
+    const w = sign * half(t) * 0.68
+    return pt([c[0] + nx * w, c[1] + ny * w])
+  }).join('L')
+  const crossbars = [0.24, 0.5, 0.76].map((t) => {
+    const c = center(t)
+    const h = half(t) * 0.94
+    return `M${pt([c[0] - nx * h, c[1] - ny * h])}L${pt([c[0] + nx * h, c[1] + ny * h])}`
+  }).join('')
+  const pivot = (p: Pt) => (
+    <g>
+      <circle cx={p[0]} cy={p[1]} r={3.55} fill="#081018" stroke="#020609" strokeWidth={1.1} />
+      <circle cx={p[0]} cy={p[1]} r={2.35} fill="#334B59" stroke="#91A5B1" strokeWidth={0.75} />
+      <circle cx={p[0]} cy={p[1]} r={0.9} fill="#0B141B" stroke="#D3E0E7" strokeWidth={0.5} />
+    </g>
+  )
+  return (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      {/* Núcleo curto de borracha metálica: absorve a flexão sem formar uma carcaça bulbosa. */}
+      <path d={shell} fill="#080F15" stroke="#020609" strokeWidth={1.15} />
+      <path d={rails(1)} fill="none" stroke="#050A0F" strokeWidth={3.3} />
+      <path d={rails(-1)} fill="none" stroke="#050A0F" strokeWidth={3.3} />
+      <path d={rails(1)} fill="none" stroke="#8EA4B2" strokeWidth={1.25} />
+      <path d={rails(-1)} fill="none" stroke="#8EA4B2" strokeWidth={1.25} />
+      <path d={rails(1)} fill="none" stroke="#C3F4FF" strokeWidth={0.38} opacity={0.85} />
+      <path d={rails(-1)} fill="none" stroke="#C3F4FF" strokeWidth={0.38} opacity={0.65} />
+      <path d={crossbars} fill="none" stroke="#071019" strokeWidth={2.4} />
+      <path d={crossbars} fill="none" stroke="#91A7B5" strokeWidth={0.82} />
+      <path d={`M${pt(center(0.18))}L${pt(center(0.82))}`} fill="none" stroke="#304A59" strokeWidth={2.0} />
+      <path d={`M${pt(center(0.2))}L${pt(center(0.78))}`} fill="none" stroke="#A9C4D1" strokeWidth={0.55} />
+      {pivot(thorax)}
+      {pivot(neck)}
+    </g>
+  )
+}
+
+const HEAD_COOLANT_LINK = gadget('head', 20, [284, 104], 0, 7.4, (n) => {
+  const stopped = n >= COOLANT_CUTOFF_STEP
+  const channel = stopped ? '#285567' : '#4ADAF2'
+  return (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      {/* Rotor solidário ao crânio: os anéis concêntricos giram sobre o estator fixo do pescoço. */}
+      <g transform="translate(284 104)">
+        <circle r={7.35} fill="#0A131B" stroke="#03080D" strokeWidth={1.15} />
+        <circle r={6.65} fill="#1A2A36" stroke="#8197A5" strokeWidth={0.85} />
+        <circle r={6.0} fill="none" stroke="#0A1118" strokeWidth={1.45} />
+        <circle r={6.0} fill="none" stroke={channel} strokeWidth={0.82} opacity={stopped ? 0.48 : 0.95} />
+        <circle r={4.2} fill="none" stroke="#0A1118" strokeWidth={1.45} />
+        <circle r={4.2} fill="none" stroke={stopped ? '#285567' : '#278FB8'} strokeWidth={0.82} opacity={stopped ? 0.5 : 0.95} />
+        <circle r={2.15} fill="#0A141D" stroke="#A8BBC7" strokeWidth={0.82} />
+        <circle r={1.05} fill="#203C4B" stroke="#D0E0E8" strokeWidth={0.55} />
+        <path d="M0 -7.3V-6.2M7.3 0H6.2M0 7.3V6.2M-7.3 0H-6.2" stroke="#C3D2DA" strokeWidth={0.72} />
+        {[-135, -45, 45, 135].map((a) => (
+          <g key={a} transform={`rotate(${a})`}>
+            <path d="M-0.55 -6.95L0.55 -6.95" stroke="#E0EAF0" strokeWidth={0.65} />
+            <circle cy={-6.95} r={0.62} fill="#0C151D" stroke="#B8C8D2" strokeWidth={0.48} />
+          </g>
+        ))}
+      </g>
+      {/* Ida: a mangueira interna do crânio entrega o fluido ao canal externo do rotor. */}
+      {liquidTube(HEAD_COOLANT_SUPPLY_PATH, '#4ADAF2', 1.12, HEAD_COOLANT_SUPPLY_LENGTH / COOLANT_SPEED, 2, 0, stopped)}
+      {/* Retorno: o segundo tubo usa o canal concêntrico interno e não cruza a ida. */}
+      {liquidTube(HEAD_COOLANT_RETURN_PATH, '#278FB8', 1.02, HEAD_COOLANT_RETURN_LENGTH / COOLANT_SPEED, 2, (HEAD_COOLANT_SUPPLY_LENGTH + NECK_COOLANT_SUPPLY_LENGTH + COOLANT_THORAX_SUPPLY_LENGTH + COOLANT_REAR_BRIDGE_LENGTH + COOLANT_THORAX_RETURN_LENGTH + NECK_COOLANT_RETURN_LENGTH) / COOLANT_SPEED, stopped)}
+      <circle cx={287.42} cy={110.49} r={1.35} fill="#101B24" stroke="#B9CAD3" strokeWidth={0.68} />
+      <circle cx={284.4} cy={114.1} r={1.25} fill="#101B24" stroke="#7893A2" strokeWidth={0.62} />
+    </g>
+  )
+}, [284, 104])
+
+// Estator fixo da união rotativa: as duas pistas concêntricas coincidem com o rotor depois de HEAD_FIT.
+// A ida usa raio 4.32 e o retorno raio 3.024 no referencial global; o centro é o pivô imóvel [272,92].
+const NECK_COOLANT_SWIVEL = gadget('neck', 20, [272, 92], 0, 7.2, (n) => {
+  const stopped = n >= COOLANT_CUTOFF_STEP
+  const supply = stopped ? '#285567' : '#4ADAF2'
+  const returning = stopped ? '#23495B' : '#278FB8'
+  return (
+    <g transform="translate(272 92)" strokeLinecap="round" strokeLinejoin="round">
+      <circle r={6.2} fill="#0B141D" stroke="#03080D" strokeWidth={1.25} />
+      <circle r={5.65} fill="#1A2B37" stroke="#91A5B3" strokeWidth={0.82} />
+      <circle r={4.32} fill="none" stroke="#050B11" strokeWidth={1.6} />
+      <circle r={4.32} fill="none" stroke={supply} strokeWidth={0.88} opacity={stopped ? 0.5 : 0.95} />
+      <circle r={3.024} fill="none" stroke="#050B11" strokeWidth={1.55} />
+      <circle r={3.024} fill="none" stroke={returning} strokeWidth={0.82} opacity={stopped ? 0.5 : 0.95} />
+      <circle r={1.45} fill="#0A141C" stroke="#AFC0CA" strokeWidth={0.78} />
+      {/* Terminais do estator: alimentação no topo e retorno à esquerda. */}
+      <path d="M0 -6.2V-4.55M-6.2 0H-3.25" stroke="#050A10" strokeWidth={2.4} />
+      <path d="M0 -6.2V-4.55M-6.2 0H-3.25" stroke="#B9CBD5" strokeWidth={0.72} />
+      <circle cx={0} cy={-4.32} r={0.84} fill="#101D27" stroke={supply} strokeWidth={0.75} />
+      <circle cx={-3.024} cy={0} r={0.78} fill="#101D27" stroke={returning} strokeWidth={0.72} />
+      {[-135, -45, 45, 135].map((a) => (
+        <g key={a} transform={`rotate(${a})`}>
+          <path d="M-0.65 -5.65H0.65" stroke="#D0DCE3" strokeWidth={0.75} />
+          <circle cy={-5.1} r={0.65} fill="#0B151D" stroke="#C4D1D9" strokeWidth={0.48} />
+        </g>
+      ))}
+    </g>
+  )
+}, [272, 92])
+
+// Presilhas transversais prendem os dois tubos nos intervalos dos sete colares.
+// As posições são derivadas da mesma linha cervical e mantêm afastamento constante de 3.8 unidades.
+const NECK_COOLANT_RETENTION = gadget('neck', 20, at(NECK_LINE, 0.5), angleOf(NECK_LINE[0], NECK_LINE[3]), 4.8, (n) => {
+  const stopped = n >= COOLANT_CUTOFF_STEP
+  // A ferragem continua metálica mesmo sem pressão; apenas o indicador perde a cor ativa.
+  const metal = stopped ? '#82929C' : '#D0DCE3'
+  const status = stopped ? '#59463E' : '#55DDF5'
+  return (
+    <g data-coolant-retainers={stopped ? 'isolated' : 'pressurized'} strokeLinecap="round" strokeLinejoin="round">
+      {[1, 2, 3, 4, 5, 6].map((k) => {
+        const t = k / 7
+        const { tx, ty } = frame(NECK_LINE, t)
+        const supplyPoint = beside(NECK_LINE, t, neckCoolantSupplyOffset(t))
+        const returnPoint = beside(NECK_LINE, t, neckCoolantReturnOffset(t))
+        const angle = Math.atan2(ty, tx) * 180 / Math.PI + 90
+        const band = (p: Pt) => (
+          <g transform={`translate(${pt(p)}) rotate(${num(angle)})`}>
+            <path d="M-2.45 -1.05L-2.05 -1.6H2.05L2.45 -1.05V1.05L2.05 1.6H-2.05L-2.45 1.05Z" fill="#071018" stroke="#02070C" strokeWidth={0.68} />
+            <path d="M-1.85 -0.95H1.85M-1.85 0.95H1.85" stroke={metal} strokeWidth={0.72} />
+            <path d="M-1.45 -1.25V1.25M1.45 -1.25V1.25" stroke="#DCE6EC" strokeWidth={0.42} opacity={stopped ? 0.5 : 0.9} />
+            <circle cx={-1.62} cy={0} r={0.34} fill={metal} stroke="#263844" strokeWidth={0.25} />
+            <circle cx={1.62} cy={0} r={0.34} fill={metal} stroke="#263844" strokeWidth={0.25} />
+            <circle cx={0} cy={0} r={0.46} fill={status} opacity={stopped ? 0.42 : 0.95} className={!stopped ? 'cyber-neon' : undefined} />
+          </g>
+        )
+        return (
+          <g key={k}>
+            {band(supplyPoint)}
+            {band(returnPoint)}
+            <path d={`M${pt(supplyPoint)}L${pt(returnPoint)}`} stroke="#050A10" strokeWidth={3.25} />
+            <path d={`M${pt(supplyPoint)}L${pt(returnPoint)}`} stroke={metal} strokeWidth={1.42} />
+            <path d={`M${pt(supplyPoint)}L${pt(returnPoint)}`} stroke="#E2EBF0" strokeWidth={0.38} opacity={stopped ? 0.34 : 0.82} />
+            <circle cx={supplyPoint[0] * 0.88 + returnPoint[0] * 0.12} cy={supplyPoint[1] * 0.88 + returnPoint[1] * 0.12} r={0.52} fill={metal} stroke="#111C25" strokeWidth={0.3} />
+            <circle cx={supplyPoint[0] * 0.12 + returnPoint[0] * 0.88} cy={supplyPoint[1] * 0.12 + returnPoint[1] * 0.88} r={0.52} fill={metal} stroke="#111C25" strokeWidth={0.3} />
+            <circle cx={(supplyPoint[0] + returnPoint[0]) / 2} cy={(supplyPoint[1] + returnPoint[1]) / 2} r={0.5} fill={status} opacity={stopped ? 0.36 : 0.9} />
+          </g>
+        )
+      })}
+    </g>
+  )
+}, at(NECK_LINE, 0.5))
+
 const NECK_PIECES: Piece[] = [
   hose('neck', open(NECK_HOSE), [NECK_HOSE[0], NECK_HOSE[12]], 18, NECK_HOSE[6]),
-  NECK_COOLANT,
+  // Barramento, relé e estruturas internas ficam atrás dos tubos de refrigeração.
+  BUS,
+  RELAY,
   ...chain(NECK_LINE, 9).map(({ p, deg, s, t }) => part('neck', 'frame', block(p, deg, s, 5 + 4 * t, 6 + 4 * t), 20)),
   ...NECK_SERVO_JOINTS,
   NECK_FLEX_HARNESS,
-  BUS,
-  RELAY,
   NECK_SENSOR_NODES,
+  // Camada frontal: a mangueira fica à frente das vértebras e dos servos, mas atrás dos colares.
+  // Como os colares caem no estágio 8, a malha e os dois canais ficam expostos imediatamente após essa queda.
+  NECK_COOLANT,
   cable('neck', open(NECK_LINE_UP), [NECK_LINE_UP[0], NECK_LINE_UP[12]], '#D83A2E', 18, 1.8, NECK_LINE_UP[8]),
   ...COLLARS.map((art, i) => part('neck', 'armor', art, 8, false, i % 2 === 0 ? art.c : undefined)),
+  NECK_COOLANT_RETENTION,
+  NECK_COOLANT_SWIVEL,
+  CERVICAL_ROOT_CLAMP,
 ]
 
 // ——— Cabeça, no sistema dela (antes do HEAD_FIT) ———
@@ -1287,6 +1643,8 @@ const HEAD: Piece[] = [
   ...[[246, 254, 252], [262, 270, 270], [278, 284, 288]].map(([a, b, tip], k) => part('head', 'armor', fin([a, 68 + k * 1.5], [b, 70 + k * 3], [tip, 55 + k * 4]), 10)),
   part('head', 'armor', HELMET, 11, false, [256, 80]),
   part('head', 'armor', blade(UP_NEAR, 8), 6, false, [276, 82]),
+  // O engate de fluido fica por último para permanecer visível sobre a carenagem, junto ao pivô do crânio.
+  HEAD_COOLANT_LINK,
 ]
 // Mantém o degrau de desprendimento e o ponto de faíscas do pistão original da mandíbula.
 const JAW_PISTON_RELEASE: Piece = {
@@ -1303,30 +1661,8 @@ const JAW: Piece[] = [
 // ——— Patas ———
 
 type Limb = typeof FRONT_LIMB
-// O relógio e a passada são os mesmos do componente Dragon: os atuadores usam o mesmo canal SMIL 'walk'.
-const LEG_FRAMES = 16
-const LEG_SWING = 0.3
-const LEG_REACH = 13
-const LEG_AMPLITUDE = [1, 0.7, 0.45, 0.2, 0]
-const LEG_CYCLE = [1.3, 1.6, 2.2, 3, 3]
-const legBob = (p: number, s: number) => 1.5 * LEG_AMPLITUDE[s] * (1 - Math.cos(4 * Math.PI * p))
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
-const legStride = (rest: Pt[], p: number, bob: number, amplitude: number): Pt[] => {
-  const swing = p < LEG_SWING
-  const u = swing ? p / LEG_SWING : (p - LEG_SWING) / (1 - LEG_SWING)
-  const ease = (1 - Math.cos(Math.PI * u)) / 2
-  const lift = (swing ? Math.sin(Math.PI * u) : 0) * amplitude
-  const dx = (swing ? 1 - 2 * ease : 2 * u - 1) * LEG_REACH * amplitude
-  const roll = (swing ? 12 * (1 - u) + 14 * Math.sin(Math.PI * u) : 12 * clamp01((u - 0.6) / 0.4)) * amplitude
-  const root: Pt = [rest[0][0], rest[0][1] + bob]
-  const knuckle: Pt = [rest[3][0] + dx, rest[3][1] - 7 * lift]
-  const wrist = add(knuckle, polar(-dist(rest[2], rest[3]), angleOf(rest[2], rest[3]) - roll))
-  const wx = rest[2][0] - rest[0][0]
-  const wy = rest[2][1] - rest[0][1]
-  const bend = Math.sign(wx * (rest[1][1] - rest[0][1]) - wy * (rest[1][0] - rest[0][0]))
-  const elbow = ik(root, wrist, dist(rest[0], rest[1]), dist(rest[1], rest[2]), bend)
-  return [root, elbow, wrist, knuckle, add(knuckle, polar(dist(rest[3], rest[4]), angleOf(rest[3], rest[4]) - 10 * lift))]
-}
+type LimbSlot = keyof typeof GAIT_PHASES
+// Cinemática, duração, amostragem e defasagem vêm de Dragon.tsx; pistões e ossos calculam a mesma pose.
 const legPoseFromAngles = (rest: Pt[], angles: number[]): Pt[] => angles.reduce<Pt[]>((j, deg, k) => [...j, add(j[k], polar(dist(rest[k], rest[k + 1]), deg))], [rest[0]])
 const rotateAround = (p: Pt, c: Pt, deg: number): Pt => add(c, polar(dist(c, p), angleOf(c, p) + deg))
 const localToBone = (p: Pt, joints: Pt[], rest: Pt[], bone: number): Pt => {
@@ -1353,6 +1689,11 @@ const rodTipWithTravel = (a: Pt, b: Pt, centerSpan: number, minSpan: number, gai
  * é recalculada no sistema local desse osso a cada quadro da passada; assim a haste realmente estende/recolhe, em vez
  * de apenas girar como uma peça rígida.
  */
+const PISTON_SETTLE = 0.8
+type PistonSettle = { from: HydraulicPistonParts; to: HydraulicPistonParts; at: number }
+const pickPistonPose = (frames: HydraulicPistonParts[], phase: number) =>
+  frames[Math.max(0, Math.min(frames.length - 1, Math.round(phase * (frames.length - 1))))]
+
 function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius, n, motion, far }: {
   limb: Limb; phase: number; bone: number; aAlong: number; bAlong: number; aSide: number; bSide: number; radius: number; n: number; motion?: DrawMotion; far: boolean
 }) {
@@ -1366,10 +1707,12 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
       : n >= 19 && limb === FRONT_LIMB
         ? legPoseFromAngles(limb.rest, [104, 150, 180, 190])
         : limb.rest
-  const poses = active
-    ? samples(LEG_FRAMES).map((p) => legStride(limb.rest, (p + phase) % 1, legBob(p, stage), LEG_AMPLITUDE[stage]))
+  // A mesma tabela de poses é fornecida pela Leg aos ossos e aos pistões. Isso evita que os atuadores
+  // continuem numa pose de passada quando a articulação já entrou em repouso, arrasto ou colapso.
+  const poses = motion?.poses?.length ? motion.poses : active
+    ? samples(GAIT_FRAMES).map((p) => gaitPose(limb.rest, phase, p, stage))
     : [staticPose]
-  // +100% de espessura. Comprimento e ancoragens continuam limitados pela geometria real da articulação.
+  const moving = active && poses.length > 1
   const scaledRadius = radius * 2
   const a = pointOnBone(limb.rest[bone], limb.rest[bone + 1], aAlong, aSide)
   const restDistal = pointOnBone(limb.rest[bone + 1], limb.rest[bone + 2], bAlong, bSide)
@@ -1379,22 +1722,41 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
     const b = localToBone(distal, joints, limb.rest, bone)
     return { b, span: dist(a, b) }
   })
-  // Amplifica o curso ao redor do meio do ciclo, não o tamanho do cilindro. O piso garante uma haste visível
-  // e impede que a geometria da camisa seja comprimida ou redimensionada durante a passada.
   const spanCenter = (Math.min(...rawFrames.map((frame) => frame.span)) + Math.max(...rawFrames.map((frame) => frame.span))) / 2
   const minimumRodSpan = fixedBarrelLength + 1.9 + PISTON_ROD_MIN_VISIBLE
   const artFrames = rawFrames.map(({ b }) => {
     const rodTip = rawFrames.length > 1 ? rodTipWithTravel(a, b, spanCenter, minimumRodSpan) : b
     return hydraulicPistonParts(a, b, scaledRadius, fixedBarrelLength, rodTip)
   })
-  const dur = `${LEG_CYCLE[stage]}s`
-  const begin = active ? clock.run('walk', LEG_CYCLE[stage]) : undefined
-  const keyTimes = samples(LEG_FRAMES).map((t) => t.toFixed(4)).join(';')
-  const animate = (attributeName: string, values: string[]) => begin && values.length > 1 ? (
-    <animate attributeName={attributeName} values={values.join(';')} keyTimes={keyTimes} dur={dur} begin={begin} repeatCount="indefinite" />
-  ) : null
-  const paths = (key: keyof HydraulicPistonParts, field: 'd' | 'light' | 'holes' | 'seams') =>
-    artFrames.map((frame) => frame[key][field] ?? '')
+  // Registrar o ciclo antes de amostrar a fase futura, como Morph/Bone fazem para manter o relógio comum.
+  const dur = `${GAIT_CYCLE[stage]}s`
+  const begin = moving ? clock.run('walk', GAIT_CYCLE[stage]) : undefined
+  const signature = `${moving ? 'walk' : 'pose'}:${stage}:${motion?.resting ? 'rest' : 'live'}:${n >= 19 && limb === FRONT_LIMB ? 'slump' : 'normal'}:${STILL ? 'still' : 'animated'}:${poses.length}`
+  const last = useRef<{ signature: string; frames: HydraulicPistonParts[]; settle?: PistonSettle }>(undefined)
+  const previous = last.current
+  const settle = previous && previous.signature !== signature && !STILL
+    ? {
+        from: pickPistonPose(previous.frames, clock.phase('walk')),
+        to: pickPistonPose(artFrames, clock.phase('walk', clock.now + PISTON_SETTLE)),
+        at: clock.now,
+      }
+    : previous?.settle
+  useEffect(() => {
+    last.current = { signature, frames: artFrames, settle }
+  })
+  const keyTimes = samples(GAIT_FRAMES).map((t) => t.toFixed(4)).join(';')
+  const animate = (key: keyof HydraulicPistonParts, field: 'd' | 'light' | 'holes' | 'seams') => {
+    const values = artFrames.map((frame) => frame[key][field] ?? '')
+    const from = settle?.from[key][field] ?? ''
+    const to = settle?.to[key][field] ?? ''
+    return (
+      <>
+        {begin && values.length > 1 && <animate attributeName="d" values={values.join(';')} keyTimes={keyTimes} dur={dur} begin={begin} repeatCount="indefinite" />}
+        {settle && from && to && <animate key={`piston-settle-${key}-${field}-${settle.at}`} attributeName="d" values={`${from};${to}`} begin={`${settle.at.toFixed(3)}s`} dur={`${PISTON_SETTLE}s`} calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1" />}
+      </>
+    )
+  }
+  const paths = (key: keyof HydraulicPistonParts, field: 'd' | 'light' | 'holes' | 'seams') => artFrames.map((frame) => frame[key][field] ?? '')
   const edge = far ? '#030507' : EDGE.frame
   const bodyFill = `url(#cyber-piston-recessed${far ? '-far' : ''})`
   const rodFill = `url(#cyber-piston-rod${far ? '-far' : ''})`
@@ -1405,11 +1767,11 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
     const light = paths(key, 'light')
     return (
       <g>
-        <path d={d[0]} fill={edge} stroke={edge} strokeWidth={1.2}>{animate('d', d)}</path>
-        <path d={d[0]} fill={bodyFill}>{animate('d', d)}</path>
-        {seams[0] && <path d={seams[0]} fill="none" stroke="#101820" strokeWidth={0.8}>{animate('d', seams)}</path>}
-        {holes[0] && <path d={holes[0]} fill="#04070A">{animate('d', holes)}</path>}
-        {light[0] && <path d={light[0]} fill="none" stroke="#B9CBD8" strokeWidth={0.65} opacity={far ? 0.18 : 0.3}>{animate('d', light)}</path>}
+        <path d={d[0]} fill={edge} stroke={edge} strokeWidth={1.2}>{animate(key, 'd')}</path>
+        <path d={d[0]} fill={bodyFill}>{animate(key, 'd')}</path>
+        {seams[0] && <path d={seams[0]} fill="none" stroke="#101820" strokeWidth={0.8}>{animate(key, 'seams')}</path>}
+        {holes[0] && <path d={holes[0]} fill="#04070A">{animate(key, 'holes')}</path>}
+        {light[0] && <path d={light[0]} fill="none" stroke="#B9CBD8" strokeWidth={0.65} opacity={far ? 0.18 : 0.3}>{animate(key, 'light')}</path>}
       </g>
     )
   }
@@ -1424,18 +1786,18 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
     <g className="cyber-hydraulic-actuator">
       {eye('baseEye')}
       {/* Camisa/cilindro: objeto independente da haste, com anéis de reforço. */}
-      <path d={barrel[0]} fill={edge} stroke={edge} strokeWidth={1.7} strokeLinejoin="round">{animate('d', barrel)}</path>
-      <path d={barrel[0]} fill={bodyFill}>{animate('d', barrel)}</path>
-      {barrelSeams[0] && <path d={barrelSeams[0]} fill="none" stroke="#111923" strokeWidth={0.85}>{animate('d', barrelSeams)}</path>}
-      {barrelLight[0] && <path d={barrelLight[0]} fill="none" stroke="#A9BAC8" strokeWidth={0.65} opacity={far ? 0.2 : 0.32}>{animate('d', barrelLight)}</path>}
+      <path d={barrel[0]} fill={edge} stroke={edge} strokeWidth={1.7} strokeLinejoin="round">{animate('barrel', 'd')}</path>
+      <path d={barrel[0]} fill={bodyFill}>{animate('barrel', 'd')}</path>
+      {barrelSeams[0] && <path d={barrelSeams[0]} fill="none" stroke="#111923" strokeWidth={0.85}>{animate('barrel', 'seams')}</path>}
+      {barrelLight[0] && <path d={barrelLight[0]} fill="none" stroke="#A9BAC8" strokeWidth={0.65} opacity={far ? 0.2 : 0.32}>{animate('barrel', 'light')}</path>}
       {/* Haste cromada: caminho e animação próprios, deslizando para dentro/fora da camisa. */}
-      <path d={rod[0]} fill={edge} stroke={edge} strokeWidth={1.35} strokeLinejoin="round">{animate('d', rod)}</path>
-      <path d={rod[0]} fill={rodFill}>{animate('d', rod)}</path>
-      {rodLight[0] && <path d={rodLight[0]} fill="none" stroke="#D5E2EB" strokeWidth={0.72} strokeLinecap="round" opacity={far ? 0.3 : 0.58}>{animate('d', rodLight)}</path>}
+      <path d={rod[0]} fill={edge} stroke={edge} strokeWidth={1.35} strokeLinejoin="round">{animate('rod', 'd')}</path>
+      <path d={rod[0]} fill={rodFill}>{animate('rod', 'd')}</path>
+      {rodLight[0] && <path d={rodLight[0]} fill="none" stroke="#D5E2EB" strokeWidth={0.72} strokeLinecap="round" opacity={far ? 0.3 : 0.58}>{animate('rod', 'light')}</path>}
       {/* Prensa-gaxeta/gland independente, abraçando a saída da haste. */}
-      <path d={gland[0]} fill={edge} stroke={edge} strokeWidth={1.2}>{animate('d', gland)}</path>
-      <path d={gland[0]} fill={bodyFill}>{animate('d', gland)}</path>
-      {glandLight[0] && <path d={glandLight[0]} fill="none" stroke="#C1CED8" strokeWidth={0.65} opacity={far ? 0.2 : 0.4}>{animate('d', glandLight)}</path>}
+      <path d={gland[0]} fill={edge} stroke={edge} strokeWidth={1.2}>{animate('gland', 'd')}</path>
+      <path d={gland[0]} fill={bodyFill}>{animate('gland', 'd')}</path>
+      {glandLight[0] && <path d={glandLight[0]} fill="none" stroke="#C1CED8" strokeWidth={0.65} opacity={far ? 0.2 : 0.4}>{animate('gland', 'light')}</path>}
       {eye('rodEye')}
     </g>
   )
@@ -1485,7 +1847,8 @@ function JawHydraulicPiston({ jaw }: { jaw: JawMotion }) {
 
 // Degraus em que cai a armadura de cada pata (cintura, osso 0, 1 e 2; a de lá não tem cintura) e os dedos.
 const LIMB_ARMOR: Record<string, number[]> = { front: [10, 10, 9, 9], hind: [7, 7, 7, 7], farFront: [0, 6, 4, 4], farHind: [0, 5, 5, 5] }
-const TOES: Record<string, number> = { front: 20, hind: 20, farFront: 13, farHind: 15 }
+// A pata dianteira distante só se desprende depois de a marcha cessar e o dragão já estar apoiado.
+const TOES: Record<string, number> = { front: 20, hind: 20, farFront: 18, farHind: 15 }
 
 /**
  * Pata, cada peça no grupo do osso do Dragon que a leva. Corpo: na cintura o servo do ombro (ou do quadril); no osso 0
@@ -1493,7 +1856,7 @@ const TOES: Record<string, number> = { front: 20, hind: 20, farFront: 13, farHin
  * metapodial e a espora; no 3, os dedos em dois segmentos e as garras de aço. Armadura: ombreira (ou placa da anca) em
  * lâminas, a placa do braço (ou da coxa), a caneleira com a cotoveleira (ou joelheira) e a placa do pé.
  */
-const limbOf = (limb: Limb, part0: BonePart): Piece[] => {
+const limbOf = (limb: Limb, part0: LimbSlot): Piece[] => {
   const { rest: r, half: h, digits, claws, spur } = limb
   const far = part0.startsWith('far')
   const hind = part0.endsWith('ind')
@@ -1503,7 +1866,7 @@ const limbOf = (limb: Limb, part0: BonePart): Piece[] => {
   const deg1 = angleOf(r[1], r[2])
   const armor = (k: number, art: Plate, spark?: Pt) => part(slot(k), 'armor', art, steps[k + 1], far, spark)
   const frameOf = (k: number, art: Plate, from = 20) => part(slot(k), 'frame', art, from, far)
-  const phase = part0 === 'front' ? 0.25 : part0 === 'hind' ? 0 : part0 === 'farFront' ? 0.75 : 0.5
+  const phase = GAIT_PHASES[part0]
   const actuator = (k: number, aAlong: number, bAlong: number, aSide: number, bSide: number, radius: number): Piece => {
     const a = pointOnBone(r[k], r[k + 1], aAlong, aSide)
     const b = pointOnBone(r[k + 1], r[k + 2], bAlong, bSide)
@@ -1640,8 +2003,31 @@ const wingOf = (slot: string, far: boolean, from: number, pose: WingPose = FOLDE
   const cuts = [0, 0.38, 0.7, 1]
   const straight = (a: Pt, b: Pt) => [a, lerp(a, b, 1 / 3), lerp(a, b, 2 / 3), b]
   const phalanx = (tip: Pt, u0: number, u1: number) => [0, 1, 2, 3].map((k) => fingerAt(wrist, tip, u0 + ((u1 - u0) * k) / 3))
+  const detachedActuator = wingActuatorGeometry(3, far, FOLDED)
+  const actuatorPiece = gadget(slot, from, detachedActuator.c, detachedActuator.axis, detachedActuator.w, () => (
+    <g>
+      <path d={detachedActuator.barrel} fill="#263744" stroke="#050A0F" strokeWidth={1.35} strokeLinejoin="round" />
+      <path d={detachedActuator.rod} fill="#A7B5BF" stroke="#111B23" strokeWidth={0.85} strokeLinejoin="round" />
+      <path d={detachedActuator.highlight} fill="none" stroke="#E1EDF3" strokeWidth={0.65} strokeLinecap="round" />
+      <path d={detachedActuator.baseEye} fill="#17232D" stroke="#8799A6" strokeWidth={0.75} />
+      <path d={detachedActuator.tipEye} fill="#243642" stroke="#D0DCE4" strokeWidth={0.65} />
+      <path d={detachedActuator.pivotCap} fill="#15222C" stroke="#AAB9C4" strokeWidth={0.55} fillRule="evenodd" />
+    </g>
+  ))
+  const detachedHinges = wingJointHardwareGeometry(FOLDED)
+  const hingePiece = gadget(slot, from, detachedHinges.c, detachedHinges.axis, detachedHinges.w, () => (
+    <g>
+      <path d={detachedHinges.housings} fill="#101B24" stroke="#02070B" strokeWidth={1.0} />
+      <path d={detachedHinges.rims} fill="none" stroke={far ? '#718391' : '#B7C6D0'} strokeWidth={0.82} />
+      <path d={detachedHinges.hubs} fill="#304653" stroke="#D0DCE4" strokeWidth={0.58} />
+      <path d={detachedHinges.fasteners} fill="#9AABB6" stroke="#071017" strokeWidth={0.42} />
+      <path d={detachedHinges.centers} fill="#071017" stroke="#D8E3E9" strokeWidth={0.42} />
+    </g>
+  ))
   return [
     part(slot, 'frame', tube(straight(SHOULDER, elbow), 5, 3.8), from, far),
+    actuatorPiece,
+    hingePiece,
     part(slot, 'frame', tube(straight(elbow, wrist), 4, 3.2), from, far),
     ...tips.flatMap((tip) => [0, 1, 2].map((j) => part(slot, 'frame', tube(phalanx(tip, cuts[j], cuts[j + 1]), 3 - 2 * cuts[j], 3 - 2 * cuts[j + 1]), from, far))),
     part(slot, 'frame', { d: wingThumb(wrist), c: add(wrist, [-10, -5]), axis: 0, w: 3, fill: 'url(#cyber-claw)' }, from, far),
@@ -1728,7 +2114,7 @@ function Sparks({ at: [x, y], seed }: { at: Pt; seed: number }) {
 
 // Onde fica, no desenho todo, o sistema de cada parte em pé: cabeça (o HEAD_FIT do Dragon), vértebras da cauda e as
 // partes do lado de lá, deslocadas como no Dragon.
-const OFFSET: Record<string, Pt> = { farFront: [24, -3], farHind: [32, -4], farWing: [18, -6] }
+const OFFSET: Record<string, Pt> = { farFront: [24, -3], farHind: [32, -4], farWing: FAR_WING_OFFSET }
 const placeOf = (slot: string) => {
   if (HEAD_SLOTS.has(slot)) return { tf: HEAD_FIT, map: ([x, y]: Pt): Pt => [(x - 284) * 0.72 + 272, (y - 104) * 0.72 + 92], rot: 0, k: 0.72 }
   const tail = /^tail(\d)$/.exec(slot)
@@ -1812,12 +2198,12 @@ function Core({ n }: { n: number }) {
   const tone = red ? '-red' : ''
   const active = red ? '#FF8A63' : '#A9F8FF'
   const unstableTone = red ? '#FF8A63' : '#F0B85C'
-  const instabilityBegin = 'cyber-coolant-rupture-sequence.endEvent'
+  const instabilityBegin = 'cyber-coolant-rupture-sequence.beginEvent'
   return (
     <g className="cyber-power" transform={`translate(${pt(CORE)})`} style={{ '--at': '-0.4s' } as CSSProperties}>
       <g>
         {/* Quando o líquido deixa de circular, o conjunto inteiro sofre surtos irregulares de energia.
-            A escala e a intensidade são sincronizadas com o fim da ruptura da tubulação. */}
+            A escala e a intensidade começam no mesmo evento que inicia a ruptura e interrompe o fluxo de refrigeração. */}
         {unstable && !STILL && (
           <>
             <animateTransform
@@ -2060,16 +2446,16 @@ type Drop = { n: number; lo: number; moved: number }
  * Parado, uma pilha só, que cresce: as patas de trás (degrau 17), o que cai depois e, na derrota, o que pulou degraus.
  * Num svg interno, que o CSS da derrota não desce junto com o corpo.
  */
-function Scene({ s, n, drop, speed }: { s: number; n: number; drop: Drop; speed: number }) {
+function Scene({ s, n, drop, speed, background = true }: { s: number; n: number; drop: Drop; speed: number; background?: boolean }) {
   const pinned = n < STEPS ? n >= PINNED : drop.lo >= PINNED
   const still = PIECES.filter((p) => (p.from > drop.moved && p.from <= Math.min(n, SLUMP)) || (pinned && HIND_LATE.has(p)))
   return (
     <>
       <Defs />
-      <Keihin s={s} speed={speed} />
+      {background ? <Keihin s={s} speed={speed} /> : <g data-cyber-scene-placeholder="true" />}
       <svg overflow="visible">
         {drop.n === n && n <= MOVING && n > drop.lo && <Pile key={`${drop.lo}-${n}`} pieces={PIECES.filter((p) => p.from > drop.lo && p.from <= n)} n={n} speed={speed} />}
-        <Pile pieces={still} n={n} />
+        <Pile key="cyber-still-pile" pieces={still} n={n} />
       </svg>
     </>
   )
@@ -2094,14 +2480,21 @@ const lookOf = (n: number, drop: Drop, power: Power): DragonLook => ({
   ember: ['#E8FFFF', '#5FF4FF', '#0A4A66'],
   tornFrom: 5,
   bare: true,
+  mechanicalWing: true,
   tongue: false,
+  // A postura baixa começa aos 25% de vida e, nesta aparência, também encerra a marcha.
+  crawl: 3,
+  stopAtCrawl: true,
   pinned: 0.15,
   slump: 0.05,
+  // A asa distante se desprende aos 25% de vida. A próxima permanece presa enquanto o corpo existe; na derrota,
+  // suas peças estruturais entram na pilha final por terem from=STEPS (20), sem um gatilho detach redundante.
   detach: { farWing: 3 },
   // Desligado e ligando, a fábrica e a doca ficam no desenho de baixo (Dock), vivas enquanto o corpo está parado.
-  scene: (s, speed) => (power === 'on' ? <Scene s={s} n={n} drop={drop} speed={speed} /> : <Defs />),
+  scene: (s, speed) => (power === 'on' || s === 4 ? <Scene s={s} n={n} drop={drop} speed={speed} background={power === 'on'} /> : <Defs />),
   torso: () => <>{draw('back', n)}<Core n={n} />{draw('torso', n)}</>,
   neck: () => draw('neck', n),
+  neckRoot: (_s, _late, thorax, neck) => <CervicalRootCoupling thorax={thorax} neck={neck} />,
   // A cabeça caída no chão (slump) segue com o que tinha, sem desmontar com o resto na derrota.
   // O pistão da mandíbula fica no mesmo gancho da cabeça para não substituir nem ocultar suas peças.
   head: (_s, jaw) => (
@@ -2112,9 +2505,10 @@ const lookOf = (n: number, drop: Drop, power: Power): DragonLook => ({
   ),
   jaw: () => draw('jaw', n, Math.min(n, SLUMP)),
   // A passada começa no estado 'stand'; os pistões usam o mesmo canal 'walk' e a mesma fase das pernas.
-  bone: (limb, k) => draw(`${limb}${k}`, n, n, {
-    enabled: (power === 'on' || power === 'stand') && n > 0 && n < PINNED,
+  bone: (limb, k, _stage, poses) => draw(`${limb}${k}`, n, n, {
+    enabled: (power === 'on' || power === 'stand') && n > 0 && n <= MOVING,
     resting: power === 'off' || power === 'boot',
+    poses,
   }),
   wing: (id, far) => <WingSkin id={id} far={far} n={n} />,
   // Num svg interno, não num g: o CSS da derrota desce todo g filho direto do desenho.
@@ -2248,7 +2642,7 @@ const NEXT: Partial<Record<Power, [Power, number]>> = { boot: ['stand', 1200], s
  */
 export function CyberDragon(props: { hp: number; max: number; event: DragonEvent | null }) {
   const n = stepOf(props.hp, props.max)
-  const [drop, setDrop] = useState<Drop>({ n, lo: n, moved: n })
+  const [drop, setDrop] = useState<Drop>(() => ({ n, lo: n === STEPS ? 0 : n, moved: n === STEPS ? 0 : n }))
   if (drop.n !== n) setDrop({ n, lo: drop.n, moved: n <= MOVING ? n : drop.moved })
   const [power, setPower] = useState<Power>(n === 0 ? 'off' : 'on')
   if (n === 0 && power !== 'off') setPower('off')

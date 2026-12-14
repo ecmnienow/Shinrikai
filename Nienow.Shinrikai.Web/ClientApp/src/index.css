@@ -278,6 +278,11 @@ details { margin-top: 0.75rem; }
 .dragon-glide { transform-box: view-box; transition: rotate 0.8s ease-in-out, translate 0.8s ease-in-out; }
 @property --amp { syntax: '<number>'; inherits: true; initial-value: 0; }
 .dragon { transition: --amp 0.8s; }
+/* No CyberDragon, o impulso pertence ao crânio, não ao conjunto cervical inteiro.
+   Assim a raiz externa permanece presa ao gimbal enquanto a cabeça gira sobre o encaixe.
+   A regra global continua valendo para os demais dragões. */
+.cyber-lair .dragon-head { animation: none; }
+.cyber-lair .dragon-skull { animation: dragon-lunge calc(var(--cycle) * 2) ease-in-out infinite; }
 .dragon-head { animation: dragon-lunge calc(var(--cycle) * 2) ease-in-out infinite; }
 @keyframes dragon-lunge { 0%, 55%, 100% { rotate: 0deg; } 20% { rotate: calc(var(--amp) * 9deg); } 32% { rotate: calc(var(--amp) * -11deg); } 42% { rotate: calc(var(--amp) * -4deg); } }
 /* A fumaça e a brasa da narina têm ritmo fixo, sem depender da faixa de dano; somem só na derrota. */
