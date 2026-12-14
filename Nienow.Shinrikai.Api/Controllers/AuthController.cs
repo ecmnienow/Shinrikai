@@ -36,7 +36,7 @@ namespace Nienow.Shinrikai.Api.Controllers
         {
             // Nunca aceitar o papel nem o bloqueio do administrador vindos do cliente.
             user.Type = null;
-            user.SensualBlocked = false;
+            user.SensitiveBlocked = false;
             var response = await _users.SignUpAsync(user, ct);
             if (response.OK)
             {

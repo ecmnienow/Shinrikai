@@ -22,10 +22,10 @@ namespace Nienow.Shinrikai.User
         public DateTime? Created { get; set; }
         /// <summary>USR_DELETED: exclusão lógica; preenchido, o usuário não entra mais no sistema.</summary>
         public DateTime? Deleted { get; set; }
-        /// <summary>USR_HIDE_SENSUAL: o próprio usuário pediu para não ver conteúdo sensível, mesmo sendo adulto.</summary>
-        public bool HidesSensual { get; set; }
-        /// <summary>USR_BLOCK_SENSUAL: o administrador ocultou o conteúdo sensível deste usuário; ele não pode reativá-lo no perfil.</summary>
-        public bool SensualBlocked { get; set; }
+        /// <summary>USR_HIDE_SENSITIVE: o próprio usuário pediu para não ver conteúdo sensível, mesmo sendo adulto.</summary>
+        public bool HidesSensitive { get; set; }
+        /// <summary>USR_BLOCK_SENSITIVE: o administrador ocultou o conteúdo sensível deste usuário; ele não pode reativá-lo no perfil.</summary>
+        public bool SensitiveBlocked { get; set; }
 
         public const int AdultAge = 18;
 
@@ -35,7 +35,7 @@ namespace Nienow.Shinrikai.User
         /// Conteúdo sensível (nudez, cenas insinuantes ou macabras) só para quem tem 18 anos ou mais pela data de nascimento, não pediu
         /// para ocultá-lo e não o teve bloqueado pelo administrador; sem data de nascimento, fica censurado.
         /// </summary>
-        public bool SeesSensual(DateTime today) => !HidesSensual && !SensualBlocked && Birthday.Year > 1 && Birthday.Date.AddYears(AdultAge) <= today.Date;
+        public bool SeesSensitive(DateTime today) => !HidesSensitive && !SensitiveBlocked && Birthday.Year > 1 && Birthday.Date.AddYears(AdultAge) <= today.Date;
     }
 
     /// <summary>
@@ -51,7 +51,7 @@ namespace Nienow.Shinrikai.User
         public string? Profession { get; set; }
         public string? OtherLanguages { get; set; }
         public EJLPT JLPT { get; set; }
-        public bool HidesSensual { get; set; }
+        public bool HidesSensitive { get; set; }
         public string? CurrentPassword { get; set; }
         public string? NewPassword { get; set; }
         public string? RepeatPassword { get; set; }

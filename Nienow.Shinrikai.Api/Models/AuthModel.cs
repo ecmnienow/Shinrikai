@@ -27,6 +27,6 @@ namespace Nienow.Shinrikai.Api.Models
         public bool SeesSensitive { get; } = seesSensitive;
 
         public static UserInfo From(TUser user) =>
-            new UserInfo(user.ID, user.Login, user.Name, user.JLPT, user.Role, user.SeesSensual(DateTime.Today));
+            new UserInfo(user.ID, user.Login, user.Name, user.JLPT, user.Role, user.SeesSensitive(DateTime.Today));
     }
 }

@@ -40,14 +40,14 @@ export function ProfilePage() {
   const [password, setPassword] = useState<PasswordForm>(NO_PASSWORD)
   const [errors, setErrors] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
-  const [hidesSensual, setHidesSensual] = useState(false)
+  const [hidesSensitive, setHidesSensitive] = useState(false)
 
   useEffect(() => {
     api<UserProfile>('/profile')
       .then((p) => {
         setProfile(p)
         setForm(toForm(p))
-        setHidesSensual(p.hidesSensual)
+        setHidesSensitive(p.hidesSensitive)
       })
       .catch((e) => setLoadError(errorMessage(e, 'Não foi possível carregar seus dados.')))
   }, [])
@@ -75,10 +75,10 @@ export function ProfilePage() {
     try {
       const result = await api<ProfileUpdateResult>('/profile', {
         method: 'PUT',
-        json: { ...form, hidesSensual, birthday: form.birthday || null, ...(changesPassword ? password : {}) },
+        json: { ...form, hidesSensitive, birthday: form.birthday || null, ...(changesPassword ? password : {}) },
       })
       updateUser(result.user)
-      setProfile({ ...profile!, ...form, hidesSensual, sex: form.sex || profile!.sex, birthday: form.birthday || null })
+      setProfile({ ...profile!, ...form, hidesSensitive, sex: form.sex || profile!.sex, birthday: form.birthday || null })
       setPassword(NO_PASSWORD)
       await dialogs.info(result.message ?? 'Dados alterados com sucesso!')
     } catch (err) {
@@ -112,12 +112,12 @@ export function ProfilePage() {
 
         <PersonalFields value={form} onChange={set} errors={errors} />
 
-        <fieldset aria-describedby="sensual-hint">
+        <fieldset aria-describedby="sensitive-hint">
           <legend>Conteúdo sensível</legend>
           <label className="inline">
-            <input type="checkbox" checked={hidesSensual || profile.sensualBlocked} disabled={profile.sensualBlocked} onChange={(e) => setHidesSensual(e.target.checked)} /> Ocultar nudez, cenas sensuais e cenas macabras das criaturas
+            <input type="checkbox" checked={hidesSensitive || profile.sensitiveBlocked} disabled={profile.sensitiveBlocked} onChange={(e) => setHidesSensitive(e.target.checked)} /> Ocultar nudez, cenas sensuais e cenas macabras das criaturas
           </label>
-          <p id="sensual-hint" className="muted hint">Para menores de 18 anos ou sem data de nascimento, fica sempre oculto: as criaturas aparecem na versão censurada e as 18+ dão lugar ao dragão.{profile.sensualBlocked && ' Ocultado pelo administrador; só ele pode reativar.'}</p>
+          <p id="sensitive-hint" className="muted hint">Para menores de 18 anos ou sem data de nascimento, fica sempre oculto: as criaturas aparecem na versão censurada e as 18+ dão lugar ao dragão.{profile.sensitiveBlocked && ' Ocultado pelo administrador; só ele pode reativar.'}</p>
         </fieldset>
 
         <fieldset className="stack">
@@ -129,7 +129,7 @@ export function ProfilePage() {
 
         <div className="row">
           <button className="primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button>
-          <button type="button" disabled={busy} onClick={() => { setForm(toForm(profile)); setHidesSensual(profile.hidesSensual); setPassword(NO_PASSWORD); setErrors(new Set()) }}>Desfazer alterações</button>
+          <button type="button" disabled={busy} onClick={() => { setForm(toForm(profile)); setHidesSensitive(profile.hidesSensitive); setPassword(NO_PASSWORD); setErrors(new Set()) }}>Desfazer alterações</button>
         </div>
       </form>
     </main>

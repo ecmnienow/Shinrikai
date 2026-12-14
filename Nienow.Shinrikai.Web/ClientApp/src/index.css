@@ -2010,17 +2010,17 @@ details { margin-top: 0.75rem; }
 .creature-stage:not(:has(.garment)) .dress { display: none; }
 .creature-stage:not(:has(.bodies)) .body-choice { display: none; }
 
-/* Classificação das criaturas (creatures.ts). Para quem não pode ver conteúdo sensual (censored), as camadas marcadas
-   sensual somem e o palco não tira a roupa; .unrated avisa da criatura livre que tem camadas sensual. */
+/* Classificação das criaturas (creatures.ts). Para quem não pode ver conteúdo sensível (censored), as camadas marcadas
+   sensitive somem e o palco não tira a roupa; .unrated avisa da criatura livre que tem camadas sensitive. */
 .rating { font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.5rem; border: 1px solid currentColor; border-radius: 999px; white-space: nowrap; }
 .rating.free { color: var(--ok); background: var(--ok-bg); }
 .rating.scenes { color: var(--warn); background: var(--warn-bg); }
 .rating.adult { color: var(--err); background: var(--err-bg); }
 .ratings { gap: 1rem; align-items: center; }
-.censored .sensual { display: none !important; }
+.censored .sensitive { display: none !important; }
 .creature-stage.censored .dress { display: none; }
 .creature-stage .unrated { display: none; }
-.creature-stage.rated-free:has(.sensual) .unrated { display: block; }
+.creature-stage.rated-free:has(.sensitive) .unrated { display: block; }
 .censored-art { display: grid; place-items: center; min-height: 10rem; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
 /* Dragão do vento: na isca é a estátua de pedra parada (statue: o corpo pausado, o cenário segue vivo). Ao acordar
    (wake, 2,6 s = WAKE_MS no WindDragon) a cor volta às penas aos poucos, as rachaduras acendem, as lascas estouram e o

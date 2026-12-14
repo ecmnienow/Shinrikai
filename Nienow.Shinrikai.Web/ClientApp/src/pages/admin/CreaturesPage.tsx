@@ -14,7 +14,7 @@ const RatingBadge = ({ rating }: { rating: Rating }) => <span className={`rating
  * a vida é a quantidade de estágios dela (stages), para cada ponto mostrar um. "Roupa" esconde as camadas garment de
  * quem tem o corpo desenhado embaixo, para refinar a anatomia; "Corpo" troca, em quem tem os dois, o corpo SD pelo
  * realista (6,5 cabeças). Censurada, mostra o que vê quem não pode ver conteúdo sensível: a 18+ dá lugar ao dragão, a de
- * cenas censuradas recebe censored e as camadas sensual somem.
+ * cenas censuradas recebe censored e as camadas sensitive somem.
  */
 function CreatureStage({ creature, censored }: { creature: Creature; censored: boolean }) {
   const { name, rating } = CREATURES[creature]
@@ -49,7 +49,7 @@ function CreatureStage({ creature, censored }: { creature: Creature; censored: b
         <code className="muted">{creature}</code>
       </div>
       {shown !== creature && <p className="notice">Criatura 18+: quem não pode ver conteúdo sensível enfrenta o {CREATURES[shown].name.toLowerCase()} no lugar dela.</p>}
-      <p className="notice error unrated">Tem camadas marcadas como sensual, mas está classificada como livre: classifique-a como "scenes" em creatures.ts.</p>
+      <p className="notice error unrated">Tem camadas marcadas como sensitive, mas está classificada como livre: classifique-a como "scenes" em creatures.ts.</p>
       <Art hp={hp} max={stages} event={event} real={real} censored={censored} />
       <div className="row controls">
         <label className="inline">

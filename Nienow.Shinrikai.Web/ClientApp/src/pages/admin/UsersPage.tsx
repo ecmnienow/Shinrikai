@@ -18,12 +18,12 @@ const roleLabel = (role: Role) => ROLES.find((r) => r.role === role)?.label ?? r
 interface UserForm extends PersonalData {
   login: string
   role: Role
-  sensualBlocked: boolean
+  sensitiveBlocked: boolean
   password: string
   repeatPassword: string
 }
 
-const EMPTY: UserForm = { ...EMPTY_PERSONAL, login: '', role: 'Student', sensualBlocked: false, password: '', repeatPassword: '' }
+const EMPTY: UserForm = { ...EMPTY_PERSONAL, login: '', role: 'Student', sensitiveBlocked: false, password: '', repeatPassword: '' }
 
 const toForm = (u: UserProfile): UserForm => ({
   name: u.name ?? '',
@@ -35,7 +35,7 @@ const toForm = (u: UserProfile): UserForm => ({
   jlpt: u.jlpt,
   login: u.login,
   role: u.role,
-  sensualBlocked: u.sensualBlocked,
+  sensitiveBlocked: u.sensitiveBlocked,
   password: '',
   repeatPassword: '',
 })
@@ -168,12 +168,12 @@ export function UsersPage() {
 
           <PersonalFields value={form} onChange={(key, value) => setForm((f) => ({ ...f, [key]: value }))} errors={errors} />
 
-          <fieldset aria-describedby="sensual-block-hint">
+          <fieldset aria-describedby="sensitive-block-hint">
             <legend>Conteúdo sensível</legend>
             <label className="inline">
-              <input type="checkbox" checked={form.sensualBlocked} onChange={(e) => set('sensualBlocked', e.target.checked)} /> Ocultar nudez, cenas sensuais e cenas macabras das criaturas
+              <input type="checkbox" checked={form.sensitiveBlocked} onChange={(e) => set('sensitiveBlocked', e.target.checked)} /> Ocultar nudez, cenas sensuais e cenas macabras das criaturas
             </label>
-            <p id="sensual-block-hint" className="muted hint">Marcado, o usuário não pode reativar no próprio perfil. Menores de 18 anos ou sem data de nascimento já ficam sempre com a versão censurada.</p>
+            <p id="sensitive-block-hint" className="muted hint">Marcado, o usuário não pode reativar no próprio perfil. Menores de 18 anos ou sem data de nascimento já ficam sempre com a versão censurada.</p>
           </fieldset>
 
           <fieldset className="stack">

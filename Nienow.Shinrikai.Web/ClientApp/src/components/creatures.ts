@@ -20,7 +20,7 @@ import { YukiOnna } from './YukiOnna'
 /**
  * Classificação de cada criatura, obrigatória em toda criatura nova. free: nada a censurar. scenes: livre, mas o desenho
  * se censura para quem não pode ver: troca as cenas pela versão vestida (ou menos macabra) quando recebe censored (ArtProps) e, no que for
- * só esconder, as camadas com a classe sensual somem. adult: a criatura inteira é sensível, e quem não pode ver enfrenta
+ * só esconder, as camadas com a classe sensitive somem. adult: a criatura inteira é sensível, e quem não pode ver enfrenta
  * o dragão no lugar dela.
  */
 export const RATINGS = { free: 'Livre', scenes: 'Cenas censuradas', adult: '18+' }
@@ -28,7 +28,7 @@ export type Rating = keyof typeof RATINGS
 
 /**
  * Contrato de desenho das criaturas: vida, máximo e último evento; real troca o corpo SD pelo realista em quem tem os
- * dois; censored pede a versão sem conteúdo sensual (quem não pode vê-lo; UserInfo.seesSensitive).
+ * dois; censored pede a versão sem conteúdo sensível (quem não pode vê-lo; UserInfo.seesSensitive).
  */
 export interface ArtProps {
   hp: number

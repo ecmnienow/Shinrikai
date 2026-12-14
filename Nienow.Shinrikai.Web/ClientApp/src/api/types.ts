@@ -35,10 +35,10 @@ export interface UserProfile {
   created?: string | null
   /** Exclusão lógica (só em GET /api/users): preenchida, o usuário não entra no sistema. */
   deleted?: string | null
-  /** O próprio usuário pediu para ocultar o conteúdo sensual, mesmo sendo adulto. */
-  hidesSensual: boolean
+  /** O próprio usuário pediu para ocultar o conteúdo sensível, mesmo sendo adulto. */
+  hidesSensitive: boolean
   /** O administrador ocultou o conteúdo sensível deste usuário; ele não pode reativá-lo no perfil. */
-  sensualBlocked: boolean
+  sensitiveBlocked: boolean
 }
 
 export interface ProfileUpdateResult {

@@ -6,8 +6,8 @@ namespace Nienow.Shinrikai.Api.Models
 {
     /// <summary>Dados do usuário sem a senha (no perfil, login e papel vão só para exibição).</summary>
     public sealed class UserProfile(int id, string? login, string? name, string? email, ESex sex, DateTime? birthday,
-        string? profession, string? otherLanguages, EJLPT jlpt, string role, DateTime? created, DateTime? deleted, bool hidesSensual,
-        bool sensualBlocked)
+        string? profession, string? otherLanguages, EJLPT jlpt, string role, DateTime? created, DateTime? deleted, bool hidesSensitive,
+        bool sensitiveBlocked)
     {
         public int Id { get; } = id;
         public string? Login { get; } = login;
@@ -22,16 +22,16 @@ namespace Nienow.Shinrikai.Api.Models
         /// <summary>Datas do cadastro e da exclusão lógica (para a listagem do administrador).</summary>
         public DateTime? Created { get; } = created;
         public DateTime? Deleted { get; } = deleted;
-        public bool HidesSensual { get; } = hidesSensual;
-        /// <summary>Bloqueio do administrador (TUser.SensualBlocked): no perfil, a opção aparece marcada e travada.</summary>
-        public bool SensualBlocked { get; } = sensualBlocked;
+        public bool HidesSensitive { get; } = hidesSensitive;
+        /// <summary>Bloqueio do administrador (TUser.SensitiveBlocked): no perfil, a opção aparece marcada e travada.</summary>
+        public bool SensitiveBlocked { get; } = sensitiveBlocked;
 
         public static UserProfile From(TUser user)
         {
             // Cadastro sem data grava 0001-01-01 (ou NULL): os dois viram "sem data".
             DateTime? birthday = user.Birthday.Year <= 1 ? null : user.Birthday;
             return new UserProfile(user.ID, user.Login, user.Name, user.Email, user.Sex, birthday,
-                user.Profession, user.OtherLanguages, user.JLPT, user.Role, user.Created, user.Deleted, user.HidesSensual, user.SensualBlocked);
+                user.Profession, user.OtherLanguages, user.JLPT, user.Role, user.Created, user.Deleted, user.HidesSensitive, user.SensitiveBlocked);
         }
     }
 
