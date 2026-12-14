@@ -22,8 +22,18 @@ namespace Nienow.Shinrikai.User
         public DateTime? Created { get; set; }
         /// <summary>USR_DELETED: exclusão lógica; preenchido, o usuário não entra mais no sistema.</summary>
         public DateTime? Deleted { get; set; }
+        /// <summary>USR_HIDE_SENSUAL: o próprio usuário pediu para não ver conteúdo sensível, mesmo sendo adulto.</summary>
+        public bool HidesSensual { get; set; }
+
+        public const int AdultAge = 18;
 
         public string Role => Roles.FromUserType(Type);
+
+        /// <summary>
+        /// Conteúdo sensível (nudez, cenas insinuantes ou macabras) só para quem tem 18 anos ou mais pela data de nascimento e não pediu
+        /// para ocultá-lo; sem data de nascimento, fica censurado.
+        /// </summary>
+        public bool SeesSensual(DateTime today) => !HidesSensual && Birthday.Year > 1 && Birthday.Date.AddYears(AdultAge) <= today.Date;
     }
 
     /// <summary>
@@ -39,6 +49,7 @@ namespace Nienow.Shinrikai.User
         public string? Profession { get; set; }
         public string? OtherLanguages { get; set; }
         public EJLPT JLPT { get; set; }
+        public bool HidesSensual { get; set; }
         public string? CurrentPassword { get; set; }
         public string? NewPassword { get; set; }
         public string? RepeatPassword { get; set; }

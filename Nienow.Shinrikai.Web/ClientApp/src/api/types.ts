@@ -9,6 +9,8 @@ export interface UserInfo {
   name: string
   jlpt: Jlpt
   role: Role
+  /** Pode ver conteúdo sensual: 18 anos ou mais pela data de nascimento e não pediu para ocultá-lo. */
+  sensual: boolean
 }
 
 export interface AuthenticatedUser {
@@ -33,6 +35,8 @@ export interface UserProfile {
   created?: string | null
   /** Exclusão lógica (só em GET /api/users): preenchida, o usuário não entra no sistema. */
   deleted?: string | null
+  /** O próprio usuário pediu para ocultar o conteúdo sensual, mesmo sendo adulto. */
+  hidesSensual: boolean
 }
 
 export interface ProfileUpdateResult {

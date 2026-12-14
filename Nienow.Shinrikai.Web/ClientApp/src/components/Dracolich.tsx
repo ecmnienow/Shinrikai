@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type SVGProps } from 'react'
-import { add, blob, noise, num, pt, samples, STILL, type Pt } from './art'
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type SVGProps } from 'react'
+import { add, blob, Censored, noise, num, pt, samples, STILL, type Pt } from './art'
 import { CRAWL_PIVOT, CRAWL_TILT, Dragon, FRONT_LIMB, HIND_LIMB, SLUMP_PIVOT, SLUMP_TILT, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
 import { Carrion, Crow, Flying, Nastrond, Shroud, Surface, WATERLINE } from './Nastrond'
 import { BoneGradients, FAR_RIBS, GASTRALIA, long, NECK_VERTEBRAE, Ossa, PELVIS, RIBS, STERNUM, VERTEBRAE, type Art } from './Skeleton'
@@ -40,6 +40,8 @@ const fibers = ([cx, cy]: Pt, r: number, angle: number, seed: number) => {
 
 /** Carne viva à mostra: músculo com as fibras no sentido angle, manchas de podridão e a borda escura da pele rasgada. */
 function Flesh({ id, c, rx, ry, angle, seed, rot = 0 }: { id: string; c: Pt; rx: number; ry: number; angle: number; seed: number; rot?: number }) {
+  const censored = useContext(Censored)
+  if (censored) return null
   const d = blob(c, rx, ry, seed, 0.4, rot)
   return (
     <g>
@@ -99,7 +101,8 @@ function Drip({ at, len, w, seed, s, hang }: { at: Pt; len: number; w: number; s
 // Fios de pele derretida, cada um com o ponto de onde pende, o comprimento e a grossura; crescem com o dano. Caído, o
 // corpo está no chão e eles o atravessariam. hang: ver Drip.
 function Drips({ list, s, hang = 0 }: { list: [Pt, number, number][]; s: number; hang?: number }) {
-  if (s === 4) return null
+  const censored = useContext(Censored)
+  if (censored || s === 4) return null
   return <g>{list.map(([at, len, w], k) => <Drip key={k} at={at} len={len * (1 + 0.2 * Math.min(s, 3))} w={w} seed={k * 7 + at[0]} s={s} hang={hang} />)}</g>
 }
 
@@ -158,6 +161,7 @@ function Tube({ d, w = 5.2 }: { d: string; w?: number }) {
  * arrasta (a barriga perto do chão) e somem na derrota, com o corpo deitado.
  */
 function Gutted({ s, hang }: { s: number; hang: number }) {
+  const censored = useContext(Censored)
   return (
     <g>
       <Hole id="dracolich-gut" c={GUT} rx={GUT_R[0] + s} ry={GUT_R[1]} seed={23} angle={0}>
@@ -165,14 +169,14 @@ function Gutted({ s, hang }: { s: number; hang: number }) {
         <Bones list={[...RIBS, STERNUM, ...GASTRALIA]} />
         <path d={blob([GUT[0], GUT[1] + 6], 30, 8, 41, 0.3)} fill="#2A0E0B" opacity={0.8} />
       </Hole>
-      {GUT_STUBS.map(([[x, y], a], k) => (
+      {!censored && GUT_STUBS.map(([[x, y], a], k) => (
         <g key={k} transform={`translate(${x} ${y}) rotate(${a - 90})`}>
           <path d="M0 0L6 0" stroke="#3A1E1A" strokeWidth={5.6} strokeLinecap="round" />
           <path d="M0 0L6 0" stroke="#8A5E52" strokeWidth={4} strokeLinecap="round" />
           <ellipse cx={6.4} cy={0} rx={1.4} ry={2} fill="#3A1414" />
         </g>
       ))}
-      {s < 4 && LOOPS.map(([at, d], k) => (
+      {s < 4 && !censored && LOOPS.map(([at, d], k) => (
         <g key={k} transform={`translate(${pt(at)}) rotate(${hang}) scale(1 ${s >= 3 ? 0.6 : 1})`}>
           <g>
             {!STILL && <animateTransform attributeName="transform" type="rotate" values="-6;6;-6" dur={`${2.4 + k * 0.5}s`} repeatCount="indefinite" />}
@@ -283,6 +287,8 @@ const Liver = ({ c, rx, ry }: { c: Pt; rx: number; ry: number }) => (
 )
 
 function Viscera({ gutted }: { gutted: boolean }) {
+  const censored = useContext(Censored)
+  if (censored) return null
   return (
     <g>
       {!gutted && <path d={blob(FLANK, 46, 32, 955, 0.2)} fill="#4A1C16" />}
@@ -302,6 +308,7 @@ function Viscera({ gutted }: { gutted: boolean }) {
 }
 
 function Torso({ s, extra, late }: { s: number; extra: boolean; late: number }) {
+  const censored = useContext(Censored)
   return (
     <g>
       <defs><BoneGradients /></defs>
@@ -319,7 +326,7 @@ function Torso({ s, extra, late }: { s: number; extra: boolean; late: number }) 
         <Bones list={RIBS} />
       </Hole>
       {extra && <Gutted s={s} hang={hangOf(s, late)} />}
-      {!extra && BELLY_R[s][0] > 0 && (
+      {!extra && !censored && BELLY_R[s][0] > 0 && (
         <Hole id="dracolich-belly" c={BELLY} rx={BELLY_R[s][0]} ry={BELLY_R[s][1]} seed={17} angle={0}>
           <path d={blob(BELLY, 24, 14, 985, 0.2)} fill="#4A1C16" />
           <Liver c={[410, 230]} rx={18} ry={8} />
@@ -486,6 +493,8 @@ const MOUTH_BLOOD: [Pt, number, number][] = [[[270, 115], 16, 0], [[208, 120], 1
 
 // Tira de carne podre pendurada em at, com as fibras ao comprido e a ponta esfiapada, esverdeada, balançando.
 function Shred({ at, len, w, seed, s }: { at: Pt; len: number; w: number; seed: number; s: number }) {
+  const censored = useContext(Censored)
+  if (censored) return null
   const j = (k: number) => (noise(seed + k) - 0.5) * w
   const b = j(8) * 1.6
   const d = `M${num(-w)} 0C${num(-w * 0.5)} ${num(len * 0.3)} ${num(-w * 0.9 + j(1) + b * 0.5)} ${num(len * 0.6)} ${num(-w * 0.35 + b)} ${num(len)}L${num(b + j(2) * 0.3)} ${num(len * 0.8)}L${num(w * 0.3 + b)} ${num(len * 0.93)}C${num(w * 0.2 + b * 0.6)} ${num(len * 0.6)} ${num(w * 0.7 + j(3))} ${num(len * 0.35)} ${num(w)} 0Z`
@@ -642,10 +651,11 @@ export function Skull({ s }: { s: number }) {
 }
 
 function Head({ s, jaw }: { s: number; jaw: JawMotion }) {
+  const censored = useContext(Censored)
   return (
     <g>
       <Skull s={s} />
-      {s <= 1 && <Chewing s={s} jaw={jaw} />}
+      {s <= 1 && !censored && <Chewing s={s} jaw={jaw} />}
       <Horn spine={LOWER_HORNS[1][0]} width={LOWER_HORNS[1][1]} />
       {HIDE.map(([c, rx, ry], k) => (
         <g key={k}>
@@ -714,7 +724,8 @@ function Blood({ from, len, w = 2.6, seed, s, hang = 0 }: { from: Pt; len: numbe
 // Fios de sangue (ponto de onde sai, comprimento, faixa em que aparece); caído, o corpo está no chão e eles o
 // atravessariam. hang: ver Drip.
 function Bleeding({ list, s, hang = 0 }: { list: [Pt, number, number][]; s: number; hang?: number }) {
-  if (s === 4) return null
+  const censored = useContext(Censored)
+  if (censored || s === 4) return null
   return <g>{list.filter(([, , from]) => from <= s).map(([at, len], k) => <Blood key={k} from={at} len={len * (1 + 0.15 * s)} seed={at[0] + k * 5} s={s} hang={hang} />)}</g>
 }
 
@@ -778,7 +789,8 @@ const BLEED_EVERY = [2.6, 2.2, 1.8, 1.4, 0]
 const DRIP_EVERY = [7, 5.5, 4.5, 3.5, 0]
 
 function Over({ s, event, speed, extra, late }: { s: number; event: DragonEvent | null; speed: number; extra: boolean; late: number }) {
-  if (STILL || s === 4) return null
+  const censored = useContext(Censored)
+  if (censored || STILL || s === 4) return null
   const ends = [...TORSO_BLOOD, ...(extra ? GUT_BLOOD : [])].filter(([, , from]) => from <= s).map(([at, len]): Pt => add(lean(at, s, late), [0, len * (1 + 0.15 * s) + 2]))
   const holes = [[FLANK, FLANK_R[s]], [HIP, HIP_R[s]], extra ? [GUT, GUT_R] : [BELLY, BELLY_R[s]]].filter(([, r]) => r[0] > 0).map(([c, r]): Pt => lean([c[0], c[1] + r[1]], s, late))
   const hit = event?.kind === 'hit' ? event.id : 0
@@ -798,7 +810,8 @@ const PUDDLES: [Pt, number][] = [[[170, 309], 16], [[300, 310], 10], [[430, 310]
 const REMAINS: [Pt, number, number][] = [[[150, 305], 0, 20], [[205, 306], 2, -10], [[338, 306], 0, 15], [[392, 306], 2, 60], [[455, 305], 0, -30], [[600, 306], 2, -5], [[648, 306], 0, 40]]
 
 function Remains({ s, extra }: { s: number; extra: boolean }) {
-  if (s < 4 && !extra) return null
+  const censored = useContext(Censored)
+  if (censored || (s < 4 && !extra)) return null
   // Num svg interno, não num g: o CSS da derrota desce todo g filho direto do desenho junto com o corpo.
   return (
     <svg overflow="visible">
@@ -827,6 +840,8 @@ function Remains({ s, extra }: { s: number; extra: boolean }) {
  * 25%, quando passa a se arrastar nas patas da frente; a 12,5% ele para, a cabeça cai e o peito deita sobre os braços. No estágio extra, a 62,5%, a barriga se rasga e os órgãos caem e ficam no chão até o fim. Sangue verde escorre dos buracos, dos tocos e da boca e pinga no chão, cada vez mais seguido, e de tempos em
  * tempos cai um pedaço de carne podre ou de couro; cada golpe do aluno espirra sangue e arranca um pedaço, que correm
  * para trás com o chão. Derrotado, ficam em volta dele poças verdes e pedaços de carne, e os corvos descem sobre a carcaça. Vadeia o rio de veneno de Náströnd (Nastrond), como Níðhöggr, o dragão que suga os mortos na Völuspá.
+ * Censurado (contexto Censored), sobra o dragão de pele podre com os ossos nos buracos: sem carne viva, gosma, sangue,
+ * músculos, tripas e órgãos, nada cai dele, não ficam restos no chão e as moscas não rondam o morto da isca.
  */
 // Corte na raiz da pata de trás caída: carne com as fibras, o fêmur partido no meio e a gosma escorrendo.
 const STUMP = (
@@ -958,6 +973,7 @@ function Surge() {
 }
 
 function Lure({ hp, max }: { hp: number; max: number }) {
+  const censored = useContext(Censored)
   return (
     <svg className="dragon nastrond-lure" viewBox="0 0 680 330" role="img" aria-label={`Dracolich espreitando submerso no rio de veneno, com ${hp} de ${max} pontos de vida`}>
       <Surface />
@@ -980,7 +996,7 @@ function Lure({ hp, max }: { hp: number; max: number }) {
         <g>
           {!STILL && <animateTransform attributeName="transform" type="translate" values="0 0;3 1.2;0 0" dur="5s" repeatCount="indefinite" />}
           <Shroud at={CORPSE} turn={-3} k={1.05} />
-          {!STILL && [0, 1, 2, 3, 4].map((k) => (
+          {!STILL && !censored && [0, 1, 2, 3, 4].map((k) => (
             <circle key={k} r={0.7} fill="#0A0A0A">
               <animateMotion path={`M${CORPSE[0] - 6 + k * 3} ${CORPSE[1] - 14}a${6 + k} ${3 + k * 0.6} 0 1 ${k % 2} 0.1 0`} dur={`${num(1.2 + noise(k + 5300) * 1.4)}s`} repeatCount="indefinite" />
             </circle>
@@ -1005,7 +1021,7 @@ function Lure({ hp, max }: { hp: number; max: number }) {
   )
 }
 
-export function Dracolich(props: { hp: number; max: number; event: DragonEvent | null }) {
+export function Dracolich({ censored = false, ...props }: { hp: number; max: number; event: DragonEvent | null; censored?: boolean }) {
   const lure = props.max > 0 && props.hp / props.max > LURE
   const [was, setWas] = useState(lure)
   const [entry, setEntry] = useState<Entry>('still')
@@ -1024,12 +1040,17 @@ export function Dracolich(props: { hp: number; max: number; event: DragonEvent |
     const t = setTimeout(() => setEntry('still'), RISE_MS)
     return () => clearTimeout(t)
   }, [entry])
-  if (!submerged) return <div className="nastrond-lair"><Dragon {...props} look={LOOK} /></div>
   return (
-    <div ref={box} className={`nastrond-lair ${entry}`}>
-      <svg className="dragon" viewBox="0 0 680 330" aria-hidden="true"><Nastrond s={0} speed={0} /></svg>
-      <div className="nastrond-sunk"><Dragon {...props} look={SUNK_LOOK} /></div>
-      <Lure hp={props.hp} max={props.max} />
-    </div>
+    <Censored.Provider value={censored}>
+      {submerged ? (
+        <div ref={box} className={`nastrond-lair ${entry}`}>
+          <svg className="dragon" viewBox="0 0 680 330" aria-hidden="true"><Nastrond s={0} speed={0} /></svg>
+          <div className="nastrond-sunk"><Dragon {...props} look={SUNK_LOOK} /></div>
+          <Lure hp={props.hp} max={props.max} />
+        </div>
+      ) : (
+        <div className="nastrond-lair"><Dragon {...props} look={LOOK} /></div>
+      )}
+    </Censored.Provider>
   )
 }

@@ -1541,7 +1541,9 @@ details { margin-top: 0.75rem; }
 .joro.dead .joro-pose { translate: 0 46px; animation: dragon-fall 1.2s ease-in; }
 /* O tronco tomba e se solta da aranha, caindo um pouco à frente; a ferida aparece com ele já caído, as gotas
    escorrem e a poça se espalha. */
-.joro.dead .joro-upper { rotate: -100deg; translate: -38px 2px; animation: joro-slump 1.2s ease-in; }
+.joro.dead .joro-upper { rotate: -100deg; animation: joro-slump 1.2s ease-in; }
+/* Sem censura (torn) o tronco se solta e cai um pouco à frente da cintura; censurada, tomba presa à aranha. */
+.joro.dead.torn .joro-upper { translate: -38px 2px; }
 .joro-bleed { animation: joro-bleed 0.5s ease-out 0.7s backwards; }
 @keyframes joro-bleed { from { opacity: 0; } }
 .joro-drip { stroke-dasharray: 40; animation: joro-drip 2.4s ease-in 1s backwards; }
@@ -2007,6 +2009,19 @@ details { margin-top: 0.75rem; }
 .creature-stage.undressed .garment { display: none; }
 .creature-stage:not(:has(.garment)) .dress { display: none; }
 .creature-stage:not(:has(.bodies)) .body-choice { display: none; }
+
+/* Classificação das criaturas (creatures.ts). Para quem não pode ver conteúdo sensual (censored), as camadas marcadas
+   sensual somem e o palco não tira a roupa; .unrated avisa da criatura livre que tem camadas sensual. */
+.rating { font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.5rem; border: 1px solid currentColor; border-radius: 999px; white-space: nowrap; }
+.rating.free { color: var(--ok); background: var(--ok-bg); }
+.rating.scenes { color: var(--warn); background: var(--warn-bg); }
+.rating.adult { color: var(--err); background: var(--err-bg); }
+.ratings { gap: 1rem; align-items: center; }
+.censored .sensual { display: none !important; }
+.creature-stage.censored .dress { display: none; }
+.creature-stage .unrated { display: none; }
+.creature-stage.rated-free:has(.sensual) .unrated { display: block; }
+.censored-art { display: grid; place-items: center; min-height: 10rem; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
 /* Dragão do vento: na isca é a estátua de pedra parada (statue: o corpo pausado, o cenário segue vivo). Ao acordar
    (wake, 2,6 s = WAKE_MS no WindDragon) a cor volta às penas aos poucos, as rachaduras acendem, as lascas estouram e o
    pedestal afunda; curado de volta (sleep), a cor some até a pedra e o pedestal volta. */

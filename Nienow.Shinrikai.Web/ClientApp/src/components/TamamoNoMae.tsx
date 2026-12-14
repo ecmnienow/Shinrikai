@@ -487,12 +487,15 @@ function Crack({ d }: { d: string }) {
  * a leitura e o significado. Ao sair da isca ela se revela (clarão, caudas, orelhas e chamas) e cada virada da lenda
  * mostra um rótulo N5 (月, 火, 風, 雲, 竹, 石). Golpes do aluno: ofuda, as flechas dos caçadores a partir de 25% e a
  * flecha final; ataques dela, que a curam com a aura pulsando: o vento do leque com folhas, a rajada de kitsunebi
- * (≤50%) e o miasma (≤25%). As animações ficam no index.css.
+ * (≤50%) e o miasma (≤25%). As animações ficam no index.css. Censurada (censored), a isca fica vestida como fora dela,
+ * sem colo à mostra nem gola puxada: só cora e pisca no mesmo ciclo.
  */
-export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
+export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; max: number; event: DragonEvent | null; censored?: boolean }) {
   const s = stageOf(hp, max)
   const f = max > 0 ? hp / max : 0
   const lure = hp > max * LURE
+  // lure é o disfarce humano (sem orelhas, caudas nem chamas); bare, o kimono caído e a gola puxada, que a censura tira.
+  const bare = lure && !censored
   // Ao sair da isca ela se revela uma vez (index.css): um clarão, as caudas se abrem da lombar, as orelhas saltam e as
   // chamas acendem. Cada virada da lenda mostra o seu rótulo N5.
   const reveal = useFresh(lure, 2600) && !lure
@@ -501,13 +504,13 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
   const stuck = useOfuda(event)
   const fresh = event?.right?.length ?? 0
   const first = (stuck[stuck.length - 1]?.n ?? 0) - fresh + 1
-  const sleeve = lure ? SLEEVE_LURE : s < 2 ? SLEEVE : SLEEVE_TORN
+  const sleeve = bare ? SLEEVE_LURE : s < 2 ? SLEEVE : SLEEVE_TORN
   const skin = SKIN[s]
   const fox = s >= 2
   const face: FacePalette = { ...TAMAMO_PALETTE, skin, iris: fox ? FOX_IRIS : TAMAMO_PALETTE.iris }
   const count = lure || s === 4 ? 0 : Math.max(1, Math.ceil((TAILS * f) / LURE))
   const tails = Array.from({ length: count }, (_, i) => (count === 1 ? 30 : -18 + (i * 96) / (count - 1) + (noise(i + 3) - 0.5) * 14))
-  const open = lure
+  const open = bare
   const earTilt = (pivot: Pt) => (s >= 3 ? `rotate(26 ${pt(pivot)})` : undefined)
   const motion = { '--amp': AMPLITUDE[s], '--cycle': `${CYCLE[s]}s` } as CSSProperties
   const sky = glide(SKY, f)
@@ -669,7 +672,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
         <clipPath id="tamamo-body-clip"><path d={KARAGINU_BODY} /></clipPath>
         <clipPath id="tamamo-sleeve-clip"><path d={sleeve} /></clipPath>
         <clipPath id="tamamo-swing-clip"><path d={SWING_SLEEVE} /></clipPath>
-        {lure && (
+        {bare && (
           <mask id="tamamo-arm-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="330">
             <rect width="680" height="330" fill="#FFFFFF" />
             <g className="tamamo-sleeve-swing"><path d={SWING_SLEEVE} fill="#000000" /></g>
@@ -737,7 +740,7 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
             <path d={WAVES} fill="none" stroke="#7FA3C4" strokeWidth={0.7} opacity={0.6} />
             <path d="M402 200C398 214 400 232 396 250M408 200C410 216 406 236 410 252" fill="none" stroke="#B8322B" strokeWidth={1.4} strokeLinecap="round" />
 
-            {!lure && (
+            {!bare && (
               <g>
                 <path d={FAR_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
                 <g clipPath="url(#tamamo-far-clip)">
@@ -772,8 +775,8 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
                 <rect x="300" y="110" width="116" height="104" fill="url(#tamamo-cloth)" />
               </g>
             </g>
-            <path d={lure ? 'M304 204C330 212 380 214 413 206' : 'M313 140C309 160 306 182 304 204C330 212 380 214 413 206'} fill="none" stroke={GOLD} strokeWidth={1.4} />
-            {lure && (
+            <path d={bare ? 'M304 204C330 212 380 214 413 206' : 'M313 140C309 160 306 182 304 204C330 212 380 214 413 206'} fill="none" stroke={GOLD} strokeWidth={1.4} />
+            {bare && (
               <g>
                 {/* Ombros e colo à mostra, com as camadas da gola caídas em faixas logo abaixo. */}
                 <path d={DECOLLETE} fill={skin} />
@@ -844,11 +847,12 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
                   dela a expressão segue a faixa, e golpe e ataque mostram dor e grito. A partir de 50% os olhos viram os da
                   raposa, dourados e de pupila em fenda. */}
               <Face shape={FACES[0]} palette={face} expression={lure ? 'sultry' : MOOD[s]} slit={fox} id="tamamo-face" />
+              {/* Censurada, sem a gola escorregando, não há susto nem sorriso de canto: só a vergonha e a piscadela. */}
               {lure && (
                 <g>
-                  <g className="face-gasp"><Face shape={FACES[0]} palette={face} expression="gasp" slit={fox} id="tamamo-gasp" /></g>
+                  {bare && <g className="face-gasp"><Face shape={FACES[0]} palette={face} expression="gasp" slit={fox} id="tamamo-gasp" /></g>}
                   <g className="face-shy"><Face shape={FACES[0]} palette={face} expression="shy" slit={fox} id="tamamo-shy" /></g>
-                  <g className="face-smirk"><Face shape={FACES[0]} palette={face} expression="smirk" slit={fox} id="tamamo-smirk" /></g>
+                  {bare && <g className="face-smirk"><Face shape={FACES[0]} palette={face} expression="smirk" slit={fox} id="tamamo-smirk" /></g>}
                   <g className="face-wink"><Face shape={FACES[0]} palette={face} expression="wink" slit={fox} id="tamamo-wink" /></g>
                 </g>
               )}
@@ -913,12 +917,12 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
               {KARAHANA_SPOTS.slice(3).map(([x, y]) => <path key={x} d={KARAHANA} fill={GOLD} opacity={0.8} transform={`translate(${x} ${y})`} />)}
               <path d="M330 150C328 182 322 214 314 244M350 156C350 188 348 218 346 250" fill="none" stroke="#4A0A14" strokeWidth={0.9} opacity={0.5} />
               {/* Na isca isto é o kimono caído sobre o braço, fixo, atravessado pela gola. */}
-              {lure && <Kasane d={SLEEVE_TOP} dx={0} dy={2.6} />}
-              {lure && <path d={SLEEVE_TOP} fill="none" stroke={GOLD} strokeWidth={1.2} transform="translate(0 15.6)" />}
-              {!lure && <Kasane d={SLEEVE_MOUTH} dx={2.6} dy={0} />}
+              {bare && <Kasane d={SLEEVE_TOP} dx={0} dy={2.6} />}
+              {bare && <path d={SLEEVE_TOP} fill="none" stroke={GOLD} strokeWidth={1.2} transform="translate(0 15.6)" />}
+              {!bare && <Kasane d={SLEEVE_MOUTH} dx={2.6} dy={0} />}
               <rect x="292" y="124" width="84" height="134" fill="url(#tamamo-sleeve)" />
             </g>
-            {lure && (
+            {bare && (
               <g className="tamamo-sleeve-swing">
                 <g className="tamamo-dangle">{BELL}</g>
                 <path d={SWING_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
@@ -936,9 +940,9 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
               <path d={FRONT_SHEEN} fill="none" stroke="#857A94" strokeWidth={0.65} opacity={0.65} />
               <path d={STRAYS} fill="none" stroke={HAIR} strokeWidth={0.4} strokeLinecap="round" opacity={0.8} />
             </g>
-            {lure && <path d={FOREARM} mask="url(#tamamo-arm-mask)" fill={skin} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.4} className="tamamo-forearm" style={{ '--rest': `path('${FOREARM}')`, '--up': `path('${FOREARM_RAISED}')` } as CSSProperties} />}
-            {!lure && BELL}
-            {lure && (
+            {bare && <path d={FOREARM} mask="url(#tamamo-arm-mask)" fill={skin} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.4} className="tamamo-forearm" style={{ '--rest': `path('${FOREARM}')`, '--up': `path('${FOREARM_RAISED}')` } as CSSProperties} />}
+            {!bare && BELL}
+            {bare && (
               <g className="tamamo-collar tamamo-grip">
                 <path d={LEFT_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
                 <g clipPath="url(#tamamo-cuff-clip)">
@@ -950,11 +954,11 @@ export function TamamoNoMae({ hp, max, event }: { hp: number; max: number; event
             )}
             {s >= 2 && <path d="M368 108C362 124 352 136 348 152C346 162 348 172 344 184M372 110C368 128 362 142 360 158" fill="none" stroke={HAIR} strokeWidth={1.2} strokeLinecap="round" />}
 
-            <g transform={lure ? LURE_ARM : undefined}>
-            <g className={lure ? 'tamamo-raise' : undefined}>
+            <g transform={bare ? LURE_ARM : undefined}>
+            <g className={bare ? 'tamamo-raise' : undefined}>
             <g className={open ? 'tamamo-fan tamamo-fanning' : 'tamamo-fan'}>
               <g className={open ? undefined : 'tamamo-follow'} style={open ? undefined : ({ '--shut': CORDS_SHUT } as CSSProperties)}>
-              <g className={lure ? 'tamamo-hang' : undefined} transform={lure ? 'rotate(20)' : undefined}>
+              <g className={bare ? 'tamamo-hang' : undefined} transform={bare ? 'rotate(20)' : undefined}>
               <g className="tamamo-cords">
                 {CORDS.map((d, k) => <path key={k} d={d} fill="none" stroke={KASANE[k]} strokeWidth={1.1} strokeLinecap="round" />)}
                 <g fill="#F2B8C6" stroke="#B85A72" strokeWidth={0.4}>

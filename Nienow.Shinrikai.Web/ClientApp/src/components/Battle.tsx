@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { BattleSetting } from '../api/types'
-import { CREATURES, toCreature, type Creature, type Modality } from './creatures'
+import { useAuth } from '../auth/AuthContext'
+import { artOf, CREATURES, shownCreature, toCreature, type Creature, type Modality } from './creatures'
 import type { DragonEvent, StudyCard } from './Dragon'
 
 // Cada palavra é corrigida uma vez e cada erro cura a criatura: com 60% da lista em vida, vencê-la exige uns 80% de
@@ -31,6 +32,7 @@ export function Battle({ modality, round, total, results, cards }: {
   const [event, setEvent] = useState<DragonEvent | null>(null)
   // Nula até o servidor responder, para não mostrar o dragão e trocar logo depois; sem resposta, fica o dragão.
   const [creature, setCreature] = useState<Creature | null>(null)
+  const sensual = useAuth().user?.sensual ?? false
   useEffect(() => {
     api<BattleSetting[]>('/battles')
       .then((battles) => setCreature(toCreature(battles.find((b) => b.modality === modality)?.creature)))
@@ -67,9 +69,11 @@ export function Battle({ modality, round, total, results, cards }: {
 
   if (creature === null) return null
   const maxLives = livesFor(words)
-  const { name, Art, of, won, lost } = CREATURES[creature]
+  const shown = shownCreature(creature, sensual)
+  const { name, of, won, lost } = CREATURES[shown]
+  const Art = artOf(shown)
   return (
-    <div className="card stack battle">
+    <div className={`card stack battle ${sensual ? '' : 'censored'}`}>
       <div className="row">
         <strong>{name}</strong>
         <span className="spacer" />
@@ -78,7 +82,7 @@ export function Battle({ modality, round, total, results, cards }: {
       <div className="hp" role="progressbar" aria-label={`Vida ${of}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={hp}>
         <div style={{ width: `${max > 0 ? (hp / max) * 100 : 0}%` }} />
       </div>
-      <Art hp={hp} max={max} event={event} />
+      <Art hp={hp} max={max} event={event} censored={!sensual} />
       <div className="row">
         <span className="hearts" role="img" aria-label={`${lives} de ${maxLives} corações`}>
           {Array.from({ length: maxLives }, (_, i) => <span key={i} className={i < lives ? '' : 'lost'}>♥</span>)}

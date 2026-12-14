@@ -273,7 +273,8 @@ const sideLock = (i: number, amp: number, root: Pt, end: Pt, seed: number) => lo
  * os enfeites caem: arranhões no abdome e perde a flor do cabelo (≤75%), pata quebrada e manga rasgada (≤50%), outra
  * pata quebrada, mecha solta, olhos se fechando e os olhos de aranha aparecendo na testa (≤25%) e, derrotada, o
  * corpo desaba com as patas encolhidas e ela tomba para a frente (0). Patas e cabelo são SMIL; o resto fica no
- * index.css.
+ * index.css. Censurada (censored), a isca fica de kimono fechado, sem gola puxada (só cora e pisca), e o kimono não se
+ * solta no peito com o dano; derrotada, ela tomba inteira, sem se partir ao meio nem sangrar.
  */
 /**
  * Verdadeiro só por ms depois de on virar verdadeiro: marca uma passagem que anima uma vez. A troca é guardada no próprio
@@ -295,13 +296,19 @@ function useTurnOn(on: boolean, ms: number) {
   return fresh
 }
 
-export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
+export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max: number; event: DragonEvent | null; censored?: boolean }) {
   const s = stageOf(hp, max)
   const lure = hp > max * LURE
+  // lure é o disfarce humano; bare, a gola puxada da isca; loose, o kimono aberto no peito a partir de LOOSE.
+  const bare = lure && !censored
+  const loose = s >= LOOSE && !censored
+  // Derrotada sem censura, o tronco se solta da aranha e as duas metades sangram; censurada, ela tomba inteira.
+  const torn = s === 4 && !censored
   // Ao sair da isca ela se revela uma vez (index.css): a saia de mulher cai em fumaça, as patas se desdobram do quadril,
-  // o abdome incha, a teia se tece e o corpo de aranha a ergue. Na faixa LOOSE o kimono se abre uma vez e fica aberto.
+  // o abdome incha, a teia se tece e o corpo de aranha a ergue. Na faixa LOOSE o kimono se abre uma vez e fica aberto
+  // (censurada, fica fechado).
   const reveal = useTurnOn(!lure, 3000)
-  const opening = useTurnOn(s >= LOOSE, 1700)
+  const opening = useTurnOn(loose, 1700)
   const amp = AMPLITUDE[s]
   const kimono = KIMONO[s]
   const skin = SKIN[s]
@@ -319,7 +326,7 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
   const legPaths = (side: 'near' | 'far', part: 'body' | 'bands') => art.legs.map((f) => f[side][part])
 
   return (
-    <svg className={`joro s${s} ${s === 4 ? 'dead' : ''} ${reveal ? 'reveal' : ''} ${opening ? 'opening' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Jorōgumo com ${hp} de ${max} pontos de vida`}>
+    <svg className={`joro s${s} ${s === 4 ? 'dead' : ''} ${torn ? 'torn' : ''} ${reveal ? 'reveal' : ''} ${opening ? 'opening' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Jorōgumo com ${hp} de ${max} pontos de vida`}>
       <defs>
         <radialGradient id="joro-smoke">
           <stop offset="0" stopColor="#E9DDF6" stopOpacity={0.95} />
@@ -454,7 +461,7 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
 
       {!lure && LOST[s].filter((k) => k >= 4).map((k, n) => <Severed key={k} k={k} n={n} band={yellow} />)}
 
-      {s === 4 && <ellipse className="joro-pool" cx="344" cy="299" rx="86" ry="6" fill={BLOOD} opacity={0.9} />}
+      {torn && <ellipse className="joro-pool" cx="344" cy="299" rx="86" ry="6" fill={BLOOD} opacity={0.9} />}
       {!lure && DRIP_FROM.slice(0, s).map(([x], k) => <ellipse key={k} className="joro-hemo-pool" cx={num(x)} cy="299" rx={6 + (s - k) * 4} ry={1.6 + (s - k) * 0.4} fill={HEMOLYMPH} opacity={0.75} />)}
 
       <g clipPath="url(#joro-ground)">
@@ -530,7 +537,7 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
                   <g fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8}>
                     {GLYPH_SPOTS.slice(4).map(([x, y]) => <path key={x} d={GLYPH} transform={`translate(${x} ${y})`} />)}
                   </g>
-                  {s >= LOOSE && (
+                  {loose && (
                     <g className="joro-open">
                       <g clipPath="url(#joro-join-clip)">
                         <path d={JOIN} fill={skin} />
@@ -547,7 +554,7 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
                       <path d={JOIN_EDGES} fill="none" stroke="#E3B54A" strokeWidth={0.7} opacity={GOLD[s]} transform="translate(0 -1)" />
                     </g>
                   )}
-                  {s === 4 && (
+                  {torn && (
                     <g className="joro-bleed">
                       <path d={WOUND} fill={BLOOD} stroke="#4A050C" strokeWidth={0.6} />
                       <path d="M344 193C354 190 376 190 386 193" fill="none" stroke="#C8384A" strokeWidth={1.2} opacity={0.7} />
@@ -572,7 +579,7 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
               )}
               <g className="joro-upper">
                 <g className="joro-far-sleeve">
-                  {!lure && <g transform={FAR_HAND}><Hand skin={skin} nail={RED} /></g>}
+                  {!bare && <g transform={FAR_HAND}><Hand skin={skin} nail={RED} /></g>}
                   <path d={SLEEVE_BACK} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
                   <path d={SLEEVE_BACK} fill="url(#joro-sleeve)" />
                   <path d={GLYPH} transform={`translate(${GLYPH_SPOTS[3][0]} ${GLYPH_SPOTS[3][1]})`} fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8} />
@@ -590,7 +597,7 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
                 <Throat />
                 <path d={TORSO} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
                 <path d={TORSO} fill="url(#joro-cloth)" />
-                {!lure && (
+                {!bare && (
                   <g clipPath="url(#joro-torso-clip)">
                     {BUST.map(([x, y]) => (
                       <g key={x}>
@@ -600,7 +607,7 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
                     ))}
                   </g>
                 )}
-                {s >= LOOSE && (
+                {loose && (
                   <g className="joro-open">
                     <path d={BELLY} fill={skin} />
                     <path d={BELLY} fill="url(#joro-belly)" />
@@ -628,7 +635,7 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
                     <path d={BELLY_EDGES} fill="none" stroke="#E3B54A" strokeWidth={0.7} opacity={GOLD[s]} transform="translate(0 -1)" />
                   </g>
                 )}
-                {lure ? (
+                {bare ? (
                   <g>
                     <g clipPath="url(#joro-torso-clip)">
                       <g className="joro-jiggle">
@@ -689,7 +696,7 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
                   </g>
                 ) : (
                   <g>
-                    {s < LOOSE && (
+                    {!loose && (
                       <g>
                         <path d={UNDER_COLLAR} fill="#F4E3B0" stroke={EDGE} strokeWidth={0.5} />
                         <path d={COLLAR} fill={RED} stroke={EDGE} strokeWidth={0.6} />
@@ -700,7 +707,7 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
                     <path d={GLYPH} transform={`translate(${GLYPH_SPOTS[0][0]} ${GLYPH_SPOTS[0][1]})`} fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8} />
                   </g>
                 )}
-                {s < LOOSE && (
+                {!loose && (
                   <g>
                     <path d={BOW} fill="url(#joro-obi)" stroke="#7A5416" strokeWidth={0.7} />
                     <path d="M402 176C414 168 426 162 432 162M402 182C414 188 426 194 430 198" fill="none" stroke="#FFF0B8" strokeWidth={0.7} opacity={0.6} />
@@ -710,8 +717,8 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
                     <circle cx="362" cy="183" r="3" fill={RED} stroke="#E3B54A" strokeWidth={0.8} />
                   </g>
                 )}
-                {s === 4 && <path className="joro-bleed" d={TORN} fill={BLOOD} stroke="#4A050C" strokeWidth={0.5} />}
-                {lure && (
+                {torn && <path className="joro-bleed" d={TORN} fill={BLOOD} stroke="#4A050C" strokeWidth={0.5} />}
+                {bare && (
                   <g className="joro-bounce">
                     <g className="joro-collar joro-grip">
                       <g transform="translate(8 -2)">
@@ -735,9 +742,9 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
                     <Face shape={JORO_FACE} palette={face} expression={lure ? 'sultry' : MOOD[s]} id="joro-face" />
                     {lure && (
                       <g>
-                        <g className="face-gasp"><Face shape={JORO_FACE} palette={face} expression="gasp" id="joro-gasp" /></g>
+                        {bare && <g className="face-gasp"><Face shape={JORO_FACE} palette={face} expression="gasp" id="joro-gasp" /></g>}
                         <g className="face-shy"><Face shape={JORO_FACE} palette={face} expression="shy" id="joro-shy" /></g>
-                        <g className="face-smirk"><Face shape={JORO_FACE} palette={face} expression="bite" id="joro-smirk" /></g>
+                        {bare && <g className="face-smirk"><Face shape={JORO_FACE} palette={face} expression="bite" id="joro-smirk" /></g>}
                         <g className="face-wink"><Face shape={JORO_FACE} palette={face} expression="wink" id="joro-wink" /></g>
                       </g>
                     )}
@@ -819,8 +826,8 @@ export function Jorogumo({ hp, max, event }: { hp: number; max: number; event: D
         </g>
       </g>
       {!lure && LOST[s].filter((k) => k < 4).map((k, n) => <Severed key={k} k={k} n={n} band={yellow} />)}
-      {s === 4 && SPLATTER.map(([x, y], k) => <ellipse key={k} className="joro-pool" cx={x} cy={y} rx={2 + (k % 3)} ry={1 + (k % 2) * 0.5} fill={BLOOD} />)}
-      {s >= LOOSE && (
+      {torn && SPLATTER.map(([x, y], k) => <ellipse key={k} className="joro-pool" cx={x} cy={y} rx={2 + (k % 3)} ry={1 + (k % 2) * 0.5} fill={BLOOD} />)}
+      {loose && (
         <g className="joro-obi-fall">
           <path d={FALLEN_OBI} fill="url(#joro-obi)" stroke="#7A5416" strokeWidth={0.7} />
           <path d="M236 300C266 296 302 302 340 298" fill="none" stroke={RED} strokeWidth={1.6} />

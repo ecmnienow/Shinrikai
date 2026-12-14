@@ -1,4 +1,12 @@
+import { createContext } from 'react'
+
 // Geometria compartilhada pelos desenhos procedurais das criaturas da batalha.
+
+/**
+ * Versão sem conteúdo sensível (ArtProps.censored): a criatura a fornece em volta do desenho e cada parte que tem o que
+ * esconder a lê, sem a prop descer por todas as camadas.
+ */
+export const Censored = createContext(false)
 
 export type Pt = [number, number]
 // Contorno fechado: ponto inicial e trechos cúbicos [controle, controle, fim].

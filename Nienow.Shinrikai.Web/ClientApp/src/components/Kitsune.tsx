@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, type CSSProperties } from 'react'
-import { at, curveOf, frame, fringe, furStrokes, noise, num, pathOf, pt, STILL, type Pt, type Shape } from './art'
+import { useContext, useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { at, Censored, curveOf, frame, fringe, furStrokes, noise, num, pathOf, pt, STILL, type Pt, type Shape } from './art'
 import { useTurnOn } from './BakeDanuki'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Face, FACES, type FacePalette } from './Face'
@@ -342,6 +342,7 @@ function Teat({ at: [x, y], k }: { at: Pt; k: number }) {
 // por cima do tronco, a pele é contínua com o peito; o volume vem do mesmo degradê do decote (nogi-bust), da luz no alto,
 // da prega e da sombra macia embaixo.
 function BareBreast({ c, side, k, under = true }: { c: Pt; side: number; k: number; under?: boolean }) {
+  const censored = useContext(Censored)
   return (
     <g>
       {under && <ellipse cx={c[0] + side * 2} cy={c[1] + 21} rx="15" ry="4.5" fill="url(#nogi-under)" />}
@@ -350,7 +351,7 @@ function BareBreast({ c, side, k, under = true }: { c: Pt; side: number; k: numb
       <ellipse cx={c[0] - side * 4} cy={c[1] - 6} rx="9" ry="6" fill="url(#nogi-highlight)" opacity={0.45} />
       <ellipse cx={c[0] + side * -9} cy={c[1] - 5} rx="1.4" ry="5" fill={GLOW} opacity={0.28} transform={`rotate(${side * 14} ${c[0] + side * -9} ${c[1] - 5})`} />
       <path d={crease(c, side)} fill="none" stroke="#A86A5E" strokeWidth={0.8} strokeLinecap="round" opacity={0.45} />
-      <Teat at={NIPPLE(c, side)} k={k} />
+      {!censored && <Teat at={NIPPLE(c, side)} k={k} />}
     </g>
   )
 }
@@ -482,6 +483,10 @@ const SASH = 'M334 182C348 188 376 188 390 180L391 194C376 200 349 200 335 196Z'
 const SASH_LINE = 'M335 189C350 194 376 194 390 187'
 const KNOT = 'M386 184C394 176 404 174 406 180C407 186 398 188 390 188C398 190 406 196 402 202C396 204 390 196 387 190Z'
 const KNOT_ENDS = 'M390 190C392 204 394 218 392 232L397 232C399 218 397 202 393 190Z'
+// Gola fechada da versão censurada: as golas se cruzam logo abaixo da fúrcula, a de cá por cima, e descem até a faixa
+// do lado de lá; da pele só fica o V curto do pescoço.
+const MODEST_OPEN = 'M346 118C349 123 352.6 128 356 132C359 127 361 122 362 117Z'
+const MODEST_LAPELS = 'M346 118C352 128 360 140 370 156C376 166 381 174 384 182M362 117C361 123 358.6 128 356 132'
 
 // Rajada da isca (index.css, ciclo de 24 s): golas que levantam mostrando o forro, a mão de lá que sobe e segura as duas
 // golas no peito (antebraço na manga, de onde a manga pende), riscos de vento e folhas de bordo arrastadas.
@@ -539,8 +544,9 @@ function Torso() {
 // das dobras de tensão e da prega de baixo, e cada um faz sombra no tronco.
 function CoveredBreast({ c, side, k, under = true }: { c: Pt; side: number; k: number; under?: boolean }) {
   const n = NIPPLE(c, side)
+  const censored = useContext(Censored)
   return (
-    <g className="nogitsune-jiggle" style={{ animationDelay: `${k * 0.08}s` }}>
+    <g className={censored ? undefined : 'nogitsune-jiggle'} style={{ animationDelay: `${k * 0.08}s` }}>
       {under && <ellipse cx={c[0] + side * 2} cy={c[1] + 21} rx="15" ry="4.5" fill="#5A4E5E" opacity={0.2} />}
       <path d={breast(c, side)} fill={KIMONO} />
       <path d={breast(c, side)} fill="url(#nogi-bust-cloth)" />
@@ -548,9 +554,13 @@ function CoveredBreast({ c, side, k, under = true }: { c: Pt; side: number; k: n
       <path d={pull(c, side)} fill="none" stroke="#5A4E5E" strokeWidth={0.7} strokeLinecap="round" opacity={0.3} />
       <path d={crease(c, side)} fill="none" stroke="#5A4E5E" strokeWidth={0.9} strokeLinecap="round" opacity={0.45} />
       {/* O mamilo marca o tecido fino (no ponto dele na Nure-onna): luz em cima, sombra embaixo e duas pregas curtas. */}
+      {!censored && (
+        <>
       <ellipse cx={n[0] + side * 0.6} cy={n[1] + 2.6} rx="1.8" ry="1" fill="#5A4E5E" opacity={0.16} />
       <ellipse cx={n[0]} cy={n[1]} rx="2.2" ry="1.4" fill="url(#nogi-highlight)" opacity={0.7} />
       <path d={`M${num(n[0] + side * 1.4)} ${num(n[1] + 1.6)}q${side * 2.4} 1 ${side * 4} 3.4M${num(n[0] - side * 1.4)} ${num(n[1] + 2)}q${side * -1.2} 1.6 ${side * -1.6} 3.6`} fill="none" stroke="#5A4E5E" strokeWidth={0.5} strokeLinecap="round" opacity={0.22} />
+        </>
+      )}
     </g>
   )
 }
@@ -625,6 +635,18 @@ function Neckline({ wide = false }: { wide?: boolean }) {
   )
 }
 
+function ModestNeckline() {
+  return (
+    <g>
+      <path d={MODEST_OPEN} fill={WOMAN_SKIN} />
+      <path d={MODEST_OPEN} fill="url(#nogi-neck)" />
+      <path d={MODEST_LAPELS} fill="none" stroke="#8A5E62" strokeWidth={4} opacity={0.14} />
+      <path d={MODEST_LAPELS} fill="none" stroke="#FFFFFF" strokeWidth={1.2} transform="translate(-2.4 0)" />
+      <path d={MODEST_LAPELS} fill="none" stroke={VERMILION} strokeWidth={2.4} />
+    </g>
+  )
+}
+
 function Sash() {
   return (
     <g>
@@ -682,6 +704,8 @@ function Mask() {
  */
 function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real: boolean }) {
   const root = useRef<SVGGElement>(null)
+  // Censurada, o kimono fica fechado: gola cruzada no pescoço, sem fenda e sem a rajada que abre decote e fenda.
+  const censored = useContext(Censored)
   // Grava o corpo realista uma vez por montagem (a troca de corpo remonta); a marca evita mapear de novo no StrictMode.
   useLayoutEffect(() => {
     const g = root.current
@@ -829,23 +853,31 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
           {/* O tecido esticado no quadril pega luz na curva de cada lado, logo abaixo da faixa. */}
           <path d={HIP_LIGHT} fill="none" stroke="#FFFFFF" strokeWidth={1.4} strokeLinecap="round" opacity={0.55} />
           <path d="M298 298H474" stroke={VERMILION} strokeWidth={3.2} />
-          <path d={SLIT} fill="#7A2A20" />
-          <path d={SLIT} fill="#000000" opacity={0.25} />
-          <g clipPath="url(#nogi-slit-clip)"><WomanLeg /></g>
+          {!censored && (
+            <>
+              <path d={SLIT} fill="#7A2A20" />
+              <path d={SLIT} fill="#000000" opacity={0.25} />
+              <g clipPath="url(#nogi-slit-clip)"><WomanLeg /></g>
+            </>
+          )}
         </g>
         <path d="M390 300.6H424V303.4H390Z" fill="#6E5236" stroke="#4A3826" strokeWidth={0.4} />
         <path d="M300 301H334V303.8H300Z M304 303.8H309V306H304Z M326 303.8H331V306H326Z" fill="#8A6A48" stroke="#4A3826" strokeWidth={0.4} />
         <g className="garment">
           <path d={FLAP} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
           <path d={FLAP} fill="url(#nogi-cloth)" />
-          <path d={SLIT_EDGE} fill="none" stroke={VERMILION} strokeWidth={3} />
-          <path d={SLIT_BACK} fill="none" stroke={VERMILION} strokeWidth={2} opacity={0.8} />
-          <g clipPath="url(#nogi-knee-clip)"><WomanLeg /></g>
+          {!censored && (
+            <>
+              <path d={SLIT_EDGE} fill="none" stroke={VERMILION} strokeWidth={3} />
+              <path d={SLIT_BACK} fill="none" stroke={VERMILION} strokeWidth={2} opacity={0.8} />
+              <g clipPath="url(#nogi-knee-clip)"><WomanLeg /></g>
+            </>
+          )}
           <g fill="#6FA8F0" opacity={0.7}>
             {MOTIFS.slice(0, 6).map(([x, y]) => <path key={x} d={MOTIF(x, y)} />)}
           </g>
         </g>
-        <g className="nogitsune-slit-wide garment">
+        {!censored && <g className="nogitsune-slit-wide garment">
           <path d={SLIT_WIDE} fill="#7A2A20" />
           <path d={SLIT_WIDE} fill="#000000" opacity={0.25} />
           <g clipPath="url(#nogi-slit-wide-clip)">
@@ -862,7 +894,7 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
           </g>
           <g clipPath="url(#nogi-slit-wide-clip)"><WomanLeg /></g>
           <g clipPath="url(#nogi-knee-clip)"><WomanLeg /></g>
-        </g>
+        </g>}
 
         {WISPS.map(([x, y], i) => (
           <g key={x} className="kept" transform={`translate(${x} ${y}) scale(.3)`}>
@@ -879,8 +911,8 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
         <g className="garment">
           <Torso />
           <Bust />
-          <Neckline />
-          <g className="nogitsune-open-wide"><Neckline wide /></g>
+          {censored ? <ModestNeckline /> : <Neckline />}
+          {!censored && <g className="nogitsune-open-wide"><Neckline wide /></g>}
           <Sash />
         </g>
         <g className="nogitsune-clutch garment">
@@ -997,7 +1029,7 @@ const HIDE_MS = 1400
  * vida ela é a isca, a moça da lanterna (Nogitsune); ao sair dela a moça se assusta, brotam orelhas e caudas, a máscara
  * cai na estrada e a raposa surge da nuvem.
  */
-export function Kitsune({ hp, max, event, real = false }: { hp: number; max: number; event: DragonEvent | null; real?: boolean }) {
+export function Kitsune({ hp, max, event, real = false, censored = false }: { hp: number; max: number; event: DragonEvent | null; real?: boolean; censored?: boolean }) {
   const s = stageOf(hp, max)
   const lure = hp > max * LURE
   const reveal = useTurnOn(!lure, REVEAL_MS)
@@ -1010,6 +1042,7 @@ export function Kitsune({ hp, max, event, real = false }: { hp: number; max: num
   const motion = { '--amp': AMPLITUDE[s], '--cycle': `${CYCLE[s]}s` } as CSSProperties
 
   return (
+    <Censored.Provider value={censored}>
     <svg className={`kitsune ${lure ? 'lure' : ''} ${s === 4 ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={lure ? `Moça com uma lanterna na estrada de Inari, com ${hp} de ${max} pontos de vida` : `Kitsune com ${hp} de ${max} pontos de vida`}>
       <defs>
         {/* Mesmo degradê, em coordenadas absolutas, no corpo e no pescoço: a emenda entre os dois não aparece. */}
@@ -1282,5 +1315,6 @@ export function Kitsune({ hp, max, event, real = false }: { hp: number; max: num
         )}
       </g>}
     </svg>
+    </Censored.Provider>
   )
 }
