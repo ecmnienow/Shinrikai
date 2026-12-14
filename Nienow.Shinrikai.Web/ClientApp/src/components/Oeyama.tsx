@@ -13,10 +13,11 @@ import type { DragonEvent } from './Dragon'
 //
 // Ao fundo, a lua minguante de fim de noite (ariake no tsuki) e as cristas do Ōe sobre o mar de nuvens (unkai) pelo
 // qual o monte é conhecido; à esquerda, a trilha da crista por onde sobe o bando e o rio com a moça lavando a roupa;
-// atrás, os cedros (sugi). À direita, o paredão com a boca da caverna, os portões de ferro cravejados abertos, as
-// fogueiras em cesto (kagaribi) e os barris de saquê (komodaru) com o grande copo laqueado do banquete. A cada faixa,
-// mais yamabushi aparecem na trilha e as fogueiras baixam; derrotado o oni, amanhece, as fogueiras viram fumaça e a
-// moça se levanta. Na isca o oni dorme bêbado na caverna: só os olhos e o bafo, o kanabō encostado na rocha.
+// atrás, os cedros (sugi). À direita, o paredão com a boca da caverna, os portões de ferro cravejados, as fogueiras em
+// cesto (kagaribi) e os barris de saquê (komodaru) com o grande copo laqueado do banquete. A cada faixa, mais
+// yamabushi aparecem na trilha e as fogueiras baixam; derrotado o oni, amanhece, as fogueiras viram fumaça e a moça se
+// levanta. A isca tem dois tempos: de vida cheia os portões estão trancados (só a brasa vaza pela fresta e o golpe os
+// sacode); no primeiro ponto perdido eles se escancaram e o oni, desperto lá dentro, encara antes de sair.
 //
 // Fora da isca o oni desce a crista e se afasta da caverna: as camadas correm para a direita em paralaxe (o Oni.tsx
 // move cada uma pela fração da velocidade do chão em data-depth). As de data-period se repetem a cada W e rolam sem
@@ -82,15 +83,14 @@ const SASA = [-4, 60, 190, 330].map((x, k) => [0, 1, 2, 3, 4].map((i) => {
   return `M${x} 196q${num(dx * 0.5 - dy * 0.15)} ${num(dy * 0.5 + dx * 0.15)} ${num(dx)} ${num(dy)}q${num(-dx * 0.3)} ${num(-dy * 0.1)} ${num(-dx)} ${num(-dy)}`
 }).join('')).join('')
 const CAVE = 'M272 204L274 132C276 108 292 92 312 92C334 92 350 108 352 132L354 204Z'
-// Portões de ferro abertos para fora, vistos de viés, com as faixas e os cravos.
-const DOORS = [[[258, 206], [258, 116], [272, 124], [272, 202]], [[354, 202], [354, 124], [369, 114], [369, 206]]] as Pt[][]
-const doorAt = (q: Pt[], u: number, v: number): Pt => {
-  const top: Pt = [q[1][0] + (q[2][0] - q[1][0]) * u, q[1][1] + (q[2][1] - q[1][1]) * u]
-  const bottom: Pt = [q[0][0] + (q[3][0] - q[0][0]) * u, q[0][1] + (q[3][1] - q[0][1]) * u]
-  return [top[0] + (bottom[0] - top[0]) * v, top[1] + (bottom[1] - top[1]) * v]
-}
-const DOOR_BANDS = DOORS.map((q) => [0.12, 0.38, 0.64, 0.9].map((v) => `M${num(doorAt(q, 0, v)[0])} ${num(doorAt(q, 0, v)[1])}L${num(doorAt(q, 1, v)[0])} ${num(doorAt(q, 1, v)[1])}`).join(''))
-const DOOR_STUDS = DOORS.flatMap((q) => [0.06, 0.18, 0.32, 0.44, 0.58, 0.7, 0.84, 0.96].flatMap((v) => [0.25, 0.5, 0.75].map((u) => doorAt(q, u, v))))
+// Folha do portão de ferro, com a dobradiça em x = 0 e o meio da boca em x = 40: a de cá na dobradiça esquerda (273),
+// a de lá espelhada na direita (353). Fechadas, as duas folhas tapam a boca em arco; abertas, giram para fora.
+const HINGES = [273, 353]
+const LEAF = 'M0 206L1 132C3 108 19 92 40 92V206Z'
+const LEAF_RIM = 'M3.4 134C5 112 20 97.4 40 97.4'
+const LEAF_BANDS = [118, 140, 162, 184, 200]
+const LEAF_PLANKS = 'M10 108V206M20 99V206M30 94V206'
+const LEAF_STUDS = LEAF_BANDS.flatMap((y) => [5, 15, 25, 35].map((u) => [u, y]))
 // Fogueiras em cesto de ferro, sobre o tripé; o fogo baixa a cada faixa e se apaga na derrota.
 const FIRES = [226, 246]
 const FIRE = [1, 0.85, 0.65, 0.42, 0]
@@ -108,10 +108,10 @@ function Loop({ depth, children }: { depth: number; children: ReactNode }) {
   )
 }
 
-export function Oeyama({ s, lure, event, trek }: { s: number; lure: boolean; event: DragonEvent | null; trek: boolean }) {
+export function Oeyama({ s, lure, sealed, event, trek }: { s: number; lure: boolean; sealed: boolean; event: DragonEvent | null; trek: boolean }) {
   const stage = lure ? 0 : s
   return (
-    <g className={`oeyama s${stage} ${trek ? 'trek' : ''}`}>
+    <g className={`oeyama s${stage} ${trek ? 'trek' : ''} ${sealed ? 'sealed' : ''}`}>
       <defs>
         <linearGradient id="oeyama-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#0A0C1C" />
@@ -162,6 +162,7 @@ export function Oeyama({ s, lure, event, trek }: { s: number; lure: boolean; eve
         </linearGradient>
         <clipPath id="oeyama-frame"><rect x={X0} y={Y0} width={W} height={H} rx={10} /></clipPath>
         <clipPath id="oeyama-cave-clip"><path d={CAVE} /></clipPath>
+        <clipPath id="oeyama-leaf"><path d={LEAF} /></clipPath>
       </defs>
       <g clipPath="url(#oeyama-frame)">
         <rect x={X0} y={Y0} width={W} height={H} fill="url(#oeyama-sky)" />
@@ -229,22 +230,45 @@ export function Oeyama({ s, lure, event, trek }: { s: number; lure: boolean; eve
         <path d={CLIFF} fill="url(#oeyama-rock)" />
         <path d={CLIFF_CRACKS} fill="none" stroke="#141012" strokeWidth={1} strokeLinecap="round" />
         <path d={LEDGES} fill="none" stroke="#6A6268" strokeWidth={0.9} opacity={0.6} />
+        {/* Luz das fogueiras tremendo no paredão. */}
+        <ellipse className="oeyama-firelight" cx="246" cy="164" rx="34" ry="46" fill="url(#oeyama-glow)" style={{ '--fire': FIRE[stage] } as CSSProperties} />
         <path d="M240 140L237 118L244 92L241 62L249 36L246 10" fill="none" stroke="#6A6268" strokeWidth={0.8} opacity={0.5} />
         <path d={CAVE} fill="url(#oeyama-cave)" />
         <g clipPath="url(#oeyama-cave-clip)">
           {/* Brasa do banquete lá no fundo; apaga com as fogueiras. */}
           <ellipse className="oeyama-feast" cx="314" cy="170" rx="30" ry="22" fill="url(#oeyama-glow)" style={{ '--fire': FIRE[stage] } as CSSProperties} />
-          {lure && <Sleeper event={event} />}
+          {lure && <Sleeper event={event} awake={!sealed} />}
           {BARRELS.map(([x, y, r], k) => <Barrel key={k} at={[x, y]} r={r} tipped={stage >= 2 && k === 2} />)}
         </g>
         <path d="M274 132C276 108 292 92 312 92C334 92 350 108 352 132" fill="none" stroke="#141012" strokeWidth={2} />
-        {DOORS.map((q, k) => (
-          <g key={k}>
-            <path d={`M${q.map(([x, y]) => `${x} ${y}`).join('L')}Z`} fill="#24262C" stroke="#0C0C10" strokeWidth={1} />
-            <path d={DOOR_BANDS[k]} stroke="#3E424A" strokeWidth={1.6} />
-          </g>
-        ))}
-        {DOOR_STUDS.map(([x, y], k) => <circle key={k} cx={num(x)} cy={num(y)} r="0.9" fill="#6A6E78" />)}
+        {/* Trancado, a brasa do banquete vaza pela fresta entre as folhas e por baixo delas. */}
+        <g className="oeyama-seam">
+          <path d="M313 94V206" stroke="#FF8A2A" strokeWidth={1.4} />
+          <ellipse cx="313" cy="206" rx="34" ry="2.4" fill="url(#oeyama-glow)" />
+        </g>
+        <g className={`oeyama-gate ${event ? `jolt${event.id % 2}` : ''}`}>
+          {HINGES.map((x, k) => (
+            <g key={x} transform={`translate(${x} 0) scale(${k ? -1 : 1} 1)`}>
+              <g className="oeyama-door" style={{ '--i': k } as CSSProperties}>
+                <path d={LEAF} fill="#24262C" stroke="#0C0C10" strokeWidth={1} />
+                <g clipPath="url(#oeyama-leaf)">
+                  <path d={LEAF_PLANKS} stroke="#16181C" strokeWidth={0.8} />
+                  <path d={LEAF_BANDS.map((y) => `M0 ${y}H40`).join('')} stroke="#3E424A" strokeWidth={2.2} />
+                  <path d={LEAF_BANDS.map((y) => `M0 ${y + 1.1}H40`).join('')} stroke="#0E0E12" strokeWidth={0.5} />
+                </g>
+                <path d={LEAF_RIM} fill="none" stroke="#3E424A" strokeWidth={1.6} />
+                <path d="M-1.6 122h3.2v8h-3.2ZM-1.6 186h3.2v8h-3.2Z" fill="#3E424A" stroke="#0C0C10" strokeWidth={0.4} />
+                {LEAF_STUDS.map(([u, y], i) => <circle key={i} cx={u} cy={y} r="1" fill="#6A6E78" />)}
+                {/* Argola de bronze presa a uma placa com cara de oni, no meio da folha. */}
+                <circle cx="32" cy="152" r="3" fill="#3A3226" stroke="#0E0C08" strokeWidth={0.4} />
+                <path d="M30.4 151.2l0.8 -1.8M33.6 151.2l-0.8 -1.8" stroke="#8A7A50" strokeWidth={0.5} />
+                <circle cx="32" cy="157" r="3.4" fill="none" stroke="#8A7A50" strokeWidth={0.9} />
+                {/* Fechada, o lado que encosta na outra folha pega a luz da fresta. */}
+                <path className="oeyama-lit-edge" d="M39.4 92V206" stroke="#FF9A3A" strokeWidth={0.9} />
+              </g>
+            </g>
+          ))}
+        </g>
         {FIRES.map((x, k) => <Kagaribi key={k} x={x} fire={FIRE[stage]} />)}
         <Cup at={[284, 210]} spilled={stage >= 1} />
         </g>
@@ -270,7 +294,9 @@ function Yamabushi({ at: [x, y], k, torch }: { at: Pt; k: number; torch: boolean
       {torch ? (
         <>
           <path d="M2.4 -8L4.4 -13.6" stroke="#5A3A22" strokeWidth={0.8} />
-          <path className="oeyama-flame" d="M4.4 -13.6q-1.4 -2 0 -4.4q1.6 2.4 0 4.4Z" fill="#FFB24A" />
+          <path d="M3.6 -13.4l1.6 0.4" stroke="#3A2416" strokeWidth={1} />
+          <path className="oeyama-flame" d="M4.4 -13.6q-1.8 -2.2 -0.4 -4.6q0.4 1.2 1 0.6q0.6 -1.6 0.2 -2.6q2.2 2.8 1 6.2Z" fill="#E2601C" />
+          <path className="oeyama-flame" d="M4.5 -13.8q-0.8 -1.4 0 -3q0.9 1.6 0 3Z" fill="#FFE08A" />
         </>
       ) : <path d="M2.6 -13.4L3.2 0" stroke="#8A6A44" strokeWidth={0.6} />}
     </g></g>
@@ -308,23 +334,58 @@ function Washer({ at: [x, y], freed }: { at: Pt; freed: boolean }) {
   )
 }
 
-/** Kagaribi: cesto de ferro sobre o tripé, com o fogo, as fagulhas e, apagado, a fumaça. */
+// Línguas de fogo da kagaribi, de trás (vermelho-escuro) para o miolo (branco): [dx, altura, meia-largura, inclinação, camada].
+const TONGUES = [
+  [-3.6, 15, 2.6, -3, 0], [0.4, 24, 3.4, 1.5, 0], [3.8, 17, 2.6, 3.5, 0],
+  [-2.2, 18, 3, -1.5, 1], [2, 21, 3, 2, 1], [-4.2, 10, 1.8, -2.5, 1], [4.4, 11, 1.8, 2.5, 1],
+  [-0.8, 15, 2.6, -0.5, 2], [1.6, 13, 2, 1.2, 2],
+  [0, 9, 1.8, 0.4, 3], [0.2, 5, 1, 0, 4],
+]
+const FLAME = ['#A8281A', '#E2601C', '#FF9A2E', '#FFD86A', '#FFF6DA']
+// Língua de fogo: sobe torcida até a ponta, mais cheia de um lado; [dx, altura, meia-largura, inclinação].
+const tongue = (x: number, base: number, [dx, h, w, lean]: number[]) => {
+  const cx = x + dx
+  return `M${num(cx - w)} ${base}C${num(cx - w * 1.3)} ${num(base - h * 0.4)} ${num(cx + lean - w * 0.7)} ${num(base - h * 0.62)} ${num(cx + lean)} ${num(base - h)}C${num(cx + lean + w * 0.1)} ${num(base - h * 0.6)} ${num(cx + w * 1.25)} ${num(base - h * 0.38)} ${num(cx + w)} ${base}Z`
+}
+// Achas de pinho (matsu) rachadas, cruzadas acima da borda do cesto, com a brasa no corte.
+const LOGS = [[-5, 3, -3, -7], [5, 3, 2.6, -7.4], [-1.4, 3.6, 1.8, -6.4]]
+
+/**
+ * Kagaribi: cesto de ferro sobre o tripé com as achas de pinho. O fogo é uma pilha de línguas em cinco camadas, do
+ * vermelho de trás ao miolo branco, cada uma lambendo no seu ritmo; pedaços soltos sobem e somem, as fagulhas voam,
+ * a fumaça escura sobe do topo e a luz pulsa no chão e no paredão. Apagado, só fumaça e a brasa nas achas.
+ */
 function Kagaribi({ x, fire }: { x: number; fire: number }) {
   return (
     <g>
+      {fire > 0 && <ellipse className="oeyama-firelight" cx={x} cy="212" rx="26" ry="5" fill="url(#oeyama-glow)" style={{ '--fire': fire } as CSSProperties} />}
       <path d={`M${x - 7} 214L${x} 178L${x + 7} 214M${x} 178V214`} stroke="#141012" strokeWidth={1.4} />
-      <path d={`M${x - 6} 172L${x + 6} 172L${x + 4} 180H${x - 4}Z`} fill="#1C1C20" stroke="#0A0A0C" strokeWidth={0.6} />
-      <path d={`M${x - 5} 174.6H${x + 5}M${x - 4} 177.4H${x + 4}M${x - 3} 172V180M${x} 172V180M${x + 3} 172V180`} stroke="#3A3A40" strokeWidth={0.5} />
+      <path d={`M${x - 7.6} 214h2.4M${x + 5.2} 214h2.4M${x - 4} 196h8`} stroke="#141012" strokeWidth={1} />
+      {LOGS.map(([dx, dy, ex, ey], k) => (
+        <g key={k}>
+          <path d={`M${x + dx} ${174 + dy}l${ex} ${ey}`} stroke="#2A1A10" strokeWidth={2.2} strokeLinecap="round" />
+          <circle className={fire > 0 ? 'oeyama-ember' : undefined} cx={x + dx + ex} cy={174 + dy + ey} r="1.1" fill={fire > 0 ? '#FF8A2A' : '#6A2A14'} style={{ '--i': k } as CSSProperties} />
+        </g>
+      ))}
       {fire > 0 ? (
-        <g className="oeyama-fire" style={{ '--fire': fire, transformOrigin: `${x}px 172px` } as CSSProperties}>
-          <circle cx={x} cy="166" r="18" fill="url(#oeyama-glow)" />
-          <path d={`M${x - 5} 172Q${x - 7} 162 ${x - 2} 156Q${x - 1} 162 ${x + 1} 160Q${x + 2} 150 ${x + 4} 148Q${x + 8} 160 ${x + 5} 172Z`} fill="#F27A22" />
-          <path d={`M${x - 2} 172Q${x - 3} 165 ${x} 162Q${x + 1} 166 ${x + 3} 164Q${x + 4} 168 ${x + 2} 172Z`} fill="#FFE08A" />
-          {[0, 1, 2].map((i) => <circle key={i} className="oeyama-spark" cx={x - 2 + i * 2} cy="156" r="0.7" fill="#FFC46A" style={{ '--i': i } as CSSProperties} />)}
+        <g className="oeyama-fire" style={{ '--fire': fire, transformOrigin: `${x}px 173px` } as CSSProperties}>
+          <circle className="oeyama-halo" cx={x} cy="160" r="26" fill="url(#oeyama-glow)" />
+          {[0, 1].map((i) => <path key={i} className="oeyama-fume" d={`M${x} 150q-3 -8 1 -15q4 -7 0 -14`} fill="none" stroke="#3A3438" strokeWidth={2.6} strokeLinecap="round" style={{ '--i': i } as CSSProperties} />)}
+          {TONGUES.map((t, k) => (
+            <path key={k} className="oeyama-tongue" d={tongue(x, 174, t)} fill={FLAME[t[4]]} style={{ '--i': k, '--d': `${num(0.34 + (k % 4) * 0.09)}s`, '--sway': `${num((noise(k + 5700 + x) - 0.5) * 16)}deg` } as CSSProperties} />
+          ))}
+          {[0, 1, 2].map((i) => <path key={i} className="oeyama-wisp" d={`M${x - 1 + i} 152q-1.4 -2.4 0 -5q1.4 2.6 0 5Z`} fill={FLAME[2]} style={{ '--i': i } as CSSProperties} />)}
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <circle key={i} className="oeyama-spark" cx={x - 3 + i * 1.2} cy="154" r={i % 2 ? 0.5 : 0.75} fill="#FFC46A" style={{ '--i': i, '--dx': `${num((noise(i + 5800 + x) - 0.5) * 16)}px` } as CSSProperties} />
+          ))}
         </g>
       ) : (
         [0, 1].map((i) => <path key={i} className="oeyama-smoke" d={`M${x} 170q-4 -8 1 -14q4 -6 -1 -12`} fill="none" stroke="#8A8A90" strokeWidth={1.6} strokeLinecap="round" style={{ '--i': i } as CSSProperties} />)
       )}
+      {/* Cesto de ferro por cima da base do fogo, com a borda em brasa. */}
+      <path d={`M${x - 6} 172L${x + 6} 172L${x + 4} 180H${x - 4}Z`} fill="#1C1C20" stroke="#0A0A0C" strokeWidth={0.6} />
+      <path d={`M${x - 5} 174.6H${x + 5}M${x - 4} 177.4H${x + 4}M${x - 3} 172V180M${x} 172V180M${x + 3} 172V180`} stroke="#3A3A40" strokeWidth={0.5} />
+      {fire > 0 && <path className="oeyama-hot" d={`M${x - 6} 172H${x + 6}`} stroke="#E2581C" strokeWidth={0.8} style={{ '--fire': fire } as CSSProperties} />}
     </g>
   )
 }
@@ -353,10 +414,13 @@ function Cup({ at: [x, y], spilled }: { at: Pt; spilled: boolean }) {
   )
 }
 
-/** Isca: o oni dorme bêbado no fundo da caverna; só os olhos piscam e o bafo sai no ronco. Atacado, arregala os olhos. */
-function Sleeper({ event }: { event: DragonEvent | null }) {
+/**
+ * Isca: o oni bêbado no fundo da caverna. Dormindo, só os olhos piscam e o bafo sai no ronco; atacado, arregala os
+ * olhos. Desperto (portões abertos), encara de olhos acesos e bufa curto, ainda sem sair.
+ */
+function Sleeper({ event, awake }: { event: DragonEvent | null; awake: boolean }) {
   return (
-    <g key={event?.id} className={`oeyama-sleeper ${event?.kind ?? ''}`}>
+    <g key={event?.id} className={`oeyama-sleeper ${event?.kind ?? ''} ${awake ? 'awake' : ''}`}>
       <path d="M286 140Q312 118 342 142Q330 130 312 130Q294 130 286 140Z" fill="#2A0C08" opacity={0.8} />
       {[300, 322].map((x) => (
         <g key={x} className="oeyama-eye" style={{ transformOrigin: `${x}px 128px` } as CSSProperties}><g transform={`translate(${x} 128) scale(1.6) translate(${-x} -128)`}>

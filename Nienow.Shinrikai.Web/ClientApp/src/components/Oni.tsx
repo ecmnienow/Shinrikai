@@ -870,7 +870,8 @@ function Hair({ layer, fill, live, edge }: { layer: ReturnType<typeof locks>; fi
  * surgem hematomas, a ponta do chifre quebrado cai girando e fica para trás, e o kanabō arrastado risca a terra; de
  * quatro, as garras arranham o chão; derrotado, o último bafo sobe e some.
  */
-// Acima desta fração da vida é a isca: ele dorme na caverna; ao sair dela, sai andando da boca da caverna (CSS).
+// Acima desta fração da vida é a isca: de vida cheia ele dorme atrás dos portões trancados; no primeiro ponto perdido
+// eles se abrem e ele encara lá de dentro; abaixo dela sai andando da boca da caverna (CSS).
 const LURE = 0.875
 const REVEAL_MS = 2400
 const HIDE_MS = 1400
@@ -878,6 +879,7 @@ const HIDE_MS = 1400
 export function Oni({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
   const s = stageOf(hp, max)
   const lure = max > 0 && hp / max > LURE
+  const sealed = max > 0 && hp >= max
   const reveal = useTurnOn(!lure, REVEAL_MS)
   const hide = useTurnOn(lure, HIDE_MS)
   const skin = SKIN[s]
@@ -981,7 +983,7 @@ export function Oni({ hp, max, event }: { hp: number; max: number; event: Dragon
   )
 
   return (
-    <svg ref={svg} className={`oni s${s} ${s === 4 ? 'dead' : ''}`} style={vars} viewBox="-95 -17 470 238" role="img" aria-label={lure ? `Oni dormindo bêbado na caverna do Ōeyama, com ${hp} de ${max} pontos de vida` : `Oni com ${hp} de ${max} pontos de vida`}>
+    <svg ref={svg} className={`oni s${s} ${s === 4 ? 'dead' : ''}`} style={vars} viewBox="-95 -17 470 238" role="img" aria-label={sealed ? `Portões de ferro trancados na caverna do Ōeyama, com o oni dormindo lá dentro, com ${hp} de ${max} pontos de vida` : lure ? `Oni desperto na caverna do Ōeyama, de portões abertos, com ${hp} de ${max} pontos de vida` : `Oni com ${hp} de ${max} pontos de vida`}>
       <defs>
         <linearGradient id="oni-shade" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#FFC0A0" stopOpacity={0.22} />
@@ -1026,7 +1028,7 @@ export function Oni({ hp, max, event }: { hp: number; max: number; event: Dragon
         </radialGradient>
       </defs>
 
-      <Oeyama s={s} lure={lure} event={event} trek={moving} />
+      <Oeyama s={s} lure={lure} sealed={sealed} event={event} trek={moving} />
       {lure && <g transform={`translate(364 ${GROUND + 8 - 0.12 * CLUB_LEN}) rotate(${-82 - CLUB_DIR}) translate(${-GRIP[0]} ${-GRIP[1]})`}><Club s={0} /></g>}
       <g key={s} fill="#9A8A74" clipPath="url(#oeyama-frame)">
         <path d={ground(step)} opacity={0.35} stroke="#9A8A74" strokeWidth={0.6}>
