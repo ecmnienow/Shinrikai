@@ -2007,3 +2007,100 @@ details { margin-top: 0.75rem; }
 .creature-stage.undressed .garment { display: none; }
 .creature-stage:not(:has(.garment)) .dress { display: none; }
 .creature-stage:not(:has(.bodies)) .body-choice { display: none; }
+/* Dragão do vento: na isca é a estátua de pedra parada (statue: o corpo pausado, o cenário segue vivo). Ao acordar
+   (wake, 2,6 s = WAKE_MS no WindDragon) a cor volta às penas aos poucos, as rachaduras acendem, as lascas estouram e o
+   pedestal afunda; curado de volta (sleep), a cor some até a pedra e o pedestal volta. */
+.wind-lair { position: relative; }
+.wind-lair.statue .dragon-glide, .wind-lair.statue .dragon-glide * { animation-play-state: paused !important; }
+.wind-lair.statue :is(.dragon-smoke, .dragon-ember) { display: none; }
+.wind-lair:is(.wake, .sleep) svg.dragon > g :is(path, use, ellipse, circle) { transition: fill 1.8s ease-in-out 0.3s, stroke 1.8s ease-in-out 0.3s; }
+.wind-lair.sleep .wind-stone { animation: wind-show 1.8s ease-in backwards; }
+@keyframes wind-show { from { opacity: 0; } }
+.wind-crack, .wind-dust { opacity: 0; }
+.wind-lair.wake .wind-crack { animation: wind-crack 1.1s ease-out; }
+@keyframes wind-crack { 20% { opacity: 1; } }
+.wind-shard, .wind-dust, .wind-pluck, .wind-gust g, .wind-nest { transform-box: fill-box; transform-origin: center; }
+.wind-shard { opacity: 0; }
+.wind-lair.wake .wind-shard { animation: wind-shard 1.3s cubic-bezier(0.3, 0, 0.8, 1) calc(0.35s + var(--i) * 0.015s) both; }
+@keyframes wind-shard { from { opacity: 1; } to { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--r); } }
+.wind-lair.wake .wind-dust { animation: wind-dust 1.6s ease-out 0.4s; }
+@keyframes wind-dust { from { opacity: 0.7; scale: 0.3 0.5; } to { opacity: 0; scale: 1.4 2; } }
+.wind-lair.wake .teo-plinth { animation: teo-crumble 1.4s ease-in 0.5s forwards; }
+@keyframes teo-crumble { 30% { translate: 1px 1px; } to { translate: 0 18px; opacity: 0; } }
+.wind-lair.sleep .teo-plinth { animation: wind-show 1.2s ease-out backwards; }
+/* Correntes de ar passando pelo corpo, o fio da narina, as penas que voam no golpe e as espirais do sopro no ataque. */
+.wind-streak { stroke-dasharray: 60 600; animation: wind-streak calc(1.4s + var(--d) * 1s) linear calc(var(--d) * -2s) infinite; }
+@keyframes wind-streak { from { stroke-dashoffset: 660; } to { stroke-dashoffset: 0; } }
+.wind-breath { stroke-dasharray: 30; animation: wind-breath 2.4s ease-in-out infinite; }
+@keyframes wind-breath { from { stroke-dashoffset: 30; } to { stroke-dashoffset: -30; } }
+.wind-pluck { opacity: 0; }
+.hit .wind-pluck { animation: wind-pluck 1.3s cubic-bezier(0.2, 0.6, 0.4, 1) calc(var(--i) * 0.03s); }
+@keyframes wind-pluck { from { opacity: 1; } to { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--r); } }
+.wind-gust g, .wind-gust > path { opacity: 0; }
+.attack .wind-gust g { animation: wind-gust 0.9s ease-out var(--d); }
+.attack .wind-gust > path { animation: wind-gust-line 0.7s ease-out; }
+@keyframes wind-gust { from { opacity: 0; translate: 20px 0; scale: 0.4; } 25% { opacity: 1; } to { opacity: 0; translate: -60px 0; scale: 1.4; rotate: -200deg; } }
+@keyframes wind-gust-line { 20% { opacity: 0.8; } to { opacity: 0; translate: -40px 0; } }
+/* Teotihuacan: nuvens correndo, capim e pirules deitando no vento (--bend), redemoinhos, poeira, folhas e chuva. */
+.teo-drift { animation: teo-drift var(--drift) linear infinite; }
+@keyframes teo-drift { from { translate: -680px 0; } to { translate: 0 0; } }
+.teo-sway { transform-box: view-box; animation: teo-sway calc(1.6s + var(--i) * 0.13s) ease-in-out infinite alternate; }
+@keyframes teo-sway { from { rotate: calc(var(--bend) * 0.4); } to { rotate: var(--bend); } }
+.teo-devil { animation: teo-devil 7s ease-in-out calc(var(--i) * -3s) infinite alternate; }
+@keyframes teo-devil { from { translate: -60px 0; } to { translate: 80px 0; } }
+.teo-spin { animation: teo-spin 0.6s linear infinite; }
+@keyframes teo-spin { to { stroke-dashoffset: -24; } }
+.teo-mote { animation: teo-mote var(--t) linear var(--d) infinite; }
+@keyframes teo-mote { from { translate: -20px var(--y); } 50% { translate: 330px calc(var(--y) - 14px); } to { translate: 700px var(--y); } }
+.teo-leaf { animation-name: teo-leaf; }
+@keyframes teo-leaf { from { translate: -20px var(--y); rotate: 0deg; } 50% { translate: 330px calc(var(--y) - 24px); rotate: 300deg; } to { translate: 700px var(--y); rotate: 620deg; } }
+.teo-rain { animation: teo-rain var(--t) linear var(--d) infinite; }
+@keyframes teo-rain { from { translate: var(--x) -20px; } to { translate: calc(var(--x) + 30px) 340px; } }
+.teo-calm .teo-rain { animation-name: teo-drizzle; }
+@keyframes teo-drizzle { from { translate: var(--x) -20px; } to { translate: var(--x) 340px; } }
+@media (prefers-reduced-motion: reduce) { .teo *, .wind-lair .wind-streak, .wind-lair .wind-breath { animation: none !important; } }
+/* Dragão do vento, detalhes: penas que se soltam e voam para trás, poeira onde cada pé pousa (na fase dele, no ritmo
+   do passo), gotas escorrendo das penas na chuva, a fumaça do copal e a brasa do incensário, que o vento do despertar
+   apaga junto com as oferendas, e as gotas caindo nas poças da derrota. */
+.wind-molt { opacity: 0; transform-box: fill-box; transform-origin: center; animation: wind-molt var(--t) ease-in var(--d) infinite; }
+@keyframes wind-molt { 10% { opacity: 1; } 80% { opacity: 0.8; } to { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--r); } }
+.wind-puff circle { opacity: 0; transform-box: fill-box; transform-origin: center; animation: wind-puff var(--cycle) ease-out calc(var(--cycle) * (var(--p) + 0.25 + var(--j) * 0.03) * -1) infinite; }
+@keyframes wind-puff { 0% { opacity: 0.55; scale: 0.3; } 45% { opacity: 0; scale: 1.8; translate: 12px -5px; } 100% { opacity: 0; } }
+.wind-drip { animation: wind-drip 1.8s ease-in var(--d) infinite; }
+@keyframes wind-drip { 0%, 30% { translate: 0 0; opacity: 0.7; } to { translate: 0 14px; opacity: 0; } }
+.wind-copal path { stroke-dasharray: 20 6; animation: wind-copal calc(3s + var(--i) * 0.7s) linear infinite; }
+@keyframes wind-copal { to { stroke-dashoffset: -52; } }
+.wind-glow { animation: dragon-ember 1.6s linear infinite; }
+.wind-lair.wake .wind-copal { transform-box: view-box; transform-origin: 206px 296px; animation: wind-blow 0.6s ease-in forwards; }
+@keyframes wind-blow { to { skew: 50deg 0deg; opacity: 0; } }
+.wind-lair.wake .wind-offering { animation: wind-hide 1s ease-in 1.1s forwards; }
+@keyframes wind-hide { to { opacity: 0; translate: 0 6px; } }
+.wind-lair.sleep .wind-offering { animation: wind-show 1.2s ease-out backwards; }
+.wind-ripple { transform-box: fill-box; transform-origin: center; animation: wind-ripple 1.6s ease-out var(--d) infinite; }
+@keyframes wind-ripple { from { scale: 0.2; opacity: 0.8; } to { scale: 2.4; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wind-lair :is(.wind-copal path, .wind-glow, .wind-ripple, .wind-drip) { animation: none !important; } }
+/* A órbita dos glifos do vento e a crista do dorso que se eriça no golpe. */
+.wind-orbit { animation: wind-orbit 9s linear calc(var(--i) * -2.25s) infinite; }
+@keyframes wind-orbit { to { rotate: 360deg; } }
+.wind-ruffle { transform-box: fill-box; transform-origin: 50% 100%; }
+.hit .wind-ruffle { animation: wind-ruffle 0.5s ease-out; }
+@keyframes wind-ruffle { 30% { scale: 1.06 1.22; } }
+@media (prefers-reduced-motion: reduce) { .wind-lair .wind-orbit { animation: none !important; } }
+/* O sopro arrasta folhas, terra e pedrinhas girando. */
+.wind-gust .wind-debris { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.attack .wind-gust .wind-debris { animation: wind-debris 0.9s ease-out var(--d); }
+@keyframes wind-debris { 15% { opacity: 1; } to { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--r); } }
+/* Ao voltar a dormir, a frente da pedra sobe do chão à crista enquanto a cor some; parada, ela não aparece. */
+.wind-creep { opacity: 0; }
+.wind-lair.sleep .wind-creep { animation: wind-creep 1.8s ease-in-out; }
+@keyframes wind-creep { from { opacity: 0.9; translate: 0 310px; } 85% { opacity: 0.9; } to { opacity: 0; translate: 0 20px; } }
+/* Quetzais cruzando o céu da direita para a esquerda; o beija-flor que paira sobre o ninho da estátua e foge assim
+   que a pedra estoura, com o ninho caindo junto das lascas. */
+.wind-fly { animation: wind-fly var(--t) linear var(--d) infinite; }
+@keyframes wind-fly { from { translate: 0 0; } 50% { translate: -420px 14px; } to { translate: -860px -6px; } }
+.wind-hummer { animation: wind-hover 1.2s ease-in-out infinite alternate; }
+@keyframes wind-hover { to { translate: 1px -2px; } }
+.wind-lair.wake .wind-hummer { animation: wind-flee 1s ease-in forwards; }
+@keyframes wind-flee { 20% { translate: 6px -8px; } to { translate: 260px -180px; opacity: 0; } }
+.wind-lair.wake .wind-nest { animation: wind-shard 1.4s ease-in forwards; --dx: 30px; --dy: 170px; --r: 140deg; --i: 4; }
+@media (prefers-reduced-motion: reduce) { .wind-lair :is(.wind-fly, .wind-hummer) { animation: none !important; } }
