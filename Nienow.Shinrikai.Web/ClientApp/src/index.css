@@ -555,7 +555,8 @@ details { margin-top: 0.75rem; }
 .nogitsune-jiggle { transform-origin: 362px 141px; animation: nogitsune-jiggle 24s ease-in-out infinite, bust-breath 4.4s ease-in-out infinite; }
 .nogitsune-slit-wide { opacity: 0; animation: nogitsune-slit-wide 24s infinite; }
 .nogitsune-skirt-flutter { transform-box: view-box; transform-origin: 337px 198px; animation: nogitsune-skirt-flutter 0.6s ease-in-out infinite; }
-@keyframes nogitsune-skirt-flutter { 0%, 100% { rotate: 0deg; scale: 1 1; } 30% { rotate: 6deg; scale: 1.04 0.98; } 65% { rotate: -2deg; scale: 0.97 1.01; } }
+/* A aba de cá abre só até 0,6 do caminho. */
+@keyframes nogitsune-skirt-flutter { 0%, 100% { rotate: 0deg; scale: 0.6 1; } 30% { rotate: 3deg; scale: 0.63 0.98; } 65% { rotate: -1deg; scale: 0.58 1.01; } }
 /* Corpo realista (6,5 cabeças): o busto sobe inteiro e os pivôs vão para onde o mapa do corpo (Kitsune.tsx, toReal) leva os
    do corpo SD. O cabelo de dentro da cabeça e o balanço dos seios giram no sistema deles, que já sobe junto. */
 .nogitsune.real .bust { transform: translateY(-29.7px); }
@@ -563,7 +564,13 @@ details { margin-top: 0.75rem; }
 .nogitsune.real .nogitsune-body > .nogitsune-hair { transform-origin: 351.3px 53.3px; }
 .nogitsune.real .nogitsune-sleeve { transform-origin: 290px 123.2px; }
 .nogitsune.real .nogitsune-clutch { transform-origin: 403.7px 156.7px; }
-.nogitsune.real .nogitsune-skirt-flutter { transform-origin: 338.7px 173.1px; }
+.nogitsune.real .nogitsune-skirt-flutter { transform-origin: 337.2px 171.3px; }
+/* Mãos e seios do tamanho do corpo realista: a mão encolhe em volta do pulso (no espaço de Hand e de HAND) e o seio em
+   volta da raiz no peito (origem em Mound), com a aréola de volta ao tamanho dela (Areola). */
+.nogitsune.real .nogitsune-palm { transform-box: view-box; transform-origin: 301px 150px; scale: 0.78; }
+.nogitsune.real .nogitsune-palm.near { transform-origin: 264px 143px; }
+.nogitsune.real .nogitsune-mound { transform-box: view-box; scale: 0.8; }
+.nogitsune.real .nogitsune-areola { transform-box: view-box; scale: 1.25; }
 .nogitsune-clutch { opacity: 0; transform-origin: 410px 184px; animation: nogitsune-clutch 24s ease-in-out infinite; }
 .nogitsune-hip-hand { animation: nogitsune-hip-hand 24s infinite; }
 .nogitsune-lantern-gust { transform-origin: 0 0; animation: nogitsune-lantern-gust 24s ease-in-out infinite; }

@@ -103,16 +103,21 @@ export function reshape(root: SVGGElement, skip: string, warpOf: (el: Element) =
       return [w.x, w.y]
     }
   }
-  const rigid = [...root.querySelectorAll('.rigid')].filter((el) => !el.parentElement?.closest('.rigid'))
+  // Cada peça é mapeada uma vez só (data-real), para quem chama poder repetir a cada render e pegar o que montou depois.
+  const fresh = (el: Element) => !(el as SVGElement).dataset.real
+  const rigid = [...root.querySelectorAll('.rigid')].filter((el) => fresh(el) && !el.parentElement?.closest('.rigid'))
   const moves = rigid.map((el) => {
     const b = (el as SVGGraphicsElement).getBBox()
     const parent = toRoot(el.parentElement!, root)
     const center = new DOMPoint(b.x + b.width / 2, b.y + b.height / 2).matrixTransform(toRoot(el, root))
     const from = center.matrixTransform(parent.inverse())
     const to = new DOMPoint(...warpOf(el)([center.x, center.y])).matrixTransform(parent.inverse())
-    return () => el.setAttribute('transform', `translate(${num(to.x - from.x)} ${num(to.y - from.y)}) ${el.getAttribute('transform') ?? ''}`)
+    return () => {
+      el.setAttribute('transform', `translate(${num(to.x - from.x)} ${num(to.y - from.y)}) ${el.getAttribute('transform') ?? ''}`)
+      ;(el as SVGElement).dataset.real = '1'
+    }
   })
-  const parts = [...root.querySelectorAll('path, ellipse, circle, rect')].filter((el) => !el.closest(`${skip}, .rigid`))
+  const parts = [...root.querySelectorAll('path, ellipse, circle, rect')].filter((el) => fresh(el) && !el.closest(`${skip}, .rigid`))
   const edits = parts.map((el) => {
     const f = local(el)
     const attr = (name: string) => Number(el.getAttribute(name) ?? 0)
@@ -146,5 +151,8 @@ export function reshape(root: SVGGElement, skip: string, warpOf: (el: Element) =
   })
   // Mede tudo antes de gravar: um deslocamento gravado mudaria a medida dos que vêm depois.
   moves.forEach((move) => move())
-  edits.forEach((edit) => edit())
+  edits.forEach((edit, i) => {
+    edit()
+    ;(parts[i] as SVGElement).dataset.real = '1'
+  })
 }
