@@ -621,17 +621,12 @@ export const GAIT_PHASES = { front: 0.25, hind: 0, farFront: 0.75, farHind: 0.5 
 // perde contato por vez e as outras três continuam sustentando o corpo na projeção 2D.
 export const GAIT_SWING = 0.25
 
-// Transferência de apoio visual: cada pata cria um pulso suave ao tocar o solo.
-// Não é uma simulação de massa/força; é um sinal 2D sincronizado às quatro fases reais da passada.
-const smootherStep01 = (t: number) => {
-  const v = clamp(t)
-  return v * v * (3 - 2 * v)
-}
+// Carga de cada pata ao pousar: sobe do zero e volta a ele (sin²), sem degrau no toque, para o corpo amortecer
+// o peso em vez de dar um tranco.
 const SUPPORT_TRANSFER_WINDOW = 0.34
 const footTransferPulse = (progress: number, phase: number) => {
-  const p = ((progress + phase) % 1 + 1) % 1
-  const elapsed = (p - GAIT_SWING + 1) % 1
-  return elapsed >= SUPPORT_TRANSFER_WINDOW ? 0 : 1 - smootherStep01(elapsed / SUPPORT_TRANSFER_WINDOW)
+  const elapsed = (((progress + phase - GAIT_SWING) % 1) + 1) % 1
+  return elapsed >= SUPPORT_TRANSFER_WINDOW ? 0 : Math.sin((Math.PI * elapsed) / SUPPORT_TRANSFER_WINDOW) ** 2
 }
 const pairTransfer = (progress: number, a: number, b: number) =>
   (footTransferPulse(progress, a) + footTransferPulse(progress, b)) / 2
@@ -649,12 +644,15 @@ export const supportTransferRateAt = (progress: number, stage: number) => {
   return Math.max(-1, Math.min(1, rate * 0.16))
 }
 
-export const HIP_BALANCE_MAX = 1.1
+export const HIP_BALANCE_MAX = 0.8
 const HIP_BALANCE_PIVOT: Pt = HIND_LIMB.rest[0]
+// O peito afunda quando a carga passa às dianteiras (ângulo negativo abaixa o que está à frente do quadril).
 export const hipBalanceAt = (progress: number, stage: number) =>
-  stage >= 3 ? 0 : HIP_BALANCE_MAX * AMPLITUDE[stage] * supportBalanceAt(progress)
-// O corpo desce e sobe duas vezes por ciclo, mais baixo no meio de cada passada.
-const bobOf = (p: number, s: number) => 1.5 * AMPLITUDE[s] * (1 - Math.cos(4 * Math.PI * p))
+  stage >= 3 ? 0 : -HIP_BALANCE_MAX * AMPLITUDE[stage] * supportBalanceAt(progress)
+// O corpo desce duas vezes por ciclo, no fundo pouco depois do pouso de cada pata de trás (0,25 e 0,75): o peso cai
+// sobre a pata já apoiada, nunca antes de ela tocar o chão.
+const BOB_LAG = 0.07
+const bobOf = (p: number, s: number) => AMPLITUDE[s] * (1 - Math.cos(4 * Math.PI * (p - BOB_LAG)))
 // A raiz das asas responde ao mesmo heave do tronco, em contrarrolagem sutil e no mesmo relógio walk.
 // O limite baixo evita que esta compensação altere a pose principal de batida da asa.
 export const WING_COUNTERROLL_MAX = 0.45
@@ -698,14 +696,15 @@ const groundSpeed = (s: number) => (2 * REACH * AMPLITUDE[s]) / ((1 - GAIT_SWING
  * chão com os dedos pendendo e volta à frente. A raiz desce com o corpo (bob) e o cotovelo é resolvido entre ela e o
  * punho, então a pata dobra sozinha quando o peso cai sobre ela.
  */
-const stride = (rest: Pt[], p: number, bob: number, a: number) => {
+const stride = (rest: Pt[], p: number, bob: number, pitch: number, a: number) => {
   const swing = p < GAIT_SWING
   const u = swing ? p / GAIT_SWING : (p - GAIT_SWING) / (1 - GAIT_SWING)
   const ease = (1 - Math.cos(Math.PI * u)) / 2
-  const w = swing ? Math.sin(Math.PI * u) * a : 0
+  // sin² em vez de sin: o pé sai e pousa com velocidade vertical zero, sem bater no chão.
+  const w = swing ? Math.sin(Math.PI * u) ** 2 * a : 0
   const dx = (swing ? 1 - 2 * ease : 2 * u - 1) * REACH * a
   const roll = (swing ? 12 * (1 - u) + 14 * Math.sin(Math.PI * u) : 12 * clamp((u - 0.6) / 0.4)) * a
-  const root: Pt = [rest[0][0], rest[0][1] + bob]
+  const root = spin([rest[0][0], rest[0][1] + bob], pitch, HIP_BALANCE_PIVOT)
   const knuckle: Pt = [rest[3][0] + dx, rest[3][1] - 7 * w]
   const wrist = add(knuckle, polar(-dist(rest[2], rest[3]), angleOf(rest[2], rest[3]) - roll))
   const [wx, wy] = [rest[2][0] - rest[0][0], rest[2][1] - rest[0][1]]
@@ -716,7 +715,7 @@ const stride = (rest: Pt[], p: number, bob: number, a: number) => {
 // Quadros do passo (o último repete o primeiro, para o laço não saltar); sem movimento, só a pose em pé; derrotado,
 // deitada; com uma pose fixa (pose), só ela.
 export const gaitPose = (rest: Pt[], phase: number, progress: number, stage: number): Pt[] =>
-  stride(rest, (progress + phase) % 1, bobOf(progress, stage), AMPLITUDE[stage])
+  stride(rest, (progress + phase) % 1, bobOf(progress, stage), hipBalanceAt(progress, stage), AMPLITUDE[stage])
 
 const posesOf = (limb: Limb, phase: number, s: number, pose?: Pt[]) => {
   if (s === 4) return [fk(limb.rest, limb.dead)]
@@ -1491,11 +1490,14 @@ function Wing({ s, look, far, limp }: { s: number; look: DragonLook; far?: boole
   )
 }
 
-/** Pequena rotação pélvica em torno da raiz do quadril, disparada pela transferência de apoio. */
-function HipBalance({ s, active, children }: { s: number; active: boolean; children: ReactNode }) {
+/**
+ * Pequena rotação pélvica em torno da raiz do quadril, disparada pela transferência de apoio. As patas vão num
+ * HipBalance invertido (feet), que desfaz o giro: a raiz delas já o segue em gaitPose e o pé apoiado fica no chão.
+ */
+function HipBalance({ s, active, feet, children }: { s: number; active: boolean; feet?: boolean; children: ReactNode }) {
   const clock = useContext(ClockContext)
   const phaseTimes = samples(GAIT_FRAMES)
-  const angles = active ? phaseTimes.map((p) => String(num(hipBalanceAt(p, s)))) : ['0']
+  const angles = active ? phaseTimes.map((p) => String(num((feet ? -1 : 1) * hipBalanceAt(p, s)))) : ['0']
   const move = useSettle(angles, angles.join('|'), 'walk', active ? phaseTimes : undefined)
   const begin = active ? clock.run('walk', CYCLE[s]) : undefined
   const transformOf = (angle: string) => `${angle} ${HIP_BALANCE_PIVOT[0]} ${HIP_BALANCE_PIVOT[1]}`
@@ -2023,8 +2025,10 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         )}
 
         {/* Andar em sequência lateral: trás de cá, frente de cá, trás de lá, frente de lá, a um quarto de ciclo. */}
+        <HipBalance s={s} active={hipBalanceActive} feet>
         <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.farFront} s={s} fill={far} dx={24} dy={-3} bones={bones('farFront')} pose={frontPose} />
         {kept('farHind') && <g className="dragon-glide" style={tilt}><Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.farHind} s={s} fill={far} dx={s === 4 ? 14 : 32} dy={-4} bones={bones('farHind')} pose={look.rest ? RESTING.hind : crawling ? TUCKED : undefined} /></g>}
+        </HipBalance>
 
         <g className="dragon-glide" style={tilt}>
           {bob}
@@ -2090,10 +2094,12 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
           </g>
         </g>
 
+        <HipBalance s={s} active={hipBalanceActive} feet>
         <g className="dragon-glide" style={tilt}>
           {kept('hind') ? <Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.hind} s={s} fill={skin} fields={hindCoat} rot={look.limb?.('hind', s)} bones={bones('hind')} pose={look.rest ? RESTING.hind : crawling ? TUCKED : undefined} /> : nearStump}
         </g>
         <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.front} s={s} fill={skin} fields={frontCoat} rot={look.limb?.('front', s)} bones={bones('front')} pose={frontPose} />
+        </HipBalance>
         {bare && nearWing}
         {kept('tail') && !bare && (
           <g className="dragon-glide" style={tilt}>
