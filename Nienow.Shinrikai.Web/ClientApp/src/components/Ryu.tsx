@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { add, at, blob, frame, noise, num, polar, pt, samples, STILL, type Pt } from './art'
 import { useTurnOn } from './BakeDanuki'
 import { stageOf, type DragonEvent } from './Dragon'
@@ -7,31 +7,72 @@ import { flashEvery, Itsukushima, Waterspout } from './Itsukushima'
 type Tufts = { outer: string; inner: string; strands: string }
 
 // Vértebras da cadeia e distância entre juntas.
-const N = 28
-const L = 21
+export const N = 28
+export const L = 21
 // Meia largura em cada junta: pescoço mais fino sob a juba, corpo cheio e cauda afinando até a ponta.
-const HALF = Array.from({ length: N + 1 }, (_, i) => (i === N ? 2.5 : (i < 3 ? 30 + i * 3 : i < 9 ? 40 : Math.max(7, 40 - (i - 9) * 1.65)) / 2))
+export const HALF = Array.from({ length: N + 1 }, (_, i) => (i === N ? 2.5 : (i < 3 ? 30 + i * 3 : i < 9 ? 40 : Math.max(7, 40 - (i - 9) * 1.65)) / 2))
 // Dobra de cada junta em graus, em voo e caído no chão; a raiz é a nuca (a cabeça fica fora da cadeia).
-const FLYING = [62, 1, 3, 3, 1, -8, -17, -17, -8, -14, -26, -14, -6, -12, -6, 13, 24, 13, 14, 26, 14, -4, -7, -4, -27, -27, -14, -26]
-const FALLEN = [-6, 6, 12, 12, 6, -6, -15, -18, -15, -6, 6, 15, 18, 15, 6, -6, -14, -17, -14, -6, 6, 12, 12, 6, -13, -31, -37, -31]
-const ROOT: Pt[] = [[206, 116], [128, 252]]
+export const FLYING = [62, 1, 3, 3, 1, -8, -17, -17, -8, -14, -26, -14, -6, -12, -6, 13, 24, 13, 14, 26, 14, -4, -7, -4, -27, -27, -14, -26]
+export const FALLEN = [-6, 6, 12, 12, 6, -6, -15, -18, -15, -6, 6, 15, 18, 15, 6, -6, -14, -17, -14, -6, 6, 12, 12, 6, -13, -31, -37, -31]
+export const ROOT: Pt[] = [[206, 116], [128, 252]]
 // Na isca ele dorme no fundo, estendido sob a água com ondulação mais rasa que a do chão: SUNK e a raiz dela.
 const SUNK = FALLEN.map((bend) => bend * 0.6)
 const SUNK_ROOT: Pt = [150, 286]
 // Linha da água na maré cheia: abaixo dela o corpo submerso aparece apagado; a sombra do voo cai sobre ela.
 const SEA = 258
 // Quanto da pose caída entra em cada faixa: exausto (≤25%), já voa baixo e sem força.
-const DROOP = [0, 0, 0.08, 0.35, 1]
-const SKIN = ['#2E8E6C', '#2C8466', '#3A7B64', '#55706A', '#666B69']
-const BELLY = ['#F0DFAE', '#E8D8AA', '#DDCFA6', '#CBC2A3', '#B4AE9E']
-const FIN = ['#D6402A', '#C8402C', '#AE4531', '#894B3D', '#6B4D46']
-const FLAME = ['#F6A83C', '#EE9F3C', '#D79441', '#AE8756', '#8A7C6A']
-// Galhada: perde o brilho de marfim a cada faixa.
-const HORN = ['#DCC79C', '#DCC79C', '#CDBB96', '#B8AC92', '#A09A8C']
+export const DROOP = [0, 0, 0.08, 0.35, 1]
+/**
+ * Visual do corpo de dragão oriental, compartilhado pelo Ryū e pelo dragão do trovão (ThunderDragon): cores por faixa
+ * de dano (pele, ventre, barbatana e tufos, miolo dos tufos, galhada), tons fixos e enfeites. id prefixa os gradientes
+ * das defs (RyuDefs), para as duas criaturas na mesma página não trocarem as cores uma da outra. stripe liga as listras
+ * de tigre no dorso; wisps, as nuvens zuiun; jewel, a kanju na garra de trás. anatomy 'thunder' troca as marcas do Ryū
+ * pelas do deus do trovão: crista de raio (nas cores de crest) no lugar da juba e das barbatanas, escamas de víbora com
+ * quilha, chifres de bode, sobrolho pesado, espinhos na bochecha, farpas no queixo, fosseta de víbora, língua que lambe
+ * e cauda em raio; some a orelha de boi, o shakuboku e a gekirin.
+ */
+export type Look = {
+  id: string
+  skin: string[]
+  belly: string[]
+  fin: string[]
+  flame: string[]
+  horn: string[]
+  stripe?: string[]
+  edge: string
+  shadow: string
+  sheen: string
+  gold: string
+  strand: string
+  plate: string
+  ground: string
+  wisps: boolean
+  jewel: boolean
+  anatomy: 'ryu' | 'thunder'
+  crest?: string[]
+}
+export const RyuLook = createContext<Look>({
+  id: 'ryu',
+  skin: ['#2E8E6C', '#2C8466', '#3A7B64', '#55706A', '#666B69'],
+  belly: ['#F0DFAE', '#E8D8AA', '#DDCFA6', '#CBC2A3', '#B4AE9E'],
+  fin: ['#D6402A', '#C8402C', '#AE4531', '#894B3D', '#6B4D46'],
+  flame: ['#F6A83C', '#EE9F3C', '#D79441', '#AE8756', '#8A7C6A'],
+  // Galhada: perde o brilho de marfim a cada faixa.
+  horn: ['#DCC79C', '#DCC79C', '#CDBB96', '#B8AC92', '#A09A8C'],
+  edge: '#0F3B2D',
+  shadow: '#06261C',
+  sheen: '#BDF2DA',
+  gold: '#E8D890',
+  strand: '#7A1E12',
+  plate: '#8C7A52',
+  ground: '#B49C74',
+  wisps: true,
+  jewel: true,
+  anatomy: 'ryu',
+})
 // Juba: vai assentando a cada faixa até cair sobre a nuca na derrota.
 const MANE_DROOP = [0, 0, 4, 10, 24]
 const IVORY = '#F4EBD3'
-const EDGE = '#0F3B2D'
 const BLOOD = '#7E1F19'
 const HEAD_TILT = [0, 0, 5, 14, -6]
 // Pernas: giro extra por faixa, até ficarem largadas no chão.
@@ -39,8 +80,8 @@ const FRONT_DROP = [0, 0, 0, 12, 40]
 const HIND_DROP = [0, 0, 0, -10, -40]
 const GLOW = [1, 0.9, 0.7, 0.45, 0]
 const CLOUD_FADE = [1, 1, 0.9, 0.55, 0]
-const AMPLITUDE = [1, 0.7, 0.45, 0.2, 0]
-const CYCLE = [1.4, 1.8, 2.4, 3.2, 3.2]
+export const AMPLITUDE = [1, 0.7, 0.45, 0.2, 0]
+export const CYCLE = [1.4, 1.8, 2.4, 3.2, 3.2]
 // Cortes no corpo: vértebra e faixa a partir da qual aparecem.
 const CUTS = [[7, 1], [13, 1], [20, 1], [10, 2], [17, 2], [4, 3]]
 const TORN = [9, 10, 11, 22]
@@ -52,7 +93,7 @@ const CRACKED = [[5, 1], [11, 1], [16, 2], [21, 2], [8, 3], [14, 3], [25, 3]]
 // Vértebras com nuvens (zuiun) enroladas no corpo, como nas pinturas de dragão entre as nuvens.
 const WISPS = [11, 22]
 // Vértebra onde o golpe do aluno acerta.
-const HIT_AT = 8
+export const HIT_AT = 8
 
 // Ponto no meio de base→tip deslocado k para um dos lados: controle das curvas das folhas e dos fios.
 const side = (base: Pt, tip: Pt, k: number): Pt => {
@@ -85,7 +126,7 @@ const fan = (from: Pt, to: Pt, count: number, angles: Pt, lengths: Pt, w: number
  * frente cobre a de trás; no meio do flanco, a linha lateral da carpa, uma fila de pontos. O ventre é de concha (mais
  * uma semelhança): placas largas com a sombra da sobreposição. A barbatana leva raios do dorso até a borda.
  */
-const SEGMENTS = Array.from({ length: N }, (_, i) => {
+export const SEGMENTS = Array.from({ length: N }, (_, i) => {
   const a = HALF[i]
   const b = HALF[i + 1]
   const half = (x: number) => a + ((b - a) * Math.min(x, L)) / L
@@ -106,9 +147,30 @@ const SEGMENTS = Array.from({ length: N }, (_, i) => {
       shade.push(`M${p(-1, -1)}Q${p(-0.2, 0)} ${p(-1, 1)}Q${p(-0.55, 0)} ${p(-1, -1)}Z`)
     }
   }
+  // Anatomia do trovão: escamas de víbora em losango, cada uma com a quilha no meio. Como as de carpa, têm tamanho fixo
+  // ao longo do corpo (um terço da vértebra): encolhendo com a largura, na cauda a trama ficava com 2 a 3 pixels e,
+  // com o corpo andando frações de pixel por quadro, o serrilhado mudava a cada quadro e a pele parecia tremer.
+  const dw = L / 6
+  const dh = Math.max(1.6, size * 0.9)
+  const diamonds: string[] = []
+  const keels: string[] = []
+  for (let y = -a + dh * 1.6, row = 0; y < a * 0.22; y += dh * 1.8, row++) {
+    for (let x = (row % 2) * dw + dw; x < L; x += dw * 2) {
+      if (Math.abs(y) > half(x) - dh) continue
+      diamonds.push(`M${num(x - dw)} ${num(y)}L${num(x)} ${num(y - dh)}L${num(x + dw)} ${num(y)}L${num(x)} ${num(y + dh)}Z`)
+      keels.push(`M${num(x - dw * 0.4)} ${num(y)}h${num(dw * 0.8)}`)
+    }
+  }
   const plateAt = [L / 6, L / 2, (5 * L) / 6]
   const h = Math.max(4, 15 - (i - 5) * 0.42)
+  // Crista de raio (inazuma) em zigue-zague, de altura sorteada; partida, o pico mais alto vira toco.
+  const zig = h * (0.85 + noise(i + 3110) * 0.3)
+  const bolt = (peak: number) => `M0 ${num(-a + 1)}L${num(L * 0.18)} ${num(-a - zig)}L${num(L * 0.32)} ${num(-a - zig * 0.42)}L${num(L * 0.58)} ${num(-a - zig * peak)}L${num(L * 0.72)} ${num(-a - zig * 0.48)}L${L} ${num(-b + 1)}Z`
   const top = (k: number) => num(-a - h * k)
+  // Listra de tigre (só no visual com stripe): faixa do dorso até o meio do flanco, de largura e inclinação sorteadas.
+  const sx = L * (0.3 + noise(i * 3 + 3100) * 0.4)
+  const sw = Math.min(a * 0.3, 2.4 + noise(i * 3 + 3101) * 2.2)
+  const lean = (noise(i * 3 + 3102) - 0.5) * 6
   return {
     body: `M0 ${num(-a)}L${L} ${num(-b)}${cap}L0 ${num(a)}Z`,
     edge: `M0 ${num(-a)}L${L} ${num(-b)}${cap}L0 ${num(a)}`,
@@ -136,9 +198,55 @@ const SEGMENTS = Array.from({ length: N }, (_, i) => {
     bare: `M${num(L * 0.2)} ${num(-a * 0.35)}C${num(L * 0.4)} ${num(-a * 0.62)} ${num(L * 0.8)} ${num(-a * 0.5)} ${num(L * 0.86)} ${num(-a * 0.1)}C${num(L * 0.8)} ${num(a * 0.2)} ${num(L * 0.36)} ${num(a * 0.16)} ${num(L * 0.2)} ${num(-a * 0.35)}Z`,
     cut: `M${num(L * 0.15)} ${num(-a * 0.75)}L${num(L * 0.8)} ${num(a * 0.15)}`,
     drip: `M${num(L * 0.8)} ${num(a * 0.15)}q2.2 6 0 11q-2.2 -5 0 -11Z`,
+    stripe: `M${num(sx - sw)} ${num(-a)}C${num(sx - sw + lean)} ${num(-a * 0.5)} ${num(sx - sw * 0.3)} ${num(-a * 0.1)} ${num(sx + lean * 0.6)} ${num(a * 0.24)}C${num(sx + sw * 0.3 + lean * 0.3)} ${num(-a * 0.1)} ${num(sx + sw + lean)} ${num(-a * 0.5)} ${num(sx + sw)} ${num(-a)}Z`,
+    diamonds: diamonds.join(''),
+    keels: keels.join(''),
+    crest: bolt(1.1),
+    crestTorn: bolt(0.3),
+    crestCore: `M${num(L * 0.04)} ${num(-a - 0.5)}L${num(L * 0.18)} ${num(-a - zig * 0.7)}L${num(L * 0.32)} ${num(-a - zig * 0.3)}L${num(L * 0.58)} ${num(-a - zig * 0.8)}L${num(L * 0.72)} ${num(-a - zig * 0.35)}L${num(L * 0.96)} ${num(-b - 0.5)}`,
     mane: i < 5 ? fan([1, -a + 3], [L, -b + 3], 3, [-62, -58], [18, 28], 5, 3, i * 7) : null,
   }
 })
+
+/**
+ * Peças do deus do trovão (anatomy 'thunder'), no espaço da nuca como a cabeça do Ryū. Chifres de bode voltados para
+ * trás, de anéis grossos; o de lá fica atrás da cabeça, mais escuro. Coroa de raio na nuca, continuando a crista do
+ * dorso; sobrolho pesado de víbora sobre o olho; espinhos atrás do canto da boca, apontando para a nuca; farpas no
+ * queixo; a fosseta de calor das víboras entre a narina e o olho.
+ */
+const CHARGE = [1, 0.75, 0.45, 0.2, 0]
+const GOAT_HORN = 'M-32 -27C-28 -44 -14 -56 8 -62C14 -64 20 -64 26 -62C18 -60 10 -56 2 -50C-8 -42 -14 -34 -18 -24Z'
+const GOAT_HORN_BROKEN = 'M-32 -27C-28 -44 -18 -52 -6 -57L-4 -52L-8 -50L-6 -46C-10 -40 -14 -34 -18 -24Z'
+const GOAT_RINGS = 'M-28 -36l9 4M-21 -45l8 5M-12 -52l6 6M-1 -57l3 6M10 -61l1 4'
+const GOAT_RINGS_BROKEN = 'M-28 -36l9 4M-21 -45l8 5M-12 -52l6 5'
+const CROWN = 'M-30 -28L-25 -50L-17 -34L-6 -62L0 -33L11 -54L12 -27L24 -24L10 -18L-28 -28Z'
+const CROWN_CORE = 'M-29 -30L-25 -46L-17 -33L-6 -57L0 -32L11 -49L11 -27'
+const VIPER_BROW = 'M-66 -18C-58 -29 -42 -35 -26 -32C-20 -31 -18 -28 -20 -26C-32 -28 -46 -25 -58 -15Z'
+const VIPER_BROW_SCALES = 'M-60 -21q3 -2.6 6 -1.4M-53 -25q3 -2.6 6 -1.4M-45 -28q3 -2.4 6 -1.2M-37 -30q3 -2.2 6 -1'
+const CHEEK_SPIKES = 'M-16 4L6 -3L-8 9ZM-12 11L12 9L-4 15ZM-6 -8L16 -15L0 -2Z'
+const CHIN_BARBS = 'M-62 24L-66 33L-58 25ZM-50 24L-52 32L-46 24ZM-40 23L-40 30L-35 23Z'
+const PIT = 'M-82 -7q2 -1.8 4.4 0q-2.2 1.2 -4.4 0Z'
+// Raio quebrado de a até b, desviando para os lados (jag) em steps pontos.
+const jagged = (a: Pt, b: Pt, steps: number, jag: number, seed: number) => `M${pt(a)}${Array.from({ length: steps - 1 }, (_, k) => {
+  const t = (k + 1) / steps
+  return `L${pt([a[0] + (b[0] - a[0]) * t + (noise(seed + k) - 0.5) * jag, a[1] + (b[1] - a[1]) * t + (noise(seed + k + 50) - 0.5) * jag])}`
+}).join('')}L${pt(b)}`
+// Raios entre as pontas dos chifres e a coroa, dois desenhos por arco.
+const HORN_ARCS = [[[26, -62], [36, -65]], [[-10, -50], [26, -62]], [[-26, -42], [-10, -50]], [[36, -65], [50, -82]], [[26, -62], [40, -78]]]
+  .flatMap(([a, b], k) => [0, 1].map((v) => jagged(a as Pt, b as Pt, 4, 9, 3300 + k * 20 + v * 10)))
+// Ponta da cauda em raio de dois golpes, com o miolo aceso enquanto ele tem carga.
+const BOLT_TAIL = 'M-2 -3L16 -15L12 -4L34 -11L15 9L19 0L-2 3Z'
+const BOLT_TAIL_CORE = 'M1 -1L15 -11L11 -2L30 -9'
+
+function Crest({ seg, s, torn }: { seg: (typeof SEGMENTS)[number]; s: number; torn: boolean }) {
+  const { crest = [] } = useContext(RyuLook)
+  return (
+    <>
+      <path d={torn ? seg.crestTorn : seg.crest} fill={crest[s]} stroke="#5A7A92" strokeWidth={0.6} strokeLinejoin="round" />
+      {!torn && <path d={seg.crestCore} fill="none" stroke="#FFFFFF" strokeWidth={1.2} strokeLinejoin="round" opacity={CHARGE[s]} />}
+    </>
+  )
+}
 
 // Osso afunilado ao longo de +x, com o músculo saltando do lado de cima e pontas redondas: a junta gira sem fresta.
 const bone = (len: number, w0: number, w1: number) =>
@@ -317,7 +425,7 @@ const CLOUDS = [[396, 262, 1.9, 0], [548, 118, 0.9, 0], [26, 64, 0.8, 0], [214, 
  * Sopro de tempestade (ataque), no espaço da cabeça: do canto da boca sai um cone de névoa em direção ao aluno, com
  * três correntes de água em espiral que abrem com a distância, um raio no meio e gotas soltas.
  */
-const MOUTH: Pt = [-98, 3]
+export const MOUTH: Pt = [-98, 3]
 const BREATH_CONE = 'M-98 0C-160 -10 -250 -44 -350 -52Q-372 4 -350 60C-250 50 -160 14 -98 6Z'
 const BREATH_STREAMS = [[0, 1], [2.1, 0.8], [4.2, 0.6]].map(([phase, amp]) =>
   `M${samples(40).map((t) => pt([MOUTH[0] - t * 250, MOUTH[1] + Math.sin(t * 6 * Math.PI + phase) * (3 + 40 * t) * amp])).join('L')}`)
@@ -336,30 +444,31 @@ const ARCS = ARC_ENDS.flatMap(([a, b], k) => [0, 1].map((v) => `M${pt(a)}${[0.25
 const EYE = 'M-56 -15Q-48 -24 -37 -18Q-46 -12 -56 -15Z'
 const WINCE = 'M-60 -14Q-58 -10 -54 -9M-36 -16Q-33 -13 -32 -9M-50 -24Q-46 -27 -41 -25'
 // Golpe: estrela de impacto, escamas arrancadas voando e girando, água espirrando (ele está molhado) e sangue.
-const IMPACT = `M${Array.from({ length: 16 }, (_, k) => pt(polar(k % 2 ? 7 : 18 + noise(k + 1300) * 6, k * 22.5))).join('L')}Z`
-const SCALE_SHARD = 'M-3.4 -2.6Q3 -3.2 4.2 0Q3 3.2 -3.4 2.6Q-1.2 0 -3.4 -2.6Z'
-const SHARDS = Array.from({ length: 10 }, (_, k) => ({ x: (noise(k + 1310) - 0.5) * 110, y: -24 - noise(k + 1320) * 56, r: (noise(k + 1330) - 0.5) * 900 }))
-const SPLASH = Array.from({ length: 12 }, (_, k) => ({ x: (noise(k + 1340) - 0.5) * 70, y: -10 - noise(k + 1350) * 40, r: 0.8 + noise(k + 1360) * 1.4 }))
+export const IMPACT = `M${Array.from({ length: 16 }, (_, k) => pt(polar(k % 2 ? 7 : 18 + noise(k + 1300) * 6, k * 22.5))).join('L')}Z`
+export const SCALE_SHARD = 'M-3.4 -2.6Q3 -3.2 4.2 0Q3 3.2 -3.4 2.6Q-1.2 0 -3.4 -2.6Z'
+export const SHARDS = Array.from({ length: 10 }, (_, k) => ({ x: (noise(k + 1310) - 0.5) * 110, y: -24 - noise(k + 1320) * 56, r: (noise(k + 1330) - 0.5) * 900 }))
+export const SPLASH = Array.from({ length: 12 }, (_, k) => ({ x: (noise(k + 1340) - 0.5) * 70, y: -10 - noise(k + 1350) * 40, r: 0.8 + noise(k + 1360) * 1.4 }))
 // Escamas que se soltam do corpo quando ele perde uma faixa: vértebra de onde caem e deriva para o lado.
-const SHED = Array.from({ length: 9 }, (_, k): [number, number, number] => [2 + Math.floor(noise(k + 2200) * 24), (noise(k + 2210) - 0.5) * 30, (noise(k + 2220) - 0.5) * 720])
-const DISCHARGE = Array.from({ length: 5 }, (_, k) => `M0 0${[1, 2, 3].map((j) => `L${pt(add(polar(j * 9, k * 72 + 20), [(noise(k * 3 + j + 2300) - 0.5) * 8, (noise(k * 3 + j + 2310) - 0.5) * 8]))}`).join('')}`).join('')
+export const SHED = Array.from({ length: 9 }, (_, k): [number, number, number] => [2 + Math.floor(noise(k + 2200) * 24), (noise(k + 2210) - 0.5) * 30, (noise(k + 2220) - 0.5) * 720])
+export const DISCHARGE = Array.from({ length: 5 }, (_, k) => `M0 0${[1, 2, 3].map((j) => `L${pt(add(polar(j * 9, k * 72 + 20), [(noise(k * 3 + j + 2300) - 0.5) * 8, (noise(k * 3 + j + 2310) - 0.5) * 8]))}`).join('')}`).join('')
 // Poeira de areia molhada onde o corpo bate no chão ao cair, e o vapor que sobe dele depois.
-const DUST = Array.from({ length: 5 }, (_, k): [number, number, number] => [(k - 2) * 9, -4 - noise(k + 1400) * 8, 6 + noise(k + 1410) * 6])
+export const DUST = Array.from({ length: 5 }, (_, k): [number, number, number] => [(k - 2) * 9, -4 - noise(k + 1400) * 8, 6 + noise(k + 1410) * 6])
 
-const HIT = [{ translate: '0 0' }, { translate: '-10px 0' }, { translate: '10px 0' }, { translate: '0 0' }]
-const ROAR = [{ rotate: '-2deg' }, { rotate: '-30deg', offset: 0.25 }, { rotate: '-30deg', offset: 0.75 }, { rotate: '-2deg' }]
-const PUPIL_SLIT = [{ scale: '1 1' }, { scale: '0.35 1', offset: 0.2 }, { scale: '0.35 1', offset: 0.8 }, { scale: '1 1' }]
-const EAR_FLAT = [{ rotate: '0deg' }, { rotate: '38deg', offset: 0.25 }, { rotate: '38deg', offset: 0.7 }, { rotate: '0deg' }]
-const RECOIL = [{ rotate: '0deg' }, { rotate: '3deg', offset: 0.3 }, { rotate: '-1.5deg', offset: 0.65 }, { rotate: '0deg' }]
-const CLENCH = [{ rotate: '-2deg' }, { rotate: '1deg', offset: 0.3 }, { rotate: '-2deg' }]
-const LUNGE = [{ translate: '0 0', scale: '1' }, { translate: '-40px 10px', scale: '1.06' }, { translate: '0 0', scale: '1' }]
+export const HIT = [{ translate: '0 0' }, { translate: '-10px 0' }, { translate: '10px 0' }, { translate: '0 0' }]
+export const ROAR = [{ rotate: '-2deg' }, { rotate: '-30deg', offset: 0.25 }, { rotate: '-30deg', offset: 0.75 }, { rotate: '-2deg' }]
+export const PUPIL_SLIT = [{ scale: '1 1' }, { scale: '0.35 1', offset: 0.2 }, { scale: '0.35 1', offset: 0.8 }, { scale: '1 1' }]
+export const EAR_FLAT = [{ rotate: '0deg' }, { rotate: '38deg', offset: 0.25 }, { rotate: '38deg', offset: 0.7 }, { rotate: '0deg' }]
+export const RECOIL = [{ rotate: '0deg' }, { rotate: '3deg', offset: 0.3 }, { rotate: '-1.5deg', offset: 0.65 }, { rotate: '0deg' }]
+export const CLENCH = [{ rotate: '-2deg' }, { rotate: '1deg', offset: 0.3 }, { rotate: '-2deg' }]
+export const LUNGE = [{ translate: '0 0', scale: '1' }, { translate: '-40px 10px', scale: '1.06' }, { translate: '0 0', scale: '1' }]
 
 function Flame({ part, s }: { part: Tufts; s: number }) {
+  const { fin, flame, strand } = useContext(RyuLook)
   return (
     <>
-      <path d={part.outer} fill={FIN[s]} />
-      <path d={part.inner} fill={FLAME[s]} opacity={0.85} />
-      <path d={part.strands} fill="none" stroke="#7A1E12" strokeWidth={0.6} strokeLinecap="round" opacity={0.45} />
+      <path d={part.outer} fill={fin[s]} />
+      <path d={part.inner} fill={flame[s]} opacity={0.85} />
+      <path d={part.strands} fill="none" stroke={strand} strokeWidth={0.6} strokeLinecap="round" opacity={0.45} />
     </>
   )
 }
@@ -385,18 +494,20 @@ function Wisp({ k, i }: { k: number; i: number }) {
 }
 
 function Bone({ len, w0, w1, s, rings = 0 }: { len: number; w0: number; w1: number; s: number; rings?: number }) {
+  const { skin, edge, id } = useContext(RyuLook)
   const d = bone(len, w0, w1)
   return (
     <>
-      <path d={d} fill={SKIN[s]} stroke={EDGE} strokeWidth={0.8} />
-      {rings > 0 && <path d={scutes(len, w0, w1, rings)} fill="none" stroke={EDGE} strokeWidth={0.6} opacity={0.45} />}
-      <path d={d} fill="url(#ryu-cylinder)" />
+      <path d={d} fill={skin[s]} stroke={edge} strokeWidth={0.8} />
+      {rings > 0 && <path d={scutes(len, w0, w1, rings)} fill="none" stroke={edge} strokeWidth={0.6} opacity={0.45} />}
+      <path d={d} fill={`url(#${id}-cylinder)`} />
     </>
   )
 }
 
 // Dedo de duas falanges com a almofada embaixo: a de baixo abre e fecha menos que a da ponta, que vem depois.
 function Finger({ at, base, curl, s, broken }: { at: Pt; base: number; curl: number; s: number; broken?: boolean }) {
+  const { edge, id } = useContext(RyuLook)
   return (
     <Joint at={at} base={base} swing={8 * curl} lag={0.4}>
       <ellipse cx="3.6" cy={num(1.7 * curl)} rx="2.6" ry="1.2" fill="#7E6A5C" opacity={0.8} />
@@ -404,9 +515,9 @@ function Finger({ at, base, curl, s, broken }: { at: Pt; base: number; curl: num
       <Joint at={[7, 0]} base={22 * curl} swing={16 * curl} lag={0.5}>
         <Bone len={6} w0={2.1} w1={1.7} s={s} rings={1} />
         <g transform="translate(5.5 0)">
-          <path d={broken ? clawStub(curl) : claw(curl)} fill="url(#ryu-talon)" stroke="#6A5A3C" strokeWidth={0.5} />
+          <path d={broken ? clawStub(curl) : claw(curl)} fill={`url(#${id}-talon)`} stroke="#6A5A3C" strokeWidth={0.5} />
           {!broken && <path d={clawRidge(curl)} fill="none" stroke="#FFFFFF" strokeWidth={0.6} strokeLinecap="round" opacity={0.6} />}
-          <path d={sheath(curl)} fill="none" stroke={EDGE} strokeWidth={0.8} strokeLinecap="round" />
+          <path d={sheath(curl)} fill="none" stroke={edge} strokeWidth={0.8} strokeLinecap="round" />
         </g>
       </Joint>
     </Joint>
@@ -414,9 +525,10 @@ function Finger({ at, base, curl, s, broken }: { at: Pt; base: number; curl: num
 }
 
 function Kanju({ s }: { s: number }) {
+  const { id } = useContext(RyuLook)
   return (
     <g transform="translate(9 3)">
-      <circle r="12" fill="url(#ryu-kanju-glow)" opacity={KANJU_GLOW[s]} />
+      <circle r="12" fill={`url(#${id}-kanju-glow)`} opacity={KANJU_GLOW[s]} />
       {/* Cada faixa perdida, a kanju pulsa e a maré baixa mais um pouco. */}
       {s > 0 && [0, 1].map((k) => (
         <circle key={`${s}-${k}`} className="ryu-pulse" r="7" fill="none" stroke="#FFE08A" strokeWidth={1.2} style={{ '--i': k } as CSSProperties} />
@@ -425,25 +537,26 @@ function Kanju({ s }: { s: number }) {
         <path d={KANJU_FLAMES.outer} fill="#F2C860" opacity={0.7} />
         <path d={KANJU_FLAMES.inner} fill="#FFF4D0" opacity={0.85} />
       </g>
-      <path d={KANJU} fill="url(#ryu-kanju)" stroke="#8A6A2A" strokeWidth={0.5} />
+      <path d={KANJU} fill={`url(#${id}-kanju)`} stroke="#8A6A2A" strokeWidth={0.5} />
       <path d="M-2.4 -1.6Q-1.6 -3.4 0.4 -3.6" fill="none" stroke="#FFFFFF" strokeWidth={0.9} strokeLinecap="round" opacity={0.8} />
     </g>
   )
 }
 
 function Leg({ limb, turn, s, far, jewel }: { limb: typeof FRONT_LEG; turn: number; s: number; far?: boolean; jewel?: boolean }) {
+  const { horn, sheen, edge, wisps, anatomy } = useContext(RyuLook)
   const [upper, fore, palm] = limb.bones
   const c = limb.curl
   return (
     <g className="ryu-leg" style={{ transform: `rotate(${num(turn)}deg) scale(1.2)`, filter: far ? 'brightness(0.6)' : undefined }}>
       <Joint base={upper[3]} swing={upper[4]} lag={0}>
-        <Flame part={limb.tuft} s={s} />
+        {anatomy === 'ryu' && <Flame part={limb.tuft} s={s} />}
         <Bone len={upper[0]} w0={upper[1]} w1={upper[2]} s={s} rings={3} />
-        <path d={`M3 ${num(-upper[1] * 0.4)}Q${upper[0] / 2} ${num(-upper[1] * 0.9)} ${upper[0] - 2} ${num(-upper[2] * 0.5)}`} fill="none" stroke="#BDF2DA" strokeWidth={0.8} strokeLinecap="round" opacity={0.35} />
-        <path d={`M4 ${num(upper[1] * 0.5)}Q${upper[0] / 2} ${num(upper[1] * 0.2)} ${upper[0] - 3} ${num(upper[2] * 0.6)}`} fill="none" stroke={EDGE} strokeWidth={0.6} opacity={0.35} />
+        <path d={`M3 ${num(-upper[1] * 0.4)}Q${upper[0] / 2} ${num(-upper[1] * 0.9)} ${upper[0] - 2} ${num(-upper[2] * 0.5)}`} fill="none" stroke={sheen} strokeWidth={0.8} strokeLinecap="round" opacity={0.35} />
+        <path d={`M4 ${num(upper[1] * 0.5)}Q${upper[0] / 2} ${num(upper[1] * 0.2)} ${upper[0] - 3} ${num(upper[2] * 0.6)}`} fill="none" stroke={edge} strokeWidth={0.6} opacity={0.35} />
         <Joint at={[upper[0], 0]} base={fore[3]} swing={fore[4]} lag={0.15}>
-          <Flame part={ELBOW} s={s} />
-          <path d="M0 -2.4L-8 -7.4L-6 -4.6L-9 -3L-1 1.4Z" fill={HORN[s]} stroke="#5E4B30" strokeWidth={0.5} />
+          {anatomy === 'ryu' && <Flame part={ELBOW} s={s} />}
+          <path d="M0 -2.4L-8 -7.4L-6 -4.6L-9 -3L-1 1.4Z" fill={horn[s]} stroke="#5E4B30" strokeWidth={0.5} />
           <Bone len={fore[0]} w0={fore[1]} w1={fore[2]} s={s} rings={4} />
           <Joint at={[fore[0], 0]} base={palm[3]} swing={palm[4]} lag={0.3}>
             <Finger at={[2, 0]} base={130 * c} curl={c} s={s} />
@@ -451,12 +564,12 @@ function Leg({ limb, turn, s, far, jewel }: { limb: typeof FRONT_LEG; turn: numb
             <Bone len={palm[0]} w0={palm[1]} w1={palm[2]} s={s} />
             {jewel && s < 4 && <Kanju s={s} />}
             {/* Palma de tigre: a almofada grande embaixo da mão, com o vinco no meio. */}
-            <ellipse cx={num(palm[0] * 0.55)} cy={num(c * 2.6)} rx="3.8" ry="2.1" fill="#7E6A5C" stroke={EDGE} strokeWidth={0.4} />
+            <ellipse cx={num(palm[0] * 0.55)} cy={num(c * 2.6)} rx="3.8" ry="2.1" fill="#7E6A5C" stroke={edge} strokeWidth={0.4} />
             <path d={`M${num(palm[0] * 0.55 - 2)} ${num(c * 2.6)}h4`} stroke="#4E3E34" strokeWidth={0.5} />
           </Joint>
         </Joint>
       </Joint>
-      {s < 3 && (
+      {wisps && s < 3 && (
         <g transform={`translate(${far ? 4 : -8} 14)`}>
           <Wisp k={0.75} i={far ? 1 : 0} />
         </g>
@@ -471,6 +584,8 @@ function Leg({ limb, turn, s, far, jewel }: { limb: typeof FRONT_LEG; turn: numb
  * de cá. Assim nenhuma perna atravessa o corpo nem entra na barriga das vértebras vizinhas.
  */
 function Vertebra({ i, s, bend, heading, layer, every, attack, children }: { i: number; s: number; bend: number; heading: number; layer: 'far' | 'body' | 'near'; every: number; attack: number | null; children: ReactNode }) {
+  const { skin, belly, fin, flame, stripe, edge, shadow, sheen, gold, plate, strand, ground, wisps, jewel, anatomy, id } = useContext(RyuLook)
+  const thunder = anatomy === 'thunder'
   const seg = SEGMENTS[i]
   const leg = i === 4 ? { limb: FRONT_LEG, turn: -heading + FRONT_DROP[s] } : i === 15 ? { limb: HIND_LEG, turn: -heading + HIND_DROP[s] } : null
   const legAt = `translate(${L / 2} ${num(HALF[i] * 0.7)})`
@@ -478,8 +593,8 @@ function Vertebra({ i, s, bend, heading, layer, every, attack, children }: { i: 
     <g transform={i > 0 ? `translate(${L} 0)` : undefined}>
       <g className="ryu-seg" style={{ transform: `rotate(${num(bend)}deg)`, '--i': i } as CSSProperties}>
         {layer === 'far' && leg && <g transform={`${legAt} translate(-5 -4)`}><Leg {...leg} s={s} far /></g>}
-        {layer === 'near' && leg && <g transform={legAt}><Leg {...leg} s={s} jewel={leg.limb === HIND_LEG} /></g>}
-        {layer === 'near' && WISPS.includes(i) && s < 3 && (
+        {layer === 'near' && leg && <g transform={legAt}><Leg {...leg} s={s} jewel={jewel && leg.limb === HIND_LEG} /></g>}
+        {layer === 'near' && wisps && WISPS.includes(i) && s < 3 && (
           <g transform={`translate(${L / 2} ${num(HALF[i] * 0.8)})`}>
             <g style={{ transform: `rotate(${num(-heading)}deg)` }}>
               <Wisp k={1.3} i={i} />
@@ -488,30 +603,40 @@ function Vertebra({ i, s, bend, heading, layer, every, attack, children }: { i: 
         )}
         {layer === 'body' && (
           <>
-            {seg.mane ? <Flame part={seg.mane} s={s} /> : (
+            {thunder ? <Crest seg={seg} s={s} torn={s >= 2 && TORN.includes(i)} /> : seg.mane ? <Flame part={seg.mane} s={s} /> : (
               <g>
-                <path d={s >= 2 && TORN.includes(i) ? seg.torn : seg.fin} fill={FIN[s]} stroke="#6E1E14" strokeWidth={0.6} />
-                <path d={s >= 2 && TORN.includes(i) ? seg.torn : seg.fin} fill="url(#ryu-fin)" />
-                {!(s >= 2 && TORN.includes(i)) && <path d={seg.rays} fill="none" stroke="#7A1E12" strokeWidth={0.7} strokeLinecap="round" opacity={0.55} />}
-                <path d={seg.vein} fill="none" stroke={FLAME[s]} strokeWidth={1} opacity={0.7} />
+                <path d={s >= 2 && TORN.includes(i) ? seg.torn : seg.fin} fill={fin[s]} stroke="#6E1E14" strokeWidth={0.6} />
+                <path d={s >= 2 && TORN.includes(i) ? seg.torn : seg.fin} fill={`url(#${id}-fin)`} />
+                {!(s >= 2 && TORN.includes(i)) && <path d={seg.rays} fill="none" stroke={strand} strokeWidth={0.7} strokeLinecap="round" opacity={0.55} />}
+                <path d={seg.vein} fill="none" stroke={flame[s]} strokeWidth={1} opacity={0.7} />
               </g>
             )}
-            <path d={seg.body} fill={SKIN[s]} />
-            <path d={seg.belly} fill={BELLY[s]} />
-            <path d={seg.shade} fill={EDGE} opacity={0.22} />
-            <path d={seg.sheen} fill="#BDF2DA" opacity={[0.3, 0.27, 0.2, 0.12, 0.06][s]} />
-            <path d={seg.gold} fill="#E8D890" opacity={[0.32, 0.28, 0.2, 0.1, 0.04][s]} />
-            <path d={seg.scales} fill="none" stroke={EDGE} strokeWidth={0.7} opacity={0.55} />
-            <path d={seg.dorsal} fill="none" stroke={EDGE} strokeWidth={0.9} opacity={0.5} />
-            <path d={seg.lateral} fill="none" stroke="#0A2A20" strokeWidth={1.3} strokeLinecap="round" opacity={0.5} />
-            <path d={seg.plateShade} fill="#8C7A52" opacity={0.22} />
-            <path d={seg.plates} fill="none" stroke="#8C7A52" strokeWidth={0.8} opacity={0.6} />
+            <path d={seg.body} fill={skin[s]} />
+            {stripe && <path d={seg.stripe} fill={stripe[s]} opacity={0.85} />}
+            <path d={seg.belly} fill={belly[s]} />
+            {thunder ? (
+              <>
+                <path d={seg.diamonds} fill="none" stroke={edge} strokeWidth={0.6} opacity={0.5} />
+                <path d={seg.keels} fill="none" stroke={sheen} strokeWidth={0.8} strokeLinecap="round" opacity={[0.4, 0.34, 0.26, 0.16, 0.08][s]} />
+              </>
+            ) : (
+              <>
+                <path d={seg.shade} fill={edge} opacity={0.22} />
+                <path d={seg.sheen} fill={sheen} opacity={[0.3, 0.27, 0.2, 0.12, 0.06][s]} />
+                <path d={seg.gold} fill={gold} opacity={[0.32, 0.28, 0.2, 0.1, 0.04][s]} />
+                <path d={seg.scales} fill="none" stroke={edge} strokeWidth={0.7} opacity={0.55} />
+              </>
+            )}
+            <path d={seg.dorsal} fill="none" stroke={edge} strokeWidth={0.9} opacity={0.5} />
+            {!thunder && <path d={seg.lateral} fill="none" stroke="#0A2A20" strokeWidth={1.3} strokeLinecap="round" opacity={0.5} />}
+            <path d={seg.plateShade} fill={plate} opacity={0.22} />
+            <path d={seg.plates} fill="none" stroke={plate} strokeWidth={0.8} opacity={0.6} />
             <path d={seg.plateLight} fill="none" stroke="#FFFFFF" strokeWidth={0.7} opacity={0.3} />
-            <path d={seg.back} fill="#06261C" opacity={0.18} />
-            <path d={seg.body} fill="url(#ryu-cylinder)" />
+            <path d={seg.back} fill={shadow} opacity={0.18} />
+            <path d={seg.body} fill={`url(#${id}-cylinder)`} />
             <path d={seg.ridge} stroke="#FFFFFF" strokeWidth={1.2} strokeLinecap="round" opacity={0.18} />
-            <path d={seg.edge} fill="none" stroke={EDGE} strokeWidth={0.9} opacity={0.65} />
-            {s === 0 && !seg.mane && i % 7 === 3 && (
+            <path d={seg.edge} fill="none" stroke={edge} strokeWidth={0.9} opacity={0.65} />
+            {(thunder ? s < 2 && i % 4 === 1 && i < 10 : s === 0 && !seg.mane && i % 7 === 3) && (
               <g className="ryu-arc" style={{ '--i': i } as CSSProperties} fill="none" strokeLinecap="round" strokeLinejoin="round">
                 <path d={seg.spark} stroke="#8EC2FF" strokeWidth={2.4} opacity={0.4} />
                 <path d={seg.spark} stroke="#F4FAFF" strokeWidth={0.8} />
@@ -519,7 +644,7 @@ function Vertebra({ i, s, bend, heading, layer, every, attack, children }: { i: 
             )}
             {s === 0 && <path className="ryu-gleam" d={seg.rim} fill="none" stroke="#FFE7A0" strokeWidth={1.6} strokeLinecap="round" />}
             {s < 3 && <path className="ryu-wet" d={seg.wet} fill="none" stroke="#FFFFFF" strokeWidth={1.3} strokeLinecap="round" />}
-            {s === 4 && <path d={seg.sand} fill="none" stroke="#B49C74" strokeWidth={1.6} strokeLinecap="round" opacity={0.9} />}
+            {s === 4 && <path d={seg.sand} fill="none" stroke={ground} strokeWidth={1.6} strokeLinecap="round" opacity={0.9} />}
             {attack !== null && <path key={attack} className="ryu-charge" d={seg.ridge} fill="none" stroke="#CFE6FF" strokeWidth={2.4} strokeLinecap="round" />}
             {every > 0 && <path key={every} className="ryu-lit" d={seg.rim} fill="none" stroke="#EAF2FF" strokeWidth={2} strokeLinecap="round" />}
             {CRACKED.some(([k, from]) => k === i && s >= from) && <path d={seg.crack} fill="none" stroke="#0A2018" strokeWidth={0.8} strokeLinejoin="round" opacity={0.8} />}
@@ -541,6 +666,352 @@ function Vertebra({ i, s, bend, heading, layer, every, attack, children }: { i: 
         {children}
       </g>
     </g>
+  )
+}
+
+/** Gradientes, filtro e recortes do corpo, com os ids prefixados pelo visual (Look.id). */
+export function RyuDefs() {
+  const { id, shadow } = useContext(RyuLook)
+  return (
+    <defs>
+      {/* Volume de cilindro na largura de cada vértebra: dorso com brilho, flanco limpo e ventre na sombra. */}
+      <linearGradient id={`${id}-cylinder`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor={shadow} stopOpacity={0.4} />
+        <stop offset=".16" stopColor="#FFFFFF" stopOpacity={0.2} />
+        <stop offset=".42" stopColor="#FFFFFF" stopOpacity={0} />
+        <stop offset=".75" stopColor={shadow} stopOpacity={0.1} />
+        <stop offset="1" stopColor={shadow} stopOpacity={0.42} />
+      </linearGradient>
+      <linearGradient id={`${id}-head-form`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.24} />
+        <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
+        <stop offset="1" stopColor={shadow} stopOpacity={0.4} />
+      </linearGradient>
+      <radialGradient id={`${id}-membrane`} gradientUnits="userSpaceOnUse" cx="-26" cy="11" r="23">
+        <stop offset="0" stopColor="#5A1613" />
+        <stop offset=".55" stopColor="#8E2E28" />
+        <stop offset="1" stopColor="#B5534B" />
+      </radialGradient>
+      <linearGradient id={`${id}-tongue`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#E0716A" />
+        <stop offset="1" stopColor="#9C302A" />
+      </linearGradient>
+      {/* Chifre de bode (anatomy 'thunder'): escuro na base, clareando até a ponta de osso. */}
+      <linearGradient id={`${id}-goat`} x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0" stopColor="#2A1E12" stopOpacity={0.5} />
+        <stop offset=".6" stopColor="#5A4630" stopOpacity={0} />
+        <stop offset="1" stopColor="#E8D8A8" stopOpacity={0.85} />
+      </linearGradient>
+      <radialGradient id={`${id}-iris`} cx=".45" cy=".4" r=".7">
+        <stop offset="0" stopColor="#FFF2B0" />
+        <stop offset=".4" stopColor="#F5C03A" />
+        <stop offset="1" stopColor="#B5560F" />
+      </radialGradient>
+      <radialGradient id={`${id}-pearl`} cx=".35" cy=".3" r=".75">
+        <stop offset="0" stopColor="#FFFFFF" />
+        <stop offset=".4" stopColor="#E2F5FF" />
+        <stop offset=".8" stopColor="#82C6EE" />
+        <stop offset="1" stopColor="#3C84C0" />
+      </radialGradient>
+      <radialGradient id={`${id}-halo`}>
+        <stop offset="0" stopColor="#9ED8FF" stopOpacity={0.6} />
+        <stop offset=".5" stopColor="#6CB8F0" stopOpacity={0.18} />
+        <stop offset="1" stopColor="#6CB8F0" stopOpacity={0} />
+      </radialGradient>
+      <radialGradient id={`${id}-eye-glow`}>
+        <stop offset="0" stopColor="#FFD86A" stopOpacity={0.7} />
+        <stop offset="1" stopColor="#FFB020" stopOpacity={0} />
+      </radialGradient>
+      <radialGradient id={`${id}-breath`} gradientUnits="userSpaceOnUse" cx="-98" cy="3" r="270">
+        <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} />
+        <stop offset=".5" stopColor="#B8D8E8" stopOpacity={0.5} />
+        <stop offset="1" stopColor="#8AB0C4" stopOpacity={0} />
+      </radialGradient>
+      <radialGradient id={`${id}-rage-glow`}>
+        <stop offset="0" stopColor="#FF6A3A" stopOpacity={0.9} />
+        <stop offset=".5" stopColor="#E0302A" stopOpacity={0.35} />
+        <stop offset="1" stopColor="#E0302A" stopOpacity={0} />
+      </radialGradient>
+      {/* Barbatana translúcida: clareia para a borda, onde a luz atravessa. */}
+      <linearGradient id={`${id}-fin`} x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stopColor="#5A0E08" stopOpacity={0.3} />
+        <stop offset=".6" stopColor="#FFB060" stopOpacity={0} />
+        <stop offset="1" stopColor="#FFD090" stopOpacity={0.45} />
+      </linearGradient>
+      <radialGradient id={`${id}-kanju`} cx=".35" cy=".3" r=".8">
+        <stop offset="0" stopColor="#FFFFFF" />
+        <stop offset=".45" stopColor="#FFF0C0" />
+        <stop offset="1" stopColor="#D8A040" />
+      </radialGradient>
+      <radialGradient id={`${id}-kanju-glow`}>
+        <stop offset="0" stopColor="#FFE08A" stopOpacity={0.7} />
+        <stop offset="1" stopColor="#FFC04A" stopOpacity={0} />
+      </radialGradient>
+      <linearGradient id={`${id}-talon`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#C8B488" />
+        <stop offset=".5" stopColor="#F4EBD3" />
+        <stop offset="1" stopColor="#3A3024" />
+      </linearGradient>
+      <filter id={`${id}-soft-shadow`} x="-40%" y="-80%" width="180%" height="260%">
+        <feGaussianBlur stdDeviation="5" />
+      </filter>
+      <clipPath id={`${id}-head-clip`}><path d={HEAD} /></clipPath>
+      <clipPath id={`${id}-jaw-clip`}><path d={JAW_PATH} /></clipPath>
+      <clipPath id={`${id}-sea-clip`}><rect y={SEA} width="680" height={330 - SEA} /></clipPath>
+    </defs>
+  )
+}
+
+/** Cadeia do corpo numa das três camadas (Vertebra), com a cauda de tufos na ponta. */
+export function Spine({ s, bends, headings, every, attack, layer }: { s: number; bends: number[]; headings: number[]; every: number; attack: number | null; layer: 'far' | 'body' | 'near' }) {
+  const { flame, wisps, anatomy, crest = [] } = useContext(RyuLook)
+  return SEGMENTS.reduceRight<ReactNode>((child, _, i) => (
+    <Vertebra i={i} s={s} bend={bends[i]} heading={headings[i]} layer={layer} every={every} attack={attack}>{child}</Vertebra>
+  ), layer === 'body' && (anatomy === 'thunder' ? (
+    <g className="ryu-tail">
+      <path d={BOLT_TAIL} fill={crest[s]} stroke="#5A7A92" strokeWidth={0.7} strokeLinejoin="round" />
+      <path d={BOLT_TAIL_CORE} fill="none" stroke="#FFFFFF" strokeWidth={1.2} strokeLinejoin="round" opacity={CHARGE[s]} />
+    </g>
+  ) : (
+    <g className="ryu-tail">
+      <g opacity={0.7}>
+        <Flame part={TAIL_OUTER} s={s} />
+      </g>
+      <Flame part={TAIL_TUFT} s={s} />
+      <path d="M2 0C10 -6 20 -4 22 4C23 10 16 13 12 9C9 6 12 2 15 4" fill="none" stroke={flame[s]} strokeWidth={1.4} strokeLinecap="round" opacity={0.7} />
+      {wisps && s < 3 && (
+        <g transform="translate(14 18)">
+          <Wisp k={0.9} i={3} />
+        </g>
+      )}
+    </g>
+  )))
+}
+
+/**
+ * Cabeça no espaço da nuca, com a mandíbula, os olhos, a galhada, a juba e os bigodes. behind fica atrás de tudo e
+ * breath é o sopro do ataque, de cada criatura; os refs recebem as animações de golpe e ataque.
+ */
+export function RyuHead({ s, lure, hit, attack, every, jaw, ear, pupil, behind, breath }: { s: number; lure: boolean; hit: number | null; attack: number | null; every: number; jaw: RefObject<SVGGElement>; ear: RefObject<SVGGElement>; pupil: RefObject<SVGEllipseElement>; behind?: ReactNode; breath: ReactNode }) {
+  const { skin, belly, horn, edge, shadow, anatomy, crest = [], id } = useContext(RyuLook)
+  const thunder = anatomy === 'thunder'
+  const goat = s >= 2 ? GOAT_HORN_BROKEN : GOAT_HORN
+  return (
+  <g className="ryu-head" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
+    {behind}
+    {thunder ? (
+      <>
+        <path d={goat} transform="translate(12 -3)" fill={horn[s]} stroke="#1E160E" strokeWidth={0.6} style={{ filter: 'brightness(0.6)' }} />
+        <path d={CROWN} fill={crest[s]} stroke="#5A7A92" strokeWidth={0.6} strokeLinejoin="round" />
+        <path d={CROWN_CORE} fill="none" stroke="#FFFFFF" strokeWidth={1.2} strokeLinejoin="round" opacity={CHARGE[s]} />
+      </>
+    ) : (
+      <>
+        <path d={s >= 2 ? ANTLER_BROKEN : ANTLER} transform="translate(12 -3)" fill="none" stroke="#4E3E27" strokeWidth={5.5} strokeLinecap="round" />
+        <path d={s >= 2 ? ANTLER_BROKEN : ANTLER} transform="translate(12 -3)" fill="none" stroke="#A8936A" strokeWidth={3.6} strokeLinecap="round" />
+        <g className="ryu-mane" style={{ transform: `rotate(${MANE_DROOP[s]}deg)` }}>
+          <Flame part={MANE} s={s} />
+        </g>
+      </>
+    )}
+
+    <path d={UPPER_MEMBRANE.fill} fill={`url(#${id}-membrane)`} />
+    <path d={UPPER_MEMBRANE.fold} fill="none" stroke="#5E1A16" strokeWidth={0.8} opacity={0.7} />
+    <g className="ryu-jaw" ref={jaw}>
+      {thunder ? <path d={CHIN_BARBS} fill={horn[s]} stroke="#1E160E" strokeWidth={0.4} /> : <Flame part={BEARD} s={s} />}
+      {/* a partir de 25% a língua sai pendurada pelo canto da boca no lugar da bifurcada */}
+      {s < 3 && (
+        <g className={thunder ? 'thunder-tongue' : undefined}>
+          <path d={TONGUE} fill={`url(#${id}-tongue)`} stroke="#6E1F1B" strokeWidth={0.6} />
+          <path d={TONGUE_GROOVE} fill="none" stroke="#7A2420" strokeWidth={0.7} strokeLinecap="round" opacity={0.6} />
+        </g>
+      )}
+      <path d={LOWER_MEMBRANE.fill} fill={`url(#${id}-membrane)`} />
+      <path d={LOWER_MEMBRANE.fold} fill="none" stroke="#5E1A16" strokeWidth={0.8} opacity={0.7} />
+      <path d={JAW_PATH} fill={skin[s]} stroke={edge} strokeWidth={0.9} />
+      <path d="M-84 18C-74 22 -56 23 -40 22" fill="none" stroke={belly[s]} strokeWidth={3} strokeLinecap="round" opacity={0.85} />
+      <path d={CHIN_SCALES} fill="none" stroke={edge} strokeWidth={0.5} opacity={0.4} clipPath={`url(#${id}-jaw-clip)`} />
+      <path d={JAW_PATH} fill={`url(#${id}-head-form)`} />
+      <path d={LOWER_TEETH} fill={IVORY} stroke="#8A7A5A" strokeWidth={0.4} />
+    </g>
+
+    <path d={HEAD} fill={skin[s]} stroke={edge} strokeWidth={0.9} />
+    <g clipPath={`url(#${id}-head-clip)`}>
+      <path d="M-14 -6q3 2 0 5M-8 -11q3 2 0 5M-20 -1q3 2 0 5M-6 -1q3 2 0 5M0 -7q3 2 0 5M-2 -15q3 2 0 5M-26 -6q3 2 0 5" fill="none" stroke={edge} strokeWidth={0.7} opacity={0.5} />
+      <path d="M-60 -6C-52 -2 -42 0 -34 2M-40 -9C-32 -3 -22 1 -12 3" fill="none" stroke={edge} strokeWidth={0.8} opacity={0.4} />
+      <path d={CHEEK_SCALES} fill="none" stroke={edge} strokeWidth={0.55} opacity={0.4} />
+      <path d={SNOUT_SCALES} fill="none" stroke={edge} strokeWidth={0.5} opacity={0.35} />
+      <path d={EYE_SOCKET} fill={shadow} opacity={0.25} />
+      <rect x="-104" y="-34" width="114" height="50" fill={`url(#${id}-head-form)`} />
+    </g>
+    {thunder ? (
+      <>
+        <path d={CHEEK_SPIKES} fill={horn[s]} stroke="#1E160E" strokeWidth={0.5} strokeLinejoin="round" />
+        <path d={PIT} fill="#1A0F0A" />
+      </>
+    ) : (
+      <>
+        <Flame part={JOWL} s={s} />
+        <Flame part={FRILL} s={s} />
+        <Flame part={MANE_FRONT} s={s} />
+      </>
+    )}
+    {!thunder && (
+    <>
+    <g className="ryu-ear" ref={ear} style={{ transform: `rotate(${EAR_DROOP[s]}deg)` }}>
+      <g className="ryu-ear-flick">
+        <path d={s >= 2 ? EAR_TORN : EAR} fill={skin[s]} stroke={edge} strokeWidth={0.8} />
+        <path d={EAR_INNER} fill="#C98A7C" opacity={s >= 2 ? 0.55 : 0.8} />
+        <path d={EAR_FUR} fill="none" stroke="#EADBB0" strokeWidth={0.7} strokeLinecap="round" opacity={0.7} />
+      </g>
+    </g>
+    <path d={SHAKUBOKU} fill={s >= 3 ? '#3E4A44' : skin[s]} stroke={edge} strokeWidth={0.8} />
+    <path d={SHAKUBOKU_RIDGES} fill="none" stroke={edge} strokeWidth={0.6} opacity={0.6} />
+    <path d="M-44 -37Q-40 -41 -36 -39" fill="none" stroke="#FFFFFF" strokeWidth={0.8} strokeLinecap="round" opacity={s >= 3 ? 0.1 : 0.4} />
+    {s >= 3 && <path d={SHAKUBOKU_CRACK} fill="none" stroke="#0A1A14" strokeWidth={0.8} strokeLinejoin="round" />}
+    <circle className="ryu-gekirin" cx="-9" cy="13.4" r="6" fill={`url(#${id}-rage-glow)`} opacity={GLOW[s] * 0.5} />
+    <path d={GEKIRIN} fill="#E8B04A" stroke="#8A3A1A" strokeWidth={0.6} />
+    <path d="M-8 11.4Q-12 13.4 -8 15.4" fill="none" stroke="#FFF2C0" strokeWidth={0.6} opacity={0.7} />
+    {hit !== null && s >= 1 && <circle key={`rage-${hit}`} className="ryu-rage" cx="-9" cy="13.4" r="14" fill={`url(#${id}-rage-glow)`} />}
+    </>
+    )}
+    <path d="M-32 -24C-50 -23 -68 -16 -84 -14" fill="none" stroke="#FFFFFF" strokeWidth={1.2} strokeLinecap="round" opacity={0.4} />
+    {attack !== null && (
+      <g key={`snarl-${attack}`} className="ryu-snarl">
+        <path d={GUM} fill="#C2564E" stroke="#6E1F1B" strokeWidth={0.5} />
+        <path d={SNARL_WRINKLES} fill="none" stroke={edge} strokeWidth={0.8} strokeLinecap="round" />
+      </g>
+    )}
+    <path d="M-88 6.6C-76 5.6 -62 7.6 -50 10.4C-42 12.2 -34 13 -29 12" fill="none" stroke="#8E3A34" strokeWidth={1} opacity={0.7} />
+    <path d={LIP} fill="none" stroke={edge} strokeWidth={1.4} />
+    <path d={s >= 3 ? UPPER_TEETH_CHIPPED : UPPER_TEETH} fill={IVORY} stroke="#8A7A5A" strokeWidth={0.4} />
+    {s >= 3 && <path d="M-87.6 9L-84.4 8.4L-85.6 10.6Z" fill="#B8AC92" />}
+    {s >= 3 && <path d={MOUTH_BLOOD} fill={BLOOD} />}
+    {s === 3 && <path d="M-90 6C-95 8 -98 12 -97 15C-95 16 -92 14 -91 11C-90 9 -88 7 -86 6.4Z" fill={`url(#${id}-tongue)`} stroke="#6E1F1B" strokeWidth={0.5} />}
+    {s === 4 && <path d={TONGUE_OUT} fill={`url(#${id}-tongue)`} stroke="#6E1F1B" strokeWidth={0.6} />}
+    <path d={NOSE} fill={skin[s]} stroke={edge} strokeWidth={0.5} opacity={0.9} />
+    <path d={NOSE} fill={`url(#${id}-head-form)`} />
+    <path d={NOSTRIL_RIM} fill="none" stroke={edge} strokeWidth={0.8} strokeLinecap="round" />
+    <path d="M-95 -12q4 -4 8 -1q-4 1 -8 1Z" fill="#0E1F18" />
+    <circle cx="-97" cy="-6" r="1.9" fill={skin[s]} stroke={edge} strokeWidth={0.5} />
+    <circle cx="-93" cy="2" r="1.7" fill={skin[s]} stroke={edge} strokeWidth={0.5} />
+    <path d="M-86 -14C-91 -18 -96 -16 -97 -11" fill="none" stroke={edge} strokeWidth={0.9} opacity={0.5} />
+
+    {lure && (
+      <g>
+        <path d={EYE} fill={skin[s]} stroke={edge} strokeWidth={0.5} />
+        <path d="M-56 -15Q-46 -14 -37 -18" fill="none" stroke="#1A0F0A" strokeWidth={1.2} strokeLinecap="round" />
+      </g>
+    )}
+    {s < 4 && !lure && (
+      <g>
+        <circle className={thunder ? 'thunder-gleam' : undefined} cx="-46.5" cy="-17.2" r={thunder ? 15 : 11} fill={`url(#${id}-eye-glow)`} opacity={[0.9, 0.7, 0.4, 0, 0][s]} />
+        <path d={EYE} fill="#1A0F0A" />
+        <ellipse cx="-46.5" cy="-17.2" rx="5.2" ry="3.6" fill={`url(#${id}-iris)`} />
+        <path d="M-50.6 -17.2h2.6M-43 -17.2h2.6M-46.5 -20.4v1.6" stroke="#B5560F" strokeWidth={0.4} opacity={0.6} />
+        {attack !== null && <circle key={`flare-${attack}`} className="ryu-snarl" cx="-46.5" cy="-17.2" r="16" fill={`url(#${id}-eye-glow)`} />}
+        {hit !== null && s >= 1 && <ellipse key={`red-${hit}`} className="ryu-rage" cx="-46.5" cy="-17.2" rx="5.2" ry="3.6" fill="#E0302A" />}
+        <ellipse className="ryu-pupil" ref={pupil} cx="-46" cy="-17.2" rx="1" ry="3.2" fill="#120804" />
+        <circle cx="-48" cy="-18.6" r="0.8" fill="#FFFFFF" />
+        <circle cx="-44" cy="-15.6" r="0.4" fill="#FFFFFF" opacity={0.6} />
+        {s === 3 && <path d="M-56 -15Q-48 -24 -37 -18Q-47 -16.4 -56 -15Z" fill={skin[s]} />}
+        <path d={LOWER_LID} fill="none" stroke={edge} strokeWidth={0.7} opacity={0.7} />
+        <path className="ryu-lid" d={EYE} fill={skin[s]} stroke={edge} strokeWidth={0.5} />
+        {hit !== null && (
+          <g key={hit} className="ryu-wince">
+            <path d={EYE} fill={skin[s]} stroke={edge} strokeWidth={0.5} />
+            <path d="M-56 -15Q-46 -16 -37 -18" fill="none" stroke="#1A0F0A" strokeWidth={1.3} strokeLinecap="round" />
+            <path d={WINCE} fill="none" stroke={edge} strokeWidth={0.8} strokeLinecap="round" />
+          </g>
+        )}
+      </g>
+    )}
+    {s === 4 && <path d="M-56 -15Q-46 -13.6 -37 -18" fill="none" stroke="#1A0F0A" strokeWidth={1.3} strokeLinecap="round" />}
+    {s >= 1 && (
+      <g fill="none" strokeLinecap="round">
+        <path d={SNOUT_SCAR} stroke="#C0574B" strokeWidth={2.2} opacity={0.5} />
+        <path d={SNOUT_SCAR} stroke={BLOOD} strokeWidth={0.9} />
+      </g>
+    )}
+    {!thunder && (s >= 3 ? BROW_HAIRS_LOW : BROW_HAIRS).map(([curve, phase], k) => {
+      const values = whisker(curve, phase, 1)
+      return (
+        <path key={k} d={values.slice(0, values.indexOf(';'))} fill="none" stroke="#EADBB0" strokeWidth={1.1} strokeLinecap="round" opacity={0.85}>
+          {!STILL && s < 4 && <animate attributeName="d" values={values} dur={`${CYCLE[s] * 2.4 + k * 0.4}s`} repeatCount="indefinite" />}
+        </path>
+      )
+    })}
+    <path d={LID_CREASE} fill="none" stroke={edge} strokeWidth={0.6} opacity={0.5} />
+    <path d="M-61 -18Q-50 -32 -32 -28Q-44 -24 -61 -18Z" fill={skin[s]} stroke={edge} strokeWidth={0.9} />
+    <path d="M-57 -20.6q2 -2.4 4.4 -1.6M-51 -24q2 -2.2 4.4 -1.4M-45 -26q2 -2 4.4 -1" fill="none" stroke={edge} strokeWidth={0.5} opacity={0.5} />
+    <path d="M-56 -21Q-48 -28 -36 -27" fill="none" stroke="#FFFFFF" strokeWidth={0.9} strokeLinecap="round" opacity={0.35} />
+    {thunder ? (
+      <>
+        <path d={VIPER_BROW} fill={skin[s]} stroke={edge} strokeWidth={0.9} />
+        <path d={VIPER_BROW} fill={`url(#${id}-head-form)`} />
+        <path d={VIPER_BROW_SCALES} fill="none" stroke={edge} strokeWidth={0.6} opacity={0.6} />
+      </>
+    ) : <Flame part={BROWS} s={s} />}
+    {s >= 2 && <path d="M-30 -20Q-26 -14 -29 -6Q-31 -13 -30 -20Z" fill={BLOOD} />}
+
+    {thunder ? (
+      <>
+        <path d={goat} fill={horn[s]} stroke="#1E160E" strokeWidth={0.7} />
+        <path d={goat} fill={`url(#${id}-goat)`} />
+        <path d={s >= 2 ? GOAT_RINGS_BROKEN : GOAT_RINGS} fill="none" stroke="#1E160E" strokeWidth={0.8} opacity={0.6} />
+        <path d="M-28 -32C-22 -46 -10 -55 6 -60" fill="none" stroke="#FFFFFF" strokeWidth={0.9} strokeLinecap="round" opacity={0.3} />
+      </>
+    ) : (
+      <>
+        <path d={s >= 2 ? ANTLER_BROKEN : ANTLER} fill="none" stroke="#5E4B30" strokeWidth={6.5} strokeLinecap="round" />
+        <path d={s >= 2 ? ANTLER_BROKEN : ANTLER} fill="none" stroke={horn[s]} strokeWidth={4.5} strokeLinecap="round" />
+        <path d={s >= 2 ? ANTLER_BROKEN : ANTLER} fill="none" stroke="#FFFFFF" strokeWidth={1} strokeLinecap="round" opacity={0.35} transform="translate(-0.8 -0.8)" />
+        <path d={ANTLER_RINGS} fill="none" stroke="#8A7650" strokeWidth={0.6} opacity={0.7} />
+        <path d={BURR} fill="#B8A27A" stroke="#5E4B30" strokeWidth={0.7} />
+        {s >= 2 && <path d="M3 -71L6 -66L8 -70L7 -66Z" fill="#5E4B30" />}
+      </>
+    )}
+    {every > 0 && <path key={every} className="ryu-lit" d="M8 -18C-2 -30 -16 -31 -27 -27C-35 -33 -46 -31 -51 -24C-60 -20 -73 -18 -85 -17" fill="none" stroke="#EAF2FF" strokeWidth={2} strokeLinecap="round" />}
+    {s < 2 && !lure && (
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {(thunder ? HORN_ARCS : ARCS).map((d, k) => (
+          <g key={k} className="ryu-arc" style={{ '--i': k } as CSSProperties}>
+            <path d={d} stroke="#8EC2FF" strokeWidth={3} opacity={0.4} />
+            <path d={d} stroke="#F4FAFF" strokeWidth={1} />
+          </g>
+        ))}
+      </g>
+    )}
+    {attack !== null && s < 2 && (
+      <g key={`crown-${attack}`} className="ryu-snarl" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {(thunder ? HORN_ARCS : ARCS).map((d, k) => <path key={k} d={d} stroke="#F4FAFF" strokeWidth={1.4} />)}
+        <circle cx={thunder ? 26 : 8} cy={thunder ? -62 : -70} r="20" fill={`url(#${id}-halo)`} />
+      </g>
+    )}
+    {s < 4 && !lure && [0, 1, 2].map((k) => (
+      <path key={k} className="ryu-snort" d={blob([-100, -13], 4, 2.6, 1500 + k * 7, 0.4)} fill="#DCE6EA" style={{ '--i': k } as CSSProperties} />
+    ))}
+    {attack !== null && <g key={attack} className="ryu-breath">{breath}</g>}
+
+    {WHISKERS[[0, 0, 1, 1, 2][s]].map((values, k) => [['#7A6A48', 3], ['#EADBB0', 2], ['#FFFFFF', 0.6]].map(([color, width]) => (
+      <path key={`${k}${color}`} d={values.slice(0, values.indexOf(';'))} fill="none" stroke={color as string} strokeWidth={width} strokeLinecap="round" opacity={color === '#FFFFFF' ? 0.5 : 0.95}>
+        {!STILL && s < 4 && <animate attributeName="d" values={values} dur={`${CYCLE[s] * 2 + k * 0.3}s`} repeatCount="indefinite" />}
+      </path>
+    )))}
+  </g>
+  )
+}
+
+function RyuBreath() {
+  const { id } = useContext(RyuLook)
+  return (
+    <>
+      <path d={BREATH_CONE} fill={`url(#${id}-breath)`} />
+      {BREATH_STREAMS.map((d, k) => <path key={k} d={d} fill="none" stroke={k ? '#BFE0F0' : '#F4FAFF'} strokeWidth={3 - k * 0.8} strokeLinecap="round" opacity={0.85} />)}
+      <path d={BREATH_BOLT} fill="none" stroke="#9CC8FF" strokeWidth={4} opacity={0.5} strokeLinejoin="round" />
+      <path d={BREATH_BOLT} fill="none" stroke="#FFFFFF" strokeWidth={1.4} strokeLinejoin="round" />
+      {BREATH_DROPS.map(([x, y, r], k) => <circle key={k} cx={num(x)} cy={num(y)} r={num(r)} fill="#E6F4FA" opacity={0.85} />)}
+    </>
   )
 }
 
@@ -574,6 +1045,7 @@ const REVEAL_MS = 2600
 const HIDE_MS = 1400
 
 export function Ryu({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
+  const { skin, belly, edge, id } = useContext(RyuLook)
   const s = stageOf(hp, max)
   const lure = max > 0 && hp / max > LURE
   const reveal = useTurnOn(!lure, REVEAL_MS)
@@ -609,23 +1081,6 @@ export function Ryu({ hp, max, event }: { hp: number; max: number; event: Dragon
     else pupil.current?.animate(PUPIL_SLIT, { duration: 900, easing: 'ease-in-out' })
   }, [event])
 
-  const chain = (layer: 'far' | 'body' | 'near') => SEGMENTS.reduceRight<ReactNode>((child, _, i) => (
-    <Vertebra i={i} s={s} bend={bends[i]} heading={headings[i]} layer={layer} every={every} attack={attack}>{child}</Vertebra>
-  ), layer === 'body' && (
-    <g className="ryu-tail">
-      <g opacity={0.7}>
-        <Flame part={TAIL_OUTER} s={s} />
-      </g>
-      <Flame part={TAIL_TUFT} s={s} />
-      <path d="M2 0C10 -6 20 -4 22 4C23 10 16 13 12 9C9 6 12 2 15 4" fill="none" stroke={FLAME[s]} strokeWidth={1.4} strokeLinecap="round" opacity={0.7} />
-      {s < 3 && (
-        <g transform="translate(14 18)">
-          <Wisp k={0.9} i={3} />
-        </g>
-      )}
-    </g>
-  ))
-
   const clouds = (front: number) => CLOUDS.filter((c) => c[3] === front).map(([x, y, k], i) => (
     <g key={x} transform={`translate(${x} ${y}) scale(${k})`}>
       <g className="ryu-cloud" style={{ opacity: CLOUD_FADE[s], animationDelay: `${-i * 2.3}s` }}>
@@ -637,94 +1092,15 @@ export function Ryu({ hp, max, event }: { hp: number; max: number; event: Dragon
 
   return (
     <svg className={`ryu ${s === 4 ? 'dead' : ''} ${lure ? 'asleep' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={lure ? `Pérola de Ryūjin boiando no mar diante do torii de Itsukushima, com ${hp} de ${max} pontos de vida` : `Ryū com ${hp} de ${max} pontos de vida`}>
-      <defs>
-        {/* Volume de cilindro na largura de cada vértebra: dorso com brilho, flanco limpo e ventre na sombra. */}
-        <linearGradient id="ryu-cylinder" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#06261C" stopOpacity={0.4} />
-          <stop offset=".16" stopColor="#FFFFFF" stopOpacity={0.2} />
-          <stop offset=".42" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset=".75" stopColor="#06261C" stopOpacity={0.1} />
-          <stop offset="1" stopColor="#06261C" stopOpacity={0.42} />
-        </linearGradient>
-        <linearGradient id="ryu-head-form" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.24} />
-          <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#06261C" stopOpacity={0.4} />
-        </linearGradient>
-        <radialGradient id="ryu-membrane" gradientUnits="userSpaceOnUse" cx="-26" cy="11" r="23">
-          <stop offset="0" stopColor="#5A1613" />
-          <stop offset=".55" stopColor="#8E2E28" />
-          <stop offset="1" stopColor="#B5534B" />
-        </radialGradient>
-        <linearGradient id="ryu-tongue" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#E0716A" />
-          <stop offset="1" stopColor="#9C302A" />
-        </linearGradient>
-        <radialGradient id="ryu-iris" cx=".45" cy=".4" r=".7">
-          <stop offset="0" stopColor="#FFF2B0" />
-          <stop offset=".4" stopColor="#F5C03A" />
-          <stop offset="1" stopColor="#B5560F" />
-        </radialGradient>
-        <radialGradient id="ryu-pearl" cx=".35" cy=".3" r=".75">
-          <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset=".4" stopColor="#E2F5FF" />
-          <stop offset=".8" stopColor="#82C6EE" />
-          <stop offset="1" stopColor="#3C84C0" />
-        </radialGradient>
-        <radialGradient id="ryu-halo">
-          <stop offset="0" stopColor="#9ED8FF" stopOpacity={0.6} />
-          <stop offset=".5" stopColor="#6CB8F0" stopOpacity={0.18} />
-          <stop offset="1" stopColor="#6CB8F0" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="ryu-eye-glow">
-          <stop offset="0" stopColor="#FFD86A" stopOpacity={0.7} />
-          <stop offset="1" stopColor="#FFB020" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="ryu-breath" gradientUnits="userSpaceOnUse" cx="-98" cy="3" r="270">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} />
-          <stop offset=".5" stopColor="#B8D8E8" stopOpacity={0.5} />
-          <stop offset="1" stopColor="#8AB0C4" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="ryu-rage-glow">
-          <stop offset="0" stopColor="#FF6A3A" stopOpacity={0.9} />
-          <stop offset=".5" stopColor="#E0302A" stopOpacity={0.35} />
-          <stop offset="1" stopColor="#E0302A" stopOpacity={0} />
-        </radialGradient>
-        {/* Barbatana translúcida: clareia para a borda, onde a luz atravessa. */}
-        <linearGradient id="ryu-fin" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#5A0E08" stopOpacity={0.3} />
-          <stop offset=".6" stopColor="#FFB060" stopOpacity={0} />
-          <stop offset="1" stopColor="#FFD090" stopOpacity={0.45} />
-        </linearGradient>
-        <radialGradient id="ryu-kanju" cx=".35" cy=".3" r=".8">
-          <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset=".45" stopColor="#FFF0C0" />
-          <stop offset="1" stopColor="#D8A040" />
-        </radialGradient>
-        <radialGradient id="ryu-kanju-glow">
-          <stop offset="0" stopColor="#FFE08A" stopOpacity={0.7} />
-          <stop offset="1" stopColor="#FFC04A" stopOpacity={0} />
-        </radialGradient>
-        <linearGradient id="ryu-talon" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#C8B488" />
-          <stop offset=".5" stopColor="#F4EBD3" />
-          <stop offset="1" stopColor="#3A3024" />
-        </linearGradient>
-        <filter id="ryu-soft-shadow" x="-40%" y="-80%" width="180%" height="260%">
-          <feGaussianBlur stdDeviation="5" />
-        </filter>
-        <clipPath id="ryu-head-clip"><path d={HEAD} /></clipPath>
-        <clipPath id="ryu-jaw-clip"><path d={JAW_PATH} /></clipPath>
-        <clipPath id="ryu-sea-clip"><rect y={SEA} width="680" height={330 - SEA} /></clipPath>
-      </defs>
+      <RyuDefs />
 
       <Itsukushima s={s} lure={lure} event={event} />
-      {s === 4 && <ellipse cx="370" cy="300" rx="270" ry="6" fill="#161313" opacity={0.32} filter="url(#ryu-soft-shadow)" />}
+      {s === 4 && <ellipse cx="370" cy="300" rx="270" ry="6" fill="#161313" opacity={0.32} filter={`url(#${id}-soft-shadow)`} />}
       {shown && clouds(0)}
       {(reveal || hide) && <Waterspout sink={hide} />}
 
       {!lure && s < 4 && (
-        <g filter="url(#ryu-soft-shadow)">
+        <g filter={`url(#${id}-soft-shadow)`}>
           {spine.filter((_, i) => i % 3 === 0).map(([x, y], i) => (
             <ellipse key={i} cx={num(x)} cy={SEA + 10} rx="16" ry="3" fill="#06121E" opacity={num(Math.max(0.05, 0.3 - (SEA - y) / 700))} />
           ))}
@@ -733,187 +1109,19 @@ export function Ryu({ hp, max, event }: { hp: number; max: number; event: Dragon
       {!lure && s < 4 && <ellipse cx={PEARL[0]} cy={SEA + 6} rx="16" ry="3.6" fill="#9ED8FF" opacity={GLOW[s] * 0.35} />}
       {deep && (
         <g>
-          <circle className="itsu-glint" cx={num(root[0] - 46.5)} cy={num(root[1] - 17.2)} r="7" fill="url(#ryu-eye-glow)" />
+          <circle className="itsu-glint" cx={num(root[0] - 46.5)} cy={num(root[1] - 17.2)} r="7" fill={`url(#${id}-eye-glow)`} />
           {[0, 1, 2, 3].map((k) => <circle key={k} className="ryu-bubble" cx={num(root[0] - 98 + k * 2)} cy={num(root[1] - 14)} r={num(1 + noise(k + 2000))} fill="none" stroke="#CFE8FF" strokeWidth={0.6} style={{ '--i': k } as CSSProperties} />)}
         </g>
       )}
 
       <g ref={fighter}>
-        <g className={reveal ? 'ryu-surfacing' : undefined} clipPath={deep ? 'url(#ryu-sea-clip)' : undefined} opacity={deep ? 0.3 : 1}>
+        <g className={reveal ? 'ryu-surfacing' : undefined} clipPath={deep ? `url(#${id}-sea-clip)` : undefined} opacity={deep ? 0.3 : 1}>
         <g className="ryu-root" ref={body} style={{ transform: `translate(${num(root[0])}px, ${num(root[1])}px)` }}>
-          {chain('far')}
-          {chain('body')}
-          {chain('near')}
+          <Spine s={s} bends={bends} headings={headings} every={every} attack={attack} layer="far" />
+          <Spine s={s} bends={bends} headings={headings} every={every} attack={attack} layer="body" />
+          <Spine s={s} bends={bends} headings={headings} every={every} attack={attack} layer="near" />
 
-          <g className="ryu-head" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
-            <path d={s >= 2 ? ANTLER_BROKEN : ANTLER} transform="translate(12 -3)" fill="none" stroke="#4E3E27" strokeWidth={5.5} strokeLinecap="round" />
-            <path d={s >= 2 ? ANTLER_BROKEN : ANTLER} transform="translate(12 -3)" fill="none" stroke="#A8936A" strokeWidth={3.6} strokeLinecap="round" />
-            <g className="ryu-mane" style={{ transform: `rotate(${MANE_DROOP[s]}deg)` }}>
-              <Flame part={MANE} s={s} />
-            </g>
-
-            <path d={UPPER_MEMBRANE.fill} fill="url(#ryu-membrane)" />
-            <path d={UPPER_MEMBRANE.fold} fill="none" stroke="#5E1A16" strokeWidth={0.8} opacity={0.7} />
-            <g className="ryu-jaw" ref={jaw}>
-              <Flame part={BEARD} s={s} />
-              {/* a partir de 25% a língua sai pendurada pelo canto da boca no lugar da bifurcada */}
-              {s < 3 && (
-                <>
-                  <path d={TONGUE} fill="url(#ryu-tongue)" stroke="#6E1F1B" strokeWidth={0.6} />
-                  <path d={TONGUE_GROOVE} fill="none" stroke="#7A2420" strokeWidth={0.7} strokeLinecap="round" opacity={0.6} />
-                </>
-              )}
-              <path d={LOWER_MEMBRANE.fill} fill="url(#ryu-membrane)" />
-              <path d={LOWER_MEMBRANE.fold} fill="none" stroke="#5E1A16" strokeWidth={0.8} opacity={0.7} />
-              <path d={JAW_PATH} fill={SKIN[s]} stroke={EDGE} strokeWidth={0.9} />
-              <path d="M-84 18C-74 22 -56 23 -40 22" fill="none" stroke={BELLY[s]} strokeWidth={3} strokeLinecap="round" opacity={0.85} />
-              <path d={CHIN_SCALES} fill="none" stroke={EDGE} strokeWidth={0.5} opacity={0.4} clipPath="url(#ryu-jaw-clip)" />
-              <path d={JAW_PATH} fill="url(#ryu-head-form)" />
-              <path d={LOWER_TEETH} fill={IVORY} stroke="#8A7A5A" strokeWidth={0.4} />
-            </g>
-
-            <path d={HEAD} fill={SKIN[s]} stroke={EDGE} strokeWidth={0.9} />
-            <g clipPath="url(#ryu-head-clip)">
-              <path d="M-14 -6q3 2 0 5M-8 -11q3 2 0 5M-20 -1q3 2 0 5M-6 -1q3 2 0 5M0 -7q3 2 0 5M-2 -15q3 2 0 5M-26 -6q3 2 0 5" fill="none" stroke={EDGE} strokeWidth={0.7} opacity={0.5} />
-              <path d="M-60 -6C-52 -2 -42 0 -34 2M-40 -9C-32 -3 -22 1 -12 3" fill="none" stroke={EDGE} strokeWidth={0.8} opacity={0.4} />
-              <path d={CHEEK_SCALES} fill="none" stroke={EDGE} strokeWidth={0.55} opacity={0.4} />
-              <path d={SNOUT_SCALES} fill="none" stroke={EDGE} strokeWidth={0.5} opacity={0.35} />
-              <path d={EYE_SOCKET} fill="#06261C" opacity={0.25} />
-              <rect x="-104" y="-34" width="114" height="50" fill="url(#ryu-head-form)" />
-            </g>
-            <Flame part={JOWL} s={s} />
-            <Flame part={FRILL} s={s} />
-            <Flame part={MANE_FRONT} s={s} />
-            <g className="ryu-ear" ref={ear} style={{ transform: `rotate(${EAR_DROOP[s]}deg)` }}>
-              <g className="ryu-ear-flick">
-                <path d={s >= 2 ? EAR_TORN : EAR} fill={SKIN[s]} stroke={EDGE} strokeWidth={0.8} />
-                <path d={EAR_INNER} fill="#C98A7C" opacity={s >= 2 ? 0.55 : 0.8} />
-                <path d={EAR_FUR} fill="none" stroke="#EADBB0" strokeWidth={0.7} strokeLinecap="round" opacity={0.7} />
-              </g>
-            </g>
-            <path d={SHAKUBOKU} fill={s >= 3 ? '#3E4A44' : SKIN[s]} stroke={EDGE} strokeWidth={0.8} />
-            <path d={SHAKUBOKU_RIDGES} fill="none" stroke={EDGE} strokeWidth={0.6} opacity={0.6} />
-            <path d="M-44 -37Q-40 -41 -36 -39" fill="none" stroke="#FFFFFF" strokeWidth={0.8} strokeLinecap="round" opacity={s >= 3 ? 0.1 : 0.4} />
-            {s >= 3 && <path d={SHAKUBOKU_CRACK} fill="none" stroke="#0A1A14" strokeWidth={0.8} strokeLinejoin="round" />}
-            <circle className="ryu-gekirin" cx="-9" cy="13.4" r="6" fill="url(#ryu-rage-glow)" opacity={GLOW[s] * 0.5} />
-            <path d={GEKIRIN} fill="#E8B04A" stroke="#8A3A1A" strokeWidth={0.6} />
-            <path d="M-8 11.4Q-12 13.4 -8 15.4" fill="none" stroke="#FFF2C0" strokeWidth={0.6} opacity={0.7} />
-            {hit !== null && s >= 1 && <circle key={`rage-${hit}`} className="ryu-rage" cx="-9" cy="13.4" r="14" fill="url(#ryu-rage-glow)" />}
-            <path d="M-32 -24C-50 -23 -68 -16 -84 -14" fill="none" stroke="#FFFFFF" strokeWidth={1.2} strokeLinecap="round" opacity={0.4} />
-            {attack !== null && (
-              <g key={`snarl-${attack}`} className="ryu-snarl">
-                <path d={GUM} fill="#C2564E" stroke="#6E1F1B" strokeWidth={0.5} />
-                <path d={SNARL_WRINKLES} fill="none" stroke={EDGE} strokeWidth={0.8} strokeLinecap="round" />
-              </g>
-            )}
-            <path d="M-88 6.6C-76 5.6 -62 7.6 -50 10.4C-42 12.2 -34 13 -29 12" fill="none" stroke="#8E3A34" strokeWidth={1} opacity={0.7} />
-            <path d={LIP} fill="none" stroke={EDGE} strokeWidth={1.4} />
-            <path d={s >= 3 ? UPPER_TEETH_CHIPPED : UPPER_TEETH} fill={IVORY} stroke="#8A7A5A" strokeWidth={0.4} />
-            {s >= 3 && <path d="M-87.6 9L-84.4 8.4L-85.6 10.6Z" fill="#B8AC92" />}
-            {s >= 3 && <path d={MOUTH_BLOOD} fill={BLOOD} />}
-            {s === 3 && <path d="M-90 6C-95 8 -98 12 -97 15C-95 16 -92 14 -91 11C-90 9 -88 7 -86 6.4Z" fill="url(#ryu-tongue)" stroke="#6E1F1B" strokeWidth={0.5} />}
-            {s === 4 && <path d={TONGUE_OUT} fill="url(#ryu-tongue)" stroke="#6E1F1B" strokeWidth={0.6} />}
-            <path d={NOSE} fill={SKIN[s]} stroke={EDGE} strokeWidth={0.5} opacity={0.9} />
-            <path d={NOSE} fill="url(#ryu-head-form)" />
-            <path d={NOSTRIL_RIM} fill="none" stroke={EDGE} strokeWidth={0.8} strokeLinecap="round" />
-            <path d="M-95 -12q4 -4 8 -1q-4 1 -8 1Z" fill="#0E1F18" />
-            <circle cx="-97" cy="-6" r="1.9" fill={SKIN[s]} stroke={EDGE} strokeWidth={0.5} />
-            <circle cx="-93" cy="2" r="1.7" fill={SKIN[s]} stroke={EDGE} strokeWidth={0.5} />
-            <path d="M-86 -14C-91 -18 -96 -16 -97 -11" fill="none" stroke={EDGE} strokeWidth={0.9} opacity={0.5} />
-
-            {lure && (
-              <g>
-                <path d={EYE} fill={SKIN[s]} stroke={EDGE} strokeWidth={0.5} />
-                <path d="M-56 -15Q-46 -14 -37 -18" fill="none" stroke="#1A0F0A" strokeWidth={1.2} strokeLinecap="round" />
-              </g>
-            )}
-            {s < 4 && !lure && (
-              <g>
-                <circle cx="-46.5" cy="-17.2" r="11" fill="url(#ryu-eye-glow)" opacity={[0.9, 0.7, 0.4, 0, 0][s]} />
-                <path d={EYE} fill="#1A0F0A" />
-                <ellipse cx="-46.5" cy="-17.2" rx="5.2" ry="3.6" fill="url(#ryu-iris)" />
-                <path d="M-50.6 -17.2h2.6M-43 -17.2h2.6M-46.5 -20.4v1.6" stroke="#B5560F" strokeWidth={0.4} opacity={0.6} />
-                {attack !== null && <circle key={`flare-${attack}`} className="ryu-snarl" cx="-46.5" cy="-17.2" r="16" fill="url(#ryu-eye-glow)" />}
-                {hit !== null && s >= 1 && <ellipse key={`red-${hit}`} className="ryu-rage" cx="-46.5" cy="-17.2" rx="5.2" ry="3.6" fill="#E0302A" />}
-                <ellipse className="ryu-pupil" ref={pupil} cx="-46" cy="-17.2" rx="1" ry="3.2" fill="#120804" />
-                <circle cx="-48" cy="-18.6" r="0.8" fill="#FFFFFF" />
-                <circle cx="-44" cy="-15.6" r="0.4" fill="#FFFFFF" opacity={0.6} />
-                {s === 3 && <path d="M-56 -15Q-48 -24 -37 -18Q-47 -16.4 -56 -15Z" fill={SKIN[s]} />}
-                <path d={LOWER_LID} fill="none" stroke={EDGE} strokeWidth={0.7} opacity={0.7} />
-                <path className="ryu-lid" d={EYE} fill={SKIN[s]} stroke={EDGE} strokeWidth={0.5} />
-                {hit !== null && (
-                  <g key={hit} className="ryu-wince">
-                    <path d={EYE} fill={SKIN[s]} stroke={EDGE} strokeWidth={0.5} />
-                    <path d="M-56 -15Q-46 -16 -37 -18" fill="none" stroke="#1A0F0A" strokeWidth={1.3} strokeLinecap="round" />
-                    <path d={WINCE} fill="none" stroke={EDGE} strokeWidth={0.8} strokeLinecap="round" />
-                  </g>
-                )}
-              </g>
-            )}
-            {s === 4 && <path d="M-56 -15Q-46 -13.6 -37 -18" fill="none" stroke="#1A0F0A" strokeWidth={1.3} strokeLinecap="round" />}
-            {s >= 1 && (
-              <g fill="none" strokeLinecap="round">
-                <path d={SNOUT_SCAR} stroke="#C0574B" strokeWidth={2.2} opacity={0.5} />
-                <path d={SNOUT_SCAR} stroke={BLOOD} strokeWidth={0.9} />
-              </g>
-            )}
-            {(s >= 3 ? BROW_HAIRS_LOW : BROW_HAIRS).map(([curve, phase], k) => {
-              const values = whisker(curve, phase, 1)
-              return (
-                <path key={k} d={values.slice(0, values.indexOf(';'))} fill="none" stroke="#EADBB0" strokeWidth={1.1} strokeLinecap="round" opacity={0.85}>
-                  {!STILL && s < 4 && <animate attributeName="d" values={values} dur={`${CYCLE[s] * 2.4 + k * 0.4}s`} repeatCount="indefinite" />}
-                </path>
-              )
-            })}
-            <path d={LID_CREASE} fill="none" stroke={EDGE} strokeWidth={0.6} opacity={0.5} />
-            <path d="M-61 -18Q-50 -32 -32 -28Q-44 -24 -61 -18Z" fill={SKIN[s]} stroke={EDGE} strokeWidth={0.9} />
-            <path d="M-57 -20.6q2 -2.4 4.4 -1.6M-51 -24q2 -2.2 4.4 -1.4M-45 -26q2 -2 4.4 -1" fill="none" stroke={EDGE} strokeWidth={0.5} opacity={0.5} />
-            <path d="M-56 -21Q-48 -28 -36 -27" fill="none" stroke="#FFFFFF" strokeWidth={0.9} strokeLinecap="round" opacity={0.35} />
-            <Flame part={BROWS} s={s} />
-            {s >= 2 && <path d="M-30 -20Q-26 -14 -29 -6Q-31 -13 -30 -20Z" fill={BLOOD} />}
-
-            <path d={s >= 2 ? ANTLER_BROKEN : ANTLER} fill="none" stroke="#5E4B30" strokeWidth={6.5} strokeLinecap="round" />
-            <path d={s >= 2 ? ANTLER_BROKEN : ANTLER} fill="none" stroke={HORN[s]} strokeWidth={4.5} strokeLinecap="round" />
-            <path d={s >= 2 ? ANTLER_BROKEN : ANTLER} fill="none" stroke="#FFFFFF" strokeWidth={1} strokeLinecap="round" opacity={0.35} transform="translate(-0.8 -0.8)" />
-            <path d={ANTLER_RINGS} fill="none" stroke="#8A7650" strokeWidth={0.6} opacity={0.7} />
-            <path d={BURR} fill="#B8A27A" stroke="#5E4B30" strokeWidth={0.7} />
-            {s >= 2 && <path d="M3 -71L6 -66L8 -70L7 -66Z" fill="#5E4B30" />}
-            {every > 0 && <path key={every} className="ryu-lit" d="M8 -18C-2 -30 -16 -31 -27 -27C-35 -33 -46 -31 -51 -24C-60 -20 -73 -18 -85 -17" fill="none" stroke="#EAF2FF" strokeWidth={2} strokeLinecap="round" />}
-            {s < 2 && !lure && (
-              <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-                {ARCS.map((d, k) => (
-                  <g key={k} className="ryu-arc" style={{ '--i': k } as CSSProperties}>
-                    <path d={d} stroke="#8EC2FF" strokeWidth={3} opacity={0.4} />
-                    <path d={d} stroke="#F4FAFF" strokeWidth={1} />
-                  </g>
-                ))}
-              </g>
-            )}
-            {attack !== null && s < 2 && (
-              <g key={`crown-${attack}`} className="ryu-snarl" fill="none" strokeLinecap="round" strokeLinejoin="round">
-                {ARCS.map((d, k) => <path key={k} d={d} stroke="#F4FAFF" strokeWidth={1.4} />)}
-                <circle cx="8" cy="-70" r="20" fill="url(#ryu-halo)" />
-              </g>
-            )}
-            {s < 4 && !lure && [0, 1, 2].map((k) => (
-              <path key={k} className="ryu-snort" d={blob([-100, -13], 4, 2.6, 1500 + k * 7, 0.4)} fill="#DCE6EA" style={{ '--i': k } as CSSProperties} />
-            ))}
-            {attack !== null && (
-              <g key={attack} className="ryu-breath">
-                <path d={BREATH_CONE} fill="url(#ryu-breath)" />
-                {BREATH_STREAMS.map((d, k) => <path key={k} d={d} fill="none" stroke={k ? '#BFE0F0' : '#F4FAFF'} strokeWidth={3 - k * 0.8} strokeLinecap="round" opacity={0.85} />)}
-                <path d={BREATH_BOLT} fill="none" stroke="#9CC8FF" strokeWidth={4} opacity={0.5} strokeLinejoin="round" />
-                <path d={BREATH_BOLT} fill="none" stroke="#FFFFFF" strokeWidth={1.4} strokeLinejoin="round" />
-                {BREATH_DROPS.map(([x, y, r], k) => <circle key={k} cx={num(x)} cy={num(y)} r={num(r)} fill="#E6F4FA" opacity={0.85} />)}
-              </g>
-            )}
-
-            {WHISKERS[[0, 0, 1, 1, 2][s]].map((values, k) => [['#7A6A48', 3], ['#EADBB0', 2], ['#FFFFFF', 0.6]].map(([color, width]) => (
-              <path key={`${k}${color}`} d={values.slice(0, values.indexOf(';'))} fill="none" stroke={color as string} strokeWidth={width} strokeLinecap="round" opacity={color === '#FFFFFF' ? 0.5 : 0.95}>
-                {!STILL && s < 4 && <animate attributeName="d" values={values} dur={`${CYCLE[s] * 2 + k * 0.3}s`} repeatCount="indefinite" />}
-              </path>
-            )))}
-          </g>
+          <RyuHead s={s} lure={lure} hit={hit} attack={attack} every={every} jaw={jaw} ear={ear} pupil={pupil} breath={<RyuBreath />} />
         </g>
 
         {/* Pingos do mar escorrendo do ventre: uma enxurrada ao sair da água e, molhado de chuva, um pingar contínuo. */}
@@ -935,7 +1143,7 @@ export function Ryu({ hp, max, event }: { hp: number; max: number; event: Dragon
               </g>
             )}
             {SHARDS.map(({ x, y, r }, k) => (
-              <path key={k} className="ryu-shard" d={SCALE_SHARD} fill={k % 3 ? SKIN[s] : BELLY[s]} stroke={EDGE} strokeWidth={0.5}
+              <path key={k} className="ryu-shard" d={SCALE_SHARD} fill={k % 3 ? skin[s] : belly[s]} stroke={edge} strokeWidth={0.5}
                 style={{ '--x': `${num(x)}px`, '--y': `${num(y)}px`, '--r': `${num(r)}deg` } as CSSProperties} />
             ))}
             {SPLASH.map(({ x, y, r }, k) => (
@@ -956,7 +1164,7 @@ export function Ryu({ hp, max, event }: { hp: number; max: number; event: Dragon
           <g key={`shed-${s}`}>
             {SHED.map(([i, dx, turn], k) => (
               <g key={k} transform={`translate(${pt(flank(i, 0.3))})`}>
-                <path className="ryu-shed" d={SCALE_SHARD} fill={k % 3 ? SKIN[s] : BELLY[s]} stroke={EDGE} strokeWidth={0.5}
+                <path className="ryu-shed" d={SCALE_SHARD} fill={k % 3 ? skin[s] : belly[s]} stroke={edge} strokeWidth={0.5}
                   style={{ '--x': `${num(dx)}px`, '--r': `${num(turn)}deg`, '--i': k } as CSSProperties} />
               </g>
             ))}
@@ -980,7 +1188,7 @@ export function Ryu({ hp, max, event }: { hp: number; max: number; event: Dragon
         <g transform={`translate(${pt(PEARL)})`}>
           <g className="ryu-pearl" style={{ transform: s === 4 ? 'translate(28px, 50px)' : undefined }}>
             <g className="ryu-pearl-bob">
-              <circle r="34" fill="url(#ryu-halo)" opacity={GLOW[s]} />
+              <circle r="34" fill={`url(#${id}-halo)`} opacity={GLOW[s]} />
               <g className="ryu-aura" opacity={GLOW[s] * 0.8}>
                 <path d={AURA.outer} fill="#7DC3F2" opacity={0.55} />
                 <path d={AURA.inner} fill="#D8F0FF" opacity={0.8} />
@@ -989,7 +1197,7 @@ export function Ryu({ hp, max, event }: { hp: number; max: number; event: Dragon
                 <path d={HOJU_FLAMES.outer} fill="#7DC3F2" opacity={0.6} />
                 <path d={HOJU_FLAMES.inner} fill="#E8F6FF" opacity={0.85} />
               </g>
-              <path d={HOJU} fill="url(#ryu-pearl)" stroke="#2F6E9E" strokeWidth={0.6} />
+              <path d={HOJU} fill={`url(#${id}-pearl)`} stroke="#2F6E9E" strokeWidth={0.6} />
               <path d={HOJU_BAND} fill="none" stroke="#2F6E9E" strokeWidth={0.6} opacity={0.5} />
               <path d={HOJU} fill="#2B3138" opacity={[0, 0, 0.12, 0.35, 0.6][s]} />
               <path className="ryu-swirl" d="M0 -8A8 8 0 0 1 0 8A4 4 0 0 1 0 0A4 4 0 0 0 0 -8Z" fill="#FFFFFF" opacity={GLOW[s] * 0.45} />

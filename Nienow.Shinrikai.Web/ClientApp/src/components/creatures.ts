@@ -14,6 +14,7 @@ import { Oni } from './Oni'
 import { RedDragon } from './RedDragon'
 import { Ryu } from './Ryu'
 import { TamamoNoMae } from './TamamoNoMae'
+import { ThunderDragon } from './ThunderDragon'
 import { WindDragon } from './WindDragon'
 import { YukiOnna } from './YukiOnna'
 
@@ -50,6 +51,7 @@ export const CREATURES = {
   kitsune: { name: 'Kitsune', Art: Kitsune, of: 'da kitsune', won: 'Você derrotou a kitsune!', lost: 'A kitsune venceu esta rodada.', stages: 12, rating: 'scenes' },
   gashadokuro: { name: 'Gashadokuro', Art: Gashadokuro, of: 'do gashadokuro', won: 'Você derrotou o gashadokuro!', lost: 'O gashadokuro venceu esta rodada.', stages: 12, rating: 'free' },
   ryu: { name: 'Ryū', Art: Ryu, of: 'do Ryū', won: 'Você derrotou o Ryū!', lost: 'O Ryū venceu esta rodada.', stages: 12, rating: 'free' },
+  thunderDragon: { name: 'Dragão do trovão (Ikazuchi)', Art: ThunderDragon, of: 'do dragão do trovão', won: 'Você prendeu o dragão do trovão!', lost: 'O dragão do trovão venceu esta rodada.', stages: 12, rating: 'free' },
   bakeDanuki: { name: 'Bake-danuki', Art: BakeDanuki, of: 'do bake-danuki', won: 'Você derrotou o bake-danuki!', lost: 'O bake-danuki venceu esta rodada.', stages: 12, rating: 'free' },
   oni: { name: 'Oni', Art: Oni, of: 'do oni', won: 'Você derrotou o oni!', lost: 'O oni venceu esta rodada.', stages: 12, rating: 'free' },
   yukiOnna: { name: 'Yuki-onna', Art: YukiOnna, of: 'da yuki-onna', won: 'Você derrotou a yuki-onna!', lost: 'A yuki-onna venceu esta rodada.', stages: 12, rating: 'free' },
