@@ -224,7 +224,7 @@ const HAIR = '#ECE9F0'
 const HAIR_SHEEN = '#A9A2BE'
 const VERMILION = '#C8402A'
 const WOMAN_SKIN = '#F8E2D4'
-const WOMAN_FACE: FacePalette = { skin: WOMAN_SKIN, lid: VERMILION, iris: ['#F6D27A', '#C0801C'], lips: '#C8243A', blush: '#F08A8E', brow: '#B9B2C4' }
+const WOMAN_FACE: FacePalette = { skin: WOMAN_SKIN, lid: VERMILION, iris: ['#F6D27A', '#C0801C'], lips: '#D6102C', blush: '#F08A8E', brow: '#B9B2C4' }
 const HEAD_FIT = 'translate(350 109) scale(1.14) translate(-350 -104)'
 // Corpo realista, de 6,5 cabeças (o SD tem umas 4,5): para onde vai a altura de cada marco do corpo SD (queixo, clavícula,
 // mamilo, cintura, quadril, gancho, joelho, tornozelo e sola) e a largura, em relação ao centro (x 362), em cada altura.
@@ -419,9 +419,19 @@ function FarArm() {
     <>
       <g className="nogitsune-far">
         <g className="nogitsune-hip-hand"><g className="rigid" transform={FAR_HAND}><g className="nogitsune-palm"><Hand skin={WOMAN_SKIN} /></g></g></g>
-        <path d={SLEEVE_BACK} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
-        <path d={SLEEVE_BACK} fill="url(#nogi-sleeve)" />
-        <path d="M409 236C400 236 392 230 389 218" fill="none" stroke={VERMILION} strokeWidth={2.4} />
+        {/* A manga inteira só com a mão no quadril; com o antebraço erguido (nogitsune-tuck, nogitsune-clutch) a manga dele
+            sobe junto e aqui fica só a do braço. */}
+        <g className="nogitsune-hip-hand">
+          <path d={SLEEVE_BACK} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
+          <path d={SLEEVE_BACK} fill="url(#nogi-sleeve)" />
+          <path d="M409 236C400 236 392 230 389 218" fill="none" stroke={VERMILION} strokeWidth={2.4} />
+        </g>
+        {['tuck', 'clutch'].map((gesture) => (
+          <g key={gesture} className={`nogitsune-${gesture}-arm`} clipPath={`url(#nogi-${gesture}-upper-clip)`}>
+            <path d={SLEEVE_BACK} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
+            <path d={SLEEVE_BACK} fill="url(#nogi-sleeve)" />
+          </g>
+        ))}
       </g>
       <g clipPath="url(#nogi-sleeve-back-clip)">
         <g className="bust"><BreastEdge c={c} side={side} /></g>
@@ -451,8 +461,14 @@ function HiddenTorso({ farArm }: { farArm: boolean }) {
       </g>
       <path d={HIDDEN_TORSO} fill={WOMAN_SKIN} />
       <path d={TORSO_SIDES} fill="none" stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
-      {/* A mesma sombra entra de novo na bacia (nogi-pelvis-clip), que fica por cima: as duas casam na emenda. */}
-      <g clipPath="url(#nogi-bare-torso-clip)"><SkinShade d={BODY_EDGE} /></g>
+      {/* A mesma sombra entra de novo na bacia (nogi-pelvis-clip), que fica por cima: as duas casam na emenda. A luz
+          quente da lanterna bate do lado de cá e a do luar no alto dos ombros. */}
+      <g clipPath="url(#nogi-bare-torso-clip)">
+        <SkinShade d={BODY_EDGE} />
+        <rect x="330" y="112" width="34" height="96" fill="url(#nogi-warm)" />
+        <ellipse cx="341" cy="123" rx="4" ry="1.6" fill={GLOW} opacity={0.3} />
+        <ellipse cx="383" cy="123" rx="4" ry="1.6" fill={GLOW} opacity={0.3} />
+      </g>
       {farArm && <FarArm />}
       <g className="bust">
         {BUST.map(([c, side], k) => <BareBreast key={k} c={c} side={side} k={k} />)}
@@ -605,6 +621,12 @@ const FLAPS: [string, string][] = [
 // Mangas da Yuki-onna com o alto puxado até o ombro, para o tecido sair dele e não abaixo, deixando o ombro nu como um
 // calombo: a de cá (braço da lanterna) parte do deltoide e a de lá, que pende, cobre a curva do ombro.
 const SLEEVE = 'M337 121.4C314 123.4 290 131 266 137L262 157C259 172 258 190 261 206C263 216 268 223 278 224C292 225 306 214 318 200C324 192 329 182 331 170Z'
+// Com o antebraço de lá erguido, fica só a manga do braço, cortada por baixo da manga do antebraço de cada gesto: na
+// mão no cabelo, a do antebraço sobe do cotovelo (TUCK_SLEEVE); na mão no peito, sai da borda de cima de CLUTCH_SLEEVE.
+// O corte passa pelo mapa do corpo, como a manga do antebraço, para casar com ela também no corpo realista; as bordas de
+// fora vão longe para nenhuma cair dentro da manga.
+const TUCK_UPPER = 'M300 0H600V150L418 160C412 170 400 176 388 172L300 160Z'
+const CLUTCH_UPPER = 'M300 0H600V186L414 182L378 147H300Z'
 const SLEEVE_BACK = 'M378 118.6C392 120 405 140 411 162C415 180 421 200 425 218C427 230 420 238 409 238C397 238 390 229 388 214L384 170Z'
 const CLUTCH_SLEEVE = 'M378 147L414 178C414 186 410 192 404 196C398 204 384 208 376 200C368 190 366 172 370 155Z'
 const CLUTCH_HEM = 'M370 155C366 172 368 190 376 200C384 208 398 204 404 196'
@@ -785,6 +807,49 @@ function Sash() {
   )
 }
 const FAR_HAND = 'translate(413 233) rotate(-70) translate(-301 -150)'
+// Mão de lá ajeitando o cabelo atrás da orelha (nogitsune-tuck): o antebraço sobe do cotovelo, com a manga pendendo dele,
+// e a mão chega ao lado da cabeça puxando uma mecha.
+const TUCK_SLEEVE = 'M380 98C386 92 394 94 396 100C402 118 410 140 414 160C418 178 416 196 406 204C396 210 386 204 384 192C382 176 386 160 390 146C388 130 384 112 380 98Z'
+const TUCK_HEM = 'M414 160C418 178 416 196 406 204C396 210 386 204 384 192'
+const TUCK_HAND = 'translate(388 96) rotate(18) translate(-301 -150)'
+const TUCK_LOCK = 'M371 72C377 75 382 82 384 92'
+// Gola escorregando do ombro de lá (nogitsune-slip, só sem censura): a abertura do kimono vai de fechada ao ombro nu e
+// depois se abre contornando o lado do seio de lá e passando por baixo dele até a lapela, na faixa, e volta. Cada parada
+// é a borda aberta (do ombro à lapela, três curvas) e a volta pela lapela, no espaço do corpo SD; as keyframes de
+// nogitsune-open transformam uma na outra, por isso todas têm os mesmos comandos.
+// Aberta, a metade de lá do kimono caiu inteira: a volta (lapel) e o alto (top) passam à esquerda da lapela de lá
+// (LAPELS), para a pele cobrir o vivo dela do pescoço até a faixa.
+type Open = { edge: Pt[]; lapel: Pt[]; top?: Pt }
+const OPENS: Open[] = [
+  { edge: [[390.6, 126], [390.4, 125.8], [390.2, 125.6], [390, 125.4], [384, 121.5], [376, 118], [370, 117.2], [368, 116.6], [367, 116], [366.1, 115.7]], lapel: [[366.06, 115.66], [366.03, 115.63]] },
+  { edge: [[393.2, 142], [393, 141.6], [392.8, 141.4], [392.6, 141.2], [386, 135.4], [378, 128], [372, 124], [371, 123.4], [370.4, 122.8], [370, 122.4]], lapel: [[369, 120], [367.4, 117.6]] },
+  { edge: [[391.6, 128], [397.6, 140], [400.4, 160], [397, 176], [392, 182.6], [382, 182.6], [375.4, 182.4], [372, 182.4], [369, 182.4], [366, 182.4]], lapel: [[366.4, 160], [366, 134]], top: [359, 116.8] },
+]
+// No corpo realista o busto sobe inteiro (.bust no CSS) e fica mais longe da faixa: a abertura contorna o seio onde ele
+// está, logo abaixo dele.
+const OPEN_REAL: Open = { edge: [[391.6, 128], [397.6, 134], [400.4, 150], [399, 178], [394, 188], [382, 190], [375.4, 190], [372, 190], [369, 190], [366.2, 190]], lapel: [[366.4, 164], [366, 132]], top: [359, 116.8] }
+const SHOULDER_TOP: Pt[] = [[366, 115.6], [376, 116], [386, 119], [390.6, 126]]
+// Caminhos da abertura (pele) e da borda já no corpo posto (pose e, no realista, toReal), como variáveis do CSS.
+function slipOpen(real: boolean): CSSProperties {
+  const at = (p: Pt) => (real ? toReal(pose(p), 'body') : pose(p))
+  const xy = (ps: Pt[]) => ps.map((p) => at(p).map((v) => v.toFixed(2)).join(' '))
+  const vars = (real ? [OPENS[0], OPENS[1], OPEN_REAL] : OPENS).map(({ edge, lapel, top: start }, i) => {
+    const [s, ...c] = xy(edge)
+    const curves = `C${c.slice(0, 3).join(' ')}C${c.slice(3, 6).join(' ')}C${c.slice(6, 9).join(' ')}`
+    const [top, ...shoulder] = xy([start ?? SHOULDER_TOP[0], ...SHOULDER_TOP.slice(1)])
+    return [
+      [`--open${i}`, `path("M${top}C${shoulder.join(' ')}L${s}${curves}C${xy(lapel).join(' ')} ${top}Z")`],
+      [`--open-edge${i}`, `path("M${s}${curves}")`],
+    ]
+  })
+  return Object.fromEntries(vars.flat()) as CSSProperties
+}
+// Mechas que a rajada cola no corpo, contornando a cintura e o quadril.
+const CLING = 'M394 140C398 158 394 172 384 182C378 188 372 194 368 202M398 146C402 166 398 180 390 190C386 196 382 204 380 212M390 136C392 152 388 166 380 176'
+// Antebraço da lanterna sob a manga, que aparece quando a rajada empurra a manga braço acima.
+const FOREARM = 'M256 141C262 139 270 137 278 136L278 152C270 153 262 154 257 154Z'
+// Pegadas de geta na estrada, de onde ela veio.
+const PRINTS: Pt[] = [[432, 305], [452, 309], [474, 304.6], [496, 308.6], [520, 305]]
 const NEAR_EAR = 'M360 56C362 44 366 32 372 22C378 34 382 46 382 60C375 57 367 56 360 56Z'
 const NEAR_EAR_INNER = 'M364.5 55C366.5 46 369 37 372 30C375 38 377.6 47 378 55.6C373.6 54.8 369 54.6 364.5 55Z'
 const FAR_EAR_W = 'M344 58C345 45 348 34 353 24C358 35 361 46 361 58Z'
@@ -818,20 +883,36 @@ function Mask() {
       <path d={MASK_MARKS} fill="none" stroke={VERMILION} strokeWidth={1.1} strokeLinecap="round" />
       <path d="M-8 2Q-5 0 -3 2M8 2Q5 0 3 2" fill="none" stroke="#1E1614" strokeWidth={1} strokeLinecap="round" />
       <circle cy="5" r="1.2" fill="#1E1614" />
+      {/* A marca do batom dela no focinho da máscara. */}
+      <path d="M-3 9.6Q-1.6 8.4 0 9.4Q1.6 8.4 3 9.6Q1.6 11.8 0 11.4Q-1.6 11.8 -3 9.6Z" fill={WOMAN_FACE.lips} opacity={0.7} />
+      <path d="M-2.6 9.9Q0 10.5 2.6 9.9" fill="none" stroke="#8A1020" strokeWidth={0.3} opacity={0.6} />
     </g>
   )
 }
 
-// Grava o corpo realista a cada render, só nas peças que ainda não passaram pelo mapa (cada uma fica marcada): o que
-// monta depois, como a gola ao ligar ou desligar a censura, entra já no corpo realista, em vez de ficar no SD.
-function useRealBody(real: boolean) {
+// Contrapposto da isca, no espaço do corpo SD (antes do corpo realista): o peso vai para a perna de cá, então o quadril
+// desliza para ela (POSE_DX) e sobe desse lado, com os ombros inclinados ao contrário (POSE_TILT, por unidade de x a
+// partir do meio, até 32 para cada lado, para o braço da lanterna só acompanhar o ombro). Do quadril aos pés o
+// deslocamento cai em linha reta, para as pernas continuarem retas, e os pés ficam onde estão. A cabeça e o busto ficam fora do mapa e andam com POSE_HEAD e POSE_BUST.
+const POSE_DX: Pt[] = [[107, -2], [121, -2.4], [160, -3.6], [203, -7], [300, 0]]
+const POSE_TILT: Pt[] = [[121, -0.05], [170, 0], [203, 0.08], [243, 0], [300, 0]]
+export const POSE_HEAD = -2
+const pose = ([x, y]: Pt): Pt => [
+  x + lerpTable(POSE_DX, y, false),
+  y + lerpTable(POSE_TILT, y, false) * Math.max(-32, Math.min(32, x - 362)),
+]
+
+// Grava o corpo realista (e a pose, se posed) a cada render, só nas peças que ainda não passaram pelo mapa (cada uma
+// fica marcada): o que monta depois, como a gola ao ligar ou desligar a censura, entra já mapeado.
+function useRealBody(real: boolean, posed = false) {
   const root = useRef<SVGGElement>(null)
   useLayoutEffect(() => {
     const g = root.current
-    if (!real || !g) return
+    if ((!real && !posed) || !g) return
     reshape(g, NOT_RESHAPED, (el) => {
       const reach = reachOf(el)
-      return (p) => toReal(p, reach)
+      const placed = posed ? pose : (p: Pt) => p
+      return (p) => (real ? toReal(placed(p), reach) : placed(p))
     })
   })
   return root
@@ -912,6 +993,10 @@ function WomanDefs({ real }: { real: boolean }) {
       </linearGradient>
       {/* Em unidades da caixa de quem usa a máscara: kept, para o mapa do corpo realista não mexer nela. */}
       <mask id="nogi-breast-top" maskContentUnits="objectBoundingBox"><rect className="kept" width="1" height="1" fill="url(#nogi-fade-in)" /></mask>
+      <linearGradient id="nogi-warm" gradientUnits="userSpaceOnUse" x1="330" y1="0" x2="356" y2="0">
+        <stop offset="0" stopColor="#FFB070" stopOpacity={0.22} />
+        <stop offset="1" stopColor="#FFB070" stopOpacity={0} />
+      </linearGradient>
       <filter id="nogi-soft" x="-30%" y="-10%" width="160%" height="120%"><feGaussianBlur stdDeviation="1.8" /></filter>
       <radialGradient id="nogi-under">
         <stop offset="0" stopColor="#A86A5E" stopOpacity={0.3} />
@@ -949,8 +1034,8 @@ function WomanDefs({ real }: { real: boolean }) {
  * caudas brotam, a máscara cai e tudo some numa nuvem de onde sai a raposa; 'return' (curada de volta): ela reaparece da
  * nuvem.
  */
-function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real: boolean }) {
-  const root = useRealBody(real)
+function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return'; real: boolean; hit?: number }) {
+  const root = useRealBody(real, true)
   // Censurada, o kimono fica fechado: gola cruzada no pescoço, sem fenda e sem a rajada que abre decote e fenda.
   const censored = useContext(Censored)
   return (
@@ -999,6 +1084,8 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
         <clipPath id="nogi-slit-clip"><path d={SLIT} /><rect x="300" y="296" width="80" height="14" /></clipPath>
         <clipPath id="nogi-slit-wide-clip"><path d={SLIT_WIDE} /><rect x="300" y="296" width="136" height="14" /></clipPath>
         <clipPath id="nogi-knee-clip"><path d={KNEE_CLIP} /></clipPath>
+        <clipPath id="nogi-tuck-upper-clip"><path d={TUCK_UPPER} /></clipPath>
+        <clipPath id="nogi-clutch-upper-clip"><path d={CLUTCH_UPPER} /></clipPath>
         <clipPath id="nogi-sleeve-back-clip"><path className="nogitsune-far" d={SLEEVE_BACK} /></clipPath>
         <clipPath id="nogi-sleeve-clip"><path className="nogitsune-sleeve" d={SLEEVE} /><path className="nogitsune-sleeve" d={SLEEVE_REACH} /></clipPath>
       </defs>
@@ -1015,6 +1102,9 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
           <path d={TAIL_SHAPES[0].outline} transform={`translate(${pt(TAIL_ROOT)}) rotate(40)`} />
         </g>
 
+        <g className="kept" fill="#2A2018" opacity={0.22}>
+          {PRINTS.map(([x, y]) => <path key={x} d={`M${x - 3} ${y - 1.6}h6v1.2h-6ZM${x - 3} ${y + 0.6}h6v1.2h-6Z`} />)}
+        </g>
         <g className="kept" transform="translate(452 296) rotate(64) scale(.42)">
           <g className="nogitsune-peek">
             <path d={TAIL_SHAPES[2].outline} fill={FUR[0]} stroke={EDGE} strokeWidth={1} strokeOpacity={0.4} />
@@ -1033,10 +1123,12 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
         <g className="nogitsune-hair"><Locks frames={BACK_LOCKS} /></g>
 
 
+        {!censored && <ellipse className="nogitsune-backlight" cx="362" cy="214" rx="56" ry="92" fill="url(#nogi-glow)" />}
         <HiddenBody />
         {/* garment: camadas do kimono, que a página de criaturas esconde para mostrar o corpo (HiddenBody). */}
         <g className="garment">
-          <path d={SKIRT} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
+          {/* Sem censura, a seda fica fina contra a luz de vez em quando e mostra a silhueta das pernas (nogitsune-sheer). */}
+          <path className={censored ? undefined : 'nogitsune-sheer'} d={SKIRT} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
           <path d={SKIRT} fill="url(#nogi-cloth)" />
           <path d={SKIRT_FOLDS} fill="none" stroke="#5A4E5E" strokeWidth={0.8} opacity={0.3} />
           {/* O tecido esticado no quadril pega luz na curva de cada lado, logo abaixo da faixa. */}
@@ -1053,7 +1145,7 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
         <path d="M390 300.6H424V303.4H390Z" fill="#6E5236" stroke="#4A3826" strokeWidth={0.4} />
         <path d="M300 301H334V303.8H300Z M304 303.8H309V306H304Z M326 303.8H331V306H326Z" fill="#8A6A48" stroke="#4A3826" strokeWidth={0.4} />
         <g className="garment">
-          <path d={FLAP} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
+          <path className={censored ? undefined : 'nogitsune-sheer'} d={FLAP} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
           <path d={FLAP} fill="url(#nogi-cloth)" />
           {!censored && (
             <>
@@ -1104,7 +1196,29 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
           <Bust />
           {censored ? <ModestNeckline /> : <Neckline />}
           {!censored && <g className="nogitsune-open-wide"><Neckline wide /></g>}
-          <Sash />
+        </g>
+        {!censored && (
+          <g className="nogitsune-slip garment" style={slipOpen(real)}>
+            {/* A pele e o seio só aparecem dentro da abertura; a borda vermelha é desenhada por cima, no contorno dela. */}
+            <clipPath id="nogi-slip-open"><path className="kept nogitsune-open" /></clipPath>
+            <path className="kept nogitsune-open" fill={WOMAN_SKIN} />
+            <g clipPath="url(#nogi-slip-open)">
+              <path d={CLAVICLES} fill="none" stroke="#A86A5E" strokeWidth={0.7} strokeLinecap="round" opacity={0.4} />
+              <ellipse cx="385" cy="123.6" rx="4" ry="1.6" fill={GLOW} opacity={0.35} />
+              <g className="bust"><BareBreast c={BUST[1][0]} side={BUST[1][1]} k={1} /></g>
+            </g>
+            <g className="nogitsune-slip-band" fill="none" strokeLinecap="round">
+              <path className="kept nogitsune-open-edge" stroke="#5A3A3E" strokeWidth={4} opacity={0.15} />
+              <path className="kept nogitsune-open-edge" stroke={VERMILION} strokeWidth={2.6} />
+              <path className="kept nogitsune-open-edge" stroke="#FFFFFF" strokeWidth={0.7} />
+            </g>
+          </g>
+        )}
+        {/* O obi vem depois da gola caída, para a abertura e a pele passarem por baixo dele. */}
+        <g className="garment"><Sash /></g>
+        <g className="nogitsune-cling" fill="none" strokeLinecap="round">
+          <path d={CLING} stroke={HAIR} strokeWidth={1.6} />
+          <path d={CLING} stroke={HAIR_SHEEN} strokeWidth={0.5} opacity={0.6} />
         </g>
         <g className="nogitsune-clutch garment">
           {/* Sombra do antebraço no peito, para a manga branca se destacar do kimono. */}
@@ -1118,7 +1232,7 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
         </g>
 
         <g className="nogitsune-head">
-          <g transform={real ? HEAD_FIT_REAL : HEAD_FIT}>
+          <g transform={`translate(${POSE_HEAD} 0) ${real ? HEAD_FIT_REAL : HEAD_FIT}`}>
             <g className="nogitsune-hair"><Locks frames={FAR_LOCKS} /></g>
             {entry === 'reveal' && (
               <g className="nogitsune-ears">
@@ -1128,10 +1242,20 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
               </g>
             )}
             <Face shape={FACES[5]} palette={WOMAN_FACE} expression="sultry" id="nogi-face" />
+            {/* Brilho úmido no lábio de baixo do rosto de sempre (as outras expressões cobrem por cima). */}
+            <ellipse cx="351.8" cy="100.4" rx="0.8" ry="0.28" fill="#FFFFFF" opacity={0.75} />
+            <g className="nogitsune-bite"><Face shape={FACES[5]} palette={WOMAN_FACE} expression="bite" id="nogi-bite" /></g>
             <g className="face-smirk"><Face shape={FACES[5]} palette={WOMAN_FACE} expression="smirk" id="nogi-smirk" /></g>
             <g className="face-wink"><Face shape={FACES[5]} palette={WOMAN_FACE} expression="wink" id="nogi-wink" /></g>
             <g className="nogitsune-gust-gasp"><Face shape={FACES[5]} palette={WOMAN_FACE} expression="gasp" id="nogi-gust-gasp" /></g>
             <g className="nogitsune-gust-shy"><Face shape={FACES[5]} palette={WOMAN_FACE} expression="shy" id="nogi-gust-shy" /></g>
+            {/* Golpe recebido: as bochechas coram e o rubor some devagar (key remonta a cada golpe). */}
+            {hit !== undefined && (
+              <g key={hit} className="nogitsune-flush">
+                <ellipse cx="360.7" cy="91" rx="7.4" ry="3.4" fill="url(#nogi-blush)" />
+                <ellipse cx="344" cy="91" rx="4" ry="2.6" fill="url(#nogi-blush)" />
+              </g>
+            )}
             {entry === 'reveal' && <g className="nogitsune-gasp"><Face shape={FACES[5]} palette={WOMAN_FACE} expression="gasp" slit id="nogi-gasp" /></g>}
             <path d="M341.4 81.6Q339.6 83 338.8 85.4M367.4 80.6Q369.6 81.6 370.6 83.6" fill="none" stroke={VERMILION} strokeWidth={1.2} strokeLinecap="round" opacity={0.85} />
             <path d={CAP} fill={HAIR} stroke="#BDB6CC" strokeWidth={0.5} />
@@ -1157,7 +1281,18 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
           </g>
         </g>
 
+        <g className="nogitsune-tuck">
+          <path d={TUCK_SLEEVE} fill="#DCE0EA" stroke="#6E6478" strokeWidth={1} />
+          <path d={TUCK_SLEEVE} fill="url(#nogi-sleeve)" />
+          <path d={TUCK_HEM} fill="none" stroke={VERMILION} strokeWidth={2.4} />
+          <path d={TUCK_LOCK} fill="none" stroke={HAIR} strokeWidth={1.8} strokeLinecap="round" />
+          <path d={TUCK_LOCK} fill="none" stroke={HAIR_SHEEN} strokeWidth={0.5} strokeLinecap="round" opacity={0.7} />
+          <g className="rigid" transform={TUCK_HAND}><g className="nogitsune-palm"><Hand skin={WOMAN_SKIN} /></g></g>
+          <path d="M380 98C386 92 394 94 396 100" fill="none" stroke={VERMILION} strokeWidth={2.2} strokeLinecap="round" />
+        </g>
+
         <g className="nogitsune-arm">
+          <path d={FOREARM} fill={WOMAN_SKIN} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
           <path d="M250 147L212 110" stroke="#6A4A2F" strokeWidth={2.2} strokeLinecap="round" />
           <g className="rigid" transform="translate(212 110)">
             <g className="nogitsune-lantern-gust"><g className="nogitsune-lantern">
@@ -1177,6 +1312,7 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
             <path d={HAND} fill={WOMAN_SKIN} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
             <Fingers tone="#B08A80" />
           </g></g>
+          <g className="nogitsune-sleeve-slide">
           <g className="nogitsune-sleeve">
             <path d={SLEEVE} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
             <path d={SLEEVE} fill="url(#nogi-sleeve)" />
@@ -1187,6 +1323,7 @@ function Nogitsune({ entry, real }: { entry: 'still' | 'reveal' | 'return'; real
             <path d="M261 200C264 216 270 222 278 224C292 225 306 214 318 200" fill="none" stroke={VERMILION} strokeWidth={2.6} />
           </g>
           <path d="M266 137L262 157" stroke={VERMILION} strokeWidth={2.2} strokeLinecap="round" />
+          </g>
         </g>
         <FrontBreast />
 
@@ -1324,7 +1461,7 @@ export function Kitsune({ hp, max, event, real = false, censored = false }: { hp
       </defs>
 
       <InariRoad s={s} event={event} />
-      {(lure || reveal) && <Nogitsune key={real ? 'real' : 'sd'} real={real} entry={reveal ? 'reveal' : hide ? 'return' : 'still'} />}
+      {(lure || reveal) && <Nogitsune key={real ? 'real' : 'sd'} real={real} hit={event?.id} entry={reveal ? 'reveal' : hide ? 'return' : 'still'} />}
 
       {(!lure || hide) && <g className={reveal ? 'kitsune-arrive' : hide ? 'kitsune-leave' : undefined}>
         <ellipse cx="418" cy="300" rx="130" ry="6" fill="#161313" opacity={0.3} filter="url(#kitsune-soft-shadow)" />
