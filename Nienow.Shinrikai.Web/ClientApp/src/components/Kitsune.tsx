@@ -228,9 +228,9 @@ const WOMAN_FACE: FacePalette = { skin: WOMAN_SKIN, lid: VERMILION, iris: ['#F6D
 const HEAD_FIT = 'translate(350 109) scale(1.14) translate(-350 -104)'
 // Corpo realista, de 6,5 cabeças (o SD tem umas 4,5): para onde vai a altura de cada marco do corpo SD (queixo, clavícula,
 // mamilo, cintura, quadril, gancho, joelho, tornozelo e sola) e a largura, em relação ao centro (x 362), em cada altura.
-// A cabeça encolhe para 0,657 presa ao queixo (HEAD_FIT_REAL); o busto sobe inteiro, sem mudar nada nele (.bust no
+// A cabeça encolhe para 0,723 da SD presa ao queixo (HEAD_FIT_REAL); o busto sobe inteiro, sem mudar nada nele (.bust no
 // index.css), para o mamilo ficar a uma cabeça abaixo do queixo.
-const HEAD_FIT_REAL = 'translate(350 88.15) scale(.749) translate(-350 -104)'
+const HEAD_FIT_REAL = 'translate(350 88.15) scale(.824) translate(-350 -104)'
 // Em cabeças a partir do alto (y 52, cabeça de 38,4): mamilo em 2, umbigo (y 184) em 2,9, gancho em 3,35, quase na metade
 // da altura, e joelho em 4,8; o tronco não passa da coxa.
 const REAL_Y: Pt[] = [[107, 86.8], [121, 102.6], [160, 130.3], [186, 163.4], [203, 174.6], [207, 181], [243, 237], [287, 288.2], [300, 300]]
@@ -259,7 +259,7 @@ const toFoot = ([x, y]: Pt): number => {
   const ankle = x < 362 ? 325.8 : 398.2
   return ankle + (x - ankle) * (1 + (FOOT_LONG - 1) * Math.min(1, Math.max(0, (y - 284) / 4)))
 }
-const realHead = ([x, y]: Pt): Pt => [350 + 0.657 * (x - 350), 88.15 + 0.657 * (y - 109)]
+const realHead = ([x, y]: Pt): Pt => [350 + 0.723 * (x - 350), 88.15 + 0.723 * (y - 109)]
 // Braço da lanterna e o lado de lá só descem (a largura deles não acompanha a da cintura); o pescoço passa da escala da
 // cabeça para a do corpo em 14 de altura e o cabelo das costas, que cai até a cintura, em 90.
 // A manga da lanterna fica como o braço, menos a borda de dentro, que acompanha a cintura (x de 318 a 332 passa aos poucos

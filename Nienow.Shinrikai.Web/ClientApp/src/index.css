@@ -565,8 +565,8 @@ details { margin-top: 0.75rem; }
 .nogitsune.real .bust { transform: translateY(-29.7px); }
 /* O busto fica fora do mapa da pose (Kitsune.tsx, POSE_DX): anda o que o tronco anda na altura dele. */
 .nogitsune.bodies .bust { translate: -3.6px 0; }
-.nogitsune.real .nogitsune-head { transform-origin: 351.6px 99.2px; }
-.nogitsune.real .nogitsune-body > .nogitsune-hair { transform-origin: 351.3px 53.3px; }
+.nogitsune.real .nogitsune-head { transform-origin: 351.8px 100.3px; }
+.nogitsune.real .nogitsune-body > .nogitsune-hair { transform-origin: 351.4px 49.8px; }
 .nogitsune.real .nogitsune-sleeve { transform-origin: 290px 123.2px; }
 .nogitsune.real .nogitsune-clutch { transform-origin: 403.7px 156.7px; }
 .nogitsune.real .nogitsune-skirt-flutter { transform-origin: 337.2px 171.3px; }
