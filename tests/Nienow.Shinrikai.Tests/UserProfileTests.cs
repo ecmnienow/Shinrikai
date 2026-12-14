@@ -46,13 +46,14 @@ namespace Nienow.Shinrikai.Tests
 
         // Faz 18 anos em 2026-12-13; sem data (0001-01-01, o que o cadastro grava), fica censurado.
         [Theory]
-        [InlineData("2008-12-13", false, "2026-12-13", true)]
-        [InlineData("2008-12-14", false, "2026-12-13", false)]
-        [InlineData("2008-12-13", true, "2026-12-13", false)]
-        [InlineData("0001-01-01", false, "2026-12-13", false)]
-        public void Sensual_content_needs_adult_age_and_consent(string birthday, bool hides, string today, bool sees)
+        [InlineData("2008-12-13", false, false, "2026-12-13", true)]
+        [InlineData("2008-12-14", false, false, "2026-12-13", false)]
+        [InlineData("2008-12-13", true, false, "2026-12-13", false)]
+        [InlineData("2008-12-13", false, true, "2026-12-13", false)]
+        [InlineData("0001-01-01", false, false, "2026-12-13", false)]
+        public void Sensual_content_needs_adult_age_and_consent(string birthday, bool hides, bool blocked, string today, bool sees)
         {
-            var user = new TUser { Birthday = DateTime.Parse(birthday), HidesSensual = hides };
+            var user = new TUser { Birthday = DateTime.Parse(birthday), HidesSensual = hides, SensualBlocked = blocked };
             Assert.Equal(sees, user.SeesSensual(DateTime.Parse(today)));
         }
 

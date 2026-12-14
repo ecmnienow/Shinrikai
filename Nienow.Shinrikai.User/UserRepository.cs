@@ -31,7 +31,7 @@ namespace Nienow.Shinrikai.User
         Task<IReadOnlyList<PlainPassword>> GetPlainPasswordsAsync(CancellationToken ct = default);
         /// <summary>Aumenta USR_PASS para caber o hash (a base original usava VARCHAR(20)).</summary>
         Task EnsurePasswordColumnAsync(CancellationToken ct = default);
-        /// <summary>Cria USR_CREATED, USR_DELETED e USR_HIDE_SENSUAL (a base original não tinha) e preenche a data dos usuários antigos.</summary>
+        /// <summary>Cria USR_CREATED, USR_DELETED, USR_HIDE_SENSUAL e USR_BLOCK_SENSUAL (a base original não tinha) e preenche a data dos usuários antigos.</summary>
         Task EnsureUserColumnsAsync(CancellationToken ct = default);
         Task<string> GetNotificationAsync(int userId, int notificationId, bool force, CancellationToken ct = default);
         Task DeclareUnderstandingAsync(int userId, int notificationId, CancellationToken ct = default);
@@ -42,7 +42,7 @@ namespace Nienow.Shinrikai.User
     {
         private const string SelectUser = @"
             SELECT USRID, USR_NAME, USR_EMAIL, USR_LOGIN, USR_SEX, USR_BIRTHDAY,
-                   USR_PROFISSION, USR_OTHERLANGUAGES, USR_JLPT, USR_TYPE, USR_CREATED, USR_DELETED, USR_HIDE_SENSUAL
+                   USR_PROFISSION, USR_OTHERLANGUAGES, USR_JLPT, USR_TYPE, USR_CREATED, USR_DELETED, USR_HIDE_SENSUAL, USR_BLOCK_SENSUAL
             FROM USERS";
 
         /// <summary>Login sem diferenciar maiúsculas; o token leva o login como está gravado.</summary>
@@ -69,8 +69,8 @@ namespace Nienow.Shinrikai.User
         public Task SignUpAsync(TUser user, string passwordHash, CancellationToken ct = default) =>
             _db.ExecuteAsync(@"
                 INSERT INTO USERS (USRID, USR_NAME, USR_EMAIL, USR_LOGIN, USR_PASS,
-                                   USR_SEX, USR_BIRTHDAY, USR_PROFISSION, USR_OTHERLANGUAGES, USR_JLPT, USR_TYPE, USR_CREATED)
-                VALUES (GEN_ID(USERS_ID_GEN, 1), @USR, @EML, @LGN, @PSS, @SEX, @DAT, @JOB, @LNG, @JLPT, @TYP, CURRENT_TIMESTAMP)",
+                                   USR_SEX, USR_BIRTHDAY, USR_PROFISSION, USR_OTHERLANGUAGES, USR_JLPT, USR_TYPE, USR_BLOCK_SENSUAL, USR_CREATED)
+                VALUES (GEN_ID(USERS_ID_GEN, 1), @USR, @EML, @LGN, @PSS, @SEX, @DAT, @JOB, @LNG, @JLPT, @TYP, @BLK, CURRENT_TIMESTAMP)",
                 ct,
                 ("@USR", user.Name),
                 ("@EML", user.Email),
@@ -81,7 +81,8 @@ namespace Nienow.Shinrikai.User
                 ("@JOB", user.Profession),
                 ("@LNG", user.OtherLanguages),
                 ("@JLPT", JlptColumn(user.JLPT)),
-                ("@TYP", user.Type));
+                ("@TYP", user.Type),
+                ("@BLK", user.SensualBlocked ? "S" : null));
 
         public Task UpdateAsync(TUser user, string? passwordHash, CancellationToken ct = default)
         {
@@ -96,6 +97,7 @@ namespace Nienow.Shinrikai.User
                 ("@LNG", user.OtherLanguages),
                 ("@JLPT", JlptColumn(user.JLPT)),
                 ("@TYP", user.Type),
+                ("@BLK", user.SensualBlocked ? "S" : null),
                 ("@ID", user.ID),
             };
 
@@ -109,7 +111,7 @@ namespace Nienow.Shinrikai.User
             return _db.ExecuteAsync($@"
                 UPDATE USERS SET
                   USR_NAME = @USR, USR_EMAIL = @EML, USR_LOGIN = @LGN, USR_SEX = @SEX, USR_BIRTHDAY = @DAT,
-                  USR_PROFISSION = @JOB, USR_OTHERLANGUAGES = @LNG, USR_JLPT = @JLPT, USR_TYPE = @TYP{passwordSet}
+                  USR_PROFISSION = @JOB, USR_OTHERLANGUAGES = @LNG, USR_JLPT = @JLPT, USR_TYPE = @TYP, USR_BLOCK_SENSUAL = @BLK{passwordSet}
                 WHERE USRID = @ID",
                 ct, parameters.ToArray());
         }
@@ -188,6 +190,8 @@ namespace Nienow.Shinrikai.User
                 await _db.ExecuteAsync("ALTER TABLE USERS ADD USR_DELETED TIMESTAMP", ct);
             if (!await HasColumnAsync("USR_HIDE_SENSUAL", ct))
                 await _db.ExecuteAsync("ALTER TABLE USERS ADD USR_HIDE_SENSUAL CHAR(1)", ct);
+            if (!await HasColumnAsync("USR_BLOCK_SENSUAL", ct))
+                await _db.ExecuteAsync("ALTER TABLE USERS ADD USR_BLOCK_SENSUAL CHAR(1)", ct);
         }
 
         private async Task<bool> HasColumnAsync(string column, CancellationToken ct) =>
@@ -232,6 +236,7 @@ namespace Nienow.Shinrikai.User
                 Created = r["USR_CREATED"] as DateTime?,
                 Deleted = r["USR_DELETED"] as DateTime?,
                 HidesSensual = r.GetNullableString("USR_HIDE_SENSUAL") == "S",
+                SensualBlocked = r.GetNullableString("USR_BLOCK_SENSUAL") == "S",
             };
     }
 }

@@ -24,16 +24,18 @@ namespace Nienow.Shinrikai.User
         public DateTime? Deleted { get; set; }
         /// <summary>USR_HIDE_SENSUAL: o próprio usuário pediu para não ver conteúdo sensível, mesmo sendo adulto.</summary>
         public bool HidesSensual { get; set; }
+        /// <summary>USR_BLOCK_SENSUAL: o administrador ocultou o conteúdo sensível deste usuário; ele não pode reativá-lo no perfil.</summary>
+        public bool SensualBlocked { get; set; }
 
         public const int AdultAge = 18;
 
         public string Role => Roles.FromUserType(Type);
 
         /// <summary>
-        /// Conteúdo sensível (nudez, cenas insinuantes ou macabras) só para quem tem 18 anos ou mais pela data de nascimento e não pediu
-        /// para ocultá-lo; sem data de nascimento, fica censurado.
+        /// Conteúdo sensível (nudez, cenas insinuantes ou macabras) só para quem tem 18 anos ou mais pela data de nascimento, não pediu
+        /// para ocultá-lo e não o teve bloqueado pelo administrador; sem data de nascimento, fica censurado.
         /// </summary>
-        public bool SeesSensual(DateTime today) => !HidesSensual && Birthday.Year > 1 && Birthday.Date.AddYears(AdultAge) <= today.Date;
+        public bool SeesSensual(DateTime today) => !HidesSensual && !SensualBlocked && Birthday.Year > 1 && Birthday.Date.AddYears(AdultAge) <= today.Date;
     }
 
     /// <summary>

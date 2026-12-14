@@ -32,7 +32,7 @@ export function Battle({ modality, round, total, results, cards }: {
   const [event, setEvent] = useState<DragonEvent | null>(null)
   // Nula até o servidor responder, para não mostrar o dragão e trocar logo depois; sem resposta, fica o dragão.
   const [creature, setCreature] = useState<Creature | null>(null)
-  const sensual = useAuth().user?.sensual ?? false
+  const seesSensitive = useAuth().user?.seesSensitive ?? false
   useEffect(() => {
     api<BattleSetting[]>('/battles')
       .then((battles) => setCreature(toCreature(battles.find((b) => b.modality === modality)?.creature)))
@@ -69,11 +69,11 @@ export function Battle({ modality, round, total, results, cards }: {
 
   if (creature === null) return null
   const maxLives = livesFor(words)
-  const shown = shownCreature(creature, sensual)
+  const shown = shownCreature(creature, seesSensitive)
   const { name, of, won, lost } = CREATURES[shown]
   const Art = artOf(shown)
   return (
-    <div className={`card stack battle ${sensual ? '' : 'censored'}`}>
+    <div className={`card stack battle ${seesSensitive ? '' : 'censored'}`}>
       <div className="row">
         <strong>{name}</strong>
         <span className="spacer" />
@@ -82,7 +82,7 @@ export function Battle({ modality, round, total, results, cards }: {
       <div className="hp" role="progressbar" aria-label={`Vida ${of}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={hp}>
         <div style={{ width: `${max > 0 ? (hp / max) * 100 : 0}%` }} />
       </div>
-      <Art hp={hp} max={max} event={event} censored={!sensual} />
+      <Art hp={hp} max={max} event={event} censored={!seesSensitive} />
       <div className="row">
         <span className="hearts" role="img" aria-label={`${lives} de ${maxLives} corações`}>
           {Array.from({ length: maxLives }, (_, i) => <span key={i} className={i < lives ? '' : 'lost'}>♥</span>)}

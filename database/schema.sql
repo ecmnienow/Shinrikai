@@ -46,6 +46,7 @@ CREATE TABLE USERS (
   USR_CREATED         TIMESTAMP,                  -- data do cadastro (não existia no original)
   USR_DELETED         TIMESTAMP,                  -- exclusão lógica: preenchido, o usuário não entra (não existia no original)
   USR_HIDE_SENSUAL    CHAR(1),                    -- 'S': oculta o conteúdo sensual das criaturas mesmo sendo adulto
+  USR_BLOCK_SENSUAL   CHAR(1),                    -- 'S': o administrador ocultou esse conteúdo e o usuário não pode reativá-lo
   CONSTRAINT PK_USERS PRIMARY KEY (USRID),
   CONSTRAINT UQ_USERS_LOGIN UNIQUE (USR_LOGIN)
 );

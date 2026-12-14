@@ -115,9 +115,9 @@ export function ProfilePage() {
         <fieldset aria-describedby="sensual-hint">
           <legend>Conteúdo sensível</legend>
           <label className="inline">
-            <input type="checkbox" checked={hidesSensual} onChange={(e) => setHidesSensual(e.target.checked)} /> Ocultar nudez, cenas sensuais e cenas macabras das criaturas
+            <input type="checkbox" checked={hidesSensual || profile.sensualBlocked} disabled={profile.sensualBlocked} onChange={(e) => setHidesSensual(e.target.checked)} /> Ocultar nudez, cenas sensuais e cenas macabras das criaturas
           </label>
-          <p id="sensual-hint" className="muted hint">Para menores de 18 anos ou sem data de nascimento, fica sempre oculto: as criaturas aparecem na versão censurada e as 18+ dão lugar ao dragão.</p>
+          <p id="sensual-hint" className="muted hint">Para menores de 18 anos ou sem data de nascimento, fica sempre oculto: as criaturas aparecem na versão censurada e as 18+ dão lugar ao dragão.{profile.sensualBlocked && ' Ocultado pelo administrador; só ele pode reativar.'}</p>
         </fieldset>
 
         <fieldset className="stack">

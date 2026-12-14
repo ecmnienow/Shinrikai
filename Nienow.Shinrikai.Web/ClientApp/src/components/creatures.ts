@@ -28,7 +28,7 @@ export type Rating = keyof typeof RATINGS
 
 /**
  * Contrato de desenho das criaturas: vida, máximo e último evento; real troca o corpo SD pelo realista em quem tem os
- * dois; censored pede a versão sem conteúdo sensual (quem não pode vê-lo; UserInfo.sensual).
+ * dois; censored pede a versão sem conteúdo sensual (quem não pode vê-lo; UserInfo.seesSensitive).
  */
 export interface ArtProps {
   hp: number
@@ -71,8 +71,8 @@ export const toCreature = (key?: string): Creature => (key && key in CREATURES ?
 export const artOf = (creature: Creature): ComponentType<ArtProps> => CREATURES[creature].Art
 
 /**
- * Criatura que aparece de fato: a 18+ vira o dragão para quem não pode ver conteúdo sensível (UserInfo.sensual). O
+ * Criatura que aparece de fato: a 18+ vira o dragão para quem não pode ver conteúdo sensível (UserInfo.seesSensitive). O
  * Rating explícito mantém a regra mesmo quando nenhuma criatura está classificada como adult.
  */
-export const shownCreature = (creature: Creature, sensual: boolean): Creature =>
-  sensual || (CREATURES[creature].rating as Rating) !== 'adult' ? creature : 'dragon'
+export const shownCreature = (creature: Creature, seesSensitive: boolean): Creature =>
+  seesSensitive || (CREATURES[creature].rating as Rating) !== 'adult' ? creature : 'dragon'

@@ -122,10 +122,10 @@ function CreatureThumb({ creature, censored, active, onSelect }: { creature: Cre
 
 export function CreaturesPage() {
   const creatures = Object.keys(CREATURES) as Creature[]
-  const sensual = useAuth().user?.sensual ?? false
+  const seesSensitive = useAuth().user?.seesSensitive ?? false
   const [selected, setSelected] = useState<Creature>(creatures[0])
   const [preview, setPreview] = useState(false)
-  const censored = !sensual || preview
+  const censored = !seesSensitive || preview
   // O palco fica no topo: escolhida lá embaixo, a criatura só aparece animada se a página subir até ele.
   const select = (c: Creature) => {
     setSelected(c)
@@ -139,9 +139,9 @@ export function CreaturesPage() {
           <span key={r}><RatingBadge rating={r} /> {creatures.filter((c) => CREATURES[c].rating === r).length}</span>
         ))}
         <span className="spacer" />
-        {sensual
+        {seesSensitive
           ? <label className="inline"><input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} /> Ver como censurado</label>
-          : <span className="muted">Você vê a versão censurada (menor de 18 anos, sem data de nascimento ou por escolha no perfil).</span>}
+          : <span className="muted">Você vê a versão censurada (menor de 18 anos, sem data de nascimento, por escolha no perfil ou por bloqueio do administrador).</span>}
       </div>
       <BattleSettings />
       <CreatureStage key={`${selected}-${censored}`} creature={selected} censored={censored} />

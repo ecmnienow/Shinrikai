@@ -34,7 +34,9 @@ namespace Nienow.Shinrikai.Api.Controllers
         [AllowAnonymous]
         public async Task<ActionResult<Response>> SignUp(TUser user, CancellationToken ct)
         {
-            user.Type = null; // nunca aceitar o papel vindo do cliente
+            // Nunca aceitar o papel nem o bloqueio do administrador vindos do cliente.
+            user.Type = null;
+            user.SensualBlocked = false;
             var response = await _users.SignUpAsync(user, ct);
             if (response.OK)
             {

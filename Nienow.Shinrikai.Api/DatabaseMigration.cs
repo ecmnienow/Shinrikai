@@ -12,7 +12,7 @@ using Nienow.Shinrikai.User;
 namespace Nienow.Shinrikai.Api
 {
     /// <summary>
-    /// Ao iniciar a API, ajusta o banco ao que o código espera: cria USERS.USR_CREATED, USR_DELETED, USR_HIDE_SENSUAL e a tabela BATTLES se
+    /// Ao iniciar a API, ajusta o banco ao que o código espera: cria USERS.USR_CREATED, USR_DELETED, USR_HIDE_SENSUAL, USR_BLOCK_SENSUAL e a tabela BATTLES se
     /// faltarem e troca por hash as senhas ainda em texto puro (herdadas da base original).
     /// Roda em segundo plano; enquanto isso, o login aceita a senha antiga e já a converte. Se o banco
     /// ainda não respondeu (a VM do Firebird pode subir depois), tenta de novo algumas vezes.

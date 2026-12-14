@@ -9,8 +9,8 @@ export interface UserInfo {
   name: string
   jlpt: Jlpt
   role: Role
-  /** Pode ver conteúdo sensual: 18 anos ou mais pela data de nascimento e não pediu para ocultá-lo. */
-  sensual: boolean
+  /** Pode ver conteúdo sensível: 18 anos ou mais pela data de nascimento e não pediu para ocultá-lo. */
+  seesSensitive: boolean
 }
 
 export interface AuthenticatedUser {
@@ -37,6 +37,8 @@ export interface UserProfile {
   deleted?: string | null
   /** O próprio usuário pediu para ocultar o conteúdo sensual, mesmo sendo adulto. */
   hidesSensual: boolean
+  /** O administrador ocultou o conteúdo sensível deste usuário; ele não pode reativá-lo no perfil. */
+  sensualBlocked: boolean
 }
 
 export interface ProfileUpdateResult {
