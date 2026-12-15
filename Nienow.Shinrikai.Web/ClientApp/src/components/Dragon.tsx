@@ -577,6 +577,8 @@ const wingArt = (pose: WingPose, torn: number) => {
     ].join(''),
     shine: `M${pt(SHOULDER)}L${pt(elbow)}L${pt(wrist)}${tips.map((tip) => `M${pt(wrist)}Q${pt(bowOf(wrist, tip))} ${pt(tip)}`).join('')}`,
     veins,
+    // Coletor da asa mecânica: corre rente ao úmero e ao rádio, pelo lado da membrana, até o pulso onde nascem as nervuras.
+    feed: `M${[SHOULDER, elbow, wrist].map((p) => pt(add(p, polar(9, angleOf(p, WING_ROOT))))).join('L')}`,
     knuckles: knuckle(elbow, 4.2) + knuckle(wrist, 3.4),
     // Juntas entre as falanges, que só a asa de ossos mostra.
     joints: tips.flatMap((tip) => [0.38, 0.7].map((u) => knuckle(quad(wrist, bowOf(wrist, tip), tip, u), 2.6 - u * 1.4))).join(''),
@@ -1056,10 +1058,11 @@ function Horn({ part, shade }: { part: { outline: string; rings: string }; shade
  * ciclo e, quando a faixa muda a duração, recomeça na mesma fase (begin no passado); parado, guarda a fase. Sem ele,
  * cada animação nova entraria na fase do relógio do documento e tudo saltaria na troca de faixa.
  */
-export type Clock = { now: number; run: (channel: string, dur: number, keepTime?: boolean) => string; phase: (channel: string, at?: number) => number }
-export const ClockContext = createContext<Clock>({ now: 0, run: () => '0s', phase: () => 0 })
+export type Clock = { now: number; run: (channel: string, dur: number, keepTime?: boolean) => string; phase: (channel: string, at?: number) => number; since: (mark: string, on: boolean) => number }
+export const ClockContext = createContext<Clock>({ now: 0, run: () => '0s', phase: () => 0, since: () => 0 })
 function useClock(svg: RefObject<SVGSVGElement | null>): Clock {
   const cycles = useRef(new Map<string, { start: number; dur: number }>()).current
+  const marks = useRef(new Map<string, number>()).current
   const now = svg.current?.getCurrentTime() ?? 0
   const phase = (channel: string, at = now) => {
     const c = cycles.get(channel)
@@ -1075,7 +1078,14 @@ function useClock(svg: RefObject<SVGSVGElement | null>): Clock {
     }
     return `${cycles.get(channel)!.start.toFixed(3)}s`
   }
-  return { now, run, phase }
+  // Desde quando a marca está ligada, no tempo do documento: o mesmo instante para todas as partes que a leem, mesmo
+  // montadas depois; desligada, esquece, e a próxima vez que ligar marca o instante novo.
+  const since = (mark: string, on: boolean) => {
+    if (!on) marks.delete(mark)
+    else if (!marks.has(mark)) marks.set(mark, now)
+    return marks.get(mark) ?? now
+  }
+  return { now, run, phase, since }
 }
 
 /**
@@ -1321,7 +1331,7 @@ function Leg({ limb, kind, phase, s, fill, fields, rot, shin, loose, bones, pose
  * polegar) passando pelas poses do ciclo, uma vez só nas defs: as duas asas e o recorte das nervuras as reutilizam. As
  * asas caídas no chão (limp) usam outro jogo, parado e dobrado, para não baterem junto com as do corpo.
  */
-function WingShapes({ s, torn, limp, still, plumage }: { s: number; torn: number; limp?: boolean; still?: boolean; plumage?: boolean }) {
+function WingShapes({ s, torn, limp, still, plumage, mechanical }: { s: number; torn: number; limp?: boolean; still?: boolean; plumage?: boolean; mechanical?: boolean }) {
   const all = WING_FRAMES[torn]
   // Repouso mecânico, crawl final e derrota usam a pose recolhida; STILL global apenas congela a pose corrente inicial.
   const frames = limp || s >= 3 || still ? [WEAK_WING[torn]] : STILL || WING_EVERY[s] === 0 ? [all[0]] : all
@@ -1329,7 +1339,7 @@ function WingShapes({ s, torn, limp, still, plumage }: { s: number; torn: number
   const id = limp ? 'dragon-limp-wing' : 'dragon-wing'
   return (
     <>
-      {(['membrane', 'veins', 'bones', 'knuckles', 'joints', 'shine', 'thumb', ...(plumage ? ['plumes', 'coverts', 'quills'] as const : [])] as const).map((key) => (
+      {(['membrane', 'veins', 'bones', 'knuckles', 'joints', 'shine', 'thumb', ...(plumage ? ['plumes', 'coverts', 'quills'] as const : []), ...(mechanical ? ['feed'] as const : [])] as const).map((key) => (
         <Morph key={key} id={`${id}-${key}`} frames={frames.map((f) => f[key])} {...timing} />
       ))}
       <clipPath id={`${id}-clip`}><use href={`#${id}-membrane`} clipRule="evenodd" /></clipPath>
@@ -1895,8 +1905,8 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
     <ClockContext.Provider value={clock}>
     <svg ref={svg} className={`dragon ${s === 4 || look.rest ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" overflow="visible" role="img" aria-label={`${look.name} com ${hp} de ${max} pontos de vida`}>
       <defs>
-        <WingShapes s={s} torn={wingRot} still={look.rest} plumage={plumed} />
-        {look.detach && <WingShapes s={s} torn={Math.max(1, wingRot)} limp plumage={plumed} />}
+        <WingShapes s={s} torn={wingRot} still={look.rest} plumage={plumed} mechanical={look.mechanicalWing} />
+        {look.detach && <WingShapes s={s} torn={Math.max(1, wingRot)} limp plumage={plumed} mechanical={look.mechanicalWing} />}
         {/* Mesmo degradê, em coordenadas absolutas, no corpo, pescoço e cauda: as emendas não aparecem. */}
         <linearGradient id="dragon-body-form" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="258">
           <stop offset="0" stopColor={light} stopOpacity={0.36} />

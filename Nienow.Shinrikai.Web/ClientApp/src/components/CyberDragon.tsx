@@ -23,7 +23,7 @@ const stepOf = (hp: number, max: number) => (max > 0 && hp > 0 ? Math.min(STEPS 
 const NEON = '#3FF2FF'
 const HOT = '#FF8A3A'
 const SPARK = '#FFF1B0'
-// Olho e reator: ciano enquanto há armadura, vermelho sem ela, alaranjado e falhando no fim.
+// Olho e chama da turbina: ciano enquanto há armadura, vermelho sem ela, alaranjado e falhando no fim.
 const EYE = (n: number) => (n < FRAME_FROM ? '#62F4FF' : n < PINNED ? '#FF3B3B' : '#FF7A3A')
 
 /**
@@ -361,7 +361,7 @@ const SPINE = chain(BACK_LINE, 12).map(({ p, deg, s, t }) => part('torso', 'fram
 const ribFrom = (i: number) => (i >= 8 ? 14 : i >= 5 ? 16 : i >= 3 ? 18 : 20)
 const ribOf = (art: Art, i: number): Plate => ({ ...art, bolts: [art.c], glow: i % 3 === 1 ? art.light : undefined, light: i % 3 === 1 ? undefined : art.light })
 
-// Reator no peito: o anel da carcaça, com a grade de seis raios por cima do brilho (ver Core).
+// Turbina no peito: o anel da carcaça, com a grade de seis raios por cima do brilho (ver Core).
 const CORE: Pt = [432, 204]
 const HOUSING: Plate = {
   d: oval(CORE, 17) + oval(CORE, 10.5),
@@ -461,11 +461,12 @@ const CERVICAL_SOCKET_FLANGE = gadget('torso', 20, [369, 172], 22, 21, () => (
     <path d="M-18.5 -2.2L-20 -0.9M18.5 2.2L20 0.9" stroke="#B7C7D1" strokeWidth={0.6} />
   </g>
 ), [369, 172])
-// Anca: placa que acompanha a curva da garupa.
+// Anca: placa que acompanha a curva da garupa, com as venezianas rentes por onde sai o escape da turbina.
 const RUMP: Plate = (() => {
   const curve = samples(8).map((t) => add(at(curveOf(TORSO, 2), t), [1.5, 0]))
   return {
     d: poly([...curve, [516, 236], [512, 196], [514, 164]]),
+    holes: [176, 180.5, 185, 189.5].map((y) => `M518 ${y}h8.5l1.6 2.2h-8.5Z`).join(''),
     light: open(curve.slice(0, 5).map((p) => add(p, [-1.6, 0]))),
     seams: 'M524 172Q534 200 526 232',
     glow: 'M520 186Q528 200 522 216',
@@ -507,6 +508,7 @@ const COOLANT_SPEED = 24
 const COOLANT_FAILURE_STEP = 15
 // A ruptura, a interrupção do fluxo e o início da instabilidade pertencem ao mesmo degrau: 25% de vida.
 const COOLANT_CUTOFF_STEP = COOLANT_FAILURE_STEP
+// Da ruptura ao surto da turbina: o tempo de a câmara esquentar depois que o líquido para.
 const COOLANT_DAMAGE_DURATION = 1.35
 const polylineLength = (line: Pt[]) => line.slice(1).reduce((sum, p, i) => sum + dist(line[i], p), 0)
 const cubicLength = (curve: Pt[]) => samples(32).slice(1).reduce((sum, t, i) => sum + dist(at(curve, i / 32), at(curve, t)), 0)
@@ -536,28 +538,27 @@ const liquidTube = (path: string, tone: string, width: number, duration: number,
   )
 }
 
+// Instante, no tempo do documento, em que o circuito rompeu. Vem da marca do relógio comum do Dragon, não de
+// um evento SMIL: a ruptura e o surto da turbina montam em pontos diferentes da árvore e o beginEvent de uma não
+// chegava às animações da outra. Curado para antes da falha, a marca se apaga e a próxima falha marca um instante novo.
+const useRuptureAt = (active: boolean) => useContext(ClockContext).since('coolant-rupture', active)
+const at3 = (t: number) => `${t.toFixed(3)}s`
+
 // Ruptura da linha de ida no tórax. O fluido é expelido uma única vez; depois as gotas ficam suspensas
 // como resíduo do vazamento. Em movimento reduzido, o dano é mostrado diretamente no estado final.
 function CoolantRupture({ active }: { active: boolean }) {
-  const burstTimer = useRef<SVGAnimateElement | null>(null)
-  useEffect(() => {
-    if (active && !STILL) burstTimer.current?.beginElement()
-  }, [active])
+  const t0 = useRuptureAt(active)
   if (!active) return null
   return (
     <g transform="translate(477.6 174.7) rotate(18)">
-      {/* Relógio de uma única execução: seu endEvent libera a instabilidade do reator. */}
-      <circle r={0} opacity={0} pointerEvents="none">
-        <animate ref={burstTimer} id="cyber-coolant-rupture-sequence" attributeName="opacity" from="0" to="1" dur={`${COOLANT_DAMAGE_DURATION}s`} begin="indefinite" fill="freeze" />
-      </circle>
       {/* Corte transversal que interrompe visualmente a mangueira, com as duas bordas metálicas expostas. */}
       <path d="M0 -3.4L0 3.4" stroke="#02070B" strokeWidth={4.6} strokeLinecap="round" />
       <path d="M-0.9 -2.6L-0.35 -1.05M0.45 1.0L1.0 2.65" stroke="#C0D0D9" strokeWidth={0.78} strokeLinecap="round" />
       <path d="M-1.5 -2.4L-0.7 -1.45M0.7 1.45L1.55 2.5" stroke="#50DDF5" strokeWidth={0.48} strokeLinecap="round" />
       {/* Pequeno clarão de pressão no instante da ruptura. */}
       <circle r={1.1} fill="#9BEAFF" opacity={STILL ? 0.72 : 0}>
-        {!STILL && <animate attributeName="r" values="0.5;2.8;1.8" dur="0.55s" begin="cyber-coolant-rupture-sequence.beginEvent" fill="freeze" />}
-        {!STILL && <animate attributeName="opacity" values="0;0.95;0.35" dur="0.85s" begin="cyber-coolant-rupture-sequence.beginEvent" fill="freeze" />}
+        {!STILL && <animate attributeName="r" values="0.5;2.8;1.8" dur="0.55s" begin={at3(t0)} fill="freeze" />}
+        {!STILL && <animate attributeName="opacity" values="0;0.95;0.35" dur="0.85s" begin={at3(t0)} fill="freeze" />}
       </circle>
       {STILL ? (
         <g fill="#8FEAFF" stroke="#E9FCFF" strokeWidth={0.28}>
@@ -569,14 +570,14 @@ function CoolantRupture({ active }: { active: boolean }) {
       ) : (
         <g fill="#8FEAFF" stroke="#E9FCFF" strokeWidth={0.28}>
           {[
-            { path: 'M0 0Q-2.8 -2.8 -3.5 -5.0', begin: '0.04s' },
-            { path: 'M0 0Q2.3 -3.8 2.7 -5.7', begin: '0.10s' },
-            { path: 'M0 0Q4.2 -2.0 4.6 -1.2', begin: '0.16s' },
-            { path: 'M0 0Q-2.3 2.0 -2.8 4.1', begin: '0.22s' },
+            { path: 'M0 0Q-2.8 -2.8 -3.5 -5.0', delay: 0.04 },
+            { path: 'M0 0Q2.3 -3.8 2.7 -5.7', delay: 0.1 },
+            { path: 'M0 0Q4.2 -2.0 4.6 -1.2', delay: 0.16 },
+            { path: 'M0 0Q-2.3 2.0 -2.8 4.1', delay: 0.22 },
           ].map((drop, i) => (
             <circle key={i} r={i % 2 ? 0.55 : 0.72} opacity={0}>
-              <animateMotion path={drop.path} dur="0.9s" begin={`cyber-coolant-rupture-sequence.beginEvent+${drop.begin}`} fill="freeze" repeatCount="1" />
-              <animate attributeName="opacity" values="0;0.95;0.48" dur="0.9s" begin={`cyber-coolant-rupture-sequence.beginEvent+${drop.begin}`} fill="freeze" />
+              <animateMotion path={drop.path} dur="0.9s" begin={at3(t0 + drop.delay)} fill="freeze" />
+              <animate attributeName="opacity" values="0;0.95;0.48" dur="0.9s" begin={at3(t0 + drop.delay)} fill="freeze" />
             </circle>
           ))}
         </g>
@@ -589,7 +590,8 @@ const gear = (c: Pt, r: number) => poly(Array.from({ length: 16 }, (_, k) => add
 const PIN = '#B9C2CA'
 const COPPER = '#C8742E'
 
-// Bateria de três células com a carga em cada janela: verde, amarela e vermelha conforme o dano a esvazia.
+// Bateria de partida e de picos, de três células com a carga em cada janela: verde, amarela e vermelha conforme o dano a
+// esvazia.
 const BATTERY = gadget('torso', 19, [473, 211], 0, 10, (n) => {
   const charge = 1 - n / STEPS
   const color = charge > 0.6 ? '#7CFF6A' : charge > 0.3 ? '#E8C23A' : '#FF3B3B'
@@ -641,7 +643,7 @@ const BOARD = gadget('torso', 13, [472, 168], 0, 11, () => (
   </g>
 ), [472, 168])
 
-// Capacitores em pé sobre o reator, cada um com a tampa riscada em cruz e a faixa do polo negativo.
+// Capacitores em pé sobre a turbina, cada um com a tampa riscada em cruz e a faixa do polo negativo.
 const CAPACITORS = ([[414, 15, 12], [422.5, 12, 15], [431, 14, 13]] as const).map(([x, h, from]) => gadget('torso', from, [x, 186 - h / 2], 90, 3.5, () => (
   <g>
     <path d={`M${x - 1.6} 186v3M${x + 1.6} 186v3`} stroke={PIN} strokeWidth={0.6} />
@@ -722,7 +724,7 @@ const COIL = gadget('torso', 17, COIL_C, 0, 5, () => (
   </g>
 ), COIL_C)
 
-// Chicote: os fios finos da placa até o reator e a bateria, presos por uma braçadeira.
+// Chicote: os fios finos da placa até a turbina e a bateria, presos por uma braçadeira.
 const WIRES: [string, string][] = [['M458 180Q452 188 446 192', '#3A8CFF'], ['M462 180Q456 190 448 196', '#E8C23A'], ['M468 180Q466 192 466 201', '#4AC26A'], ['M486 180Q490 192 488 201', '#D83A2E']]
 const HARNESS = gadget('torso', 14, [466, 190], 90, 2, () => (
   <g fill="none" strokeLinecap="round">
@@ -775,7 +777,7 @@ const FUSE_BANK = gadget('torso', 18, [493, 190], 90, 6, () => (
   </g>
 ), [493, 191])
 
-// Trocador térmico junto ao reator: duas mangueiras curtas fazem a troca de calor no anel do núcleo.
+// Trocador térmico da turbina: duas mangueiras curtas tiram o calor do mancal e da camisa da câmara.
 // As bolhas percorrem os dois ramos em sentidos opostos, mantendo visível a circulação mesmo entre as costelas.
 const COOLANT_CORE_SUPPLY = 'M414 190C404 193 402 203 408 211C414 219 424 222 431 220C441 217 446 210 451 202C456 194 463 194 470 198'
 const COOLANT_CORE_RETURN = 'M461 191C452 195 448 204 442 211C436 218 425 221 416 216C406 211 400 199 403 191C405 185 412 182 418 186'
@@ -853,7 +855,7 @@ const DATA_LOOM = gadget('torso', 15, [473, 184], 0, 2.5, () => (
   </g>
 ), [475, 183])
 
-// Distribuidor hidráulico sob o reator: bloco usinado, cinco válvulas e saídas para os atuadores.
+// Distribuidor hidráulico sob a turbina: bloco usinado, cinco válvulas e saídas para os atuadores.
 const HYDRAULIC_MANIFOLD = gadget('torso', 17, [426, 231], 0, 12, () => (
   <g>
     <path d="M410 225.5L438 225.5L441 228V236L438 238.5H410L407.5 236V228Z" fill="#080D13" stroke="#05080B" strokeWidth={1.1} />
@@ -892,7 +894,7 @@ const HIP_GEARBOX = gadget('torso', 19, [491, 211], 0, 8, () => (
   </g>
 ), [491, 211])
 
-// Barras de alimentação rígidas ligam reator, regulador e banco de energia sem atravessar a cavidade central.
+// Barras de alimentação rígidas ligam alternador, regulador e banco de energia sem atravessar a cavidade central.
 const POWER_BUS = gadget('torso', 18, [463, 229], 0, 2.2, () => (
   <g fill="none" strokeLinecap="round" strokeLinejoin="round">
     <path d="M442 218C449 226 457 230 468 230H481C486 230 490 226 493 220" stroke="#05080B" strokeWidth={4.2} />
@@ -937,28 +939,32 @@ const POWER_LOOM = gadget('torso', 16, [452, 216], 0, 2, () => (
   </g>
 ), [452, 216])
 
-// Dois reservatórios compactos de plasma/combustível, instalados no dorso entre as costelas.
-// As câmaras são peças próprias: visor de nível, anéis de pressão e válvula superior.
-const PLASMA_TANKS: Piece[] = ([
-  { x: 399, y: 164, color: '#55DDF5', label: 'PL-01' },
-  { x: 420, y: 160, color: '#E9A34B', label: 'PL-02' },
-] as const).map(({ x, y, color, label }) => gadget('torso', 18, [x, y], -8, 5, () => (
-  <g transform={`translate(${x} ${y}) rotate(-8)`}>
-    <rect x={-9.5} y={-3.8} width={19} height={7.6} rx={3.6} fill="#09121A" stroke="#05080B" strokeWidth={1.05} />
-    <rect x={-7.9} y={-2.65} width={15.8} height={5.3} rx={2.5} fill="url(#cyber-frame)" stroke="#9AAAB7" strokeWidth={0.45} />
-    <rect x={-5.9} y={-1.05} width={11.8} height={2.1} rx={0.8} fill="#0B1720" stroke="#172A38" strokeWidth={0.35} />
-    <rect x={-5.1} y={-0.62} width={10.2} height={1.25} rx={0.55} fill={color} opacity={0.85} className="cyber-neon" />
-    <path d="M-7.8 -2.5v5M7.8 -2.5v5" stroke="#17232D" strokeWidth={1.1} />
-    <ellipse cx={-9.2} cy={0} rx={1.7} ry={2.8} fill="#3D4D5A" stroke="#CAD5DE" strokeWidth={0.45} />
-    <ellipse cx={9.2} cy={0} rx={1.7} ry={2.8} fill="#263541" stroke="#AAB9C5" strokeWidth={0.45} />
-    <path d="M-2.7 -3.5v-2.2h5.4v2.2" fill="#3A444E" stroke="#05080B" strokeWidth={0.65} />
-    <circle cx={0} cy={-5.7} r={1.15} fill="#D6E0E7" stroke="#111B24" strokeWidth={0.4} />
-    <path d="M-4.5 3.7v1.4M4.5 3.7v1.4" stroke="#C1CDD6" strokeWidth={0.75} />
-    <text x={0} y={-0.05} textAnchor="middle" dominantBaseline="middle" fontSize={1.7} letterSpacing={0.15} fill="#E5F4FB">{label}</text>
+// Combustível da turbina, no dorso entre as costelas: o nitrogênio pressuriza o querosene, que desce pela linha de
+// alimentação até os injetores da câmara. Cada tanque tem visor de nível, anéis de pressão e válvula superior.
+const FUEL_TANKS: Piece[] = ([
+  { x: 399, y: 164, color: '#55DDF5', label: 'N₂', line: 'M399 158.3C401 150 418 147 420 154.3' },
+  { x: 420, y: 160, color: '#E9A34B', label: 'JP-8', line: 'M424.6 164.2C426 168 429 171 431 175' },
+] as const).map(({ x, y, color, label, line }) => gadget('torso', 18, [x, y], -8, 5, () => (
+  <g>
+    <path d={line} fill="none" stroke="#05080B" strokeWidth={1.9} strokeLinecap="round" />
+    <path d={line} fill="none" stroke="#9FB0BD" strokeWidth={0.8} strokeLinecap="round" />
+    <g transform={`translate(${x} ${y}) rotate(-8)`}>
+      <rect x={-9.5} y={-3.8} width={19} height={7.6} rx={3.6} fill="#09121A" stroke="#05080B" strokeWidth={1.05} />
+      <rect x={-7.9} y={-2.65} width={15.8} height={5.3} rx={2.5} fill="url(#cyber-frame)" stroke="#9AAAB7" strokeWidth={0.45} />
+      <rect x={-5.9} y={-1.05} width={11.8} height={2.1} rx={0.8} fill="#0B1720" stroke="#172A38" strokeWidth={0.35} />
+      <rect x={-5.1} y={-0.62} width={10.2} height={1.25} rx={0.55} fill={color} opacity={0.85} className="cyber-neon" />
+      <path d="M-7.8 -2.5v5M7.8 -2.5v5" stroke="#17232D" strokeWidth={1.1} />
+      <ellipse cx={-9.2} cy={0} rx={1.7} ry={2.8} fill="#3D4D5A" stroke="#CAD5DE" strokeWidth={0.45} />
+      <ellipse cx={9.2} cy={0} rx={1.7} ry={2.8} fill="#263541" stroke="#AAB9C5" strokeWidth={0.45} />
+      <path d="M-2.7 -3.5v-2.2h5.4v2.2" fill="#3A444E" stroke="#05080B" strokeWidth={0.65} />
+      <circle cx={0} cy={-5.7} r={1.15} fill="#D6E0E7" stroke="#111B24" strokeWidth={0.4} />
+      <path d="M-4.5 3.7v1.4M4.5 3.7v1.4" stroke="#C1CDD6" strokeWidth={0.75} />
+      <text x={0} y={-0.05} textAnchor="middle" dominantBaseline="middle" fontSize={1.7} letterSpacing={0.15} fill="#E5F4FB">{label}</text>
+    </g>
   </g>
 ), [x, y]))
 
-// Células auxiliares inferiores: dois bancos de energia segmentados sob o reator.
+// Células auxiliares inferiores: dois bancos de energia segmentados sob a turbina.
 const AUX_POWER_CELLS: Piece[] = ([
   { x: 455, y: 237, tone: '#53D8E8' },
   { x: 477, y: 237, tone: '#E8A83E' },
@@ -985,11 +991,11 @@ const AUX_POWER_CELLS: Piece[] = ([
 
 const ELECTRONICS: Piece[] = [
   BOARD, HARNESS, ...CAPACITORS, BATTERY, COIL, PUMP,
-  ...PLASMA_TANKS, ...AUX_POWER_CELLS,
+  ...FUEL_TANKS, ...AUX_POWER_CELLS,
   motor([390, 203], 18, [390, 203]), motor([508, 212], 17, [508, 212]),
 ]
-// Giroscópio dorsal de estabilização: ocupa o vão central acima do reator, dentro da caixa torácica.
-// O gimbal compensa inclinação/rolagem do tronco; cabos separados levam dados ao regulador e energia ao anel do núcleo.
+// Giroscópio dorsal de estabilização: ocupa o vão central acima da turbina, dentro da caixa torácica.
+// O gimbal compensa inclinação/rolagem do tronco; cabos separados levam dados ao regulador e energia ao alternador.
 // Esta peça entra em INTRACOSTAL_SYSTEMS e é desenhada ANTES das costelas frontais, nunca sobre elas.
 const DORSAL_GYRO = gadget('torso', 18, [443.5, 171.5], 0, 7.5, (n) => {
   const active = n < FRAME_FROM ? '#5ADFF4' : '#FF8A63'
@@ -1096,6 +1102,21 @@ const shoulderMount = (far: boolean): Piece => {
         const y = center[1] + sy * 5.5 * scale
         return <g key={`${sx}-${sy}`}><circle cx={x} cy={y} r={1.1 * scale} fill="#101922" stroke="#C0CDD5" strokeWidth={0.45 * scale} /><path d={`M${x - 0.55 * scale} ${y}h${1.1 * scale}`} stroke="#667D8C" strokeWidth={0.35 * scale} /></g>
       }))}
+      {/* Ida e volta do radiador: saem do corredor dorsal do tórax pela passagem de casco e entram na junta rotativa
+          do pivô, que leva o líquido ao coletor da asa sem torcer as mangueiras na batida. */}
+      {[{ dx: 0.8, deg: 135, tone: '#45D4F0' }, { dx: 7.2, deg: 60, tone: '#2E9FC0' }].map(({ dx, deg, tone }) => {
+        const from = add(center, [dx * scale, 13 * scale])
+        const to = add(center, polar(ring, deg))
+        const d = `M${pt(from)}Q${pt([from[0], to[1] + 3 * scale])} ${pt(to)}`
+        return (
+          <g key={deg} fill="none" strokeLinecap="round">
+            <path d={d} stroke="#03080D" strokeWidth={2.6 * scale} />
+            <path d={d} stroke={n >= COOLANT_CUTOFF_STEP ? '#285567' : tone} strokeWidth={1.4 * scale} opacity={far ? 0.6 : 1} />
+          </g>
+        )
+      })}
+      <path d={poly([[-6, 11], [9, 11], [10, 15], [-7, 15]].map(([x, y]) => add(center, [x * scale, y * scale])))} fill="#1A2731" stroke="#05080C" strokeWidth={0.8 * scale} />
+      <circle cx={center[0]} cy={center[1]} r={ring + 1.6 * scale} fill="#0B141C" stroke="#05080C" strokeWidth={0.9 * scale} />
       <circle cx={center[0]} cy={center[1]} r={ring} fill="#080F15" stroke="#05080C" strokeWidth={1.1 * scale} />
       <circle cx={center[0]} cy={center[1]} r={ring * 0.78} fill="none" stroke={far ? '#687987' : '#AABBC6'} strokeWidth={1.0 * scale} />
       <circle cx={center[0]} cy={center[1]} r={ring * 0.53} fill="#111D27" stroke={far ? '#4A5D6A' : '#5F7788'} strokeWidth={0.85 * scale} />
@@ -1107,14 +1128,48 @@ const shoulderMount = (far: boolean): Piece => {
 }
 const WING_SHOULDER_MOUNTS = [shoulderMount(true), shoulderMount(false)]
 
+// Admissão da turbina no flanco baixo, à frente da câmara: na armadura, a tomada com as venezianas; por baixo dela, o
+// bocal com a tela do filtro, que a turbina não engole pedra nem folha.
+const INTAKE_AT = hullAt(414, 0.74)
+const INTAKE_SCOOP = gadget('torso', 8, INTAKE_AT, 0, 6, () => (
+  <g transform={`translate(${pt(INTAKE_AT)})`}>
+    <path d="M-12 -5.5L-9 -7H10.5L12.5 -4.5V5L10.5 7H-9L-12 5Z" fill="url(#cyber-armor)" stroke="#070B10" strokeWidth={1.4} strokeLinejoin="round" />
+    <rect x={-9} y={-4.6} width={19} height={9.4} rx={1.6} fill="#04070A" />
+    {[-3, -0.6, 1.8, 4.2].map((y) => <path key={y} d={`M-8.4 ${y - 1}L9.4 ${y - 1}L9.4 ${y}L-8.4 ${y + 0.6}Z`} fill="#3A4A5A" stroke="#070B10" strokeWidth={0.4} />)}
+    <path d="M-9 -6.1H9.6" stroke="#A9C4DA" strokeWidth={0.6} opacity={0.7} />
+    <path d={[[-10.4, -4], [-10.4, 4], [11.4, -3.4], [11.4, 3.4]].map((p) => oval(p as Pt, 0.8)).join('')} fill="#C9D5DE" stroke="#070B10" strokeWidth={0.35} />
+  </g>
+), INTAKE_AT)
+const INTAKE_FILTER = gadget('torso', 16, INTAKE_AT, 0, 5, () => (
+  <g transform={`translate(${pt(INTAKE_AT)})`}>
+    <path d="M-9 -5Q-12 0 -9 5L6 3.6Q9 0 6 -3.6Z" fill="#121A21" stroke="#05080B" strokeWidth={1.1} />
+    <ellipse cx={-7.6} rx={2.6} ry={5} fill="#05080B" stroke="#8E9AA6" strokeWidth={0.7} />
+    <path d="M-9.6 -3.2L-5.6 -3.2M-10 -1L-5.2 -1M-10 1.2L-5.2 1.2M-9.6 3.4L-5.6 3.4M-8.6 -4.6V4.6M-6.6 -4.6V4.6" stroke="#5E6A75" strokeWidth={0.35} />
+    <path d="M-4 -4.2L-4 4.2M0 -3.9L0 3.9" stroke="#2A3540" strokeWidth={0.9} />
+    <path d="M-3 -4.4Q1 -4.6 5.8 -3.4" stroke="#C9D5DE" strokeWidth={0.5} opacity={0.6} fill="none" />
+  </g>
+), INTAKE_AT)
+
+// Escape da turbina: o duto, com a manta térmica enrolada (o tracejado claro), corre por dentro do tórax até a anca e
+// sai rente pelas venezianas da placa dela (RUMP), longe do radiador da asa.
+const EXHAUST_PATH = 'M438 178C462 170 498 166 521 184'
+const EXHAUST_DUCT = gadget('back', 20, [480, 172], -10, 5, () => (
+  <g fill="none" strokeLinecap="round">
+    <path d={EXHAUST_PATH} stroke="#05080B" strokeWidth={7.4} />
+    <path d={EXHAUST_PATH} stroke="#7E8B96" strokeWidth={5.6} />
+    <path d={EXHAUST_PATH} stroke="#C8D2DA" strokeWidth={5.6} strokeDasharray="0.6 1.6" opacity={0.7} />
+  </g>
+))
+
 const TORSO_PIECES: Piece[] = [
   ...FINS,
+  EXHAUST_DUCT,
   ...FAR_RIBS.map((art, i) => part('back', 'frame', ribOf(art, i), ribFrom(i), true)),
   ...ELECTRONICS,
   ...INTRACOSTAL_SYSTEMS,
   ...RIBS.map((art, i) => part('torso', 'frame', ribOf(art, i), ribFrom(i), false, i === 9 || i === 6 ? art.c : undefined)),
   ...SPINE,
-  // Berços internos e tirantes: reforçam o alojamento do reator e ancoram os feixes ao esqueleto.
+  // Berços internos e tirantes: reforçam o alojamento da turbina e ancoram os feixes ao esqueleto.
   part('torso', 'frame', piston([408, 183], [419, 197], 2.15), 18, false, [414, 190]),
   part('torso', 'frame', piston([448, 184], [460, 195], 2.05), 18, false, [454, 190]),
   part('torso', 'frame', slab([414, 218], [405, 230], 2.5, 1.8, 0.2), 17),
@@ -1126,8 +1181,10 @@ const TORSO_PIECES: Piece[] = [
   part('torso', 'frame', slab([370, 244], [438, 234], 3.6, 3, 0.3), 18),
   ...BELLY_BARS,
   ...CABLES,
+  INTAKE_FILTER,
   ...BELLY,
   ...FLANK,
+  INTAKE_SCOOP,
   part('torso', 'armor', RUMP, 9, false, [526, 200]),
   CHEST_PIECE,
   CERVICAL_SOCKET_FLANGE,
@@ -2033,25 +2090,36 @@ const wingOf = (slot: string, far: boolean, from: number, pose: WingPose = FOLDE
     part(slot, 'frame', { d: wingThumb(wrist), c: add(wrist, [-10, -5]), axis: 0, w: 3, fill: 'url(#cyber-claw)' }, from, far),
   ]
 }
-// Estilhaços da blindagem da asa: dois triângulos por painel entre os dedos abertos, que saem quando a placa estoura.
-const shardsOf = (slot: string, far: boolean, from: number): Piece[] => {
+// Triângulos entre os dedos abertos, nas frações rows do pulso à borda, um por painel em cada fileira.
+const wingTriangles = (rows: number[]) => {
   const { wrist, tips } = wingJoints(OPEN)
   const ends = [...tips, [474, 172] as Pt]
-  return [0, 1, 2, 3].flatMap((i) => [0.35, 0.68].map((u) => {
-    const tri = [lerp(wrist, ends[i], u), lerp(wrist, ends[i + 1], u), lerp(wrist, lerp(ends[i], ends[i + 1], 0.5), u + 0.24)]
-    return part(slot, 'armor', { d: poly(tri), glow: open([lerp(tri[0], tri[1], 0.2), lerp(tri[0], tri[1], 0.8)]), light: open([lerp(tri[0], tri[2], 0.15), lerp(tri[0], tri[2], 0.85)]), c: centroid(tri), axis: angleOf(tri[0], tri[1]), w: 1.5 }, from, far)
-  }))
+  return [0, 1, 2, 3].flatMap((i) => rows.map((u) => [lerp(wrist, ends[i], u), lerp(wrist, ends[i + 1], u), lerp(wrist, lerp(ends[i], ends[i + 1], 0.5), u + 0.24)]))
 }
-// A asa de lá estoura a placa no degrau 3 e a de cá no 5; a energia que fica no lugar se apaga no 9. A de lá se solta
-// a 25% (o detach do Dragon, degrau 15), a de cá só na derrota.
+// Estilhaços da blindagem da asa: dois triângulos por painel, que saem quando a placa estoura.
+const shardsOf = (slot: string, far: boolean, from: number): Piece[] => wingTriangles([0.35, 0.68]).map((tri) =>
+  part(slot, 'armor', { d: poly(tri), glow: open([lerp(tri[0], tri[1], 0.2), lerp(tri[0], tri[1], 0.8)]), light: open([lerp(tri[0], tri[2], 0.15), lerp(tri[0], tri[2], 0.85)]), c: centroid(tri), axis: angleOf(tri[0], tri[1]), w: 1.5 }, from, far))
+// Cacos da película radiante: translúcidos, com os microcanais e a borda acesa, que se apagam piscando na queda
+// (cyber-neon dentro da pilha) como o líquido que escorre deles.
+const filmOf = (slot: string, far: boolean, from: number): Piece[] => wingTriangles([0.22, 0.5, 0.76]).map((tri) =>
+  gadget(slot, from, centroid(tri), angleOf(tri[0], tri[1]), 1, () => (
+    <g className="cyber-neon" opacity={far ? 0.55 : 1}>
+      <path d={poly(tri)} fill="url(#cyber-wing-holo)" stroke={NEON} strokeWidth={0.6} strokeOpacity={0.8} strokeLinejoin="round" />
+      <path d={poly(tri)} fill="url(#cyber-scan)" opacity={0.6} />
+      <path d={open([lerp(tri[0], tri[1], 0.5), tri[2]])} stroke="#C8FCFF" strokeWidth={0.5} opacity={0.6} />
+    </g>
+  )))
+// A asa de lá estoura a placa no degrau 3 e a de cá no 5; a película de lá rompe em cacos no 7 e a de cá no 9. A de
+// lá se solta a 25% (o detach do Dragon, degrau 15), a de cá só na derrota.
 const FAR_SHARDS = 3
 const NEAR_SHARDS = 5
-const WING_BARE = 9
+const FAR_BARE = 7
+const NEAR_BARE = 9
 
 // Na ordem do desenho, do fundo para a frente.
 const PIECES: Piece[] = [
-  ...wingOf('farWing', true, 15), ...shardsOf('farWing', true, FAR_SHARDS), ...limbOf(FRONT_LIMB, 'farFront'), ...limbOf(HIND_LIMB, 'farHind'), ...TAIL,
-  ...TORSO_PIECES, ...wingOf('wing', false, 20), ...shardsOf('wing', false, NEAR_SHARDS), ...NECK_PIECES, ...HEAD, ...JAW,
+  ...wingOf('farWing', true, 15), ...shardsOf('farWing', true, FAR_SHARDS), ...filmOf('farWing', true, FAR_BARE), ...limbOf(FRONT_LIMB, 'farFront'), ...limbOf(HIND_LIMB, 'farHind'), ...TAIL,
+  ...TORSO_PIECES, ...wingOf('wing', false, 20), ...shardsOf('wing', false, NEAR_SHARDS), ...filmOf('wing', false, NEAR_BARE), ...NECK_PIECES, ...HEAD, ...JAW,
   ...limbOf(HIND_LIMB, 'hind'), ...limbOf(FRONT_LIMB, 'front'),
 ]
 const INDEX = new Map(PIECES.map((p, i) => [p, i]))
@@ -2188,8 +2256,10 @@ function Pile({ pieces, n, speed }: { pieces: Piece[]; n: number; speed?: number
 }
 
 /**
- * Reator no peito, sob a carcaça (HOUSING): halo que pulsa, anel de energia girando e o núcleo branco. Com o corpo
- * exposto pulsa mais rápido e fica vermelho; parado (degrau 17), falha e quase apaga entre as piscadas.
+ * Microturbina no peito, vista pelo eixo sob a carcaça (HOUSING): o brilho da câmara de combustão, as palhetas fixas
+ * do estator em volta e a roda da turbina girando, com o alternador no miolo. A chama pobre de querosene queima azul;
+ * com o corpo exposto ela trabalha forçada, rica e vermelha; sem arrefecimento (degrau 15) entra em surto, e parada
+ * (degrau 17) falha e quase apaga entre as piscadas. A bateria (BATTERY) só cobre os picos e a partida.
  */
 function Core({ n }: { n: number }) {
   const red = n >= FRAME_FROM
@@ -2198,12 +2268,14 @@ function Core({ n }: { n: number }) {
   const tone = red ? '-red' : ''
   const active = red ? '#FF8A63' : '#A9F8FF'
   const unstableTone = red ? '#FF8A63' : '#F0B85C'
-  const instabilityBegin = 'cyber-coolant-rupture-sequence.beginEvent'
+  const t0 = useRuptureAt(unstable)
+  const instabilityBegin = at3(t0 + COOLANT_DAMAGE_DURATION)
   return (
     <g className="cyber-power" transform={`translate(${pt(CORE)})`} style={{ '--at': '-0.4s' } as CSSProperties}>
       <g>
-        {/* Quando o líquido deixa de circular, o conjunto inteiro sofre surtos irregulares de energia.
-            A escala e a intensidade começam no mesmo evento que inicia a ruptura e interrompe o fluxo de refrigeração. */}
+        {/* Sem o líquido circulando, a turbina superaquece e entra em surto: pulsos irregulares de chama e de rotação.
+            Começam COOLANT_DAMAGE_DURATION depois da ruptura, o tempo de a câmara esquentar sem o líquido (ver o brilho
+            de calor abaixo), contados do mesmo instante em que a mangueira rompe e o fluxo para. */}
         {unstable && !STILL && (
           <>
             <animateTransform
@@ -2225,11 +2297,17 @@ function Core({ n }: { n: number }) {
             />
           </>
         )}
-      {/* Campo de contenção externo e três anéis concêntricos com funções distintas. */}
+      {/* Brilho da câmara de combustão anular, a camisa dela e os oito injetores de combustível em volta. */}
       <circle r={31} fill={`url(#cyber-core${tone})`} opacity={unstable && STILL ? 0.34 : 0.52}>
         {!STILL && <animate attributeName="r" values="27;33;27" dur={`${beat}s`} repeatCount="indefinite" />}
         {unstable && !STILL && <animate attributeName="opacity" values="0.52;0.27;0.68;0.2;0.52" keyTimes="0;0.18;0.42;0.7;1" dur="0.74s" begin={instabilityBegin} repeatCount="indefinite" />}
       </circle>
+      {/* Calor subindo desde a ruptura: a câmara sem líquido acende até o instante do surto. */}
+      {unstable && (
+        <circle r={24} fill="url(#cyber-flash)" opacity={STILL ? 0.4 : 0}>
+          {!STILL && <animate attributeName="opacity" values="0;0.5" dur={`${COOLANT_DAMAGE_DURATION}s`} begin={at3(t0)} fill="freeze" />}
+        </circle>
+      )}
       <circle r={29.2} fill="none" stroke="#101B25" strokeWidth={3.2} opacity={0.92} />
       <circle r={29.2} fill="none" stroke={red ? '#A84C39' : '#6D899A'} strokeWidth={0.75} strokeDasharray="4 2.5" opacity={0.9} />
       {Array.from({ length: 8 }, (_, k) => (
@@ -2247,15 +2325,16 @@ function Core({ n }: { n: number }) {
         </circle>
         <circle r={15.8} fill="none" stroke={red ? '#A83C2C' : '#2A8297'} strokeWidth={0.65} strokeDasharray="2 1.8" opacity={0.85} />
       </g>
-      {/* Doze bobinas radiais; as maiores marcam os quatro quadrantes de transferência. */}
+      {/* Doze palhetas do estator, inclinadas para dar giro ao gás; as quatro maiores são os montantes do mancal. */}
       {Array.from({ length: 12 }, (_, k) => {
         const a = (k * 30 * Math.PI) / 180
         const r0 = k % 3 === 0 ? 12.4 : 14.1
         const r1 = k % 3 === 0 ? 19.7 : 17.1
+        const lean = k % 3 === 0 ? 0 : 0.22
         const x0 = Math.cos(a) * r0
         const y0 = Math.sin(a) * r0
-        const x1 = Math.cos(a) * r1
-        const y1 = Math.sin(a) * r1
+        const x1 = Math.cos(a + lean) * r1
+        const y1 = Math.sin(a + lean) * r1
         return (
           <g key={k}>
             <path d={`M${num(x0)} ${num(y0)}L${num(x1)} ${num(y1)}`} stroke="#07131B" strokeWidth={2.1} strokeLinecap="round" />
@@ -2264,18 +2343,18 @@ function Core({ n }: { n: number }) {
           </g>
         )
       })}
-      {/* Rotor interno segmentado: depois da falha do líquido, perde estabilidade e oscila no próprio mancal. */}
+      {/* Roda da turbina: catorze pás curvas no disco; depois da falha do líquido, perde estabilidade e oscila no mancal. */}
       <g>
         <g>
           <circle r={10.3} fill="#08131B" stroke={unstable && !red && STILL ? '#B98743' : red ? '#C94A34' : '#3A9BB0'} strokeWidth={0.9} />
           <circle r={8.2} fill="none" stroke={unstable && !red && STILL ? '#E5B65E' : red ? '#FF795B' : '#6DEBFF'} strokeWidth={1.1} strokeDasharray="3.8 1.5" />
           {!STILL && <animateTransform attributeName="transform" type="rotate" values="0;-360" dur={`${beat * 1.7}s`} repeatCount="indefinite" />}
-          {Array.from({ length: 6 }, (_, k) => {
-            const a = (k * 60 * Math.PI) / 180
-            const p1 = [Math.cos(a) * 3.2, Math.sin(a) * 3.2]
-            const p2 = [Math.cos(a + 0.28) * 7.2, Math.sin(a + 0.28) * 7.2]
-            const p3 = [Math.cos(a + 0.52) * 3.2, Math.sin(a + 0.52) * 3.2]
-            return <path key={k} d={`M${num(p1[0])} ${num(p1[1])}Q${num(p2[0])} ${num(p2[1])} ${num(p3[0])} ${num(p3[1])}`} fill="none" stroke={k % 2 ? '#85C9DA' : '#E4F8FF'} strokeWidth={0.8} opacity={0.9} />
+          {Array.from({ length: 14 }, (_, k) => {
+            const a = (k * 360 / 14 * Math.PI) / 180
+            const p1 = [Math.cos(a) * 3.4, Math.sin(a) * 3.4]
+            const p2 = [Math.cos(a - 0.12) * 6.2, Math.sin(a - 0.12) * 6.2]
+            const p3 = [Math.cos(a - 0.42) * 8, Math.sin(a - 0.42) * 8]
+            return <path key={k} d={`M${num(p1[0])} ${num(p1[1])}Q${num(p2[0])} ${num(p2[1])} ${num(p3[0])} ${num(p3[1])}`} fill="none" stroke={k % 2 ? '#85C9DA' : '#E4F8FF'} strokeWidth={0.7} opacity={0.9} />
           })}
         </g>
         {unstable && !STILL && <animateTransform attributeName="transform" type="rotate" values="0;2.8;-2.2;3.6;-1.4;0" keyTimes="0;0.18;0.39;0.62;0.82;1" dur="0.72s" begin={instabilityBegin} repeatCount="indefinite" additive="sum" />}
@@ -2300,7 +2379,7 @@ function Core({ n }: { n: number }) {
           </>
         )}
       </circle>
-      {/* Três sensores de fase ao redor do miolo. */}
+      {/* Três termopares do gás de escape ao redor do miolo. */}
       {[-90, 30, 150].map((a, k) => {
         const x = Math.cos((a * Math.PI) / 180) * 22
         const y = Math.sin((a * Math.PI) / 180) * 22
@@ -2314,13 +2393,29 @@ function Core({ n }: { n: number }) {
   )
 }
 
+// Tubo de líquido sobre uma forma da asa: camisa escura, fluido e reflexo; drenado, o fluido escurece.
+function WingTube({ href, width, drained, clip }: { href: string; width: number; drained: boolean; clip?: string }) {
+  return (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round" clipPath={clip}>
+      <use href={href} stroke="#03080D" strokeWidth={width + 1.2} />
+      <use href={href} stroke={drained ? '#285567' : '#45D4F0'} strokeWidth={width} />
+      <use href={href} stroke="#D7FAFF" strokeWidth={width * 0.25} opacity={drained ? 0.15 : 0.6} transform="translate(-0.25 -0.3)" />
+    </g>
+  )
+}
+
 /**
- * Pele da asa, sob as varetas do Dragon e batendo com elas: blindada, a membrana de liga escura com a malha de painéis
- * e os dutos de neon nas nervuras; sem as placas, uma membrana de energia translúcida que tremeluz, com as linhas de
- * varredura; no degrau 9 ela se apaga e ficam só as varetas.
+ * A asa é o radiador do circuito de arrefecimento. O líquido, fluorescente como o do tórax, chega pelo coletor rente ao
+ * úmero e ao rádio e se espalha pelas nervuras até a borda de fuga; o neon das nervuras é ele correndo nos canais.
+ * Blindada, a membrana de liga com a malha de painéis tem os canais fresados nela. Sem as placas fica a película
+ * radiante: um filme fino e translúcido com microcanais (as linhas de varredura) por onde o líquido se espalha e
+ * brilha; furada, perde pressão e tremeluz. No degrau 7 (a de lá) ou 9 (a de cá) a película se parte em cacos que
+ * caem apagando (filmOf), e fica só o coletor nos ossos,
+ * que esvazia quando o circuito rompe (COOLANT_CUTOFF_STEP).
  */
 function WingSkin({ id, far, n }: { id: string; far: boolean; n: number }) {
-  if (n >= WING_BARE) return null
+  const feed = <WingTube href={`#${id}-feed`} width={far ? 1.6 : 2} drained={n >= COOLANT_CUTOFF_STEP} />
+  if (n >= (far ? FAR_BARE : NEAR_BARE)) return feed
   if (n < (far ? FAR_SHARDS : NEAR_SHARDS)) {
     return (
       <g>
@@ -2328,14 +2423,18 @@ function WingSkin({ id, far, n }: { id: string; far: boolean; n: number }) {
         <use href={`#${id}-membrane`} fill="url(#cyber-wing-plates)" fillRule="evenodd" opacity={far ? 0.45 : 1} />
         <use href={`#${id}-membrane`} fill="url(#cyber-wing-sheen)" fillRule="evenodd" opacity={far ? 0.3 : 0.7} />
         <use className="cyber-neon" href={`#${id}-veins`} fill="none" stroke={NEON} strokeWidth={0.9} opacity={far ? 0.3 : 0.8} clipPath={`url(#${id}-clip)`} />
+        {feed}
       </g>
     )
   }
   return (
-    <g className="cyber-flicker">
-      <use href={`#${id}-membrane`} fill="url(#cyber-wing-holo)" fillRule="evenodd" stroke={NEON} strokeWidth={0.6} strokeOpacity={0.7} opacity={far ? 0.4 : 0.75} />
-      <use href={`#${id}-membrane`} fill="url(#cyber-scan)" fillRule="evenodd" opacity={far ? 0.3 : 0.6} />
-      <use href={`#${id}-veins`} fill="none" stroke="#C8FCFF" strokeWidth={0.5} opacity={0.5} clipPath={`url(#${id}-clip)`} />
+    <g>
+      <g className="cyber-flicker">
+        <use href={`#${id}-membrane`} fill="url(#cyber-wing-holo)" fillRule="evenodd" stroke={NEON} strokeWidth={0.6} strokeOpacity={0.7} opacity={far ? 0.4 : 0.75} />
+        <use href={`#${id}-membrane`} fill="url(#cyber-scan)" fillRule="evenodd" opacity={far ? 0.3 : 0.6} />
+        <use href={`#${id}-veins`} fill="none" stroke="#C8FCFF" strokeWidth={0.5} opacity={0.5} clipPath={`url(#${id}-clip)`} />
+      </g>
+      {feed}
     </g>
   )
 }
@@ -2411,10 +2510,6 @@ function Defs() {
         <stop offset=".5" stopColor="#8FB0CC" stopOpacity={0} />
         <stop offset="1" stopColor="#000000" stopOpacity={0.5} />
       </linearGradient>
-      <linearGradient id="cyber-wing-holo" gradientUnits="userSpaceOnUse" x1="340" y1="20" x2="520" y2="190">
-        <stop offset="0" stopColor={NEON} stopOpacity={0.5} />
-        <stop offset="1" stopColor="#1A6AFF" stopOpacity={0.08} />
-      </linearGradient>
       {/* Malha de painéis da asa blindada: losangos de liga com as frestas e um rebite em cada nó. */}
       <pattern id="cyber-wing-plates" patternUnits="userSpaceOnUse" width="16" height="12">
         <path d="M0 6L8 0L16 6L8 12Z" fill="none" stroke="#06090C" strokeWidth={0.8} />
@@ -2422,6 +2517,11 @@ function Defs() {
         <circle cx={8} cy={0} r={0.7} fill="#9FB6CC" />
         <circle cx={0} cy={6} r={0.7} fill="#9FB6CC" />
       </pattern>
+      {/* Película radiante: o líquido fluorescente brilhando pelo filme translúcido, e os microcanais dele. */}
+      <linearGradient id="cyber-wing-holo" gradientUnits="userSpaceOnUse" x1="340" y1="20" x2="520" y2="190">
+        <stop offset="0" stopColor={NEON} stopOpacity={0.5} />
+        <stop offset="1" stopColor="#1A6AFF" stopOpacity={0.08} />
+      </linearGradient>
       <pattern id="cyber-scan" patternUnits="userSpaceOnUse" width="6" height="3">
         <path d="M0 0.5H6" stroke="#C8FCFF" strokeWidth={0.5} />
       </pattern>
@@ -2625,19 +2725,19 @@ const NEXT: Partial<Record<Power, [Power, number]>> = { boot: ['stand', 1200], s
  * outras e presa só à parte que a leva, como no dragão de ossos. Por cima, a armadura de liga escura com faixas de
  * neon ciano: elmo, focinho, face, crista e chifres em lâmina, colares do pescoço, peito com a escotilha acesa, flanco
  * em placas encavaladas, ventre, anca, barbatanas do dorso, ombreira e placa da anca em lâminas, placas e caneleiras
- * das patas, mangas e espinhos da cauda com a lâmina da ponta, e as asas blindadas. Por baixo, o corpo cromado: crânio
+ * das patas, mangas e espinhos da cauda com a lâmina da ponta, e as asas blindadas, que são o radiador. Por baixo, o corpo cromado: crânio
  * com o visor, presas de aço, mandíbula com o pistão, vértebras mecânicas, barramento de dados e relés no pescoço,
- * costelas e, dentro delas, reator, placa de circuito, capacitores, bateria, bobina, bomba hidráulica e os motores,
- * com o chicote de fios; reservatórios de plasma, células auxiliares, compressores radiais, sensores cervicais,
+ * costelas e, dentro delas, a microturbina com o alternador, placa de circuito, capacitores, bateria, bobina, bomba hidráulica e os motores,
+ * com o chicote de fios; tanques de querosene e de nitrogênio, entrada de ar e escape no dorso, células auxiliares, compressores radiais, sensores cervicais,
  * dutos e conduítes da cauda, pistões, cabos, mangueira, bacia sextavada, servos nas juntas,
  * vigas e garras das patas, elos da cauda e varetas das asas. A cada degrau de dano (vinte, cinco por faixa) caem peças: a armadura
- * estoura em clarões, o neon dela morre e do lugar espirram faíscas; sem armadura o olho e o reator ficam vermelhos, a
- * asa vira energia e se apaga, e cai o corpo; a 15% caem as patas de trás e ele para, a 5% a cabeça cai, e derrotado
+ * estoura em clarões, o neon dela morre e do lugar espirram faíscas; sem armadura o olho e a chama da turbina ficam vermelhos, a
+ * asa vira a película radiante que tremeluz e se apaga, e cai o corpo; a 15% caem as patas de trás e ele para, a 5% a cabeça cai, e derrotado
  * desmonta inteiro no chão. Caminha pela zona industrial de Keihin, à noite (Keihin).
  *
- * Isca (degrau 0): inteiro, desligado e deitado na doca (rest do Dragon), de neon, olho e reator apagados, com
+ * Isca (degrau 0): inteiro, desligado e deitado na doca (rest do Dragon), de neon, olho e turbina apagados, com
  * os cabos de carga no pescoço, na cernelha e no peito. O primeiro golpe o liga (NEXT): o console mostra 起動, a
- * carga corre pelos cabos, o reator acende, o neon desperta, os plugues saltam, a talha recolhe os cabos, ele se
+ * carga corre pelos cabos, a bateria dá a partida na turbina, o neon desperta, os plugues saltam, a talha recolhe os cabos, ele se
  * levanta com o olho acendendo e só então anda. Curado de volta à isca, volta deitado e desligado.
  */
 export function CyberDragon(props: { hp: number; max: number; event: DragonEvent | null }) {
