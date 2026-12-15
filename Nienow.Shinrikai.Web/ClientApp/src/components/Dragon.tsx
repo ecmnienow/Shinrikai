@@ -300,8 +300,6 @@ const NECK_RIDGE = ridge(edgeOf(neck(0), 1), 7, (t) => 12 - t * 5, -1)
 // Calombos no alto do focinho, babado de espinhos atrás da bochecha e na quina da mandíbula.
 const HEAD_RIDGE = join(ridge(edgeOf(curveOf(UPPER, 1), 1), 5, () => 3.2, -1), ridge(edgeOf(curveOf(UPPER, 6), 1), 3, () => 8, 1))
 const JAW_RIDGE = ridge(edgeOf(curveOf(JAW, 2), -1), 3, () => 6, -1)
-// Afinam na cintura, onde o ventre encontra a virilha.
-const BELLY_PLATES = plates(edgeOf(torso(4), -1), 9, (t) => 11 * Math.min(1, 0.25 + t * 4))
 // Faixa entre duas bordas, na ordem da de fora; a de dentro volta ao contrário.
 const ribbon = (outer: Pt[], inner: Pt[]) => `M${pt(outer[0])}${through(outer)}L${pt(inner[inner.length - 1])}${through([...inner].reverse())}Z`
 /**
@@ -314,10 +312,10 @@ const downDepth = (u: number) => (6 + 9 * Math.min(1, u / 0.4)) * (1 - 0.85 * Ma
 const TORSO_DOWN = ribbon(DOWN_ALONG.map(([e, t]) => e(t, 0.4)), DOWN_ALONG.map(([e, t], k) => e(t, -downDepth(k / (DOWN_ALONG.length - 1)))))
 const TORSO_DOWN_FIELD = scaleField(340, 212, 545, 258, 5, () => 0, 77, true)
 /**
- * Ventre de escamas na faixa do emplumado (smoothBelly): as placas atravessam a mesma faixa do peito até a anca, cada
+ * Placas do ventre de escamas na faixa do emplumado: as placas atravessam a mesma faixa do peito até a anca, cada
  * emenda na perpendicular dela, com o brilho logo abaixo da borda de fora de cada placa.
  */
-const TORSO_DOWN_PLATES = (() => {
+const BELLY_PLATES = (() => {
   const cut = DOWN_ALONG.map(([e, t], k): [Pt, Pt] => [e(t, 0.4), e(t, -downDepth(k / (DOWN_ALONG.length - 1)))])
   return {
     band: TORSO_DOWN,
@@ -873,11 +871,9 @@ const tailPlates = ({ joints, pitch, yaw }: TailPose) => {
   })
   const strip = (from: Pt[][]) => ribbon(from.map((r) => r[0]), from.map((r) => r[1]))
   return {
-    band: strip(rows.slice(2)),
     down: strip(outer.slice(1).map((o, k) => [o, fuzz[k + 1]])),
-    // As emendas das placas do ventre de escamas na mesma faixa (smoothBelly).
+    // As emendas das placas do ventre de escamas, na mesma faixa da penugem.
     downSeams: outer.slice(2, -1).map((o, k) => `M${pt(o)}L${pt(fuzz[k + 2])}`).join(''),
-    seams: rows.slice(3, -1).map(([a, b]) => `M${pt(a)}L${pt(b)}`).join(''),
   }
 }
 
@@ -918,10 +914,8 @@ const TAIL_ART = [0, 1, 2, 3, 4, 5, 6].map((s) => {
   const plates = poses.map(tailPlates)
   return {
     skin: poses.map(tailSkin),
-    band: plates.map((p) => p.band),
     down: plates.map((p) => p.down),
     downSeams: plates.map((p) => p.downSeams),
-    seams: plates.map((p) => p.seams),
     moves: TAIL_LEN.map((_, k) => poses.map(({ joints, pitch, yaw }) => ({ at: pt(joints[k]), squash: `${Math.cos(rad(yaw[k])).toFixed(3)} 1`, turn: num(pitch[k]) }))),
     spikes: TAIL_LEN.map((_, k) => poses.map(({ pitch, yaw }) => clamp(1 + 4 * Math.sin(rad(pitch[k])) * Math.sin(rad(yaw[k]))).toFixed(2))),
     cover: poses.map(tailCover),
@@ -1166,7 +1160,7 @@ function Vertebra({ moves, dur, children }: { moves: { at: string; squash: strin
  * recortes compartilham os mesmos quadros e uma região folgada, para evitar cortes/falhas quando a cauda excede o
  * viewBox durante a oscilação. Os ids são únicos por instância de Tail.
  */
-function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra, smooth }: { smooth?: boolean; s: number; fill: string; belly: string; blade: string; back?: boolean; bones?: (k: number) => ReactNode; pose?: number; plume?: ReactNode; vertebra?: (k: number, s: number) => ReactNode }) {
+function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra }: { s: number; fill: string; belly: string; blade: string; back?: boolean; bones?: (k: number) => ReactNode; pose?: number; plume?: ReactNode; vertebra?: (k: number, s: number) => ReactNode }) {
   const art = TAIL_ART[pose]
   const dur = `${CYCLE[s]}s`
   const clock = useContext(ClockContext)
@@ -1214,9 +1208,9 @@ function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra, s
         ))}
         {plume === undefined && (
           <>
-            <Morph frames={smooth ? art.down : art.band} dur={dur} fill={belly} />
-            <Morph frames={smooth ? art.down : art.band} dur={dur} fill="url(#dragon-belly-form)" />
-            <Morph frames={smooth ? art.downSeams : art.seams} dur={dur} fill="none" stroke="#4A2614" strokeWidth={0.9} opacity={0.6} />
+            <Morph frames={art.down} dur={dur} fill={belly} />
+            <Morph frames={art.down} dur={dur} fill="url(#dragon-belly-form)" />
+            <Morph frames={art.downSeams} dur={dur} fill="none" stroke="#4A2614" strokeWidth={0.9} opacity={0.6} />
           </>
         )}
         <rect width="680" height="330" fill="url(#dragon-body-form)" />
@@ -1647,8 +1641,6 @@ export type DragonLook = {
    * chifres, espinhos nem placas, e a asa coberta de penas (as formas plumes, coverts e quills, que a camada wing pinta
    * por cima dos ossos). Devolve o que vai na ponta da cauda no lugar da lâmina, no sistema da última vértebra.
    */
-  /** Ventre de escamas na faixa contínua do emplumado: do peito à ponta da cauda, medida na perpendicular, sem ondular a cada vértebra. */
-  smoothBelly?: boolean
   plumage?: (s: number) => ReactNode
   /** Tom do brilho dos degradês de volume, no lugar do quente das escamas. */
   light?: string
@@ -2027,7 +2019,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         <svg overflow="visible">
           <g key={`drop-${s}`} transform="translate(-24 0)">
             {fell('farWing') && <Drop origin={FAR_WING_PIVOT} to={FALLEN.farWing} falling={drops('farWing')}><g transform={`translate(${pt(FAR_WING_OFFSET)})`}><Wing s={s} look={look} far limp /></g></Drop>}
-            {fell('tail') && <Drop origin={[516, 192]} to={FALLEN.tail} falling={drops('tail')}><Tail smooth={look.smoothBelly} s={4} fill={skin} belly={belly} blade={far} back plume={plume} /></Drop>}
+            {fell('tail') && <Drop origin={[516, 192]} to={FALLEN.tail} falling={drops('tail')}><Tail s={4} fill={skin} belly={belly} blade={far} back plume={plume} /></Drop>}
             {fell('farHind') && <Drop origin={[528, 196]} to={FALLEN.farHind} falling={drops('farHind')}><Leg limb={SEVERED_HIND} kind="hind" phase={0} s={4} fill={skin} fields={hindCoat} loose dx={32} dy={-4} />{look.stump}</Drop>}
             {fell('wing') && <Drop origin={SHOULDER} to={FALLEN.wing} falling={drops('wing')}><Wing s={s} look={look} limp /></Drop>}
           </g>
@@ -2059,14 +2051,14 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
 
         <g className="dragon-glide" style={tilt}>
           {bob}
-          {kept('tail') && <Tail smooth={look.smoothBelly} s={s} fill={skin} belly={belly} blade={far} back bones={bones('tail')} pose={tailPose} plume={plume} vertebra={look.tail} />}
+          {kept('tail') && <Tail s={s} fill={skin} belly={belly} blade={far} back bones={bones('tail')} pose={tailPose} plume={plume} vertebra={look.tail} />}
           {!bare && (
             <>
               <Hide d={TORSO_PATH} clip="dragon-torso-clip" fill={skin} field={coat.torso} />
               <g clipPath="url(#dragon-torso-clip)">
                 <ellipse cx="420" cy="176" rx="40" ry="22" fill="url(#dragon-muscle)" />
               </g>
-              {!plumed && <Plates part={look.smoothBelly ? TORSO_DOWN_PLATES : BELLY_PLATES} fill={belly} />}
+              {!plumed && <Plates part={BELLY_PLATES} fill={belly} />}
               {plumed && (
                 <g clipPath="url(#dragon-torso-down)">
                   <clipPath id="dragon-torso-down"><path d={TORSO_DOWN} /></clipPath>
@@ -2085,7 +2077,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         {kept('tail') && bare && bone && (
           <g className="dragon-glide" style={tilt}>
             {bob}
-            <Tail smooth={look.smoothBelly} s={s} fill={skin} belly={belly} blade={far} bones={bones('tail')} pose={tailPose} vertebra={look.tail} />
+            <Tail s={s} fill={skin} belly={belly} blade={far} bones={bones('tail')} pose={tailPose} vertebra={look.tail} />
           </g>
         )}
 
@@ -2131,7 +2123,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         {kept('tail') && !bare && (
           <g className="dragon-glide" style={tilt}>
             {bob}
-            <Tail smooth={look.smoothBelly} s={s} fill={skin} belly={belly} blade={far} pose={tailPose} plume={plume} />
+            <Tail s={s} fill={skin} belly={belly} blade={far} pose={tailPose} plume={plume} />
           </g>
         )}
         {look.over?.(s, event, pace, extra, late)}
