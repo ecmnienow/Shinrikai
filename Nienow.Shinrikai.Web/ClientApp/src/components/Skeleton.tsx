@@ -134,15 +134,15 @@ export const NECK_VERTEBRAE = chain(NECK, 9, (p, deg, s, t) => vertebra(p, deg, 
 // as costelas encurtam e se inclinam para trás, e o ventre sobe até a bacia. As do lado de lá ficam um pouco atrás e
 // acima, na sombra.
 const RIB_T = Array.from({ length: 11 }, (_, i) => 0.08 + i * 0.058)
-const ribEnd = (i: number, q: Pt, k: number): Pt => [q[0] - 12 + i * 2.4, q[1] + (248 - 46 * (i / 10) ** 1.6 - q[1]) * k]
-const rib = (i: number, shift: Pt, k: number) => {
-  const q = add(at(BACK, RIB_T[i]), shift)
-  const end = ribEnd(i, q, k)
+// Linha do meio da costela que sai do ponto t da coluna; f vai de 0 (peito, a mais funda) a 1 (a última).
+export const ribLine = (t: number, f: number, shift: Pt, k: number): Pt[] => {
+  const q = add(at(BACK, t), shift)
+  const end: Pt = [q[0] - 12 + f * 24, q[1] + (248 - 46 * f ** 1.6 - q[1]) * k]
   const len = end[1] - q[1]
-  return tube([q, add(q, [12, len * 0.3]), add(q, [8, len * 0.72]), end], 3 * k, 1.3)
+  return [q, add(q, [12, len * 0.3]), add(q, [8, len * 0.72]), end]
 }
-export const FAR_RIBS = RIB_T.map((_, i) => rib(i, [7, -4], 0.94))
-export const RIBS = RIB_T.map((_, i) => rib(i, [0, 0], 1))
+export const FAR_RIBS = RIB_T.map((t, i) => tube(ribLine(t, i / 10, [7, -4], 0.94), 3 * 0.94, 1.3))
+export const RIBS = RIB_T.map((t, i) => tube(ribLine(t, i / 10, [0, 0], 1), 3, 1.3))
 // Esterno em quilha, mais fundo na frente e subindo rente às pontas das costelas, lâmina do ílio com a fenda e a
 // crista, o púbis e o ísquio, e a escápula: placa larga deitada nas costelas, com a espinha ao comprido.
 export const STERNUM: Art = { d: 'M372 245C392 249 414 241 432 231Q442 228 438 237Q420 253 394 258Q376 258 369 251Q366 245 372 245Z', light: 'M376 248Q404 248 430 234', shade: 'M376 255Q404 254 432 240', c: [404, 246], axis: 0, w: 5 }

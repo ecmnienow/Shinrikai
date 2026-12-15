@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, t
 import { add, angleOf, at, curveOf, dist, frame, noise, num, polar, pt, samples, STILL, wrap, type Pt } from './art'
 import { claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GAIT_PHASES, gaitPose, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
 import { Keihin } from './Keihin'
-import { FAR_RIBS, lerp, oval, RIBS, tube, turn, type Art } from './Skeleton'
+import { lerp, oval, ribLine, tube, turn, type Art } from './Skeleton'
 
 /**
  * Degraus de dano: vinte por batalha, cinco em cada faixa de vida do Dragon, para quase todo golpe soltar alguma peça.
@@ -375,9 +375,37 @@ const patch = (x0: number, x1: number, v0: number, v1: number, glow?: number, la
 
 // Coluna: da cernelha ao sacro, doze vértebras com a crista para o dorso.
 const BACK_LINE: Pt[] = [[366, 170], [410, 146], [480, 144], [516, 190]]
-const SPINE = chain(BACK_LINE, 12).map(({ p, deg, s, t }) => part('torso', 'frame', block(p, deg, s, 6.5 - 2 * t, 9 - 5 * t), 20))
+const VERTEBRAE = chain(BACK_LINE, 12)
+const SPINE = VERTEBRAE.map(({ p, deg, s, t }) => part('torso', 'frame', block(p, deg, s, 6.5 - 2 * t, 9 - 5 * t), 20))
+/**
+ * Uma costela por vértebra torácica, que são as nove primeiras; as duas seguintes são lombares, sem costela, e a última
+ * é o sacro. A de lá aparece um pouco atrás e acima, na sombra.
+ */
+const THORACIC = VERTEBRAE.slice(0, 9)
+const FAR_RIB_SHIFT: Pt = [7, -4]
+const RIB_LINES = THORACIC.map((v, i) => ribLine(v.t, i / 8, [0, 0], 1))
+const FAR_RIB_LINES = THORACIC.map((v, i) => ribLine(v.t, i / 8, FAR_RIB_SHIFT, 0.94))
+/**
+ * Articulação costovertebral: um garfo aparafusado ao ventre da vértebra desce reto, perpendicular à coluna, até o pino
+ * que passa pelo olhal da cabeça da costela, logo abaixo do bloco. O garfo é da coluna: quando a costela cai, ele fica, vazio.
+ */
+const costalJoint = (v: (typeof VERTEBRAE)[number], line: Pt[], far: boolean): Piece => {
+  const shift: Pt = far ? FAR_RIB_SHIFT : [0, 0]
+  const h = 6.5 - 2 * v.t
+  const pin = at(line, samples(40).find((u) => dist(at(line, u), line[0]) >= h + 3.2) ?? 0.1)
+  const [ux, uy] = polar(1, v.deg)
+  const along = Math.max(-v.s * 0.7, Math.min(v.s * 0.7, (pin[0] - shift[0] - v.p[0]) * ux + (pin[1] - shift[1] - v.p[1]) * uy))
+  const pad = add(add(v.p, turn([along, h - 1.2], v.deg)), shift)
+  const fork: Plate = { ...slab(pad, pin, 2.6, 2, 0.3), bolts: [add(pad, polar(1.1, angleOf(pad, pin)))] }
+  return gadget(far ? 'back' : 'torso', 20, pin, angleOf(pad, pin), 2.6, () => (
+    <g>
+      <Metal art={fork} kind="frame" far={far} />
+      <Metal art={disc(pin, 2.3)} kind="frame" far={far} />
+    </g>
+  ))
+}
 // As últimas costelas caem primeiro.
-const ribFrom = (i: number) => (i >= 8 ? 14 : i >= 5 ? 16 : i >= 3 ? 18 : 20)
+const ribFrom = (i: number) => (i >= 7 ? 14 : i >= 4 ? 16 : i >= 2 ? 18 : 20)
 const ribOf = (art: Art, i: number): Plate => ({ ...art, bolts: [art.c], glow: i % 3 === 1 ? art.light : undefined, light: i % 3 === 1 ? undefined : art.light })
 
 // Turbina no peito: o anel da carcaça, com a grade de seis raios por cima do brilho (ver Core).
@@ -1234,12 +1262,12 @@ const EXHAUST_DUCT = gadget('back', 20, [480, 172], -10, 5, () => (
 const TORSO_PIECES: Piece[] = [
   ...FINS,
   EXHAUST_DUCT,
-  ...FAR_RIBS.map((art, i) => part('back', 'frame', ribOf(art, i), ribFrom(i), true)),
+  ...FAR_RIB_LINES.map((line, i) => part('back', 'frame', ribOf(tube(line, 3 * 0.94, 1.3), i), ribFrom(i), true)),
+  ...FAR_RIB_LINES.map((line, i) => costalJoint(THORACIC[i], line, true)),
   ...ELECTRONICS,
   ...INTRACOSTAL_SYSTEMS,
-  ...RIBS.map((art, i) => part('torso', 'frame', ribOf(art, i), ribFrom(i), false, i === 9 || i === 6 ? art.c : undefined)),
-  ...SPINE,
-  // Berços internos e tirantes: reforçam o alojamento da turbina e ancoram os feixes ao esqueleto.
+  // Berços internos e tirantes: reforçam o alojamento da turbina e ancoram os feixes ao esqueleto; ficam
+  // dentro da caixa torácica, atrás das costelas de cá.
   part('torso', 'frame', piston([408, 183], [419, 197], 2.15), 18, false, [414, 190]),
   part('torso', 'frame', piston([448, 184], [460, 195], 2.05), 18, false, [454, 190]),
   part('torso', 'frame', slab([414, 218], [405, 230], 2.5, 1.8, 0.2), 17),
@@ -1247,6 +1275,12 @@ const TORSO_PIECES: Piece[] = [
   part('torso', 'frame', HOUSING, 20),
   part('torso', 'frame', piston([472, 160], [500, 226], 3), 14, false, [486, 193]),
   part('torso', 'frame', piston([396, 172], [446, 232], 3.4), 16, false, [421, 202]),
+  ...RIB_LINES.map((line, i) => {
+    const art = tube(line, 3, 1.3)
+    return part('torso', 'frame', ribOf(art, i), ribFrom(i), false, i === 7 || i === 5 ? art.c : undefined)
+  }),
+  ...SPINE,
+  ...RIB_LINES.map((line, i) => costalJoint(THORACIC[i], line, false)),
   part('torso', 'frame', PELVIS_BLOCK, 20),
   part('torso', 'frame', slab([370, 244], [438, 234], 3.6, 3, 0.3), 18),
   ...BELLY_BARS,
