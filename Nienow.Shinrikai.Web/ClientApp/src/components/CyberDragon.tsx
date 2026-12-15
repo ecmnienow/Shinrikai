@@ -82,6 +82,13 @@ const litSide = (deg: number) => {
   return nx + ny < 0 ? 1 : -1
 }
 const centroid = (ps: Pt[]): Pt => [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length]
+// Polilinha deslocada de off para o lado da normal, em cada ponto pela direção dos vizinhos (trilhos, pares de mangueiras).
+const offsetLine = (points: Pt[], off: number): Pt[] => points.map((p, i) => {
+  const [x0, y0] = points[Math.max(0, i - 1)]
+  const [x1, y1] = points[Math.min(points.length - 1, i + 1)]
+  const len = Math.max(0.001, Math.hypot(x1 - x0, y1 - y0))
+  return [p[0] - ((y1 - y0) / len) * off, p[1] + ((x1 - x0) / len) * off]
+})
 
 // Placa chanfrada de a até b, com meia largura w0 na raiz e w1 na ponta; bevel é quanto das quinas o chanfro corta.
 const slab = (a: Pt, b: Pt, w0: number, w1: number, bevel = 0.35): Plate => {
@@ -139,7 +146,7 @@ const piston = (a: Pt, b: Pt, r: number): Plate => {
   }
 }
 
-// Atuador articulado em objetos independentes: camisa, haste, prensa-gaxeta e olhais.
+// Atuador articulado em objetos independentes: camisa, haste, prensa-gaxeta, olhais, servoválvula e tubo da haste.
 // A geometria da camisa e da haste é recalculada separadamente a cada quadro; o dobro de escala
 // aumenta a espessura sem deslocar os pontos de ancoragem nem interferir nas articulações.
 type HydraulicPistonParts = {
@@ -148,21 +155,30 @@ type HydraulicPistonParts = {
   gland: Plate
   baseEye: Plate
   rodEye: Plate
+  valve: Plate
+  tube: Plate
 }
-const hydraulicPistonParts = (a: Pt, b: Pt, r: number, fixedBarrelLength = dist(a, b) * 0.59, rodEndOverride?: Pt): HydraulicPistonParts => {
+const hydraulicPistonParts = (a: Pt, b: Pt, r: number, fixedBarrelLength = dist(a, b) * 0.59): HydraulicPistonParts => {
   const deg = angleOf(a, b)
   const span = dist(a, b)
-  // A camisa mantém o comprimento de repouso e pivota no olhal; quem varia o curso é a haste.
+  // A camisa mantém o comprimento de repouso e pivota no olhal; quem varia o curso é a haste, presa sempre em b.
   const barrelLen = Math.min(fixedBarrelLength, Math.max(2, span - Math.max(3.2, r * 0.65) - 1.9))
   const m = go(a, deg, barrelLen)
-  const rodTip = rodEndOverride ?? b
+  const rodTip = b
   const barrel = slab(a, m, r, r * 0.94, 0.18)
+  // Dupla ação: a servoválvula, sobre a camisa junto ao fundo, recebe pressão e retorno pelo pino furado do olhal (sem
+  // mangueira que torça no giro) e manda o óleo à câmara do fundo, por baixo dela, e à da haste pelo tubo rígido que
+  // corre pela camisa até a tomada junto à gaxeta.
+  const v0 = Math.min(r * 0.9, barrelLen * 0.15)
+  const v1 = v0 + Math.min(r * 2.2, barrelLen * 0.4)
+  const valve = slab(go(a, deg, v0, -r * 0.75), go(a, deg, v1, -r * 0.75), r * 0.55, r * 0.55, 0.3)
+  const port = go(m, deg, -2.6, -r * 0.45)
+  const tube = slab(go(a, deg, v1 - 0.5, -r * 0.45), port, r * 0.16, r * 0.16, 0.1)
   const barrelSeams = [
     open([go(a, deg, barrelLen * 0.24, -r * 0.9), go(a, deg, barrelLen * 0.24, r * 0.9)]),
     open([go(a, deg, barrelLen * 0.76, -r * 0.9), go(a, deg, barrelLen * 0.76, r * 0.9)]),
   ].join('')
   const rodStart = go(m, deg, 1.9)
-  // A haste tem um ponto terminal próprio: seu curso pode ser ampliado sem redimensionar a camisa.
   const rod = slab(rodStart, rodTip, r * 0.43, r * 0.43, 0.12)
   const gland = slab(go(m, deg, -1.5), go(m, deg, 2.5), r * 1.13, r * 1.13, 0.16)
   const baseEye: Plate = {
@@ -189,6 +205,9 @@ const hydraulicPistonParts = (a: Pt, b: Pt, r: number, fixedBarrelLength = dist(
     gland: { ...gland, light: open([go(m, deg, -0.7, -r * 0.72), go(m, deg, 1.8, -r * 0.72)]), c: m, w: r * 1.13 },
     baseEye,
     rodEye,
+    // O conector do motor de torque no meio da válvula e a tomada da haste na ponta do tubo.
+    valve: { ...valve, holes: oval(go(a, deg, (v0 + v1) / 2, -r * 0.75), r * 0.2) },
+    tube: { ...tube, d: tube.d + oval(port, r * 0.3), holes: oval(port, r * 0.12) },
   }
 }
 
@@ -436,6 +455,25 @@ const CHEST_PIECE: Piece = {
 
 // Componente desenhado à mão, com o degrau em que cai e como deita no chão (c, axis, w, como em Piece).
 const gadget = (slot: string, from: number, c: Pt, axis: number, w: number, draw: (n: number) => ReactNode, spark?: Pt): Piece => ({ slot, kind: 'frame', from, c, axis, w, spark, draw })
+
+// Par hidráulico pela cúbica c: a linha de pressão em malha de aço e a de retorno em borracha, lado a lado.
+const hydraulicLines = (slot: string, c: Pt[], from: number, far = false): Piece => {
+  const line = samples(10).map((t) => at(c, t))
+  return gadget(slot, from, at(c, 0.5), angleOf(c[0], c[3]), 2, () => (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={far ? 0.55 : 1}>
+      {([[0.8, '#97A8B5', 1.2], [-0.8, '#2B343C', 1.05]] as const).map(([off, tone, width]) => {
+        const d = open(offsetLine(line, off))
+        return (
+          <g key={off}>
+            <path d={d} stroke="#05080B" strokeWidth={width + 1} />
+            <path d={d} stroke={tone} strokeWidth={width} />
+            {off > 0 && <path d={d} stroke="#E1EAF0" strokeWidth={width * 0.45} strokeDasharray="0.5 0.8" opacity={0.6} />}
+          </g>
+        )
+      })}
+    </g>
+  ))
+}
 
 // Flange de encaixe cervical fixado ao tórax. O anel é anular: o centro permanece transparente para
 // mostrar o CERVICAL_ROOT_GIMBAL que está alojado atrás das costelas e da armadura peitoral.
@@ -689,11 +727,18 @@ const motor = (c: Pt, from: number, spark?: Pt) => gadget('torso', from, c, 0, 6
   )
 }, spark)
 
-// Bomba hidráulica dos pistões: o reservatório cromado com o visor do óleo, a tampa e o cano de saída.
+// Bomba hidráulica dos pistões da frente, sob o reservatório cromado com o visor do óleo: o motor de cima a gira por um
+// par de engrenagens cônicas (a caixa entre a engrenagem dele e a tampa). Pela linha de baixo a pressão vai ao
+// distribuidor; pela de cima o retorno volta ao reservatório.
 const PUMP = gadget('torso', 15, [403, 226], 90, 6, () => (
   <g>
+    <path d="M436 225.8C434 219.5 421 216.5 414.6 218.8" fill="none" stroke="#05080B" strokeWidth={2.6} strokeLinecap="round" />
+    <path d="M436 225.8C434 219.5 421 216.5 414.6 218.8" fill="none" stroke="#2B343C" strokeWidth={1.4} strokeLinecap="round" />
     <path d="M409 231Q420 236 430 229" fill="none" stroke="#05080B" strokeWidth={3.6} strokeLinecap="round" />
     <path d="M409 231Q420 236 430 229" fill="none" stroke="#5E6A75" strokeWidth={2.2} strokeLinecap="round" />
+    <path d="M400.6 213.2L401.6 206.6H408.4L409.4 213.2Z" fill="#2B3946" stroke="#05080B" strokeWidth={0.8} strokeLinejoin="round" />
+    <path d="M405 207.4V212.8" stroke="#B9C7D2" strokeWidth={1.1} />
+    <path d="M402.4 208.2H407.6" stroke="#D5E0E7" strokeWidth={0.45} opacity={0.7} />
     <rect x={398.5} y={213} width={9} height={3.2} rx={1} fill="#3A444E" stroke="#05080B" strokeWidth={0.6} />
     <rect x={397} y={216} width={12} height={21} rx={3} fill="url(#cyber-frame)" stroke="#141A20" strokeWidth={1.2} />
     <path d="M397.6 220H408.4M397.6 233H408.4" stroke="#141A20" strokeWidth={0.8} />
@@ -855,7 +900,8 @@ const DATA_LOOM = gadget('torso', 15, [473, 184], 0, 2.5, () => (
   </g>
 ), [475, 183])
 
-// Distribuidor hidráulico sob a turbina: bloco usinado, cinco válvulas e saídas para os atuadores.
+// Distribuidor hidráulico das patas da frente, sob a turbina: bloco usinado e cinco válvulas, uma para cada cilindro das
+// duas patas e a do acumulador.
 const HYDRAULIC_MANIFOLD = gadget('torso', 17, [426, 231], 0, 12, () => (
   <g>
     <path d="M410 225.5L438 225.5L441 228V236L438 238.5H410L407.5 236V228Z" fill="#080D13" stroke="#05080B" strokeWidth={1.1} />
@@ -876,8 +922,27 @@ const HYDRAULIC_MANIFOLD = gadget('torso', 17, [426, 231], 0, 12, () => (
   </g>
 ), [426, 232])
 
-// Redutor epicíclico: engrenagem principal, satélites e eixo cardan para o quadril.
-const HIP_GEARBOX = gadget('torso', 19, [491, 211], 0, 8, () => (
+// Acumulador ao lado do reservatório: garrafa de nitrogênio com o óleo por baixo de uma bexiga. Guarda pressão para o
+// pico de cada passada, que a bomba sozinha não daria, e segura as patas por um instante se ela parar.
+const ACCUMULATOR = gadget('torso', 17, [388, 223], 90, 4.5, () => (
+  <g>
+    <path d="M388 234.6C388 239.4 398 239.6 407.6 234.4" fill="none" stroke="#05080B" strokeWidth={2.6} strokeLinecap="round" />
+    <path d="M388 234.6C388 239.4 398 239.6 407.6 234.4" fill="none" stroke="#97A8B5" strokeWidth={1.3} strokeLinecap="round" />
+    <rect x={386.6} y={208.6} width={2.8} height={3} rx={0.5} fill="#3A444E" stroke="#05080B" strokeWidth={0.5} />
+    <rect x={383.5} y={211.2} width={9} height={23.4} rx={4.5} fill="url(#cyber-frame)" stroke="#141A20" strokeWidth={1.1} />
+    <path d="M384.6 218H391.4M384.6 228H391.4" stroke="#141A20" strokeWidth={0.6} />
+    <path d="M385.2 214.5V231" stroke="#FFFFFF" strokeWidth={0.6} opacity={0.5} />
+    <rect x={386.8} y={233.8} width={2.4} height={2} fill="#B9C5CF" stroke="#05080B" strokeWidth={0.45} />
+    <text x={388} y={223.6} textAnchor="middle" fontSize={1.9} letterSpacing={0.15} fill="#1A232B" transform="rotate(-90 388 223)">N₂ 210</text>
+  </g>
+), [388, 223])
+// Linhas do distribuidor ao atuador rotativo do ombro de cá, por baixo do peito; dali o óleo desce pela pata (ver limbOf).
+const FRONT_LEG_LINES = hydraulicLines('torso', [[412, 240.4], [396, 248], [366, 233], [368, 196]], 17)
+
+// Redutor epicíclico do motor de trás: engrenagem principal, satélites e o eixo que vem do motor. Gira a bomba das patas
+// de trás, montada no mesmo eixo atrás dele; daqui só se veem as duas tomadas dela no anel, pressão e retorno, que sobem
+// direto ao atuador do quadril. Cada cintura tem o seu circuito: um furo numa linha não derruba as quatro patas.
+const PUMP_GEARBOX = gadget('torso', 19, [491, 211], 0, 8, () => (
   <g>
     <path d={gear([490, 210], 8.2)} fill="#151E27" stroke="#05080B" strokeWidth={1} />
     <path d={gear([490, 210], 6.3)} fill="#71808D" stroke="#17212A" strokeWidth={0.65} />
@@ -890,7 +955,12 @@ const HIP_GEARBOX = gadget('torso', 19, [491, 211], 0, 8, () => (
     })}
     <path d="M497 210H504L508 206" fill="none" stroke="#05080B" strokeWidth={3.4} strokeLinecap="round" />
     <path d="M497 210H504L508 206" fill="none" stroke="#D7E1E8" strokeWidth={1.2} strokeLinecap="round" />
-    <path d="M485 204L481 199M495 216L499 221" stroke="#B9C5CF" strokeWidth={1.15} />
+    <g fill="none" strokeLinecap="round">
+      <path d="M492.1 202.1L493.2 196.6M496.7 205.3L500.4 199.6" stroke="#05080B" strokeWidth={2.4} />
+      <path d="M492.1 202.1L493.2 196.6" stroke="#97A8B5" strokeWidth={1.3} />
+      <path d="M496.7 205.3L500.4 199.6" stroke="#2B343C" strokeWidth={1.2} />
+    </g>
+    {[[492.1, 202.1], [496.7, 205.3]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={1.25} fill="#B9C5CF" stroke="#05080B" strokeWidth={0.5} />)}
   </g>
 ), [491, 211])
 
@@ -1078,7 +1148,7 @@ const CERVICAL_ROOT_GIMBAL = gadget('torso', 20, [366, 171], 0, 11, () => (
 // Sistemas alojados na cavidade torácica: desenhados atrás das costelas frontais, visíveis nos intervalos entre elas.
 const INTRACOSTAL_SYSTEMS: Piece[] = [
   REGULATOR, FUSE_BANK, COOLANT_LOOP, THORAX_COOLANT, DATA_LOOM, POWER_BUS, POWER_LOOM,
-  HYDRAULIC_MANIFOLD, HIP_GEARBOX, DORSAL_GYRO, CERVICAL_ROOT_GIMBAL,
+  HYDRAULIC_MANIFOLD, ACCUMULATOR, FRONT_LEG_LINES, PUMP_GEARBOX, DORSAL_GYRO, CERVICAL_ROOT_GIMBAL,
 ]
 
 // Berços escapulares externos: as bases ficam presas à superfície lateral do tórax, fora da cavidade protegida.
@@ -1243,16 +1313,7 @@ const NECK_COOLANT = gadget('neck', 20, at(NECK_LINE, 0.5), angleOf(NECK_LINE[0]
   // deixando o núcleo interno visível em vez de formar um segundo tubo preto e opaco.
   const braidBed = stopped ? '#26343D' : '#425B6A'
   const braidMetal = stopped ? '#52616A' : '#A7BBC8'
-  const offsetRail = (points: Pt[], offset: number) => open(points.map((p, i) => {
-    const before = points[Math.max(0, i - 1)]
-    const after = points[Math.min(points.length - 1, i + 1)]
-    const dx = after[0] - before[0]
-    const dy = after[1] - before[1]
-    const length = Math.max(0.001, Math.hypot(dx, dy))
-    const nx = -dy / length
-    const ny = dx / length
-    return [p[0] + nx * offset, p[1] + ny * offset] as Pt
-  }))
+  const offsetRail = (points: Pt[], offset: number) => open(offsetLine(points, offset))
   const guarded = (points: Pt[], width: number, tone: string) => {
     const railOffset = width + 0.28
     const upperRail = offsetRail(points, railOffset)
@@ -1732,19 +1793,14 @@ const pointOnBone = (a: Pt, b: Pt, along: number, side: number): Pt => {
   return add(lerp(a, b, along), polar(side, deg + 90))
 }
 
-// Amplifica apenas o deslocamento axial da ponta da haste. O cilindro e suas dimensões permanecem inalterados.
-const PISTON_ROD_TRAVEL_GAIN = 2.6
-const PISTON_ROD_MIN_VISIBLE = 5.5
-const rodTipWithTravel = (a: Pt, b: Pt, centerSpan: number, minSpan: number, gain = PISTON_ROD_TRAVEL_GAIN): Pt => {
-  const span = dist(a, b)
-  const extendedSpan = Math.max(minSpan, centerSpan + (span - centerSpan) * gain)
-  return add(a, polar(extendedSpan, angleOf(a, b)))
-}
+// Haste à mostra com o pistão todo recolhido: a camisa tem o comprimento que sobra disso na passada mais curta.
+const PISTON_ROD_MIN_VISIBLE = 3
 
 /**
  * Atuador hidráulico entre dois segmentos articulados. O corpo fica referenciado ao osso proximal e a ponta da haste
  * é recalculada no sistema local desse osso a cada quadro da passada; assim a haste realmente estende/recolhe, em vez
- * de apenas girar como uma peça rígida.
+ * de apenas girar como uma peça rígida. O curso é o que a junta dá: para ele crescer, o olhal da haste vai numa orelha
+ * longe do pino (ver limbOf), não numa haste que passa do ponto de fixação.
  */
 const PISTON_SETTLE = 0.8
 type PistonSettle = { from: HydraulicPistonParts; to: HydraulicPistonParts; at: number }
@@ -1772,19 +1828,10 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
   const moving = active && poses.length > 1
   const scaledRadius = radius * 2
   const a = pointOnBone(limb.rest[bone], limb.rest[bone + 1], aAlong, aSide)
-  const restDistal = pointOnBone(limb.rest[bone + 1], limb.rest[bone + 2], bAlong, bSide)
-  const fixedBarrelLength = dist(a, restDistal) * 0.59
-  const rawFrames = poses.map((joints) => {
-    const distal = pointOnBone(joints[bone + 1], joints[bone + 2], bAlong, bSide)
-    const b = localToBone(distal, joints, limb.rest, bone)
-    return { b, span: dist(a, b) }
-  })
-  const spanCenter = (Math.min(...rawFrames.map((frame) => frame.span)) + Math.max(...rawFrames.map((frame) => frame.span))) / 2
-  const minimumRodSpan = fixedBarrelLength + 1.9 + PISTON_ROD_MIN_VISIBLE
-  const artFrames = rawFrames.map(({ b }) => {
-    const rodTip = rawFrames.length > 1 ? rodTipWithTravel(a, b, spanCenter, minimumRodSpan) : b
-    return hydraulicPistonParts(a, b, scaledRadius, fixedBarrelLength, rodTip)
-  })
+  const rodEnd = (joints: Pt[]) => localToBone(pointOnBone(joints[bone + 1], joints[bone + 2], bAlong, bSide), joints, limb.rest, bone)
+  // Medida sempre na passada inteira, para a camisa não mudar de tamanho quando a pata para ou deita.
+  const barrelLength = Math.min(...samples(GAIT_FRAMES).map((p) => dist(a, rodEnd(gaitPose(limb.rest, phase, p, 0))))) - 1.9 - PISTON_ROD_MIN_VISIBLE
+  const artFrames = poses.map((joints) => hydraulicPistonParts(a, rodEnd(joints), scaledRadius, barrelLength))
   // Registrar o ciclo antes de amostrar a fase futura, como Morph/Bone fazem para manter o relógio comum.
   const dur = `${GAIT_CYCLE[stage]}s`
   const begin = moving ? clock.run('walk', GAIT_CYCLE[stage]) : undefined
@@ -1839,6 +1886,8 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
   const rodLight = paths('rod', 'light')
   const gland = paths('gland', 'd')
   const glandLight = paths('gland', 'light')
+  const tube = paths('tube', 'd')
+  const valve = paths('valve', 'd')
   return (
     <g className="cyber-hydraulic-actuator">
       {eye('baseEye')}
@@ -1847,6 +1896,12 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
       <path d={barrel[0]} fill={bodyFill}>{animate('barrel', 'd')}</path>
       {barrelSeams[0] && <path d={barrelSeams[0]} fill="none" stroke="#111923" strokeWidth={0.85}>{animate('barrel', 'seams')}</path>}
       {barrelLight[0] && <path d={barrelLight[0]} fill="none" stroke="#A9BAC8" strokeWidth={0.65} opacity={far ? 0.2 : 0.32}>{animate('barrel', 'light')}</path>}
+      <path d={tube[0]} fill={far ? '#5D6B76' : '#B3C1CB'} stroke={edge} strokeWidth={0.55}>{animate('tube', 'd')}</path>
+      <path d={paths('tube', 'holes')[0]} fill="#04070A">{animate('tube', 'holes')}</path>
+      <path d={valve[0]} fill={edge} stroke={edge} strokeWidth={1.1} strokeLinejoin="round">{animate('valve', 'd')}</path>
+      <path d={valve[0]} fill={far ? '#1B252E' : '#33495A'}>{animate('valve', 'd')}</path>
+      <path d={paths('valve', 'light')[0]} fill="none" stroke="#A9BAC8" strokeWidth={0.5} opacity={far ? 0.25 : 0.6}>{animate('valve', 'light')}</path>
+      <path d={paths('valve', 'holes')[0]} fill={far ? '#7C6A3A' : '#D8A94A'} stroke={edge} strokeWidth={0.3}>{animate('valve', 'holes')}</path>
       {/* Haste cromada: caminho e animação próprios, deslizando para dentro/fora da camisa. */}
       <path d={rod[0]} fill={edge} stroke={edge} strokeWidth={1.35} strokeLinejoin="round">{animate('rod', 'd')}</path>
       <path d={rod[0]} fill={rodFill}>{animate('rod', 'd')}</path>
@@ -1863,22 +1918,16 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
 /**
  * Pistão da mandíbula: o olhal traseiro fica preso ao crânio; o dianteiro acompanha o maxilar.
  * jaw.open transforma o ponto móvel para a pose aberta, e jaw.sync reutiliza exatamente o ciclo de baforada
- * que gira a mandíbula no DragonHead. Assim o atuador alonga sem se desprender de nenhum dos encaixes.
+ * que gira a mandíbula no DragonHead. Assim o atuador alonga sem se desprender de nenhum dos encaixes. O bloco na
+ * camisa é um atuador eletro-hidráulico autônomo (motor e bomba próprios): o pescoço não leva linha hidráulica.
  */
 function JawHydraulicPiston({ jaw }: { jaw: JawMotion }) {
   const jawMount: Pt = [258, 128]
   const skullMount: Pt = [270, 110]
-  const scale = 2
-  const fixedBarrelLength = dist(jawMount, skullMount) * 0.59
-  const openMount = jaw.open(jawMount)
-  const closedSpan = dist(jawMount, skullMount)
-  const openSpan = dist(openMount, skullMount)
-  const jawSpanCenter = (closedSpan + openSpan) / 2
-  const jawMinRodSpan = fixedBarrelLength + 1.9 + 4.5
-  const closedRodTip = rodTipWithTravel(jawMount, skullMount, jawSpanCenter, jawMinRodSpan, 2.4)
-  const openRodTip = rodTipWithTravel(openMount, skullMount, jawSpanCenter, jawMinRodSpan, 2.4)
-  const closed = hydraulicPistonParts(jawMount, skullMount, 1.45 * scale, fixedBarrelLength, closedRodTip)
-  const extended = hydraulicPistonParts(openMount, skullMount, 1.45 * scale, fixedBarrelLength, openRodTip)
+  const radius = 2.9
+  const barrelLength = dist(jawMount, skullMount) * 0.59
+  const closed = hydraulicPistonParts(jawMount, skullMount, radius, barrelLength)
+  const extended = hydraulicPistonParts(jaw.open(jawMount), skullMount, radius, barrelLength)
   const animatePart = (key: keyof HydraulicPistonParts, field: 'd' | 'light' | 'holes' | 'seams') => {
     const from = closed[key][field]
     const to = extended[key][field]
@@ -1889,6 +1938,9 @@ function JawHydraulicPiston({ jaw }: { jaw: JawMotion }) {
       <path d={closed.barrel.d} fill={EDGE.frame} stroke={EDGE.frame} strokeWidth={1.45} strokeLinejoin="round">{animatePart('barrel', 'd')}</path>
       <path d={closed.barrel.d} fill="url(#cyber-piston-recessed)">{animatePart('barrel', 'd')}</path>
       {closed.barrel.seams && <path d={closed.barrel.seams} fill="none" stroke="#111923" strokeWidth={0.75}>{animatePart('barrel', 'seams')}</path>}
+      <path d={closed.tube.d} fill="#B3C1CB" stroke={EDGE.frame} strokeWidth={0.5}>{animatePart('tube', 'd')}</path>
+      <path d={closed.valve.d} fill="#33495A" stroke={EDGE.frame} strokeWidth={0.9} strokeLinejoin="round">{animatePart('valve', 'd')}</path>
+      <path d={closed.valve.holes ?? ''} fill="#D8A94A">{animatePart('valve', 'holes')}</path>
       <path d={closed.rod.d} fill={EDGE.frame} stroke={EDGE.frame} strokeWidth={1.15}>{animatePart('rod', 'd')}</path>
       <path d={closed.rod.d} fill="url(#cyber-piston-rod)">{animatePart('rod', 'd')}</path>
       {closed.rod.light && <path d={closed.rod.light} fill="none" stroke="#D5E2EB" strokeWidth={0.65} opacity={0.55}>{animatePart('rod', 'light')}</path>}
@@ -1908,10 +1960,24 @@ const LIMB_ARMOR: Record<string, number[]> = { front: [10, 10, 9, 9], hind: [7, 
 const TOES: Record<string, number> = { front: 20, hind: 20, farFront: 18, farHind: 15 }
 
 /**
- * Pata, cada peça no grupo do osso do Dragon que a leva. Corpo: na cintura o servo do ombro (ou do quadril); no osso 0
- * a viga e o pistão; no 1, o servo do cotovelo (ou do joelho) e as duas vigas; no 2, o servo do punho, a viga do
- * metapodial e a espora; no 3, os dedos em dois segmentos e as garras de aço. Armadura: ombreira (ou placa da anca) em
- * lâminas, a placa do braço (ou da coxa), a caneleira com a cotoveleira (ou joelheira) e a placa do pé.
+ * Cilindros de cada pata, um por junta que a passada dobra: no osso k, o olhal do fundo a aAlong do osso e aSide para o
+ * lado (+ é a frente); o da haste no osso seguinte, a bAlong e bSide. Na frente, cotovelo e punho giram muito (59° e
+ * 51° na passada) e a haste pega numa orelha atrás do pino, como o olécrano (bAlong < 0): é o braço de alavanca que dá
+ * curso sem a linha do cilindro passar pela junta. Atrás, joelho e jarrete giram só uns 15°; os cilindros, longos,
+ * cruzam a junta longe dela. Ombro e quadril giram no atuador rotativo da cintura (o disco), por onde entra o óleo.
+ */
+const ACTUATORS: Record<'front' | 'hind', { aAlong: number; aSide: number; bAlong: number; bSide: number; radius: number }[]> = {
+  front: [{ aAlong: 0.5, aSide: 4, bAlong: -0.25, bSide: -4, radius: 1.9 }, { aAlong: 0.55, aSide: 5, bAlong: -0.35, bSide: -4, radius: 1.3 }],
+  hind: [{ aAlong: 0.3, aSide: -7, bAlong: 0.6, bSide: 0, radius: 2.35 }, { aAlong: 0.35, aSide: 6, bAlong: 0.6, bSide: 0, radius: 1.65 }],
+}
+
+/**
+ * Pata, cada peça no grupo do osso do Dragon que a leva. Corpo: na cintura o atuador rotativo do ombro (ou do quadril);
+ * no osso 0 a viga, o cilindro do cotovelo (ou do joelho) e as mangueiras; no 1, o pino do cotovelo (ou do joelho), as
+ * duas vigas e o cilindro do punho (ou do jarrete); no 2, o pino do punho, a viga do metapodial e a espora; no 3, os
+ * dedos em dois segmentos e as garras de aço. Cada cilindro recebe o par de mangueiras pelo olhal do fundo; as que vão
+ * ao osso seguinte passam pelo pino furado da junta. Armadura: ombreira (ou placa da anca) em lâminas, a placa do braço
+ * (ou da coxa), a caneleira com a cotoveleira (ou joelheira) e a placa do pé.
  */
 const limbOf = (limb: Limb, part0: LimbSlot): Piece[] => {
   const { rest: r, half: h, digits, claws, spur } = limb
@@ -1924,14 +1990,32 @@ const limbOf = (limb: Limb, part0: LimbSlot): Piece[] => {
   const armor = (k: number, art: Plate, spark?: Pt) => part(slot(k), 'armor', art, steps[k + 1], far, spark)
   const frameOf = (k: number, art: Plate, from = 20) => part(slot(k), 'frame', art, from, far)
   const phase = GAIT_PHASES[part0]
-  const actuator = (k: number, aAlong: number, bAlong: number, aSide: number, bSide: number, radius: number): Piece => {
-    const a = pointOnBone(r[k], r[k + 1], aAlong, aSide)
+  const specs = ACTUATORS[hind ? 'hind' : 'front']
+  const baseOf = (k: number) => pointOnBone(r[k], r[k + 1], specs[k].aAlong, specs[k].aSide)
+  const actuator = (k: number): Piece => {
+    const { aAlong, bAlong, aSide, bSide, radius } = specs[k]
+    const a = baseOf(k)
     const b = pointOnBone(r[k + 1], r[k + 2], bAlong, bSide)
     return {
       slot: slot(k), kind: 'frame', from: 20, c: lerp(a, b, 0.5), axis: angleOf(a, b), w: radius * 2,
       draw: (n, motion) => <MovingPiston limb={limb} phase={phase} bone={k} aAlong={aAlong} bAlong={bAlong} aSide={aSide} bSide={bSide} radius={radius} n={n} motion={motion} far={far} />,
     }
   }
+  // Orelha do olhal da haste, que sai do pino para trás do osso k + 1, com o furo do pino do olhal.
+  const horn = (k: number): Piece[] => {
+    const { bAlong, bSide, radius } = specs[k]
+    if (bAlong >= 0) return []
+    const tip = pointOnBone(r[k + 1], r[k + 2], bAlong, bSide)
+    return [frameOf(k + 1, { ...slab(r[k + 1], tip, radius * 1.5, radius * 1.05, 0.3), holes: oval(tip, radius * 0.35) })]
+  }
+  // Mangueiras do pino da junta k até o olhal do fundo do cilindro do osso k.
+  const feed = (k: number) => {
+    const { aAlong, aSide } = specs[k]
+    return hydraulicLines(slot(k), [r[k], pointOnBone(r[k], r[k + 1], aAlong * 0.35, aSide * 0.45), pointOnBone(r[k], r[k + 1], aAlong * 0.75, aSide * 0.95), baseOf(k)], 20, far)
+  }
+  // E as que descem pelo osso 0 até o pino da junta seguinte, do lado oposto ao do cilindro.
+  const side = -Math.sign(specs[0].aSide) * 3
+  const through = hydraulicLines(slot(0), [r[0], pointOnBone(r[0], r[1], 0.3, side), pointOnBone(r[0], r[1], 0.75, side), r[1]], 20, far)
   const nail = ([x, y, size]: number[], dir = 1): Plate => ({ d: claw([x, y, size], dir), c: [x - size * 0.7 * dir, y + size * 0.2], axis: 0, w: size * 0.4, fill: 'url(#cyber-claw)', light: `M${num(x - size * 0.2 * dir)} ${num(y - size * 0.15)}Q${num(x - size * 0.9 * dir)} ${num(y - size * 0.25)} ${num(x - size * 1.2 * dir)} ${num(y + size * 0.5)}` })
   // Sob as lâminas, a cúpula (lâmina que começa quase no centro), para o fundo não aparecer entre elas.
   const girdle: Piece[] = far ? [] : hind
@@ -1940,14 +2024,18 @@ const limbOf = (limb: Limb, part0: LimbSlot): Piece[] => {
   return [
     frameOf(-1, disc(r[0], hind ? 11 : 9)),
     frameOf(0, slab(r[0], r[1], hind ? 5.5 : 4.5, hind ? 4.5 : 3.6)),
-    // Os olhais ficam mais próximos da articulação e no lado interno do membro; a placa cobre o corpo do cilindro.
-    actuator(0, hind ? 0.58 : 0.62, hind ? 0.42 : 0.42, hind ? 2.8 : -2.7, hind ? 2.5 : -2.4, hind ? 2.35 : 1.9),
+    through,
+    feed(0),
+    actuator(0),
     frameOf(1, slab(go(r[1], deg1, 0, -2.4), go(r[2], deg1, 0, -2), hind ? 3.4 : 2.8, hind ? 2.8 : 2.2)),
     frameOf(1, slab(go(r[1], deg1, 0, 2.4), go(r[2], deg1, 0, 2), hind ? 3 : 2.4, hind ? 2.4 : 2)),
+    feed(1),
+    ...horn(0),
     frameOf(1, disc(r[1], hind ? 7.5 : 6)),
-    ...(hind ? [actuator(1, 0.58, 0.43, 2.7, 2.3, 1.65)] : []),
+    actuator(1),
     frameOf(2, slab(r[2], r[3], hind ? 3.6 : 3, hind ? 3 : 2.6)),
     frameOf(2, nail(spur, -1)),
+    ...horn(1),
     frameOf(2, disc(r[2], hind ? 5.6 : 4.6)),
     ...digits.flatMap(([base, tip], i) => {
       const a: Pt = [lerp(base, tip, 0.45)[0], tip[1] - 1]
