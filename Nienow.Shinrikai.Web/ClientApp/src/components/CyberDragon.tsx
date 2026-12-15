@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { add, angleOf, at, curveOf, dist, frame, noise, num, polar, pt, samples, STILL, wrap, type Pt } from './art'
-import { claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GAIT_PHASES, gaitPose, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
+import { BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GAIT_PHASES, gaitPose, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
 import { Keihin } from './Keihin'
 import { lerp, oval, ribLine, tube, turn, type Art } from './Skeleton'
 
@@ -16,6 +16,8 @@ const FRAME_FROM = 12
 // Último degrau com passada: ao entrar na postura baixa (25% de vida), o chão e o corpo param.
 const MOVING = 14
 const PINNED = 17
+// O ligamento nucal se rompe e o pescoço cede, ameaçando cair, uma faixa antes de a cabeça cair de vez (SLUMP).
+const SNAPPED = 18
 const SLUMP = 19
 // Contado em inteiros, para o degrau virar junto com as faixas do Dragon (pinned e slump comparam a fração da vida).
 const stepOf = (hp: number, max: number) => (max > 0 && hp > 0 ? Math.min(STEPS - 1, Math.floor(((max - hp) * STEPS) / max + 1e-9)) : STEPS)
@@ -314,6 +316,21 @@ const cable = (slot: string, d: string, ends: Pt[], color: string, from: number,
     </g>
   ),
 })
+// Cabo de aço trançado (tendão): a alma escura, os fios e o torcido das pernas em traço.
+const wireRope = (d: string, w: number) => (
+  <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} stroke="#05080B" strokeWidth={w + 1.1} />
+    <path d={d} stroke="#7F8C97" strokeWidth={w} />
+    <path d={d} stroke="#E1EAF0" strokeWidth={w * 0.45} strokeDasharray="0.8 0.8" opacity={0.75} />
+  </g>
+)
+// Ponta rompida de um cabo: o trecho solto sai na horizontal, pende até end e lá os fios se abrem em leque.
+const frayed = (from: Pt, end: Pt, w: number) => (
+  <g>
+    {wireRope(`M${pt(from)}Q${pt([end[0], from[1]])} ${pt(end)}`, w)}
+    <path d={[-40, -12, 15, 42].map((d) => `M${pt(end)}l${pt(polar(1.8, angleOf([end[0], from[1]], end) + d))}`).join('')} stroke="#C9D3DA" strokeWidth={0.35} fill="none" strokeLinecap="round" />
+  </g>
+)
 // Mangueira sanfonada: anéis curtos ao longo do traço.
 const hose = (slot: string, d: string, ends: Pt[], from: number, spark?: Pt): Piece => ({
   slot,
@@ -560,11 +577,28 @@ const BELLY = [504, 482, 460, 438, 416, 394, 372].map((x, i) => {
   return part('torso', 'armor', art, 7, false, i % 3 === 1 ? art.c : undefined)
 })
 // Barbatanas do dorso, maiores no meio, com a base escondida sob as placas: as de trás caem antes.
+const FRONT_FINS = 9
 const FINS = samples(7).map((u, i) => {
   const x = 374 + u * 132
   const size = 10 + 9 * Math.sin(Math.PI * (0.15 + u * 0.7))
-  return part('back', 'armor', fin([x - 8, yAt(HULL_TOP, x - 8) + 5], [x + 8, yAt(HULL_TOP, x + 8) + 5], [x + 12, yAt(HULL_TOP, x) - size]), i >= 4 ? 6 : 9)
+  return part('back', 'armor', fin([x - 8, yAt(HULL_TOP, x - 8) + 5], [x + 8, yAt(HULL_TOP, x + 8) + 5], [x + 12, yAt(HULL_TOP, x) - size]), i >= 4 ? 6 : FRONT_FINS)
 })
+// Topo da crista de uma vértebra do bloco (ver block), com o mesmo meio comprimento s, meia altura h e crista.
+const crestOf = ({ p, deg, s }: { p: Pt; deg: number; s: number }, h: number, crest: number, lift = 0) => add(p, turn([s * 0.15 + crest * 0.3, -h - crest * 0.8 - lift], deg))
+/**
+ * Alavanca da cernelha, inclinada para trás como a espinha alta da cernelha de um cavalo: gira num pino na crista da 2ª
+ * vértebra torácica. O ligamento nucal (NUCHAL_TENDON) puxa a ponta para a frente com o peso da cabeça; a mola a gás de
+ * tração, presa à crista da 3ª, puxa a orelha do meio para trás. As barbatanas da frente são a carenagem das duas, que
+ * passariam por cima delas no desenho: só aparecem quando elas caem.
+ */
+const crestOfBack = (v: (typeof VERTEBRAE)[number], lift = 0) => crestOf(v, 6.5 - 2 * v.t, 9 - 5 * v.t, lift)
+const WITHERS_PIVOT = crestOfBack(VERTEBRAE[1], -2.5)
+const WITHERS_TIP = add(WITHERS_PIVOT, polar(8.5, -70))
+const WITHERS_LUG = lerp(WITHERS_PIVOT, WITHERS_TIP, 0.7)
+const WITHERS_ART: Plate = { ...slab(WITHERS_PIVOT, WITHERS_TIP, 1.9, 1.3, 0.3), holes: oval(WITHERS_PIVOT, 0.7) + oval(WITHERS_TIP, 0.55) }
+const WITHERS_LEVER = gadget('back', 20, WITHERS_ART.c, WITHERS_ART.axis, WITHERS_ART.w, (n) => n >= FRONT_FINS && <Metal art={WITHERS_ART} kind="frame" />)
+const SPRING_ART = piston(crestOfBack(VERTEBRAE[2], -1.5), WITHERS_LUG, 1.1)
+const NUCHAL_SPRING = gadget('back', 18, SPRING_ART.c, SPRING_ART.axis, SPRING_ART.w, (n) => n >= FRONT_FINS && <Metal art={SPRING_ART} kind="frame" />, WITHERS_LUG)
 
 // ——— Eletrônica dentro do esqueleto, entre as costelas de lá e as de cá: cada componente cai sozinho ———
 
@@ -1260,6 +1294,8 @@ const EXHAUST_DUCT = gadget('back', 20, [480, 172], -10, 5, () => (
 ))
 
 const TORSO_PIECES: Piece[] = [
+  NUCHAL_SPRING,
+  WITHERS_LEVER,
   ...FINS,
   EXHAUST_DUCT,
   ...FAR_RIB_LINES.map((line, i) => part('back', 'frame', ribOf(tube(line, 3 * 0.94, 1.3), i), ribFrom(i), true)),
@@ -1484,6 +1520,47 @@ const NECK_FLEX_HARNESS = gadget('neck', 19, beside(NECK_LINE, 0.5, -up(0.5) * 0
   )
 }, beside(NECK_LINE, 0.5, -up(0.5) * 0.7))
 
+/**
+ * Ligamento nucal: os redutores das juntas sozinhos não aguentariam a cabeça pesada na ponta do pescoço comprido. Um
+ * cabo de aço preso por um terminal prensado à crista do atlas corre sobre uma roldana na crista de cada vértebra e,
+ * da raiz, sobe à alavanca da cernelha (o trecho entre os dois vai no neckRoot, por cruzar a junta).
+ */
+const NECK_VERTEBRAE = chain(NECK_LINE, 9)
+const crestOfNeck = (v: (typeof NECK_VERTEBRAE)[number], lift = 0) => crestOf(v, 5 + 4 * v.t, 6 + 4 * v.t, lift)
+const NUCHAL_RUN = NECK_VERTEBRAE.map((v) => crestOfNeck(v))
+const NUCHAL_TENDON = gadget('neck', 19, NUCHAL_RUN[4], angleOf(NUCHAL_RUN[0], NUCHAL_RUN[8]), 1.5, (n) => (
+  <g>
+    {NECK_VERTEBRAE.slice(1).map((v) => {
+      const [x, y] = crestOfNeck(v, -1.6)
+      return (
+        <g key={v.t}>
+          <circle cx={x} cy={y} r={1.6} fill="#1A2630" stroke="#05080B" strokeWidth={0.5} />
+          <circle cx={x} cy={y} r={0.55} fill="#B9C6CF" />
+        </g>
+      )
+    })}
+    {n < SNAPPED ? wireRope(open(NUCHAL_RUN), 1.2) : (
+      <>
+        {wireRope(open(NUCHAL_RUN.slice(0, 7)), 1.2)}
+        {frayed(NUCHAL_RUN[6], add(lerp(NUCHAL_RUN[6], NUCHAL_RUN[7], 0.7), [0, 6]), 1.2)}
+      </>
+    )}
+    <Metal art={{ ...slab(lerp(NUCHAL_RUN[0], NUCHAL_RUN[1], -0.08), lerp(NUCHAL_RUN[0], NUCHAL_RUN[1], 0.22), 1.3, 1, 0.3), holes: oval(NUCHAL_RUN[0], 0.5) }} kind="frame" />
+  </g>
+))
+
+/**
+ * Pescoço sem o ligamento (SNAPPED), em graus em volta da raiz ao longo de um ciclo: os redutores mal seguram a cabeça,
+ * que cede devagar, escorrega acelerando como quem cai, é segura com um tranco e os motores a erguem de volta. Bem
+ * amostrado, para o ciclo e a troca de faixa (que parte do quadro mais próximo) não darem saltos.
+ */
+const easeIn = (u: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, u)))) / 2
+const NECK_SAG = samples(48).map((u) => {
+  const creep = u < 0.55 ? easeIn(u / 0.55) : easeIn((1 - u) / 0.3)
+  const slip = u < 0.55 ? 0 : u < 0.63 ? ((u - 0.55) / 0.08) ** 2 : u < 0.7 ? 1 - 0.12 * Math.sin((Math.PI * (u - 0.63)) / 0.07) : easeIn((1 - u) / 0.3)
+  return -10 - 3 * creep - 12 * slip
+})
+
 // Colar de raiz: aperta a carcaça cervical sobre a última vértebra e recebe a manga flexível do tórax.
 const CERVICAL_ROOT_CLAMP = gadget('neck', 20, [380, 170], 22, 8.5, () => (
   <g transform="translate(380 170) rotate(22)">
@@ -1673,9 +1750,10 @@ const NECK_PIECES: Piece[] = [
   // Barramento, relé e estruturas internas ficam atrás dos tubos de refrigeração.
   BUS,
   RELAY,
-  ...chain(NECK_LINE, 9).map(({ p, deg, s, t }) => part('neck', 'frame', block(p, deg, s, 5 + 4 * t, 6 + 4 * t), 20)),
+  ...NECK_VERTEBRAE.map(({ p, deg, s, t }) => part('neck', 'frame', block(p, deg, s, 5 + 4 * t, 6 + 4 * t), 20)),
   ...NECK_SERVO_JOINTS,
   NECK_FLEX_HARNESS,
+  NUCHAL_TENDON,
   NECK_SENSOR_NODES,
   // Camada frontal: a mangueira fica à frente das vértebras e dos servos, mas atrás dos colares.
   // Como os colares caem no estágio 8, a malha e os dois canais ficam expostos imediatamente após essa queda.
@@ -1989,6 +2067,23 @@ function JawHydraulicPiston({ jaw }: { jaw: JawMotion }) {
   )
 }
 
+/**
+ * Sola de borracha colada na metade de baixo da falange da ponta, de a até tip: é ela que pisa, com os sulcos da banda
+ * de rodagem, e não a garra, que só morde o chão como um cravo. No meio, o botão da célula de carga que diz ao controle
+ * se o dedo apoiou.
+ */
+const sole = (a: Pt, tip: Pt): Plate => {
+  const [p0, p1] = [add(a, [0.5, 1.3]), add(tip, [1.4, 0.7])]
+  const deg = angleOf(p0, p1)
+  return {
+    ...slab(p0, p1, 1.05, 0.85, 0.6),
+    fill: '#1C2126',
+    light: undefined,
+    seams: [0.35, 0.55, 0.75].map((u) => open([go(lerp(p0, p1, u), deg, 0, -0.9), go(lerp(p0, p1, u), deg, 0.5, 0.9)])).join(''),
+    bolts: [lerp(p0, p1, 0.45)],
+  }
+}
+
 // Degraus em que cai a armadura de cada pata (cintura, osso 0, 1 e 2; a de lá não tem cintura) e os dedos.
 const LIMB_ARMOR: Record<string, number[]> = { front: [10, 10, 9, 9], hind: [7, 7, 7, 7], farFront: [0, 6, 4, 4], farHind: [0, 5, 5, 5] }
 // A pata dianteira distante só se desprende depois de a marcha cessar e o dragão já estar apoiado.
@@ -2074,7 +2169,7 @@ const limbOf = (limb: Limb, part0: LimbSlot): Piece[] => {
     frameOf(2, disc(r[2], hind ? 5.6 : 4.6)),
     ...digits.flatMap(([base, tip], i) => {
       const a: Pt = [lerp(base, tip, 0.45)[0], tip[1] - 1]
-      return [frameOf(3, slab(base, a, 2.8, 2.3, 0.3), toes), frameOf(3, slab(a, tip, 2.3, 1.6, 0.3), toes), frameOf(3, disc(a, 2), toes), frameOf(3, nail(claws[i]), toes)]
+      return [frameOf(3, slab(base, a, 2.8, 2.3, 0.3), toes), frameOf(3, slab(a, tip, 2.3, 1.6, 0.3), toes), frameOf(3, sole(a, tip), toes), frameOf(3, disc(a, 2), toes), frameOf(3, nail(claws[i]), toes)]
     }),
     frameOf(3, disc(r[3], hind ? 4 : 3.4), toes),
     ...girdle,
@@ -2120,49 +2215,48 @@ const TAIL: Piece[] = TAIL_LEN.flatMap((len, k) => {
   }
   const innerRailPiece = part(slot, 'frame', innerRail, innerFrom)
 
-  // Duas linhas técnicas em canais internos: alimentação ciano e retorno hidráulico âmbar.
-  // O traçado acompanha o estreitamento de cada vértebra, sem ultrapassar o envelope da carenagem.
-  const topLine: Pt[] = [
-    [len * 0.08, -h0 * 0.38],
-    [len * 0.34, -h0 * 0.4],
-    [len * 0.66, -h1 * 0.46],
-    [len * 0.92, -h1 * 0.38],
-  ]
-  const bottomLine: Pt[] = [
-    [len * 0.08, h0 * 0.38],
-    [len * 0.34, h0 * 0.4],
-    [len * 0.66, h1 * 0.46],
-    [len * 0.92, h1 * 0.38],
-  ]
-  const conduitPath = (q: Pt[]) => `M${pt(q[0])}C${pt(q[1])} ${pt(q[2])} ${pt(q[3])}`
-  const energyConduit = cable(slot, conduitPath(topLine), [topLine[0], topLine[3]], '#43CBEA', innerFrom, 0.62)
-  const returnConduit = cable(slot, conduitPath(bottomLine), [bottomLine[0], bottomLine[3]], '#C9823D', innerFrom, 0.58)
-
-  // Microredutor/rolamento de transferência junto à junta distal; não altera o eixo nem o comprimento do osso.
-  const hubX = len * 0.82
-  const hubR = Math.max(1.05, Math.min(2.7, h1 * 0.52))
-  const innerHub = gadget(slot, innerFrom, [hubX, 0], 0, hubR * 1.4, () => (
-    <g transform={`translate(${num(hubX)} 0)`}>
-      <ellipse rx={hubR * 1.38} ry={hubR} fill="#09111A" stroke="#657887" strokeWidth={0.62} />
-      <ellipse rx={hubR * 0.9} ry={hubR * 0.72} fill="#1C2C39" stroke="#43BFD9" strokeWidth={0.48} />
-      <g>
-        {Array.from({ length: 6 }, (_, j) => (
-          <path key={j} d={`M0 ${-hubR * 0.74}L${hubR * 0.32} ${-hubR * 0.28}L${hubR * 0.32} ${hubR * 0.28}L0 ${hubR * 0.74}`} fill="none" stroke={j % 2 ? '#AAB8C4' : '#C9823D'} strokeWidth={0.42} transform={`rotate(${j * 60})`} />
-        ))}
-        {!STILL && <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2.4s" repeatCount="indefinite" />}
-      </g>
+  /**
+   * Cauda movida por tendões, como as de robôs-serpente: um par antagonista de cabos de aço, um no dorso e um no ventre,
+   * vai do cabrestante na raiz (vértebra 0) até o terminal na ponta, passando pelos olhais no aro do disco de cada junta.
+   * Girar o cabrestante encurta um cabo e solta o outro, e a cauda inteira enverga; ela é o contrapeso do pescoço. Dentro
+   * de cada vértebra o cabo vai reto; ele dobra nos olhais, onde as vértebras se encontram.
+   */
+  const reach = h0 * 0.4
+  const last = k === TAIL_LEN.length - 1
+  const drumR = h0 * 0.28
+  const drumX = len * 0.45
+  const [x0, x1] = [k === 0 ? drumX : 0, last ? len * 0.85 : len]
+  const tendon = (side: number): Pt[] => [[x0, side * (k === 0 ? drumR : reach)], [x1, side * h1 * 0.4 * (last ? 0.6 : 1)]]
+  const tendons = gadget(slot, innerFrom, [len / 2, 0], 0, 1, () => (
+    <g>
+      {[-1, 1].map((side) => <g key={side}>{wireRope(open(tendon(side)), Math.max(0.5, h0 * 0.045))}</g>)}
+      {k > 0 && [-1, 1].map((side) => <circle key={side} cy={side * reach} r={Math.max(0.6, h0 * 0.07)} fill="none" stroke="#C3CED6" strokeWidth={Math.max(0.3, h0 * 0.03)} />)}
+      {last && [-1, 1].map((side) => <Metal key={side} art={slab(add(tendon(side)[1], [-1.4, 0]), add(tendon(side)[1], [1.2, 0]), 0.8, 0.7, 0.3)} kind="frame" />)}
+    </g>
+  ))
+  // Cabrestante da raiz: tambor com os cabos enrolados em sentidos opostos, girado pelo motor hidráulico no eixo.
+  const capstan = k === 0 ? [part(slot, 'frame', { ...disc([drumX, 0], drumR), seams: [0.5, 0.75].map((f) => oval([drumX, 0], drumR * f)).join('') }, innerFrom)] : []
+  /**
+   * Encoder da junta: o disco raiado gira com a vértebra, por isso marca o ângulo dela, e só se mexe quando a cauda
+   * balança.
+   */
+  const hubR = Math.max(1.05, Math.min(2.7, h0 * 0.52))
+  const encoder = gadget(slot, innerFrom, [0, 0], 0, hubR, () => (
+    <g>
+      <circle r={hubR} fill="#1C2C39" stroke="#05080B" strokeWidth={0.5} />
+      <path d={Array.from({ length: 6 }, (_, j) => `M0 0L${pt(polar(hubR * 0.85, j * 60))}`).join('')} stroke="#AAB8C4" strokeWidth={0.42} />
       <circle r={hubR * 0.3} fill="#071018" stroke="#90A5B5" strokeWidth={0.45} />
       <circle r={hubR * 0.13} fill="#44CFEA" className="cyber-neon" />
     </g>
-  ), [hubX, 0])
+  ))
 
   const pieces = [
     part(slot, 'frame', slab([0, 0], [len, 0], Math.max(2.5, h0 * 0.32), Math.max(2, h1 * 0.32), 0.3), FRAME_FROM + off),
     part(slot, 'frame', disc([0, 0], Math.max(3, h0 * 0.42)), FRAME_FROM + off),
     innerRailPiece,
-    energyConduit,
-    returnConduit,
-    innerHub,
+    ...capstan,
+    tendons,
+    encoder,
     part(slot, 'armor', spike, 2 + off),
     part(slot, 'armor', sleeve, 2 + off, false, k % 2 === 0 ? [len * 0.4, 0] : undefined),
   ]
@@ -2204,9 +2298,14 @@ const wingOf = (slot: string, far: boolean, from: number, pose: WingPose = FOLDE
       <path d={detachedHinges.centers} fill="#071017" stroke="#D8E3E9" strokeWidth={0.42} />
     </g>
   ))
+  const belts = wingBeltGeometry(FOLDED)
+  const beltPiece = gadget(slot, from, lerp(SHOULDER, elbow, 0.5), angleOf(SHOULDER, elbow), 2, () => (
+    <g fill="none" strokeLinecap="round">{BELT_STROKES.map((style, k) => <path key={k} d={belts} {...style} />)}</g>
+  ))
   return [
     part(slot, 'frame', tube(straight(SHOULDER, elbow), 5, 3.8), from, far),
     actuatorPiece,
+    beltPiece,
     hingePiece,
     part(slot, 'frame', tube(straight(elbow, wrist), 4, 3.2), from, far),
     ...tips.flatMap((tip) => [0, 1, 2].map((j) => part(slot, 'frame', tube(phalanx(tip, cuts[j], cuts[j + 1]), 3 - 2 * cuts[j], 3 - 2 * cuts[j + 1]), from, far))),
@@ -2717,7 +2816,16 @@ const lookOf = (n: number, drop: Drop, power: Power): DragonLook => ({
   scene: (s, speed) => (power === 'on' || s === 4 ? <Scene s={s} n={n} drop={drop} speed={speed} background={power === 'on'} /> : <Defs />),
   torso: () => <>{draw('back', n)}<Core n={n} />{draw('torso', n)}</>,
   neck: () => draw('neck', n),
-  neckRoot: (_s, _late, thorax, neck) => <CervicalRootCoupling thorax={thorax} neck={neck} />,
+  neckRoot: (_s, _late, thorax, neck) => (
+    <>
+      <CervicalRootCoupling thorax={thorax([366, 171])} neck={neck([380, 170])} />
+      {/* O trecho do ligamento até a cernelha passaria por cima do último colar e da primeira barbatana, que o cobrem: só
+          aparece quando os dois caem, e cai com o resto do ligamento. */}
+      {n >= FRONT_FINS && n < SNAPPED && wireRope(open([neck(NUCHAL_RUN[8]), thorax(WITHERS_TIP)]), 1.2)}
+      {n >= SNAPPED && frayed(thorax(WITHERS_TIP), add(thorax(WITHERS_TIP), [-2.5, 7]), 1.2)}
+    </>
+  ),
+  sag: () => (n === SNAPPED ? NECK_SAG : undefined),
   // A cabeça caída no chão (slump) segue com o que tinha, sem desmontar com o resto na derrota.
   // O pistão da mandíbula fica no mesmo gancho da cabeça para não substituir nem ocultar suas peças.
   head: (_s, jaw) => (

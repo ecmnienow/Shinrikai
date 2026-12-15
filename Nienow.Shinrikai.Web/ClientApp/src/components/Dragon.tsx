@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject, type SVGProps } from 'react'
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type SVGProps } from 'react'
 import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, pathOf, polar, pt, samples, STILL, wrap, type Pt, type Shape } from './art'
 
 /** Evento da última correção: golpe do aluno (acertos) ou ataque do dragão (erros). */
@@ -57,9 +57,6 @@ const HEAD_FALL = [-40, 172, 12, 1, 1]
 // cernelha, que no crawl vai com o tronco inclinado.
 const HEAD_ORIGIN: Pt = [355, 205]
 const NECK_ROOT: Pt = [366, 172]
-// Ponto externo onde o contorno cervical encontra o tórax; distinto da dobradiça da coluna interna.
-const NECK_PROFILE_ROOT: Pt = [380, 170]
-const NECK_GIMBAL_ROOT: Pt = [366, 171]
 const spin = (p: Pt, deg: number, c: Pt): Pt => add(c, polar(dist(c, p), angleOf(c, p) + deg))
 const [ROOT_X, ROOT_Y] = spin(NECK_ROOT, CRAWL_TILT, CRAWL_PIVOT)
 const [HEAD_X, HEAD_Y] = spin(NECK_ROOT, HEAD_TILT[3], HEAD_ORIGIN)
@@ -1127,6 +1124,23 @@ function Morph({ frames, dur, times, channel = 'walk', ...rest }: { frames: stri
   )
 }
 
+// Pescoço que cede em volta da raiz (look.sag), sempre montado: ao ceder e ao se recompor, o settle o leva do ângulo
+// que estava ao novo, em vez de saltar.
+const SAG_CYCLE = 3.6
+function Sag({ degs, children }: { degs: number[]; children: ReactNode }) {
+  const clock = useContext(ClockContext)
+  const turns = degs.map((d) => `${d} ${pt(NECK_ROOT)}`)
+  const begin = turns.length > 1 && !STILL ? clock.run('sag', SAG_CYCLE) : undefined
+  const move = useSettle(turns, sigOf(turns), 'sag')
+  return (
+    <g transform={`rotate(${turns[0]})`}>
+      {begin && <animateTransform attributeName="transform" type="rotate" values={turns.join(';')} dur={`${SAG_CYCLE}s`} begin={begin} repeatCount="indefinite" />}
+      {glide(move, 'transform', 'rotate')}
+      {children}
+    </g>
+  )
+}
+
 // Grupo que acompanha um osso: começa no primeiro movimento e, com mais de um, passa por eles no ciclo.
 function Bone({ moves, dur, children }: { moves: { shift: string; turn: string }[]; dur: string; children: ReactNode }) {
   const clock = useContext(ClockContext)
@@ -1418,6 +1432,36 @@ export const wingJointHardwareGeometry = (pose: WingPose) => {
   }
 }
 
+/**
+ * Correias sincronizadas que dobram a asa inteira com o atuador único do úmero. A polia do ombro é fixa no corpo e a do
+ * cotovelo, presa ao antebraço, tem 1/1,74 do raio dela: quando o úmero gira, o antebraço gira 1,74 vez isso em relação
+ * a ele, no sentido contrário, a razão que as poses da asa já seguem (recolhida, meio aberta, aberta e batendo). A segunda
+ * correia, da polia presa ao úmero no cotovelo à do pulso, leva os dedos a 0,7 vez o cotovelo. As polias pequenas ficam
+ * sob os pinos do cotovelo e do pulso (WingJointHardware); a grande, no ombro, à vista.
+ */
+const SHOULDER_PULLEY = 6.4
+const beltRun = (a: Pt, ra: number, b: Pt, rb: number) => {
+  const theta = (Math.acos((ra - rb) / dist(a, b)) * 180) / Math.PI
+  return [-theta, theta].map((deg) => `M${pt(add(a, polar(ra, angleOf(a, b) + deg)))}L${pt(add(b, polar(rb, angleOf(a, b) + deg)))}`).join('')
+}
+export const wingBeltGeometry = (pose: WingPose) => {
+  const { elbow, wrist } = wingJoints(pose)
+  return beltRun(SHOULDER, SHOULDER_PULLEY, elbow, SHOULDER_PULLEY / 1.74) + beltRun(elbow, 2.6, wrist, 2.6 / 0.7)
+}
+// Correia dentada: borda escura, a borracha e os dentes em traço.
+export const BELT_STROKES = [{ stroke: '#05080B', strokeWidth: 2.1 }, { stroke: '#2B3238', strokeWidth: 1.2 }, { stroke: '#8A96A0', strokeWidth: 0.5, strokeDasharray: '0.5 0.7' }]
+
+function WingBelts({ s, far, still }: { s: number; far: boolean; still?: boolean }) {
+  const frames = wingCyclePoses(s, still).map(wingBeltGeometry)
+  const times = frames.length > 1 ? WING_TIMES : undefined
+  return (
+    <g className="cyber-wing-belts" fill="none" strokeLinecap="round" opacity={far ? 0.78 : 1}>
+      {BELT_STROKES.map((style, k) => <circle key={k} cx={SHOULDER[0]} cy={SHOULDER[1]} r={SHOULDER_PULLEY} {...style} />)}
+      {BELT_STROKES.map((style, k) => <Morph key={k} frames={frames} dur={`${WING_EVERY[s]}s`} times={times} channel="wing" {...style} />)}
+    </g>
+  )
+}
+
 function WingJointHardware({ s, far, still }: { s: number; far: boolean; still?: boolean }) {
   const poses = wingCyclePoses(s, still)
   const frames = poses.map(wingJointHardwareGeometry)
@@ -1505,6 +1549,7 @@ function Wing({ s, look, far, limp }: { s: number; look: DragonLook; far?: boole
       {!look.bare && <use href={`#${id}-bones`} fill="url(#dragon-membrane)" />}
       <use href={`#${id}-knuckles`} fill={bone} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.8} />
       {look.bare && <use href={`#${id}-joints`} fill={bone} stroke={EDGE} strokeWidth={0.7} />}
+      {look.mechanicalWing && !limp && <WingBelts s={s} far={!!far} still={look.rest} />}
       {look.mechanicalWing && !limp && <WingJointHardware s={s} far={!!far} still={look.rest} />}
       <use href={`#${id}-shine`} fill="none" stroke="#FFC9B2" strokeWidth={0.7} strokeLinecap="round" opacity={far ? 0.15 : 0.45} transform="translate(-0.8 -0.8)" />
       {/* Emplumada, as penas cobrem os dedos e o brilho deles; da asa fica à vista a borda de ataque e a garra do polegar. */}
@@ -1628,8 +1673,10 @@ export type DragonLook = {
   stump?: ReactNode
   torso?: (s: number, extra: boolean, late: number) => ReactNode
   neck?: (s: number, late: number) => ReactNode
-  /** Acoplamento externo opcional entre a raiz do tórax e a raiz móvel do pescoço, em coordenadas locais do dragão. */
-  neckRoot?: (s: number, late: number, thoraxAnchor: Pt, neckAnchor: Pt) => ReactNode
+  /** O que cruza a junta do pescoço com o tronco: toThorax e toNeck levam um ponto de repouso de cada um à pose da faixa. */
+  neckRoot?: (s: number, late: number, toThorax: (p: Pt) => Pt, toNeck: (p: Pt) => Pt) => ReactNode
+  /** Quanto o pescoço inteiro cede em volta da raiz, em graus (negativo baixa a cabeça), nos quadros de um ciclo. */
+  sag?: (s: number, late: number) => number[] | undefined
   limb?: (kind: 'front' | 'hind', s: number) => ReactNode
   /** O que vai na canela (k 1) e no metatarso (k 2) da pata de cá, nas coordenadas de repouso da pata (FRONT_LIMB/HIND_LIMB). */
   shin?: (kind: 'front' | 'hind', k: number, s: number) => ReactNode
@@ -1672,23 +1719,32 @@ export const DRAGON: DragonLook = {
  * Parte que se solta do corpo e fica caída no chão: desloca (dx, dy), gira turn graus e achata (sx, sy) em volta de
  * origin. Na faixa em que se solta (falling) cai até lá; nas seguintes já está deitada.
  */
-function Drop({ origin, to, falling, children }: { origin: Pt; to: number[]; falling: boolean; children: ReactNode }) {
+// turnFrom: giro da peça presa, que ela desfaz ao cair (a cabeça, do pescoço que cedia). rising: o caminho inverso, do
+// chão até presa outra vez, quando a vida volta.
+function Drop({ origin, to, falling, rising = false, turnFrom = [0, origin], children }: { origin: Pt; to: number[]; falling: boolean; rising?: boolean; turnFrom?: [number, Pt]; children: ReactNode }) {
   const [dx, dy, turn, sx, sy] = to
   const [ox, oy] = origin
-  // O relógio do SMIL é o do desenho, que já passou do 0 quando a peça cai: a queda começa ao montar.
+  const [t0, [px, py]] = turnFrom
+  // O relógio do SMIL é o do desenho, que já passou do 0 quando a peça cai: a queda começa ao montar, antes de pintar.
   const ref = useRef<SVGGElement>(null)
-  useEffect(() => ref.current?.querySelectorAll<SVGAnimationElement>('.drop-fall').forEach((a) => a.beginElement()), [falling])
-  if (!falling) return <g transform={`translate(${dx} ${dy}) rotate(${turn} ${ox} ${oy}) translate(${ox} ${oy}) scale(${sx} ${sy}) translate(${-ox} ${-oy})`}>{children}</g>
-  const fall = { className: 'drop-fall', begin: 'indefinite', dur: '0.8s', fill: 'freeze' as const, calcMode: 'spline' as const, keyTimes: '0;1', keySplines: '0.5 0 1 1' }
+  useLayoutEffect(() => ref.current?.querySelectorAll<SVGAnimationElement>('.drop-fall').forEach((a) => a.beginElement()), [falling, rising])
+  if (!falling && !rising) return <g transform={`translate(${dx} ${dy}) rotate(${turn} ${ox} ${oy}) translate(${ox} ${oy}) scale(${sx} ${sy}) translate(${-ox} ${-oy})`}>{children}</g>
+  const fall = { className: 'drop-fall', begin: 'indefinite', dur: '0.8s', fill: 'freeze' as const, calcMode: 'spline' as const, keyTimes: '0;1', keySplines: rising ? '0 0 0.5 1' : '0.5 0 1 1' }
+  const way = (held: string, lying: string) => (rising ? `${lying};${held}` : `${held};${lying}`)
   return (
     <g ref={ref}>
-      <animateTransform attributeName="transform" type="translate" values={`0 0;${dx} ${dy}`} {...fall} />
+      <animateTransform attributeName="transform" type="translate" values={way('0 0', `${dx} ${dy}`)} {...fall} />
       <g>
-        <animateTransform attributeName="transform" type="rotate" values={`0 ${ox} ${oy};${turn} ${ox} ${oy}`} {...fall} />
+        <animateTransform attributeName="transform" type="rotate" values={way(`0 ${ox} ${oy}`, `${turn} ${ox} ${oy}`)} {...fall} />
         <g transform={`translate(${ox} ${oy})`}>
           <g>
-            <animateTransform attributeName="transform" type="scale" values={`1 1;${sx} ${sy}`} {...fall} />
-            <g transform={`translate(${-ox} ${-oy})`}>{children}</g>
+            <animateTransform attributeName="transform" type="scale" values={way('1 1', `${sx} ${sy}`)} {...fall} />
+            <g transform={`translate(${-ox} ${-oy})`}>
+              <g>
+                {t0 !== 0 && <animateTransform attributeName="transform" type="rotate" values={way(`${t0} ${px} ${py}`, `0 ${px} ${py}`)} {...fall} />}
+                {children}
+              </g>
+            </g>
           </g>
         </g>
       </g>
@@ -1822,6 +1878,25 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const svg = useRef<SVGSVGElement>(null)
   const body = useRef<SVGGElement>(null)
   const clock = useClock(svg)
+  // Quanto o pescoço cedia (look.sag) quando a cabeça se soltou, ou quanto cederá quando ela, com a vida de volta, subir
+  // do chão até ele: a queda parte dali e a subida termina ali.
+  const sag = look.sag?.(s, late)
+  const lastSag = useRef<number[]>(undefined)
+  useEffect(() => {
+    lastSag.current = sag
+  })
+  const loose = useRef(0)
+  const [rising, setRising] = useState(false)
+  if (late === 2 && lastLate.current === 1) loose.current = lastSag.current ? pick(lastSag.current, clock.phase('sag')) : 0
+  if (late === 1 && lastLate.current === 2 && !rising && !STILL) {
+    loose.current = sag ? pick(sag, clock.phase('sag', clock.now + SETTLE)) : 0
+    setRising(true)
+  }
+  useEffect(() => {
+    if (!rising) return
+    const t = setTimeout(() => setRising(false), SETTLE * 1000)
+    return () => clearTimeout(t)
+  }, [rising])
   const crawling = (look.crawl !== undefined && s >= look.crawl && s < 4) || late > 0
   const gaitStopped = STILL || look.rest || late > 0 || (look.stopAtCrawl === true && crawling)
   const pace = gaitStopped ? 0 : groundSpeed(s)
@@ -1877,12 +1952,10 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const [rx, ry] = crawling ? spin(NECK_ROOT, CRAWL_TILT, CRAWL_PIVOT) : NECK_ROOT
   const [hx, hy] = spin(NECK_ROOT, HEAD_TILT[s], HEAD_ORIGIN)
   const neckShift = { translate: s < 4 ? `${num(rx - hx)}px ${num(ry - hy)}px` : '0px 0px' } as CSSProperties
-  // Calcula as duas extremidades da junta no mesmo referencial do grupo externo. O esqueleto interno
-  // continua articulado em NECK_ROOT; este segundo ponto acompanha a emenda da carcaça em NECK_PROFILE_ROOT.
-  const thoraxNeckAnchor = crawling ? spin(NECK_GIMBAL_ROOT, CRAWL_TILT, CRAWL_PIVOT) : NECK_GIMBAL_ROOT
-  const [profileX, profileY] = spin(NECK_PROFILE_ROOT, HEAD_TILT[s], HEAD_ORIGIN)
-  const neckProfileAnchor: Pt = [profileX + rx - hx, profileY + ry - hy]
-  const headOff = prior === 2
+  // Levam um ponto do tronco ou do pescoço, desenhado em repouso, para onde a faixa o pôs, no referencial do grupo externo.
+  const toThorax = (p: Pt) => (crawling ? spin(p, CRAWL_TILT, CRAWL_PIVOT) : p)
+  const toNeck = (p: Pt) => add(spin(p, HEAD_TILT[s], HEAD_ORIGIN), [rx - hx, ry - hy])
+  const headOff = prior === 2 || rising
   // Na postura baixa, as patas dianteiras ficam apoiadas e imóveis; só a próxima faixa de dano desprende a pata distante.
   const frontPose = look.rest ? RESTING.front : late > 0 ? FRONT_POSE[late] : look.stopAtCrawl && crawling ? FRONT_POSE[1] : undefined
   // Corte na raiz da pata de trás de cá: o stump vem desenhado na raiz da de lá, 32 px à direita e 4 acima.
@@ -2098,13 +2171,14 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         {look.neckRoot && s < 4 && (
           <g className="dragon-glide">
             {bob}
-            {look.neckRoot(s, late, thoraxNeckAnchor, neckProfileAnchor)}
+            {look.neckRoot(s, late, toThorax, toNeck)}
           </g>
         )}
 
         <g className="dragon-glide" style={neckShift}>
           {bob}
           <g className="dragon-head" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
+          <Sag degs={sag ?? [0]}>
             {!bare && (
               <>
                 <Hide d={NECK_PATH} clip="dragon-neck-clip" fill={skin} field={coat.neck} edge={NECK_EDGE} />
@@ -2120,6 +2194,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
             )}
 
             {!headOff && <g className="dragon-skull">{head}</g>}
+          </Sag>
           </g>
         </g>
 
@@ -2143,7 +2218,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
       {headOff && (
         <svg overflow="visible">
           <g transform={HEAD_LOOSE}>
-            <Drop origin={[272, 92]} to={HEAD_FALL} falling={late === 2 && !STILL}>{head}</Drop>
+            <Drop origin={[272, 92]} to={HEAD_FALL} falling={late === 2 && !STILL} rising={rising && late === 1} turnFrom={[loose.current, NECK_ROOT]}>{head}</Drop>
           </g>
         </svg>
       )}
