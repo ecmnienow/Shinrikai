@@ -17,6 +17,7 @@ import { TamamoNoMae } from './TamamoNoMae'
 import { ThunderDragon } from './ThunderDragon'
 import { WindDragon } from './WindDragon'
 import { YukiOnna } from './YukiOnna'
+import { Zirnitra } from './Zirnitra'
 
 /**
  * Classificação de cada criatura, obrigatória em toda criatura nova. free: nada a censurar. scenes: livre, mas o desenho
@@ -41,7 +42,7 @@ export interface ArtProps {
 
 // Criaturas da batalha, com o mesmo contrato de desenho (vida, máximo e último evento). stages: quantos pontos de
 // vida a prévia da página de criaturas dá a ela, um por estágio de dano (as 5 faixas, a isca e as faixas finais cabem
-// em 12; o dragão cibernético tem 20 degraus).
+// em 12; o dragão cibernético tem 20 degraus e o Zirnitra 24).
 export const CREATURES = {
   dragon: { name: 'Dragão', Art: RedDragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.', stages: 12, rating: 'free' },
   dracolich: { name: 'Dracolich (Níðhöggr)', Art: Dracolich, of: 'do dracolich', won: 'Você derrotou o dracolich!', lost: 'O dracolich venceu esta rodada.', stages: 12, rating: 'scenes' },
@@ -56,6 +57,7 @@ export const CREATURES = {
   oni: { name: 'Oni', Art: Oni, of: 'do oni', won: 'Você derrotou o oni!', lost: 'O oni venceu esta rodada.', stages: 12, rating: 'free' },
   yukiOnna: { name: 'Yuki-onna', Art: YukiOnna, of: 'da yuki-onna', won: 'Você derrotou a yuki-onna!', lost: 'A yuki-onna venceu esta rodada.', stages: 12, rating: 'free' },
   demonicDragon: { name: 'Dragão demoníaco', Art: DemonicDragon, of: 'do dragão demoníaco', won: 'Você derrotou o dragão demoníaco!', lost: 'O dragão demoníaco venceu esta rodada.', stages: 12, rating: 'free' },
+  zirnitra: { name: 'Dragão demoníaco (Zirnitra)', Art: Zirnitra, of: 'do Zirnitra', won: 'Você derrotou o Zirnitra!', lost: 'O Zirnitra venceu esta rodada.', stages: 24, rating: 'free' },
   tamamo: { name: 'Tamamo-no-Mae', Art: TamamoNoMae, of: 'da Tamamo-no-Mae', won: 'Você derrotou a Tamamo-no-Mae!', lost: 'A Tamamo-no-Mae venceu esta rodada.', stages: 12, rating: 'scenes' },
   jorogumo: { name: 'Jorōgumo', Art: Jorogumo, of: 'da jorōgumo', won: 'Você derrotou a jorōgumo!', lost: 'A jorōgumo venceu esta rodada.', stages: 12, rating: 'scenes' },
   nue: { name: 'Nue', Art: Nue, of: 'do nue', won: 'Você derrotou o nue!', lost: 'O nue venceu esta rodada.', stages: 12, rating: 'free' },
