@@ -1,6 +1,6 @@
-import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { add, angleOf, at, curveOf, dist, frame, noise, num, polar, pt, samples, STILL, wrap, type Pt } from './art'
-import { BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GAIT_PHASES, gaitPose, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, polar, pt, samples, STILL, wrap, type Pt } from './art'
+import { BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GAIT_PHASES, gaitPose, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
 import { Keihin } from './Keihin'
 import { lerp, oval, ribLine, tube, turn, type Art } from './Skeleton'
 
@@ -2078,7 +2078,7 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
   // Registrar o ciclo antes de amostrar a fase futura, como Morph/Bone fazem para manter o relógio comum.
   const dur = `${GAIT_CYCLE[stage]}s`
   const begin = moving ? clock.run('walk', GAIT_CYCLE[stage]) : undefined
-  const signature = `${moving ? 'walk' : 'pose'}:${stage}:${motion?.resting ? 'rest' : 'live'}:${n >= 19 && limb === FRONT_LIMB ? 'slump' : 'normal'}:${STILL ? 'still' : 'animated'}:${poses.length}`
+  const signature = `${moving ? 'walk' : 'pose'}:${stage}:${motion?.resting ? 'rest' : 'live'}:${n >= 19 && limb === FRONT_LIMB ? 'slump' : 'normal'}:${STILL ? 'still' : 'animated'}:${poses.length}:${poses[0].join()}`
   const last = useRef<{ signature: string; frames: HydraulicPistonParts[]; settle?: PistonSettle }>(undefined)
   const previous = last.current
   const settle = previous && previous.signature !== signature && !STILL
@@ -2935,9 +2935,13 @@ const collapse = (lo: number) => PIECES.filter((p) => p.from === STEPS && !(lo >
 
 const STEEL = ['#B4C0CB', '#AEBAC5', '#A6B2BD', '#9AA6B1', '#8C97A1']
 const STEEL_FAR = ['#5E6A75', '#5A6671', '#56616B', '#505B65', '#48525B']
-const lookOf = (n: number, drop: Drop, power: Power): DragonLook => ({
+const lookOf = (n: number, drop: Drop, power: Power, steps: number): DragonLook => ({
   name: 'Dragão cibernético',
-  rest: power === 'off' || power === 'boot',
+  rest: power === 'off' || power === 'boot' || power === 'rise',
+  legPose: (part) => {
+    const step = power === 'rise' && part !== 'tail' ? riseOf(part, steps) : undefined
+    return step && STEP_POSE[part === 'front' || part === 'farFront' ? 'front' : 'hind'][step]
+  },
   skin: STEEL,
   far: STEEL_FAR,
   belly: STEEL,
@@ -2987,7 +2991,7 @@ const lookOf = (n: number, drop: Drop, power: Power): DragonLook => ({
   // A passada começa no estado 'stand'; os pistões usam o mesmo canal 'walk' e a mesma fase das pernas.
   bone: (limb, k, _stage, poses) => draw(`${limb}${k}`, n, n, {
     enabled: (power === 'on' || power === 'stand') && n > 0 && n <= MOVING,
-    resting: power === 'off' || power === 'boot',
+    resting: power === 'off' || power === 'boot' || power === 'rise',
     poses,
   }),
   wing: (id, far) => <WingSkin id={id} far={far} n={n} />,
@@ -3000,10 +3004,36 @@ const lookOf = (n: number, drop: Drop, power: Power): DragonLook => ({
 const JP = "'Noto Sans JP', 'Yu Gothic', 'Meiryo', sans-serif"
 // Linhas de código na tela do console: largura e recuo de cada uma.
 const CODE = Array.from({ length: 6 }, (_, k): [number, number] => [8 + noise(k + 900) * 26, (noise(k + 920) < 0.4 ? 6 : 0)])
+// Manômetro do óleo das patas (油圧), no alto do console: 0 a 250 bar, verde na pressão de trabalho (210, a do acumulador)
+// e vermelho no alívio. Desligado, marca só o resíduo; ao ligar (cyber-pressure), sobe com a bomba, passa um pouco quando
+// a válvula de alívio abre e assenta antes das juntas se calibrarem. O círculo sem tinta centra o giro no eixo (fill-box).
+const GAUGE_C: Pt = [97, 203]
+const barAt = (v: number, r: number) => add(GAUGE_C, polar(r, (v / 250) * 240 - 210))
+const scaleArc = (v0: number, v1: number, r: number) => `M${pt(barAt(v0, r))}A${r} ${r} 0 0 1 ${pt(barAt(v1, r))}`
+const GAUGE = (
+  <g>
+    <path d="M93.5 222V214H100.5V222" fill="#2A3036" stroke="#05070A" strokeWidth={0.9} />
+    <circle cx={GAUGE_C[0]} cy={GAUGE_C[1]} r={13.4} fill="#1A2028" stroke="#05070A" strokeWidth={1.2} />
+    <circle cx={GAUGE_C[0]} cy={GAUGE_C[1]} r={11.6} fill="#D9E1E6" stroke="#8E9AA6" strokeWidth={0.6} />
+    <path d={scaleArc(190, 220, 9.9)} fill="none" stroke="#4AC26A" strokeWidth={1.6} />
+    <path d={scaleArc(230, 250, 9.9)} fill="none" stroke="#D83A2E" strokeWidth={1.6} />
+    <path d={Array.from({ length: 11 }, (_, k) => `M${pt(barAt(k * 25, 10.8))}L${pt(barAt(k * 25, k % 2 ? 9.4 : 8.6))}`).join('')} stroke="#14181C" strokeWidth={0.5} />
+    {[0, 100, 200].map((v) => <text key={v} x={barAt(v, 6.4)[0]} y={barAt(v, 6.4)[1] + 1} textAnchor="middle" fontSize={2.6} fill="#14181C">{v}</text>)}
+    <text x={GAUGE_C[0]} y={GAUGE_C[1] + 4} textAnchor="middle" fontSize={1.8} fill="#5E6A75">bar</text>
+    <text x={GAUGE_C[0]} y={GAUGE_C[1] + 8} textAnchor="middle" fontSize={3} fill="#14181C" fontFamily={JP}>油圧</text>
+    <g className="cyber-gauge">
+      <circle cx={GAUGE_C[0]} cy={GAUGE_C[1]} r={9} fill="none" />
+      <path d={`M${GAUGE_C[0] - 0.7} ${GAUGE_C[1] + 2.4}L${GAUGE_C[0]} ${GAUGE_C[1] - 8.6}L${GAUGE_C[0] + 0.7} ${GAUGE_C[1] + 2.4}Z`} fill="#D83A2E" />
+    </g>
+    <circle cx={GAUGE_C[0]} cy={GAUGE_C[1]} r={1.3} fill="#2A3036" stroke="#8E9AA6" strokeWidth={0.5} />
+    <path d={`M${pt(add(GAUGE_C, polar(10.4, 200)))}A10.4 10.4 0 0 1 ${pt(add(GAUGE_C, polar(10.4, 255)))}`} fill="none" stroke="#FFFFFF" strokeWidth={0.8} strokeLinecap="round" opacity={0.6} />
+  </g>
+)
 /**
  * Doca, no desenho de baixo enquanto ele está desligado: a fábrica calma, o pórtico amarelo e preto com a talha, o
- * console de manutenção com a tela rolando código, a placa 整備 (manutenção) e o estado, 充電中 (carregando) piscando
- * e, ao ligar, 起動 (ligar); os cabos dele pelo chão até o carregador sob o dragão e a faixa de segurança.
+ * console de manutenção com o manômetro do óleo (GAUGE), a tela rolando código, a placa 整備 (manutenção) e o estado,
+ * 充電中 (carregando) piscando e, ao ligar, 起動 (ligar); os cabos dele pelo chão até o carregador sob o dragão e a faixa
+ * de segurança.
  */
 function Dock({ booting }: { booting: boolean }) {
   return (
@@ -3017,6 +3047,7 @@ function Dock({ booting }: { booting: boolean }) {
       {REELS.map((x) => <rect key={x} x={x - 9} y={40} width={18} height={9} rx={2} fill="#2A3036" stroke="#05070A" />)}
       {/* Console de manutenção, à esquerda do pórtico, longe da cabeça deitada. */}
       <g transform="translate(-48 0)">
+        {GAUGE}
         <path d="M58 306V232L66 222H128L136 232V306Z" fill="#1A2028" stroke="#05070A" strokeWidth={1.2} />
         <rect x={68} y={230} width={58} height={40} rx={2} fill="#04121A" stroke="#2A3A48" />
         <g fill={NEON} opacity={0.8}>
@@ -3096,9 +3127,43 @@ function Chargers({ booting }: { booting: boolean }) {
   )
 }
 
-// Desligado, ligando (acende e solta os cabos), levantando e andando; NEXT diz quando cada etapa passa à seguinte.
-type Power = 'off' | 'boot' | 'stand' | 'on'
-const NEXT: Partial<Record<Power, [Power, number]>> = { boot: ['stand', 1200], stand: ['on', 1400] }
+// Desligado, ligando (acende e solta os cabos), apoiando as patas, levantando e andando; NEXT diz quando cada etapa passa
+// à seguinte.
+type Power = 'off' | 'boot' | 'rise' | 'stand' | 'on'
+
+// ——— Levantar uma pata de cada vez ———
+
+// Ainda com o corpo baixo (a descida da isca), cada pata, uma depois da outra, ergue o pé (lift) e o pousa sob o corpo
+// (set), cada tempo num settle dos ossos (SETTLE_MS); a seguinte ergue enquanto a anterior pousa. Com as quatro no chão,
+// o corpo sobe.
+const SETTLE_MS = 800
+type Step = 'lift' | 'set'
+const ORDER: BonePart[] = ['front', 'farFront', 'hind', 'farHind']
+const RISE = ORDER.flatMap((part, i): [BonePart, Step, number][] => [[part, 'lift', i * SETTLE_MS], [part, 'set', (i + 1) * SETTLE_MS]])
+const NEXT: Partial<Record<Power, [Power, number]>> = { boot: ['rise', 1200], rise: ['stand', (ORDER.length + 1) * SETTLE_MS], stand: ['on', 1400] }
+// Pose com o nó dos dedos em knuckle (no desenho do corpo baixo), o punho (ou jarrete) em knuckle + wrist, a raiz em
+// root e o cotovelo (ou joelho) resolvido entre os dois, dobrando para o mesmo lado de em pé.
+const footAt = ({ rest }: { rest: Pt[] }, knuckle: Pt, wrist: Pt = [rest[2][0] - rest[3][0], rest[2][1] - rest[3][1]], root = rest[0]): Pt[] => {
+  const at = add(knuckle, wrist)
+  const bend = Math.sign((rest[2][0] - rest[0][0]) * (rest[1][1] - rest[0][1]) - (rest[2][1] - rest[0][1]) * (rest[1][0] - rest[0][0]))
+  return [root, ik(root, at, dist(rest[0], rest[1]), dist(rest[1], rest[2]), bend), at, knuckle, add(knuckle, [rest[4][0] - rest[3][0], rest[4][1] - rest[3][1]])]
+}
+const hock = (deg: number) => polar(dist(HIND_LIMB.rest[2], HIND_LIMB.rest[3]), deg)
+// Erguida, o pé fica uns 25 acima do chão: a da frente sobre onde vai pousar, girada 30° à frente (--lift-r) e com o
+// ombro 12 acima (a escápula desliza), senão o cotovelo, ao passar da frente para trás do ombro, furaria o chão; a de
+// trás sob o quadril, com o jarrete à frente. Pousada, o nó dos dedos fica onde fica em pé, 54 acima no desenho do corpo
+// baixo: a da frente com a mão como em pé, a de trás com o metatarso de pé e o joelho à frente, para não furar o chão.
+// Medidas num modelo da pata (o settle dos ossos com o giro): nenhum dos dois tempos passa o pé pelo chão, e daí ao
+// levantar o pé fica no chão.
+const STEP_POSE: Record<'front' | 'hind', Record<Step, Pt[]>> = {
+  front: { lift: footAt(FRONT_LIMB, [340, 212], undefined, [368, 176]), set: footAt(FRONT_LIMB, [343, 240]) },
+  hind: { lift: footAt(HIND_LIMB, [496, 217], hock(-130)), set: footAt(HIND_LIMB, [496, 239], hock(-95)) },
+}
+// O tempo de cada pata depois dos primeiros n passos.
+const riseOf = (part: BonePart, n: number) => RISE.slice(0, n).filter(([p]) => p === part).pop()?.[1]
+// Os ossos andam no relógio SMIL, a partir do begin do settle marcado no render (o mais recente dentro da peça).
+const SYNCED = ['cyber-lift', 'cyber-set', 'cyber-stand']
+const settleBegin = (el: Element) => Math.max(...[...el.querySelectorAll(`[dur="${SETTLE_MS / 1000}s"]:not([repeatCount])`)].map((a) => parseFloat(a.getAttribute('begin') ?? '')).filter((b) => !isNaN(b)))
 
 /**
  * Dragão cibernético: o dragão em peças de metal, nos mesmos movimentos do Dragon (só de ossos), cada peça solta das
@@ -3117,8 +3182,9 @@ const NEXT: Partial<Record<Power, [Power, number]>> = { boot: ['stand', 1200], s
  *
  * Isca (degrau 0): inteiro, desligado e deitado na doca (rest do Dragon), de neon, olho e turbina apagados, com
  * os cabos de carga no pescoço, na cernelha e no peito. O primeiro golpe o liga (NEXT): o console mostra 起動, a
- * carga corre pelos cabos, a bateria dá a partida na turbina, o neon desperta, os plugues saltam, a talha recolhe os cabos, ele se
- * levanta com o olho acendendo e só então anda. Curado de volta à isca, volta deitado e desligado.
+ * carga corre pelos cabos, a bateria dá a partida na turbina, o manômetro sobe com a bomba, o neon desperta, os plugues
+ * saltam, a talha recolhe os cabos, cada junta dá o seu tranco de calibração, ele se levanta com o olho acendendo e só
+ * então anda. Curado de volta à isca, volta deitado e desligado.
  */
 export function CyberDragon(props: { hp: number; max: number; event: DragonEvent | null }) {
   const n = stepOf(props.hp, props.max)
@@ -3126,17 +3192,49 @@ export function CyberDragon(props: { hp: number; max: number; event: DragonEvent
   if (drop.n !== n) setDrop({ n, lo: drop.n, moved: n <= MOVING ? n : drop.moved })
   const [power, setPower] = useState<Power>(n === 0 ? 'off' : 'on')
   if (n === 0 && power !== 'off') setPower('off')
-  if (n > 0 && power === 'off') setPower(STILL ? 'on' : 'boot')
+  const [steps, setSteps] = useState(0)
+  if (n > 0 && power === 'off') {
+    setPower(STILL ? 'on' : 'boot')
+    setSteps(0)
+  }
+  const lair = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const next = NEXT[power]
     if (next === undefined) return
     const t = setTimeout(() => setPower(next[0]), next[1])
     return () => clearTimeout(t)
   }, [power])
-  const look = useMemo(() => lookOf(n, drop, power), [n, drop, power])
-  // Levantando, segue ligando: as animações do arranque (cyber-boot) não recomeçam.
+  useEffect(() => {
+    if (power !== 'rise') return
+    const ts = RISE.map(([, , at], k) => setTimeout(() => setSteps(k + 1), at))
+    return () => ts.forEach(clearTimeout)
+  }, [power])
+  // O CSS (o giro de cada pata ao se apoiar, a subida do corpo) só começa depois de aplicado o DOM pesado do dragão, ~150 ms
+  // depois do settle dos ossos no Firefox, e o pé furava o chão ou flutuava. Antes de pintar e a cada quadro do movimento,
+  // cada animação vai para o tempo dos ossos da peça que ela move.
+  useLayoutEffect(() => {
+    const svg = lair.current?.querySelector<SVGSVGElement>(':scope > svg.dragon:last-child')
+    if (svg == null) return
+    const moves = (lair.current?.getAnimations({ subtree: true }) ?? [])
+      .filter((a) => a instanceof CSSAnimation && SYNCED.includes(a.animationName) && Number(a.currentTime) < SETTLE_MS)
+      .map((a) => ({ a, begin: settleBegin((a.effect as KeyframeEffect).target!) }))
+      .filter(({ begin }) => isFinite(begin))
+    let live = true
+    const tick = () => {
+      if (!live) return
+      const now = svg.getCurrentTime()
+      moves.forEach(({ a, begin }) => (a.currentTime = Math.max(0, (now - begin) * 1000)))
+      if (moves.some(({ begin }) => (now - begin) * 1000 < SETTLE_MS)) requestAnimationFrame(tick)
+    }
+    tick()
+    return () => {
+      live = false
+    }
+  }, [power, steps])
+  const look = useMemo(() => lookOf(n, drop, power, steps), [n, drop, power, steps])
+  // Apoiando as patas e levantando, segue ligando: as animações do arranque (cyber-boot) não recomeçam.
   return (
-    <div className={`bone-lair cyber-lair ${power === 'stand' ? 'cyber-boot cyber-stand' : `cyber-${power}`}${n >= SLUMP ? ' cyber-drained' : ''}`}>
+    <div ref={lair} className={`bone-lair cyber-lair ${power === 'rise' || power === 'stand' ? `cyber-boot cyber-${power}` : `cyber-${power}`}${power === 'rise' ? ORDER.map((part) => riseOf(part, steps) && ` cyber-${riseOf(part, steps)}-${part}`).join('') : ''}${n >= SLUMP ? ' cyber-drained' : ''}`}>
       {power !== 'on' && <Dock booting={power !== 'off'} />}
       <Dragon {...props} look={look} />
     </div>
