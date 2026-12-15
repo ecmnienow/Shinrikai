@@ -76,5 +76,5 @@ function rig(bones: Bone[], paths: string[]) {
   }
 }
 
-/** Contornos [membrana, veias, ossos, brilho e lava dos ossos, preto que completa os ossos] de cada asa com a asa fechada na fração t (0 aberta, 1 fechada). */
-export const wingPose = { near: rig(LEFT, [TRACE.wingL, TRACE.veinL, TRACE.boneL, TRACE.boneShineL, TRACE.boneLavaL, TRACE.boneFillL]), far: rig(RIGHT, [TRACE.wingR, TRACE.veinR, TRACE.boneR, TRACE.boneShineR, TRACE.boneLavaR, TRACE.boneFillR]) }
+/** Contornos [membrana, veias, ossos, brilho dos ossos] de cada asa com a asa fechada na fração t (0 aberta, 1 fechada). */
+export const wingPose = { near: rig(LEFT, [TRACE.wingL, TRACE.veinL, TRACE.boneL, TRACE.boneShineL]), far: rig(RIGHT, [TRACE.wingR, TRACE.veinR, TRACE.boneR, TRACE.boneShineR]) }

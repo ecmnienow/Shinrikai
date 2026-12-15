@@ -10,15 +10,16 @@ const layer = (d: string, fill: string, extra = '') => `<path d="${d}" fill="${f
 // Lava: halo rubro em volta da forma e o miolo laranja, pulsando juntos.
 const glow = (d: string, w: number, extra = '') =>
   `<g class="dd-glow">${layer(d, '#B8300A', `${extra} stroke="#B8300A" stroke-width="${w}" stroke-linejoin="round" opacity=".55"`)}${layer(d, '#FD5905', extra)}</g>`
-// Asa articulada: membrana grafite com a borda prateada do original, os ossos (decalcados do mapa) e as veias de lava por cima,
+// Asa articulada: membrana grafite com a borda prateada do original, os ossos (decalcados do mapa) e as veias de lava por cima
+// (sem halo, que as engordaria além do mapa),
 // recortados pela membrana para não escaparem dela ao dobrar; data-p diz qual
 // contorno de wingPose cada path recebe quando a asa dobra. Por baixo, a faixa de membrana colada às costas fica parada
 // no corpo, então a asa dobrada nunca se solta das ombreiras.
 const wing = (side: 'near' | 'far', back: string) => {
-  const [mem, vein, bone, shine, lava, fill] = wingPose[side](0)
+  const [mem, vein, bone, shine] = wingPose[side](0)
   return `<g class="dd-wing ${side}">${layer(back, '#1a1c21')}${layer(mem, 'url(#dd-mem)', 'data-p="0" stroke="#8e9198" stroke-opacity=".8" stroke-width="1" stroke-linejoin="round"')}${layer(mem, 'url(#dd-memGlow)', 'data-p="0"')}` +
     `<clipPath id="dd-clip-${side}"><path data-p="0" d="${mem}" clip-rule="evenodd"/></clipPath>` +
-    `<g clip-path="url(#dd-clip-${side})">${layer(fill, '#0d0f12', 'data-p="5"')}${layer(bone, '#0d0f12', 'data-p="2"')}${layer(shine, '#5e616d', 'data-p="3"')}${glow(vein, 2.4, 'data-p="1"')}${glow(lava, 1.6, 'data-p="4"')}</g></g>`
+    `<g clip-path="url(#dd-clip-${side})">${layer(bone, '#0d0f12', 'data-p="2"')}${layer(shine, '#5e616d', 'data-p="3"')}${glow(vein, 0, 'data-p="1"')}</g></g>`
 }
 // Fração de fechamento das asas no instante ms: [período do ciclo abre-fecha, mínimo]. Feridas, batem mais devagar e já
 // não abrem de todo; abatidas, ficam meio fechadas; derrotado, fechadas.
@@ -44,7 +45,7 @@ const DEFS = `<defs>
 <radialGradient id="dd-smokeHot"><stop offset="0" stop-color="#FFC060" stop-opacity=".6"/><stop offset=".3" stop-color="#FF7A1E" stop-opacity=".55"/><stop offset=".6" stop-color="#A8300C" stop-opacity=".45"/><stop offset="1" stop-color="#3a120a" stop-opacity="0"/></radialGradient>
 <radialGradient id="dd-smokeBack"><stop offset="0" stop-color="#5e6169" stop-opacity=".8"/><stop offset=".6" stop-color="#45474e" stop-opacity=".5"/><stop offset="1" stop-color="#34363c" stop-opacity="0"/></radialGradient>
 <linearGradient id="dd-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a2210" stop-opacity="0"/><stop offset=".4" stop-color="#6a2a12" stop-opacity=".75"/><stop offset=".8" stop-color="#3a140a" stop-opacity=".95"/><stop offset="1" stop-color="#C2410C" stop-opacity="1"/></linearGradient>
-<linearGradient id="dd-mem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2d34"/><stop offset=".45" stop-color="#15171b"/><stop offset=".75" stop-color="#2a1812"/><stop offset="1" stop-color="#9c3a0e"/></linearGradient>
+<linearGradient id="dd-mem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c3f47"/><stop offset=".45" stop-color="#2e3036"/><stop offset=".75" stop-color="#3a2219"/><stop offset="1" stop-color="#9c3a0e"/></linearGradient>
 <radialGradient id="dd-memGlow" cx=".5" cy="1" r=".65"><stop offset="0" stop-color="#FD5500" stop-opacity=".7"/><stop offset="1" stop-color="#FD5500" stop-opacity="0"/></radialGradient>
 <linearGradient id="dd-plate" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="400"><stop offset="0" stop-color="#8a8d95"/><stop offset=".5" stop-color="#5c6069"/><stop offset="1" stop-color="#363940"/></linearGradient>
 <linearGradient id="dd-pad" gradientUnits="userSpaceOnUse" x1="0" y1="190" x2="0" y2="270"><stop offset="0" stop-color="#9a9da8"/><stop offset=".5" stop-color="#4e515c"/><stop offset="1" stop-color="#1c1d22"/></linearGradient>
