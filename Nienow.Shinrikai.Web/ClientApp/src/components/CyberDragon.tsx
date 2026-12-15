@@ -663,8 +663,8 @@ const BATTERY = gadget('torso', 19, [473, 211], 0, 10, (n) => {
   const color = charge > 0.6 ? '#7CFF6A' : charge > 0.3 ? '#E8C23A' : '#FF3B3B'
   return (
     <g>
-      <rect x={455} y={199} width={6} height={3} fill="#D83A2E" stroke="#05080B" strokeWidth={0.6} />
-      <rect x={485} y={199} width={6} height={3} fill="#2A2F36" stroke="#05080B" strokeWidth={0.6} />
+      <rect x={458.5} y={199} width={6} height={3} fill="#D83A2E" stroke="#05080B" strokeWidth={0.6} />
+      <rect x={480.5} y={199} width={6} height={3} fill="#2A2F36" stroke="#05080B" strokeWidth={0.6} />
       <rect x={452} y={201.5} width={42} height={20} rx={2.5} fill="#1C2A22" stroke="#05080B" strokeWidth={1.4} />
       <path d="M453.5 205H492.5" stroke="#E8B320" strokeWidth={2.2} />
       <path d="M466 206.5V221M480 206.5V221" stroke="#05080B" strokeWidth={0.8} />
@@ -1267,9 +1267,10 @@ const TORSO_PIECES: Piece[] = [
   ...ELECTRONICS,
   ...INTRACOSTAL_SYSTEMS,
   // Berços internos e tirantes: reforçam o alojamento da turbina e ancoram os feixes ao esqueleto; ficam
-  // dentro da caixa torácica, atrás das costelas de cá.
-  part('torso', 'frame', piston([408, 183], [419, 197], 2.15), 18, false, [414, 190]),
-  part('torso', 'frame', piston([448, 184], [460, 195], 2.05), 18, false, [454, 190]),
+  // dentro da caixa torácica, atrás das costelas de cá. Cada berço amortecido vai do lado de dentro de uma costela
+  // (a 3ª e a 7ª) ao anel da carcaça, e cai junto com ela.
+  part('torso', 'frame', piston([403, 183], [419, 197], 2.15), 18, false, [411, 190]),
+  part('torso', 'frame', piston([459, 183], [445, 197], 2.05), 16, false, [452, 190]),
   part('torso', 'frame', slab([414, 218], [405, 230], 2.5, 1.8, 0.2), 17),
   part('torso', 'frame', slab([445, 218], [456, 232], 2.5, 1.8, 0.2), 17),
   part('torso', 'frame', HOUSING, 20),
