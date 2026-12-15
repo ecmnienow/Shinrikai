@@ -7,16 +7,18 @@ import { wingPose } from './demonicDragonWing'
 // O desenho é montado como texto uma vez só (ruído fixo); os ids levam o prefixo dd- para não colidir com outras criaturas.
 const f1 = (n: number) => n.toFixed(1)
 const layer = (d: string, fill: string, extra = '') => `<path d="${d}" fill="${fill}" fill-rule="evenodd" ${extra}/>`
-// Lava: halo vermelho em volta da forma e o miolo laranja, pulsando juntos.
+// Lava: halo rubro em volta da forma e o miolo laranja, pulsando juntos.
 const glow = (d: string, w: number, extra = '') =>
-  `<g class="dd-glow">${layer(d, '#E8380C', `${extra} stroke="#E8380C" stroke-width="${w}" stroke-linejoin="round" opacity=".55"`)}${layer(d, '#FF9A1F', extra)}</g>`
-// Asa articulada: membrana com a borda clara da referência, os ossos dos dedos por cima e as veias de lava; data-p diz qual
-// contorno de wingPose cada path recebe quando a asa dobra.
-const wing = (side: 'near' | 'far') => {
-  const [mem, vein, ribs] = wingPose[side](0)
-  return `<g class="dd-wing ${side}">${layer(mem, 'url(#dd-mem)', 'data-p="0" stroke="#d6d0de" stroke-opacity=".6" stroke-width="1" stroke-linejoin="round"')}${layer(mem, 'url(#dd-memGlow)', 'data-p="0"')}` +
+  `<g class="dd-glow">${layer(d, '#B8300A', `${extra} stroke="#B8300A" stroke-width="${w}" stroke-linejoin="round" opacity=".55"`)}${layer(d, '#FD5905', extra)}</g>`
+// Asa articulada: membrana grafite com a borda prateada do original, os ossos (decalcados do mapa) e as veias de lava por cima,
+// recortados pela membrana para não escaparem dela ao dobrar; data-p diz qual
+// contorno de wingPose cada path recebe quando a asa dobra. Por baixo, a faixa de membrana colada às costas fica parada
+// no corpo, então a asa dobrada nunca se solta das ombreiras.
+const wing = (side: 'near' | 'far', back: string) => {
+  const [mem, vein, bone, shine, lava, fill] = wingPose[side](0)
+  return `<g class="dd-wing ${side}">${layer(back, '#1a1c21')}${layer(mem, 'url(#dd-mem)', 'data-p="0" stroke="#8e9198" stroke-opacity=".8" stroke-width="1" stroke-linejoin="round"')}${layer(mem, 'url(#dd-memGlow)', 'data-p="0"')}` +
     `<clipPath id="dd-clip-${side}"><path data-p="0" d="${mem}" clip-rule="evenodd"/></clipPath>` +
-    `<g clip-path="url(#dd-clip-${side})">${layer(ribs, '#16081a', 'data-p="2" opacity=".5"')}</g>${glow(vein, 2.4, 'data-p="1"')}</g>`
+    `<g clip-path="url(#dd-clip-${side})">${layer(fill, '#0d0f12', 'data-p="5"')}${layer(bone, '#0d0f12', 'data-p="2"')}${layer(shine, '#5e616d', 'data-p="3"')}${glow(vein, 2.4, 'data-p="1"')}${glow(lava, 1.6, 'data-p="4"')}</g></g>`
 }
 // Fração de fechamento das asas no instante ms: [período do ciclo abre-fecha, mínimo]. Feridas, batem mais devagar e já
 // não abrem de todo; abatidas, ficam meio fechadas; derrotado, fechadas.
@@ -36,37 +38,42 @@ const fold = (s: number, ms: number) => {
 const DEFS = `<defs>
 <radialGradient id="dd-beam" cx="55%" cy="0%" r="65%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".22" stop-color="#E6F1FB" stop-opacity=".5"/><stop offset="1" stop-color="#E6F1FB" stop-opacity="0"/></radialGradient>
 <radialGradient id="dd-lava" cx="50%" cy="100%" r="80%"><stop offset="0" stop-color="#FF7A2A" stop-opacity=".95"/><stop offset=".3" stop-color="#E8380C" stop-opacity=".75"/><stop offset=".65" stop-color="#791F1F" stop-opacity=".4"/><stop offset="1" stop-color="#791F1F" stop-opacity="0"/></radialGradient>
-<linearGradient id="dd-skin" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="620"><stop offset="0" stop-color="#7a7e8a"/><stop offset=".45" stop-color="#555863"/><stop offset="1" stop-color="#2c2e35"/></linearGradient>
-<linearGradient id="dd-skinD" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="620"><stop offset="0" stop-color="#1e1f24"/><stop offset="1" stop-color="#0c0c0f"/></linearGradient>
+<linearGradient id="dd-skin" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="620"><stop offset="0" stop-color="#6c6f78"/><stop offset=".45" stop-color="#45484f"/><stop offset="1" stop-color="#26282d"/></linearGradient>
+<linearGradient id="dd-skinD" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="620"><stop offset="0" stop-color="#16181c"/><stop offset="1" stop-color="#0a0b0d"/></linearGradient>
 <radialGradient id="dd-smoke"><stop offset="0" stop-color="#5c403a" stop-opacity=".9"/><stop offset=".6" stop-color="#3a2a28" stop-opacity=".6"/><stop offset="1" stop-color="#2a2020" stop-opacity="0"/></radialGradient>
 <radialGradient id="dd-smokeHot"><stop offset="0" stop-color="#FFC060" stop-opacity=".6"/><stop offset=".3" stop-color="#FF7A1E" stop-opacity=".55"/><stop offset=".6" stop-color="#A8300C" stop-opacity=".45"/><stop offset="1" stop-color="#3a120a" stop-opacity="0"/></radialGradient>
 <radialGradient id="dd-smokeBack"><stop offset="0" stop-color="#5e6169" stop-opacity=".8"/><stop offset=".6" stop-color="#45474e" stop-opacity=".5"/><stop offset="1" stop-color="#34363c" stop-opacity="0"/></radialGradient>
 <linearGradient id="dd-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a2210" stop-opacity="0"/><stop offset=".4" stop-color="#6a2a12" stop-opacity=".75"/><stop offset=".8" stop-color="#3a140a" stop-opacity=".95"/><stop offset="1" stop-color="#C2410C" stop-opacity="1"/></linearGradient>
-<linearGradient id="dd-mem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a2253"/><stop offset=".55" stop-color="#34122f"/><stop offset="1" stop-color="#1c0b17"/></linearGradient>
-<radialGradient id="dd-memGlow" cx=".5" cy="1" r=".8"><stop offset="0" stop-color="#E8380C" stop-opacity=".45"/><stop offset="1" stop-color="#E8380C" stop-opacity="0"/></radialGradient>
-<linearGradient id="dd-plate" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="400"><stop offset="0" stop-color="#c2a56c"/><stop offset="1" stop-color="#6b5434"/></linearGradient>
-<linearGradient id="dd-throat" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="220"><stop offset="0" stop-color="#4a3a5c"/><stop offset="1" stop-color="#2a2033"/></linearGradient>
-<linearGradient id="dd-horn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4e1d8"/><stop offset="1" stop-color="#6f6d68"/></linearGradient>
-<linearGradient id="dd-silver" gradientUnits="userSpaceOnUse" x1="0" y1="130" x2="0" y2="270"><stop offset="0" stop-color="#f4f5f8"/><stop offset=".5" stop-color="#c3c8d1"/><stop offset="1" stop-color="#8a909c"/></linearGradient>
+<linearGradient id="dd-mem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2d34"/><stop offset=".45" stop-color="#15171b"/><stop offset=".75" stop-color="#2a1812"/><stop offset="1" stop-color="#9c3a0e"/></linearGradient>
+<radialGradient id="dd-memGlow" cx=".5" cy="1" r=".65"><stop offset="0" stop-color="#FD5500" stop-opacity=".7"/><stop offset="1" stop-color="#FD5500" stop-opacity="0"/></radialGradient>
+<linearGradient id="dd-plate" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="400"><stop offset="0" stop-color="#8a8d95"/><stop offset=".5" stop-color="#5c6069"/><stop offset="1" stop-color="#363940"/></linearGradient>
+<linearGradient id="dd-pad" gradientUnits="userSpaceOnUse" x1="0" y1="190" x2="0" y2="270"><stop offset="0" stop-color="#9a9da8"/><stop offset=".5" stop-color="#4e515c"/><stop offset="1" stop-color="#1c1d22"/></linearGradient>
+<linearGradient id="dd-throat" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="220"><stop offset="0" stop-color="#34373f"/><stop offset="1" stop-color="#16181c"/></linearGradient>
+<linearGradient id="dd-horn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a525e"/><stop offset=".6" stop-color="#1e2126"/><stop offset="1" stop-color="#0c0e10"/></linearGradient>
+<linearGradient id="dd-claw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2e4e6"/><stop offset=".5" stop-color="#a7abae"/><stop offset="1" stop-color="#4e5157"/></linearGradient>
+<linearGradient id="dd-silver" gradientUnits="userSpaceOnUse" x1="0" y1="130" x2="0" y2="270"><stop offset="0" stop-color="#7a7c84"/><stop offset=".5" stop-color="#474a52"/><stop offset="1" stop-color="#1e2024"/></linearGradient>
 </defs>`
 
 const DROPS = [[292, 100, 1.3, 0, 70], [298, 112, 1.7, -0.7, 90]].map(([x, y, t, del, h]) =>
-  `<ellipse class="dd-drop" cx="${x}" cy="${y}" rx="2.4" ry="3.6" fill="#FF9A1F" style="--t:${t}s;--h:${h}px;animation-delay:${del}s"/>`).join('')
+  `<ellipse class="dd-drop" cx="${x}" cy="${y}" rx="2.4" ry="3.6" fill="#FD5905" style="--t:${t}s;--h:${h}px;animation-delay:${del}s"/>`).join('')
 const EMBERS = Array.from({ length: 44 }, (_, i) =>
-  `<circle class="dd-ember" cx="${f1(30 + noise(i) * 620)}" cy="${f1(560 + noise(i + 100) * 70)}" r="${f1(1 + noise(i + 200) * 2.2)}" fill="${noise(i + 300) < 0.5 ? '#FF6A12' : '#FF7A2A'}" ` +
+  `<circle class="dd-ember" cx="${f1(30 + noise(i) * 620)}" cy="${f1(560 + noise(i + 100) * 70)}" r="${f1(1 + noise(i + 200) * 2.2)}" fill="${noise(i + 300) < 0.5 ? '#FD5905' : '#FF7A2A'}" ` +
   `style="--dx:${f1(noise(i + 400) * 60 - 30)}px;animation-duration:${f1(3 + noise(i + 500) * 4)}s;animation-delay:${f1(-noise(i + 600) * 7)}s"/>`).join('')
 
-// Camadas na ordem da referência: asas atrás, o corpo escuro, as escamas claras, plastrão, garganta, chifres, garras,
+// Camadas na ordem da referência: asas atrás, o corpo escuro, as escamas claras, plastrão, ombreiras de lâminas, garganta, chifres (com os gomos e o filete de brilho), garras,
 // cabelo e por cima a lava das frestas e da boca.
 const BODY = `${DEFS}
-${wing('near')}
-${wing('far')}
+${wing('near', TRACE.backL)}
+${wing('far', TRACE.backR)}
 ${layer(TRACE.body, 'url(#dd-skinD)')}
 ${layer(TRACE.gray, 'url(#dd-skin)')}
 ${layer(TRACE.plate, 'url(#dd-plate)')}
+${layer(TRACE.pad, 'url(#dd-pad)', 'stroke="#08090b" stroke-width="1.3" stroke-linejoin="round"')}
 ${layer(TRACE.throat, 'url(#dd-throat)')}
-${layer(TRACE.horn, 'url(#dd-horn)')}
-${layer(TRACE.claw, 'url(#dd-horn)')}
+${layer(TRACE.horn, 'url(#dd-horn)', 'stroke="#0a0b0d" stroke-width=".9" stroke-linejoin="round"')}
+${layer(TRACE.hornRidge, '#0b0c0f', 'opacity=".75"')}
+${layer(TRACE.hornShine, '#e8eaec')}
+${layer(TRACE.claw, 'url(#dd-claw)')}
 <g class="dd-hair">${layer(TRACE.hair, 'url(#dd-silver)')}</g>
 ${glow(TRACE.lava, 2.2)}
 <g class="dd-lava-drops">${DROPS}</g>`
