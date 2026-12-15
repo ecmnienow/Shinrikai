@@ -687,7 +687,6 @@ function CoolantRupture({ active }: { active: boolean }) {
 }
 // Engrenagem de oito dentes, no eixo dos motores.
 const gear = (c: Pt, r: number) => poly(Array.from({ length: 16 }, (_, k) => add(c, polar(k % 2 ? r * 0.72 : r, k * 22.5))))
-const PIN = '#B9C2CA'
 const COPPER = '#C8742E'
 
 // Bateria de partida e de picos, de três células com a carga em cada janela: verde, amarela e vermelha conforme o dano a
@@ -716,41 +715,51 @@ const BATTERY = gadget('torso', 19, [473, 211], 0, 10, (n) => {
   )
 }, [473, 210])
 
-// Placa de circuito: trilhas douradas, dois chips com os pinos, furos de fixação e os leds de estado.
-const chip = (x: number, y: number, w: number, h: number) => (
-  <g>
-    <path d={Array.from({ length: Math.floor(w / 2) }, (_, k) => `M${x + 1.2 + k * 2} ${y - 1.4}v${h + 2.8}`).join('')} stroke={PIN} strokeWidth={0.6} />
-    <rect x={x} y={y} width={w} height={h} rx={0.6} fill="#14181C" />
-    <circle cx={x + 1.6} cy={y + 1.6} r={0.6} fill="#3A444E" />
-  </g>
-)
+/**
+ * Controlador reserva (ECU-B) numa caixa vedada de alumínio fundido: aletas de dissipação na tampa, leds de estado
+ * atrás de um visor, coxins de borracha nos cantos contra a vibração da passada e, embaixo, os conectores circulares
+ * rosqueados: o das fibras de dados, o dos sinais e o da alimentação (ECU_PLUGS).
+ */
+const ECU_PLUGS = [458, 466, 486]
 const BOARD = gadget('torso', 13, [472, 168], 0, 11, () => (
   <g>
-    <rect x={451} y={156} width={42} height={24} rx={1.5} fill="#1E5E3A" stroke="#05080B" strokeWidth={1.3} />
-    <path d="M455 176H462L466 172H478M455 160H462M476 160H486L489 163V176M458 168H463M478 172H486" fill="none" stroke="#C9A84A" strokeWidth={0.7} />
-    <path d="M456 163H461L463 165M456 172H460L462 170M471 160V163L474 165M483 172H487L489 170M468 176V174H473" fill="none" stroke="#E6C96D" strokeWidth={0.55} />
-    {chip(464, 161, 10, 8)}
-    {chip(479, 165, 6, 5)}
-    <rect x={456} y={165.5} width={3.2} height={2.1} rx={0.35} fill="#121A21" stroke="#C9D5DE" strokeWidth={0.4} />
-    <rect x={474} y={173.2} width={3.5} height={1.8} rx={0.3} fill="#B97839" stroke="#05080B" strokeWidth={0.35} />
-    <rect x={486} y={161.5} width={2.4} height={2} rx={0.3} fill="#14181C" stroke="#D7B766" strokeWidth={0.35} />
-    <path d="M455 179.1H489" stroke="#B9C6CF" strokeWidth={0.5} />
-    <path d={[[453.5, 158.5], [490.5, 158.5], [453.5, 177.5], [490.5, 177.5]].map((p) => oval(p as Pt, 1)).join('')} fill="#C9A84A" />
+    {[[451.5, 156.5], [492.5, 156.5], [451.5, 179.5], [492.5, 179.5]].map(([x, y]) => (
+      <g key={`${x}-${y}`}>
+        <circle cx={x} cy={y} r={2.3} fill="#141A20" stroke="#05080B" strokeWidth={0.6} />
+        <circle cx={x} cy={y} r={0.8} fill="#C9D5DE" stroke="#05080B" strokeWidth={0.3} />
+      </g>
+    ))}
+    <rect x={451} y={156} width={42} height={24} rx={2.5} fill="url(#cyber-frame)" stroke="#05080B" strokeWidth={1.3} />
+    <path d={Array.from({ length: 6 }, (_, k) => `M455 ${159.5 + k * 3}H477`).join('')} stroke="#141A20" strokeWidth={1.3} />
+    <path d={Array.from({ length: 6 }, (_, k) => `M455 ${158.6 + k * 3}H477`).join('')} stroke="#FFFFFF" strokeWidth={0.45} opacity={0.45} />
+    <rect x={480} y={158.5} width={10} height={8.5} rx={1} fill="#05080B" stroke="#3A444E" strokeWidth={0.5} />
     <g className="cyber-neon">
-      <circle cx={484.5} cy={159.5} r={1.1} fill="#7CFF6A" />
-      <circle cx={487.5} cy={159.5} r={1.1} fill="#FF3B3B" />
+      <circle cx={482.8} cy={161.2} r={1.1} fill="#7CFF6A" />
+      <circle cx={487.2} cy={161.2} r={1.1} fill="#FF3B3B" />
+      <circle cx={482.8} cy={164.6} r={0.8} fill="#E8C23A" />
     </g>
+    <text x={485} y={174} textAnchor="middle" fontSize={2.6} letterSpacing={0.45} fill="#D4E3ED">ECU-B</text>
+    {ECU_PLUGS.map((x) => (
+      <g key={x}>
+        <rect x={x - 2.6} y={179.4} width={5.2} height={3.4} rx={0.8} fill="#3A444E" stroke="#05080B" strokeWidth={0.6} />
+        <path d={[-1.6, -0.5, 0.6, 1.7].map((dx) => `M${x + dx} 180.2v1.8`).join('')} stroke="#8E9AA6" strokeWidth={0.35} />
+      </g>
+    ))}
   </g>
 ), [472, 168])
 
-// Capacitores em pé sobre a turbina, cada um com a tampa riscada em cruz e a faixa do polo negativo.
+// Capacitores do barramento em latas vedadas: dois terminais de parafuso na tampa, a válvula de alívio entre eles, e
+// a lata assentada num pé de borracha, para a vibração não trincar as ligações. O cabo de cada um desce por trás dela.
 const CAPACITORS = ([[414, 15, 12], [422.5, 12, 15], [431, 14, 13]] as const).map(([x, h, from]) => gadget('torso', from, [x, 186 - h / 2], 90, 3.5, () => (
   <g>
-    <path d={`M${x - 1.6} 186v3M${x + 1.6} 186v3`} stroke={PIN} strokeWidth={0.6} />
+    <path d={`M${x - 2.2} ${184.6 - h}Q${x - 5} ${184 - h} ${x - 4.4} ${190 - h}`} fill="none" stroke="#05080B" strokeWidth={1.6} strokeLinecap="round" />
+    <path d={`M${x - 2.2} ${184.6 - h}Q${x - 5} ${184 - h} ${x - 4.4} ${190 - h}`} fill="none" stroke="#D83A2E" strokeWidth={0.8} strokeLinecap="round" />
+    <path d={`M${x - 4.6} 189.4L${x - 3.6} 186H${x + 3.6}L${x + 4.6} 189.4Z`} fill="#141A20" stroke="#05080B" strokeWidth={0.6} strokeLinejoin="round" />
     <rect x={x - 3.5} y={186 - h} width={7} height={h} rx={1} fill="#2B4FA8" stroke="#05080B" strokeWidth={0.9} />
     <rect x={x + 1} y={187 - h} width={1.5} height={h - 2} fill="#9CB4E8" opacity={0.8} />
     <ellipse cx={x} cy={186 - h} rx={3.5} ry={1.2} fill="#C9D5DE" stroke="#05080B" strokeWidth={0.6} />
-    <path d={`M${x - 1.8} ${186 - h}h3.6M${x} ${185.2 - h}v1.6`} stroke="#5E6A75" strokeWidth={0.5} />
+    <path d={`M${x - 0.7} ${186 - h}h1.4M${x} ${185.3 - h}v1.4`} stroke="#5E6A75" strokeWidth={0.45} />
+    {[-2.2, 2.2].map((dx) => <rect key={dx} x={x + dx - 0.75} y={184.2 - h} width={1.5} height={1.5} rx={0.3} fill="#C9D5DE" stroke="#05080B" strokeWidth={0.4} />)}
   </g>
 ), [x, 186 - h]))
 
@@ -831,13 +840,13 @@ const COIL = gadget('torso', 17, COIL_C, 0, 5, () => (
   </g>
 ), COIL_C)
 
-// Chicote: os fios finos da placa até a turbina e a bateria, presos por uma braçadeira.
-const WIRES: [string, string][] = [['M458 180Q452 188 446 192', '#3A8CFF'], ['M462 180Q456 190 448 196', '#E8C23A'], ['M468 180Q466 192 466 201', '#4AC26A'], ['M486 180Q490 192 488 201', '#D83A2E']]
+// Chicote: os fios finos dos conectores do controlador até a turbina e a bateria, presos por uma braçadeira.
+const WIRES: [string, string][] = [['M464.9 182.8Q452 189 446 192', '#3A8CFF'], ['M466 182.8Q456 190 448 196', '#E8C23A'], ['M467.1 182.8Q466 192 466 201', '#4AC26A'], ['M486 182.8Q490 192 488 201', '#D83A2E']]
 const HARNESS = gadget('torso', 14, [466, 190], 90, 2, () => (
   <g fill="none" strokeLinecap="round">
     {WIRES.map(([d]) => <path key={d} d={d} stroke="#05080B" strokeWidth={2} />)}
     {WIRES.map(([d, color]) => <path key={d} d={d} stroke={color} strokeWidth={1.1} />)}
-    <path d="M455 184.5L466 185" stroke="#14181C" strokeWidth={2.2} />
+    <path d="M457.5 186.6L467 187.6" stroke="#14181C" strokeWidth={2.2} />
   </g>
 ), [460, 186])
 
@@ -936,23 +945,22 @@ const THORAX_COOLANT = gadget('back', 20, [439, 191], 0, 3.2, (n) => {
   )
 }, [439, 191])
 
-// Chicote óptico de dados: seis fibras com bainhas independentes e presilhas de fixação.
+// Chicote óptico de dados: seis fibras com bainhas independentes, saindo do conector de dados do controlador, e
+// presilhas de fixação.
+const FIBERS: [Pt, string][] = [[[467, 184], '#36C9EE'], [[472, 183.5], '#F0B83E'], [[477, 183], '#67D77C'], [[482, 183], '#D56C54'], [[488, 184], '#4C8FE8'], [[493, 185], '#B58BE8']]
 const DATA_LOOM = gadget('torso', 15, [473, 184], 0, 2.5, () => (
   <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-    {[
-      ['M456 179C460 180 463 181 467 184', '#36C9EE'],
-      ['M459 179C464 179.5 468 181 472 183.5', '#F0B83E'],
-      ['M462 179C468 178.8 473 180.5 477 183', '#67D77C'],
-      ['M465 179C472 178.5 478 180.5 482 183', '#D56C54'],
-      ['M468 179C476 179 483 181 488 184', '#4C8FE8'],
-      ['M471 179C480 180 488 182 493 185', '#B58BE8'],
-    ].map(([d, color], k) => (
-      <g key={k}>
-        <path d={d} stroke="#05080B" strokeWidth={1.7} />
-        <path d={d} stroke={color} strokeWidth={0.72} />
-        <path d={d} stroke="#FFFFFF" strokeWidth={0.22} opacity={0.35} transform="translate(-0.25 -0.35)" />
-      </g>
-    ))}
+    {FIBERS.map(([[x, y], color], k) => {
+      const x0 = ECU_PLUGS[0] - 1.4 + k * 0.56
+      const d = `M${num(x0)} 182.8C${num(x0 + 3)} 185 ${x - 6} ${y + 0.5} ${x} ${y}`
+      return (
+        <g key={k}>
+          <path d={d} stroke="#05080B" strokeWidth={1.7} />
+          <path d={d} stroke={color} strokeWidth={0.72} />
+          <path d={d} stroke="#FFFFFF" strokeWidth={0.22} opacity={0.35} transform="translate(-0.25 -0.35)" />
+        </g>
+      )
+    })}
     {[[467,184],[481,183],[493,185]].map(([x,y], k) => (
       <g key={k} transform={`translate(${x} ${y}) rotate(-12)`}>
         <rect x={-1.8} y={-1.75} width={3.6} height={3.5} rx={0.55} fill="#18232D" stroke="#AAB7C2" strokeWidth={0.45} />
@@ -1863,10 +1871,31 @@ const JAW_GUARD: Plate = {
 }
 const UP_FAR: Pt[] = [[262, 80], [282, 60], [302, 48], [318, 24]]
 const UP_NEAR: Pt[] = [[274, 84], [300, 64], [330, 54], [354, 30]]
+/**
+ * LIDAR no encaixe do chifre: o chifre sai da cápsula, e o espelho dentro dela varre o horizonte pela janela escura (o
+ * reflexo que corre por ela); o chifre de lá tem o par, para cobrir o outro lado. A cápsula é do crânio, então fica
+ * como toco depois que o chifre cai.
+ */
+const HORN_DEG = angleOf(UP_NEAR[0], UP_NEAR[1])
+const LIDAR = gadget('head', 20, UP_NEAR[0], HORN_DEG, 6, () => (
+  <g transform={`translate(${pt(UP_NEAR[0])}) rotate(${num(HORN_DEG)})`}>
+    <path d="M-9 0C-9 -5.8 -4 -8.4 2 -8.6L8 -8.2V8.2L2 8.6C-4 8.4 -9 5.8 -9 0Z" fill="url(#cyber-armor)" stroke="#070B10" strokeWidth={1.2} strokeLinejoin="round" />
+    <path d="M6.6 -8.9L8.8 -8.4V8.4L6.6 8.9Z" fill="#1B2935" stroke="#05080B" strokeWidth={0.8} strokeLinejoin="round" />
+    <path d="M-6.5 -5.4C-4 -7.2 0 -7.6 5 -7.5" fill="none" stroke="#A9C4DA" strokeWidth={0.6} strokeLinecap="round" opacity={0.7} />
+    <rect x={-6.4} y={-1.5} width={11.4} height={3} rx={1.4} fill="#04131A" stroke="#05080B" strokeWidth={0.5} />
+    <g className="cyber-power" style={{ '--at': '0.7s' } as CSSProperties}>
+      <rect x={-6} y={-1.15} width={1.1} height={2.3} rx={0.45} fill="#9FEFFF" opacity={0.75}>
+        {!STILL && <animateTransform attributeName="transform" type="translate" values="0 0;9.6 0" dur="0.5s" repeatCount="indefinite" />}
+      </rect>
+    </g>
+    <path d={oval([-5.6, 4.8], 0.7) + oval([3.6, 5.6], 0.7)} fill="#C9D5DE" stroke="#05080B" strokeWidth={0.35} />
+  </g>
+), UP_NEAR[0])
 const HEAD: Piece[] = [
   part('head', 'armor', blade(UP_FAR, 6.5), 6, true),
   part('head', 'frame', slab([272, 82], [290, 52], 1.8, 0.8, 0.2), 12, false, [272, 82]),
-  part('head', 'frame', slab([282, 86], [306, 60], 2.2, 1, 0.2), 12),
+  // A alma do chifre de cá nasce dentro da cápsula do LIDAR, no eixo do chifre.
+  part('head', 'frame', slab(go(UP_NEAR[0], HORN_DEG, 4), go(UP_NEAR[0], HORN_DEG, 38), 2.2, 1, 0.2), 12),
   SKULL_PIECE,
   part('head', 'frame', UPPER_TEETH, 18),
   part('head', 'armor', CHEEK, 9, false, [246, 104]),
@@ -1874,6 +1903,7 @@ const HEAD: Piece[] = [
   ...[[246, 254, 252], [262, 270, 270], [278, 284, 288]].map(([a, b, tip], k) => part('head', 'armor', fin([a, 68 + k * 1.5], [b, 70 + k * 3], [tip, 55 + k * 4]), 10)),
   part('head', 'armor', HELMET, 11, false, [256, 80]),
   part('head', 'armor', blade(UP_NEAR, 8), 6, false, [276, 82]),
+  LIDAR,
   // O engate de fluido fica por último para permanecer visível sobre a carenagem, junto ao pivô do crânio.
   HEAD_COOLANT_LINK,
 ]
