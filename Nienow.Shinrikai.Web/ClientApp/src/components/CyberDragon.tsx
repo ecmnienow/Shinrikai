@@ -10,12 +10,29 @@ import { lerp, oval, ribLine, tube, turn, type Art } from './Skeleton'
  * mecânico do 12 ao 19 e no 20 (derrota) desmonta o que restou. Com menos pontos de vida que degraus, um golpe pula
  * degraus e as peças deles caem juntas. As faixas finais do Dragon caem em degraus inteiros: a 15% (17) as patas de trás
  * caem e ele para; a 5% (19) a cabeça cai.
+ *
+ * Cada falha do corpo é a causa do que ele faz em seguida:
+ * - 13: cai o controlador reserva (ECU-B); o principal (ECU-A, no crânio) segue sozinho, com o led âmbar.
+ * - 15: a bomba da frente se solta e arranca a linha de pressão do distribuidor (OilRupture): o acumulador se esvazia
+ *   pelo furo, as patas perdem a pressão e ele para na postura baixa. No mesmo golpe rompe o arrefecimento e a turbina
+ *   entra em surto.
+ * - 16: cai o barramento do pescoço; o ECU-A perde os sensores do corpo (led vermelho).
+ * - 17: caem o regulador, que deixa a tensão oscilar (turbina e giroscópio piscam), e o motor da bomba de trás:
+ *   as patas de trás, sem pressão, cedem.
+ * - 18: caem os tanques; a turbina, sem querosene, apaga e para de girar (FLAMEOUT) e a bateria descarrega sozinha:
+ *   o olho fica alaranjado e pisca.
+ *   O ligamento nucal rompe e o pescoço cede.
+ * - 19: cai a bateria e só as células auxiliares sobram: tudo esmaece (cyber-drained), menos o olho, que segue piscando
+ *   até a derrota, e a cabeça cai.
  */
 const STEPS = 20
 const FRAME_FROM = 12
 // Último degrau com passada: ao entrar na postura baixa (25% de vida), o chão e o corpo param.
 const MOVING = 14
+// A pressão das patas da frente se perde no primeiro degrau sem passada: é a falha que o faz parar.
+const PRESSURE_LOSS = MOVING + 1
 const PINNED = 17
+const FLAMEOUT = 18
 // O ligamento nucal se rompe e o pescoço cede, ameaçando cair, uma faixa antes de a cabeça cair de vez (SLUMP).
 const SNAPPED = 18
 const SLUMP = 19
@@ -25,8 +42,8 @@ const stepOf = (hp: number, max: number) => (max > 0 && hp > 0 ? Math.min(STEPS 
 const NEON = '#3FF2FF'
 const HOT = '#FF8A3A'
 const SPARK = '#FFF1B0'
-// Olho e chama da turbina: ciano enquanto há armadura, vermelho sem ela, alaranjado e falhando no fim.
-const EYE = (n: number) => (n < FRAME_FROM ? '#62F4FF' : n < PINNED ? '#FF3B3B' : '#FF7A3A')
+// Olho: ciano enquanto há armadura, vermelho sem ela e, sem a turbina (FLAMEOUT, 2 de vida), alaranjado e piscando.
+const EYE = (n: number) => (n < FRAME_FROM ? '#62F4FF' : n < FLAMEOUT ? '#FF3B3B' : '#FF7A3A')
 
 /**
  * Peça de metal: contorno (d, com evenodd para anéis), furos escuros, frestas entre painéis (seams), sombra e brilho,
@@ -689,10 +706,14 @@ function CoolantRupture({ active }: { active: boolean }) {
 const gear = (c: Pt, r: number) => poly(Array.from({ length: 16 }, (_, k) => add(c, polar(k % 2 ? r * 0.72 : r, k * 22.5))))
 const COPPER = '#C8742E'
 
-// Bateria de partida e de picos, de três células com a carga em cada janela: verde, amarela e vermelha conforme o dano a
-// esvazia.
-const BATTERY = gadget('torso', 19, [473, 211], 0, 10, (n) => {
-  const charge = 1 - n / STEPS
+/**
+ * Carga da bateria e das células auxiliares: a turbina a mantém cheia; em surto (degrau 15) o alternador falha e os picos
+ * a gastam; sem chama (FLAMEOUT) ela segura sozinha o que resta.
+ */
+const chargeOf = (n: number) => (n < COOLANT_FAILURE_STEP ? 1 : n < FLAMEOUT ? 0.55 : 0.2)
+// Bateria de partida e de picos, de três células com a carga em cada janela: verde, amarela e vermelha.
+const BATTERY = gadget('torso', SLUMP, [473, 211], 0, 10, (n) => {
+  const charge = chargeOf(n)
   const color = charge > 0.6 ? '#7CFF6A' : charge > 0.3 ? '#E8C23A' : '#FF3B3B'
   return (
     <g>
@@ -716,9 +737,9 @@ const BATTERY = gadget('torso', 19, [473, 211], 0, 10, (n) => {
 }, [473, 210])
 
 /**
- * Controlador reserva (ECU-B) numa caixa vedada de alumínio fundido: aletas de dissipação na tampa, leds de estado
- * atrás de um visor, coxins de borracha nos cantos contra a vibração da passada e, embaixo, os conectores circulares
- * rosqueados: o das fibras de dados, o dos sinais e o da alimentação (ECU_PLUGS).
+ * Controlador reserva (ECU-B) do principal (ECU-A, no crânio), numa caixa vedada de alumínio fundido: aletas de
+ * dissipação na tampa, leds de estado atrás de um visor, coxins de borracha nos cantos contra a vibração da passada e,
+ * embaixo, os conectores circulares rosqueados: o das fibras de dados, o dos sinais e o da alimentação (ECU_PLUGS).
  */
 const ECU_PLUGS = [458, 466, 486]
 const BOARD = gadget('torso', 13, [472, 168], 0, 11, () => (
@@ -801,7 +822,7 @@ const motor = (c: Pt, from: number, spark?: Pt) => gadget('torso', from, c, 0, 6
 // Bomba hidráulica dos pistões da frente, sob o reservatório cromado com o visor do óleo: o motor de cima a gira por um
 // par de engrenagens cônicas (a caixa entre a engrenagem dele e a tampa). Pela linha de baixo a pressão vai ao
 // distribuidor; pela de cima o retorno volta ao reservatório.
-const PUMP = gadget('torso', 15, [403, 226], 90, 6, () => (
+const PUMP = gadget('torso', PRESSURE_LOSS, [403, 226], 90, 6, () => (
   <g>
     <path d="M436 225.8C434 219.5 421 216.5 414.6 218.8" fill="none" stroke="#05080B" strokeWidth={2.6} strokeLinecap="round" />
     <path d="M436 225.8C434 219.5 421 216.5 414.6 218.8" fill="none" stroke="#2B343C" strokeWidth={1.4} strokeLinecap="round" />
@@ -970,10 +991,67 @@ const DATA_LOOM = gadget('torso', 15, [473, 184], 0, 2.5, () => (
   </g>
 ), [475, 183])
 
+/**
+ * A entrada do distribuidor, na ponta de trás do bloco, depois que a bomba se solta (PRESSURE_LOSS): a linha de pressão
+ * dela corre por baixo do bloco até ali, e fica o toco arrancado, com a malha de aço desfiada. No instante do golpe o
+ * acumulador descarrega por ele num jato de óleo (o resto do circuito goteja dele em OilDrip).
+ */
+const OIL = '#E8A94A'
+const OIL_PORT: Pt = [441, 233.6]
+const OIL_LEAK = add(OIL_PORT, [4.6, 2.8])
+const useOilAt = (active: boolean) => useContext(ClockContext).since('oil-rupture', active)
+function OilRupture({ active }: { active: boolean }) {
+  const t0 = useOilAt(active)
+  if (!active) return null
+  return (
+    <g transform={`translate(${pt(OIL_PORT)})`} fill={OIL} stroke="#5A3510" strokeWidth={0.28}>
+      <path d="M0 0Q3 0.6 4.6 2.8" fill="none" stroke="#05080B" strokeWidth={2.6} strokeLinecap="round" />
+      <path d="M0 0Q3 0.6 4.6 2.8" fill="none" stroke="#97A8B5" strokeWidth={1.3} strokeLinecap="round" />
+      <path d="M4.6 2.8l1.4 0.2M4.6 2.8l0.9 1.3M4.6 2.8l1.5 -0.9" fill="none" stroke="#C7D1D9" strokeWidth={0.4} strokeLinecap="round" />
+      {!STILL && ['M4.6 2.8Q9 0 13 3', 'M4.6 2.8Q8 1.6 10.5 6.5', 'M4.6 2.8Q6.5 3.6 7.4 9'].map((path, i) => (
+        <circle key={path} r={0.75 - i * 0.1} opacity={0}>
+          <animateMotion path={path} dur="0.7s" begin={at3(t0 + i * 0.08)} fill="freeze" />
+          <animate attributeName="opacity" values="0;1;0" dur="0.7s" begin={at3(t0 + i * 0.08)} fill="freeze" />
+        </circle>
+      ))}
+    </g>
+  )
+}
+/**
+ * O óleo que sobra no circuito pingando do toco (OilRupture) até o chão, e a poça que cresce embaixo. Fica fora do
+ * tronco, que na postura baixa vai inclinado: from é o toco já levado para fora dele, e as gotas caem na vertical.
+ */
+function OilDrip({ from: [x, y] }: { from: Pt }) {
+  const t0 = useOilAt(true)
+  // A poça fica na linha em que os pés pisam, um pouco abaixo de GROUND.
+  const floor = GROUND + 1.2
+  const fall = floor - y
+  return (
+    <g fill={OIL} stroke="#5A3510" strokeWidth={0.28}>
+      <g transform={`translate(${num(x)} ${num(floor)})`}>
+        <g>
+          <ellipse rx={6} ry={1.1} fill="#6B4414" stroke="#2A1806" strokeWidth={0.3} opacity={0.9} />
+          <ellipse cx={-1.2} cy={-0.3} rx={2.6} ry={0.35} fill="#F4C980" stroke="none" opacity={0.6} />
+          {!STILL && <animateTransform attributeName="transform" type="scale" values="0.1 1;1 1" dur="6s" calcMode="spline" keyTimes="0;1" keySplines=".2 .6 .4 1" begin={at3(t0 + 0.4)} fill="freeze" />}
+        </g>
+      </g>
+      {STILL ? (
+        <path d={oval([x, y + fall * 0.4], 0.7)} />
+      ) : [0, 0.65].map((delay) => (
+        <path key={delay} d="M0 -1.4Q0.75 0 0.75 0.4A0.75 0.75 0 0 1 -0.75 0.4Q-0.75 0 0 -1.4Z" transform={`translate(${num(x)} ${num(y)})`} opacity={0}>
+          <animateMotion path={`M0 0V${num(fall)}`} dur="1.3s" calcMode="spline" keyTimes="0;1" keySplines=".55 0 1 1" begin={at3(t0 + 0.5 + delay)} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.95;1" dur="1.3s" begin={at3(t0 + 0.5 + delay)} repeatCount="indefinite" />
+        </path>
+      ))}
+    </g>
+  )
+}
+
 // Distribuidor hidráulico das patas da frente, sob a turbina: bloco usinado e cinco válvulas, uma para cada cilindro das
 // duas patas e a do acumulador.
-const HYDRAULIC_MANIFOLD = gadget('torso', 17, [426, 231], 0, 12, () => (
+const HYDRAULIC_MANIFOLD = gadget('torso', 17, [426, 231], 0, 12, (n) => (
   <g>
+    <OilRupture active={n >= PRESSURE_LOSS} />
     <path d="M410 225.5L438 225.5L441 228V236L438 238.5H410L407.5 236V228Z" fill="#080D13" stroke="#05080B" strokeWidth={1.1} />
     <rect x={410} y={227} width={28} height={9.4} rx={1.1} fill="#394957" stroke="#B4C1CB" strokeWidth={0.55} />
     <path d="M412 228.5H436M412 235H436" stroke="#111B25" strokeWidth={0.65} />
@@ -1084,7 +1162,7 @@ const POWER_LOOM = gadget('torso', 16, [452, 216], 0, 2, () => (
 const FUEL_TANKS: Piece[] = ([
   { x: 399, y: 164, color: '#55DDF5', label: 'N₂', line: 'M399 158.3C401 150 418 147 420 154.3' },
   { x: 420, y: 160, color: '#E9A34B', label: 'JP-8', line: 'M424.6 164.2C426 168 429 171 431 175' },
-] as const).map(({ x, y, color, label, line }) => gadget('torso', 18, [x, y], -8, 5, () => (
+] as const).map(({ x, y, color, label, line }) => gadget('torso', FLAMEOUT, [x, y], -8, 5, () => (
   <g>
     <path d={line} fill="none" stroke="#05080B" strokeWidth={1.9} strokeLinecap="round" />
     <path d={line} fill="none" stroke="#9FB0BD" strokeWidth={0.8} strokeLinecap="round" />
@@ -1104,12 +1182,13 @@ const FUEL_TANKS: Piece[] = ([
   </g>
 ), [x, y]))
 
-// Células auxiliares inferiores: dois bancos de energia segmentados sob a turbina.
+// Células auxiliares inferiores: dois bancos de energia segmentados sob a turbina. São a última reserva: sem a bateria
+// (SLUMP) só elas mantêm acesos o olho, piscando, e os leds, fracos (cyber-drained), até a derrota.
 const AUX_POWER_CELLS: Piece[] = ([
   { x: 455, y: 237, tone: '#53D8E8' },
   { x: 477, y: 237, tone: '#E8A83E' },
-] as const).map(({ x, y, tone }) => gadget('torso', 19, [x, y], 0, 5, (n) => {
-  const charge = Math.max(0.12, 1 - n / STEPS)
+] as const).map(({ x, y, tone }) => gadget('torso', STEPS, [x, y], 0, 5, (n) => {
+  const charge = n < SLUMP ? chargeOf(n) : 0.12
   return (
     <g transform={`translate(${x} ${y})`}>
       <path d="M-9 -4.2H7L9 -2.2V3.2L7 4.2H-9L-10 -2.8Z" fill="#080F16" stroke="#05080B" strokeWidth={0.9} />
@@ -1791,12 +1870,13 @@ function Visor({ n }: { n: number }) {
   // Na derrota o visor se apaga por completo; o alojamento escuro do crânio permanece visível.
   if (n >= STEPS) return null
   return (
-    <g className="cyber-power" style={{ '--at': '0.9s' } as CSSProperties}>
+    <g className="cyber-power cyber-eye" style={{ '--at': '0.9s' } as CSSProperties}>
       <ellipse cx={232} cy={86.4} rx={12.6} ry={5.7} fill={EYE(n)} opacity={0.38} filter="url(#cyber-glow)" />
       <path d="M220.8 87.4Q229 81.8 243 84.4L240.6 88.9Q230.6 90.1 222.2 89.1Z" fill={EYE(n)} />
       <path d="M225.5 86.2Q232 84.9 239.2 85.6" stroke="#FFFFFF" strokeWidth={0.8} strokeLinecap="round" opacity={0.9} />
       <path d="M231.8 84.9L232.6 88.9" stroke="#D8FAFF" strokeWidth={0.45} opacity={0.8} />
-      {n >= PINNED && !STILL && <animate attributeName="opacity" values="1;0.2;1;1;0.5;1" keyTimes="0;0.08;0.16;0.6;0.66;1" dur="1.3s" repeatCount="indefinite" />}
+      {/* Só na bateria e depois nas células auxiliares, a tensão cai e o olho falha; não esmaece com o resto. */}
+      {n >= FLAMEOUT && !STILL && <animate attributeName="opacity" values="1;0.2;1;1;0.5;1" keyTimes="0;0.08;0.16;0.6;0.66;1" dur="1.3s" repeatCount="indefinite" />}
     </g>
   )
 }
@@ -1877,7 +1957,7 @@ const UP_NEAR: Pt[] = [[274, 84], [300, 64], [330, 54], [354, 30]]
  * como toco depois que o chifre cai.
  */
 const HORN_DEG = angleOf(UP_NEAR[0], UP_NEAR[1])
-const LIDAR = gadget('head', 20, UP_NEAR[0], HORN_DEG, 6, () => (
+const LIDAR = gadget('head', 20, UP_NEAR[0], HORN_DEG, 6, (n) => (
   <g transform={`translate(${pt(UP_NEAR[0])}) rotate(${num(HORN_DEG)})`}>
     <path d="M-9 0C-9 -5.8 -4 -8.4 2 -8.6L8 -8.2V8.2L2 8.6C-4 8.4 -9 5.8 -9 0Z" fill="url(#cyber-armor)" stroke="#070B10" strokeWidth={1.2} strokeLinejoin="round" />
     <path d="M6.6 -8.9L8.8 -8.4V8.4L6.6 8.9Z" fill="#1B2935" stroke="#05080B" strokeWidth={0.8} strokeLinejoin="round" />
@@ -1885,20 +1965,40 @@ const LIDAR = gadget('head', 20, UP_NEAR[0], HORN_DEG, 6, () => (
     <rect x={-6.4} y={-1.5} width={11.4} height={3} rx={1.4} fill="#04131A" stroke="#05080B" strokeWidth={0.5} />
     <g className="cyber-power" style={{ '--at': '0.7s' } as CSSProperties}>
       <rect x={-6} y={-1.15} width={1.1} height={2.3} rx={0.45} fill="#9FEFFF" opacity={0.75}>
-        {!STILL && <animateTransform attributeName="transform" type="translate" values="0 0;9.6 0" dur="0.5s" repeatCount="indefinite" />}
+        {/* Sem a bateria (SLUMP) o motor do espelho para. */}
+        {!STILL && n < SLUMP && <animateTransform attributeName="transform" type="translate" values="0 0;9.6 0" dur="0.5s" repeatCount="indefinite" />}
       </rect>
     </g>
     <path d={oval([-5.6, 4.8], 0.7) + oval([3.6, 5.6], 0.7)} fill="#C9D5DE" stroke="#05080B" strokeWidth={0.35} />
   </g>
 ), UP_NEAR[0])
+/**
+ * Controlador principal (ECU-A), no crânio sob a face: junto dos sensores da cabeça e longe dos golpes no tronco. Caixa
+ * vedada com aletas sobre coxins, e o cabo que entra no crânio pelo respiro. O led diz o que ele ainda comanda: verde
+ * com o reserva (ECU-B) no tronco, âmbar depois que ele cai, vermelho sem o barramento do pescoço (BUS), cego para o
+ * corpo.
+ */
+const ECU_A = gadget('head', 20, [242, 105], 0, 10, (n) => (
+  <g>
+    <path d="M253 104.6C258 104.6 262 104 265 102.6" fill="none" stroke="#05080B" strokeWidth={1.8} strokeLinecap="round" />
+    <path d="M253 104.6C258 104.6 262 104 265 102.6" fill="none" stroke="#3A444E" strokeWidth={1} strokeLinecap="round" />
+    <path d={[[232, 101.2], [252, 101.2], [232, 108.8], [252, 108.8]].map((p) => oval(p as Pt, 1.3)).join('')} fill="#141A20" stroke="#05080B" strokeWidth={0.4} />
+    <rect x={231} y={100.5} width={22} height={9} rx={1.6} fill="url(#cyber-frame)" stroke="#05080B" strokeWidth={1} />
+    <path d={Array.from({ length: 6 }, (_, k) => `M${233.5 + k * 1.9} 102.2V107.8`).join('')} stroke="#141A20" strokeWidth={0.9} />
+    <rect x={245} y={102} width={6} height={3.8} rx={0.6} fill="#05080B" />
+    <circle cx={248} cy={103.9} r={1} fill={n < BOARD.from ? '#7CFF6A' : n < BUS.from ? '#E8C23A' : '#FF3B3B'} className="cyber-neon" />
+    <text x={248} y={108.3} textAnchor="middle" fontSize={1.7} letterSpacing={0.2} fill="#D4E3ED">ECU-A</text>
+  </g>
+))
 const HEAD: Piece[] = [
   part('head', 'armor', blade(UP_FAR, 6.5), 6, true),
   part('head', 'frame', slab([272, 82], [290, 52], 1.8, 0.8, 0.2), 12, false, [272, 82]),
   // A alma do chifre de cá nasce dentro da cápsula do LIDAR, no eixo do chifre.
   part('head', 'frame', slab(go(UP_NEAR[0], HORN_DEG, 4), go(UP_NEAR[0], HORN_DEG, 38), 2.2, 1, 0.2), 12),
   SKULL_PIECE,
+  ECU_A,
   part('head', 'frame', UPPER_TEETH, 18),
-  part('head', 'armor', CHEEK, 9, false, [246, 104]),
+  part('head', 'armor', CHEEK, 9, false, [266, 108]),
   part('head', 'armor', SNOUT, 9, false, [176, 98]),
   ...[[246, 254, 252], [262, 270, 270], [278, 284, 288]].map(([a, b, tip], k) => part('head', 'armor', fin([a, 68 + k * 1.5], [b, 70 + k * 3], [tip, 55 + k * 4]), 10)),
   part('head', 'armor', HELMET, 11, false, [256, 80]),
@@ -2511,16 +2611,23 @@ function Pile({ pieces, n, speed }: { pieces: Piece[]; n: number; speed?: number
  * Microturbina no peito, vista pelo eixo sob a carcaça (HOUSING): o brilho da câmara de combustão, as palhetas fixas
  * do estator em volta e a roda da turbina girando, com o alternador no miolo. A chama pobre de querosene queima azul;
  * com o corpo exposto ela trabalha forçada, rica e vermelha; sem arrefecimento (degrau 15) entra em surto, e parada
- * (degrau 17) falha e quase apaga entre as piscadas. A bateria (BATTERY) só cobre os picos e a partida.
+ * (degrau 17) falha e quase apaga entre as piscadas. Sem os tanques (FLAMEOUT) a chama morre: a câmara esfria, a roda
+ * perde o giro até parar e o surto acaba, porque não há mais o que queimar. A bateria (BATTERY) cobre os picos e a
+ * partida, e o que resta depois disso.
  */
+// Cor do que só brilhava com a chama acesa, depois do FLAMEOUT.
+const EMBER = '#4A3A36'
 function Core({ n }: { n: number }) {
   const red = n >= FRAME_FROM
   const unstable = n >= COOLANT_FAILURE_STEP
+  const out = n >= FLAMEOUT
+  const surging = unstable && !out && !STILL
   const beat = n >= PINNED ? 0.45 : red ? 0.9 : 1.8
   const tone = red ? '-red' : ''
-  const active = red ? '#FF8A63' : '#A9F8FF'
+  const active = out ? '#5C4A44' : red ? '#FF8A63' : '#A9F8FF'
   const unstableTone = red ? '#FF8A63' : '#F0B85C'
   const t0 = useRuptureAt(unstable)
+  const tOut = useContext(ClockContext).since('flameout', out)
   const instabilityBegin = at3(t0 + COOLANT_DAMAGE_DURATION)
   return (
     <g className="cyber-power" transform={`translate(${pt(CORE)})`} style={{ '--at': '-0.4s' } as CSSProperties}>
@@ -2528,7 +2635,7 @@ function Core({ n }: { n: number }) {
         {/* Sem o líquido circulando, a turbina superaquece e entra em surto: pulsos irregulares de chama e de rotação.
             Começam COOLANT_DAMAGE_DURATION depois da ruptura, o tempo de a câmara esquentar sem o líquido (ver o brilho
             de calor abaixo), contados do mesmo instante em que a mangueira rompe e o fluxo para. */}
-        {unstable && !STILL && (
+        {surging && (
           <>
             <animateTransform
               attributeName="transform"
@@ -2550,12 +2657,19 @@ function Core({ n }: { n: number }) {
           </>
         )}
       {/* Brilho da câmara de combustão anular, a camisa dela e os oito injetores de combustível em volta. */}
-      <circle r={31} fill={`url(#cyber-core${tone})`} opacity={unstable && STILL ? 0.34 : 0.52}>
-        {!STILL && <animate attributeName="r" values="27;33;27" dur={`${beat}s`} repeatCount="indefinite" />}
-        {unstable && !STILL && <animate attributeName="opacity" values="0.52;0.27;0.68;0.2;0.52" keyTimes="0;0.18;0.42;0.7;1" dur="0.74s" begin={instabilityBegin} repeatCount="indefinite" />}
-      </circle>
+      {out ? (
+        // Câmara apagada: a brasa da camisa esfria a partir do instante em que a chama morre.
+        <circle r={27} fill={`url(#cyber-core${tone})`} opacity={0.05}>
+          {!STILL && <animate attributeName="opacity" values="0.52;0.05" dur="2.5s" begin={at3(tOut)} fill="freeze" />}
+        </circle>
+      ) : (
+        <circle r={31} fill={`url(#cyber-core${tone})`} opacity={unstable && STILL ? 0.34 : 0.52}>
+          {!STILL && <animate attributeName="r" values="27;33;27" dur={`${beat}s`} repeatCount="indefinite" />}
+          {surging && <animate attributeName="opacity" values="0.52;0.27;0.68;0.2;0.52" keyTimes="0;0.18;0.42;0.7;1" dur="0.74s" begin={instabilityBegin} repeatCount="indefinite" />}
+        </circle>
+      )}
       {/* Calor subindo desde a ruptura: a câmara sem líquido acende até o instante do surto. */}
-      {unstable && (
+      {unstable && !out && (
         <circle r={24} fill="url(#cyber-flash)" opacity={STILL ? 0.4 : 0}>
           {!STILL && <animate attributeName="opacity" values="0;0.5" dur={`${COOLANT_DAMAGE_DURATION}s`} begin={at3(t0)} fill="freeze" />}
         </circle>
@@ -2565,15 +2679,15 @@ function Core({ n }: { n: number }) {
       {Array.from({ length: 8 }, (_, k) => (
         <g key={k} transform={`rotate(${k * 45})`}>
           <rect x={-1.55} y={-32.2} width={3.1} height={6.3} rx={0.7} fill="#202D38" stroke="#05080B" strokeWidth={0.55} />
-          <path d="M-0.7 -30.9H0.7M-0.7 -28.7H0.7" stroke={red ? '#FF885F' : '#65E9FF'} strokeWidth={0.7} />
-          <circle cx={0} cy={-26.2} r={0.82} fill={red ? '#FF8A61' : '#C4F8FF'} />
+          <path d="M-0.7 -30.9H0.7M-0.7 -28.7H0.7" stroke={out ? EMBER : red ? '#FF885F' : '#65E9FF'} strokeWidth={0.7} />
+          <circle cx={0} cy={-26.2} r={0.82} fill={out ? EMBER : red ? '#FF8A61' : '#C4F8FF'} />
         </g>
       ))}
       <circle r={25.5} fill="none" stroke={red ? '#8D3E31' : '#286B81'} strokeWidth={1.15} strokeDasharray="7 2 1 2" opacity={0.8} />
-      <circle r={22} fill="none" stroke={red ? '#FF6849' : '#54DFF4'} strokeWidth={0.65} strokeDasharray="1.2 2.2" opacity={0.72} />
+      <circle r={22} fill="none" stroke={out ? EMBER : red ? '#FF6849' : '#54DFF4'} strokeWidth={0.65} strokeDasharray="1.2 2.2" opacity={0.72} />
       <g>
         <circle r={18.4} fill="none" stroke={active} strokeWidth={0.9} strokeDasharray="11 2.4 2 2.4" opacity={0.9}>
-          {!STILL && <animateTransform attributeName="transform" type="rotate" values="0;360" dur={`${beat * 3}s`} repeatCount="indefinite" />}
+          {!STILL && !out && <animateTransform attributeName="transform" type="rotate" values="0;360" dur={`${beat * 3}s`} repeatCount="indefinite" />}
         </circle>
         <circle r={15.8} fill="none" stroke={red ? '#A83C2C' : '#2A8297'} strokeWidth={0.65} strokeDasharray="2 1.8" opacity={0.85} />
       </g>
@@ -2591,7 +2705,7 @@ function Core({ n }: { n: number }) {
           <g key={k}>
             <path d={`M${num(x0)} ${num(y0)}L${num(x1)} ${num(y1)}`} stroke="#07131B" strokeWidth={2.1} strokeLinecap="round" />
             <path d={`M${num(x0)} ${num(y0)}L${num(x1)} ${num(y1)}`} stroke={active} strokeWidth={k % 3 === 0 ? 1.15 : 0.62} strokeLinecap="round" opacity={k % 3 === 0 ? 1 : 0.58} />
-            <circle cx={num(x1)} cy={num(y1)} r={k % 3 === 0 ? 1.05 : 0.62} fill={red ? '#FF9B7F' : '#D5FCFF'} />
+            <circle cx={num(x1)} cy={num(y1)} r={k % 3 === 0 ? 1.05 : 0.62} fill={out ? EMBER : red ? '#FF9B7F' : '#D5FCFF'} />
           </g>
         )
       })}
@@ -2600,7 +2714,10 @@ function Core({ n }: { n: number }) {
         <g>
           <circle r={10.3} fill="#08131B" stroke={unstable && !red && STILL ? '#B98743' : red ? '#C94A34' : '#3A9BB0'} strokeWidth={0.9} />
           <circle r={8.2} fill="none" stroke={unstable && !red && STILL ? '#E5B65E' : red ? '#FF795B' : '#6DEBFF'} strokeWidth={1.1} strokeDasharray="3.8 1.5" />
-          {!STILL && <animateTransform attributeName="transform" type="rotate" values="0;-360" dur={`${beat * 1.7}s`} repeatCount="indefinite" />}
+          {/* Sem chama, a roda perde o giro pela inércia até parar. */}
+          {!STILL && (out
+            ? <animateTransform attributeName="transform" type="rotate" values="0;-420" dur="3.2s" calcMode="spline" keyTimes="0;1" keySplines=".1 .6 .3 1" begin={at3(tOut)} fill="freeze" />
+            : <animateTransform attributeName="transform" type="rotate" values="0;-360" dur={`${beat * 1.7}s`} repeatCount="indefinite" />)}
           {Array.from({ length: 14 }, (_, k) => {
             const a = (k * 360 / 14 * Math.PI) / 180
             const p1 = [Math.cos(a) * 3.4, Math.sin(a) * 3.4]
@@ -2609,10 +2726,10 @@ function Core({ n }: { n: number }) {
             return <path key={k} d={`M${num(p1[0])} ${num(p1[1])}Q${num(p2[0])} ${num(p2[1])} ${num(p3[0])} ${num(p3[1])}`} fill="none" stroke={k % 2 ? '#85C9DA' : '#E4F8FF'} strokeWidth={0.7} opacity={0.9} />
           })}
         </g>
-        {unstable && !STILL && <animateTransform attributeName="transform" type="rotate" values="0;2.8;-2.2;3.6;-1.4;0" keyTimes="0;0.18;0.39;0.62;0.82;1" dur="0.72s" begin={instabilityBegin} repeatCount="indefinite" additive="sum" />}
+        {surging && <animateTransform attributeName="transform" type="rotate" values="0;2.8;-2.2;3.6;-1.4;0" keyTimes="0;0.18;0.39;0.62;0.82;1" dur="0.72s" begin={instabilityBegin} repeatCount="indefinite" additive="sum" />}
       </g>
-      {/* O anel de instabilidade surge somente depois do pulso de ruptura da refrigeração. */}
-      {unstable && (
+      {/* O anel de instabilidade surge somente depois do pulso de ruptura da refrigeração e some com a chama. */}
+      {unstable && !out && (
         <g>
           <circle r={5.25} fill="none" stroke={unstableTone} strokeWidth={0.85} strokeDasharray="1.1 1.6" opacity={STILL ? 0.82 : 0}>
             {!STILL && <animate attributeName="opacity" values="0;0.85;0.2;0.72;0.12;0.9;0.18" keyTimes="0;0.08;0.22;0.42;0.58;0.78;1" dur="0.78s" begin={instabilityBegin} repeatCount="indefinite" />}
@@ -2622,9 +2739,9 @@ function Core({ n }: { n: number }) {
           </path>
         </g>
       )}
-      <circle r={4.4} fill={unstable && !red && STILL ? '#D8C28D' : red ? '#FFD8C8' : '#E8FFFF'} stroke={unstable && !red && STILL ? '#F0B85C' : red ? '#FF7758' : '#65EFFF'} strokeWidth={0.7}>
-        {n >= PINNED && !STILL && <animate attributeName="opacity" values="1;0.15;1;0.6;1;0.1;1" keyTimes="0;0.1;0.2;0.45;0.5;0.8;1" dur="1.1s" repeatCount="indefinite" />}
-        {unstable && !STILL && (
+      <circle r={4.4} fill={out ? '#2E2420' : unstable && !red && STILL ? '#D8C28D' : red ? '#FFD8C8' : '#E8FFFF'} stroke={out ? EMBER : unstable && !red && STILL ? '#F0B85C' : red ? '#FF7758' : '#65EFFF'} strokeWidth={0.7}>
+        {n >= PINNED && !out && !STILL && <animate attributeName="opacity" values="1;0.15;1;0.6;1;0.1;1" keyTimes="0;0.1;0.2;0.45;0.5;0.8;1" dur="1.1s" repeatCount="indefinite" />}
+        {surging && (
           <>
             <animate attributeName="opacity" values="1;0.5;0.98;0.18;0.86;0.28;1" keyTimes="0;0.12;0.29;0.47;0.65;0.84;1" dur="0.86s" begin={instabilityBegin} repeatCount="indefinite" />
             <animate attributeName="r" values="4.4;5.25;3.65;5.05;3.8;4.9;4.4" keyTimes="0;0.14;0.31;0.49;0.68;0.86;1" dur="0.86s" begin={instabilityBegin} repeatCount="indefinite" />
@@ -2853,6 +2970,8 @@ const lookOf = (n: number, drop: Drop, power: Power): DragonLook => ({
           aparece quando os dois caem, e cai com o resto do ligamento. */}
       {n >= FRONT_FINS && n < SNAPPED && wireRope(open([neck(NUCHAL_RUN[8]), thorax(WITHERS_TIP)]), 1.2)}
       {n >= SNAPPED && frayed(thorax(WITHERS_TIP), add(thorax(WITHERS_TIP), [-2.5, 7]), 1.2)}
+      {/* O óleo do distribuidor, enquanto ele está no corpo (cai no 17), pinga do toco até o chão. */}
+      {n >= PRESSURE_LOSS && n < PINNED && <OilDrip from={thorax(OIL_LEAK)} />}
     </>
   ),
   sag: () => (n === SNAPPED ? NECK_SAG : undefined),
@@ -3017,7 +3136,7 @@ export function CyberDragon(props: { hp: number; max: number; event: DragonEvent
   const look = useMemo(() => lookOf(n, drop, power), [n, drop, power])
   // Levantando, segue ligando: as animações do arranque (cyber-boot) não recomeçam.
   return (
-    <div className={`bone-lair cyber-lair ${power === 'stand' ? 'cyber-boot cyber-stand' : `cyber-${power}`}`}>
+    <div className={`bone-lair cyber-lair ${power === 'stand' ? 'cyber-boot cyber-stand' : `cyber-${power}`}${n >= SLUMP ? ' cyber-drained' : ''}`}>
       {power !== 'on' && <Dock booting={power !== 'off'} />}
       <Dragon {...props} look={look} />
     </div>

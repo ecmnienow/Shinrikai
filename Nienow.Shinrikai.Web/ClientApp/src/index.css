@@ -326,6 +326,9 @@ details { margin-top: 0.75rem; }
    piscando. A pele de energia da asa tremeluz. */
 .cyber-neon { animation: cyber-hum 2.4s ease-in-out infinite; }
 @keyframes cyber-hum { 50% { opacity: 0.6; } }
+/* Sem a bateria, só nas células auxiliares: neon e turbina piscam uma última vez e ficam fracos; o olho segue aceso. */
+.cyber-drained .cyber-neon, .cyber-drained .cyber-power:not(.cyber-eye) { animation: cyber-drain 1.6s steps(1, end) forwards; }
+@keyframes cyber-drain { 0% { opacity: 1; } 12% { opacity: 0.2; } 22% { opacity: 0.9; } 40% { opacity: 0.15; } 55% { opacity: 0.6; } 75%, 100% { opacity: 0.22; } }
 .cyber-pile .cyber-neon { animation: cyber-die 1.4s steps(1, end) forwards; }
 @keyframes cyber-die { 0% { opacity: 1; } 15% { opacity: 0.2; } 25% { opacity: 1; } 40% { opacity: 0.1; } 55% { opacity: 0.7; } 70%, 100% { opacity: 0.08; } }
 .cyber-burst { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cyber-burst 0.5s ease-out var(--delay); }
