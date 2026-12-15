@@ -1373,11 +1373,11 @@ function CervicalRootCoupling({ thorax, neck }: { thorax: Pt; neck: Pt }) {
   const upper = side(1)
   const lower = side(-1).reverse()
   const shell = `M${pt(upper[0])}${upper.slice(1).map((p) => `L${pt(p)}`).join('')}L${lower.map((p) => pt(p)).join('L')}Z`
-  const rails = (sign: number) => samples(12).map((t) => {
+  const rails = (sign: number) => open(samples(12).map((t): Pt => {
     const c = center(t)
     const w = sign * half(t) * 0.68
-    return pt([c[0] + nx * w, c[1] + ny * w])
-  }).join('L')
+    return [c[0] + nx * w, c[1] + ny * w]
+  }))
   const crossbars = [0.24, 0.5, 0.76].map((t) => {
     const c = center(t)
     const h = half(t) * 0.94
