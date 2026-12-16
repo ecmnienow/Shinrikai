@@ -314,10 +314,10 @@ function Pallet({ ride, h }: { ride: Ride; h: number }) {
 export function Rampage({ speed }: { speed: number }) {
   const clock = useContext(ClockContext)
   const live = speed > 0 && !STILL
-  const cycle = useContext(GaitContext)
+  const { cycle, step: { push } } = useContext(GaitContext)
   const walk = live ? parseFloat(clock.run('walk', cycle)) : 0
-  // O pé pousa à frente do repouso a metade do que o chão corre durante o apoio.
-  const reach = (speed * (1 - GAIT_SWING) * cycle) / 2
+  // O pé pousa à frente do repouso a metade do que o chão corre durante o apoio, menos o recuo do passo.
+  const reach = ((1 - push) * speed * (1 - GAIT_SWING) * cycle) / 2
   const [front, hind] = [toes(FRONT_LIMB) - reach, toes(HIND_LIMB) - reach]
   // A pata da frente de cá pousa no começo da passada (GAIT_PHASES: 0,25 + 0,75 de apoio), a de trás um quarto depois.
   const belt = useBelt(speed, cycle, walk, [2, 9, 16], front)

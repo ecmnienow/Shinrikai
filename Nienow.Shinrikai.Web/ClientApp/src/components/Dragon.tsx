@@ -63,7 +63,7 @@ const [HEAD_X, HEAD_Y] = spin(NECK_ROOT, HEAD_TILT[3], HEAD_ORIGIN)
 // Onde a cabeça estava, presa ao pescoço do corpo que se arrasta, quando se soltou.
 const HEAD_LOOSE = `translate(${num(ROOT_X - HEAD_X - 24)} ${num(ROOT_Y - HEAD_Y)}) rotate(${HEAD_TILT[3]} ${pt(HEAD_ORIGIN)})`
 // Movimento parado (cabeça, passos, cauda, asa): amplitude e duração do ciclo por faixa; derrotado, não se mexe.
-const AMPLITUDE = [1, 0.7, 0.45, 0.2, 0]
+export const AMPLITUDE = [1, 0.7, 0.45, 0.2, 0]
 const CYCLE = [1.3, 1.6, 2.2, 3, 3]
 // Contorno fino e escuro só para separar a silhueta; o volume vem dos degradês e das escamas.
 export const EDGE = '#2A0E0B'
@@ -700,7 +700,7 @@ const RESTING = { front: fk(FRONT_LIMB.rest, FRONT_LIMB.dead), hind: fk(HIND_LIM
 // As quatro fases espaçadas em 0,25 não se sobrepõem, evitando tirar simultaneamente as duas patas do mesmo lado.
 const REACH = 13
 // Velocidade do chão (px/s): o pé apoiado corre para trás com ele, durante toda a janela de apoio.
-const groundSpeed = (s: number, cycle: number) => (2 * REACH * AMPLITUDE[s]) / ((1 - GAIT_SWING) * cycle)
+const groundSpeed = (s: number, cycle: number, reach: number) => (2 * REACH * reach * AMPLITUDE[s]) / ((1 - GAIT_SWING) * cycle)
 
 /**
  * Pose no instante p do ciclo (0 a 1). O dragão anda sem sair do lugar: quem corre é o chão. Apoiado, o pé fica preso
@@ -708,16 +708,20 @@ const groundSpeed = (s: number, cycle: number) => (2 * REACH * AMPLITUDE[s]) / (
  * chão com os dedos pendendo e volta à frente. A raiz desce com o corpo (bob) e o cotovelo é resolvido entre ela e o
  * punho, então a pata dobra sozinha quando o peso cai sobre ela.
  */
-const stride = (rest: Pt[], p: number, bob: number, pitch: number, a: number) => {
+// Passo (look.step muda): quanto o nó dos dedos sobe no meio dele, na amplitude cheia; que fração do alcance ele
+// recua, para o pé pousar mais perto e sair mais atrás; e quantas vezes REACH ele alcança (a passada e o chão juntos).
+export type Step = { lift: number; push: number; reach: number }
+const STEP: Step = { lift: 7, push: 0, reach: 1 }
+const stride = (rest: Pt[], p: number, bob: number, pitch: number, a: number, { lift, push, reach }: Step) => {
   const swing = p < GAIT_SWING
   const u = swing ? p / GAIT_SWING : (p - GAIT_SWING) / (1 - GAIT_SWING)
   const ease = (1 - Math.cos(Math.PI * u)) / 2
   // sin² em vez de sin: o pé sai e pousa com velocidade vertical zero, sem bater no chão.
   const w = swing ? Math.sin(Math.PI * u) ** 2 * a : 0
-  const dx = (swing ? 1 - 2 * ease : 2 * u - 1) * REACH * a
+  const dx = ((swing ? 1 - 2 * ease : 2 * u - 1) + push) * REACH * reach * a
   const roll = (swing ? 12 * (1 - u) + 14 * Math.sin(Math.PI * u) : 12 * clamp((u - 0.6) / 0.4)) * a
   const root = spin([rest[0][0], rest[0][1] + bob], pitch, HIP_BALANCE_PIVOT)
-  const knuckle: Pt = [rest[3][0] + dx, rest[3][1] - 7 * w]
+  const knuckle: Pt = [rest[3][0] + dx, rest[3][1] - lift * w]
   const wrist = add(knuckle, polar(-dist(rest[2], rest[3]), angleOf(rest[2], rest[3]) - roll))
   const [wx, wy] = [rest[2][0] - rest[0][0], rest[2][1] - rest[0][1]]
   const bend = Math.sign(wx * (rest[1][1] - rest[0][1]) - wy * (rest[1][0] - rest[0][0]))
@@ -726,14 +730,14 @@ const stride = (rest: Pt[], p: number, bob: number, pitch: number, a: number) =>
 }
 // Quadros do passo (o último repete o primeiro, para o laço não saltar); sem movimento, só a pose em pé; derrotado,
 // deitada; com uma pose fixa (pose), só ela.
-export const gaitPose = (rest: Pt[], phase: number, progress: number, stage: number): Pt[] =>
-  stride(rest, (progress + phase) % 1, bobOf(progress, stage), hipBalanceAt(progress, stage), AMPLITUDE[stage])
+export const gaitPose = (rest: Pt[], phase: number, progress: number, stage: number, step = STEP): Pt[] =>
+  stride(rest, (progress + phase) % 1, bobOf(progress, stage), hipBalanceAt(progress, stage), AMPLITUDE[stage], step)
 
-const posesOf = (limb: Limb, phase: number, s: number, pose?: Pt[]) => {
+const posesOf = (limb: Limb, phase: number, s: number, pose: Pt[] | undefined, step: Step) => {
   if (s === 4) return [fk(limb.rest, limb.dead)]
   if (pose) return [pose]
   if (STILL) return [limb.rest]
-  return samples(GAIT_FRAMES).map((p) => gaitPose(limb.rest, phase, p, s))
+  return samples(GAIT_FRAMES).map((p) => gaitPose(limb.rest, phase, p, s, step))
 }
 
 /**
@@ -1059,8 +1063,8 @@ function Horn({ part, shade }: { part: { outline: string; rings: string }; shade
  */
 export type Clock = { now: number; run: (channel: string, dur: number, keepTime?: boolean) => string; phase: (channel: string, at?: number) => number; since: (mark: string, on: boolean) => number }
 export const ClockContext = createContext<Clock>({ now: 0, run: () => '0s', phase: () => 0, since: () => 0 })
-// Duração do ciclo de passos agora: o da faixa (GAIT_CYCLE) ou o da aparência (look.gait).
-export const GaitContext = createContext(CYCLE[0])
+// Passada agora: a duração do ciclo, a da faixa (GAIT_CYCLE) ou a da aparência (look.gait), e o passo (Step).
+export const GaitContext = createContext({ cycle: CYCLE[0], step: STEP })
 function useClock(svg: RefObject<SVGSVGElement | null>): Clock {
   const cycles = useRef(new Map<string, { start: number; dur: number }>()).current
   const marks = useRef(new Map<string, number>()).current
@@ -1242,7 +1246,7 @@ function Vertebra({ moves, dur, children }: { moves: { at: string; squash: strin
  */
 function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra }: { s: number; fill: string; belly: string; blade: string; back?: boolean; bones?: (k: number) => ReactNode; pose?: number; plume?: ReactNode; vertebra?: (k: number, s: number) => ReactNode }) {
   const art = TAIL_ART[pose]
-  const cycle = useContext(GaitContext)
+  const { cycle } = useContext(GaitContext)
   const dur = `${cycle}s`
   const clock = useContext(ClockContext)
   const tailId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
@@ -1339,9 +1343,10 @@ function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra }:
  * ossos e as partes dela apareciam em lugares diferentes.
  */
 function Leg({ limb, kind, phase, s, fill, fields, rot, shin, loose, bones, pose, turn = 0, dx = 0, dy = 0 }: { limb: Limb; kind: 'front' | 'hind'; phase: number; s: number; fill: string; fields?: Field[]; rot?: ReactNode; shin?: (k: number) => ReactNode; loose?: boolean; bones?: (k: number, poses?: Pt[][]) => ReactNode; pose?: Pt[]; turn?: number; dx?: number; dy?: number }) {
-  const poses = posesOf(limb, phase, s, pose).map((j) => (turn ? j.map((p) => rotatePoint(p, limb.origin, turn)) : j))
+  const { cycle, step } = useContext(GaitContext)
+  const poses = posesOf(limb, phase, s, pose, step).map((j) => (turn ? j.map((p) => rotatePoint(p, limb.origin, turn)) : j))
   const def = useDef()
-  const dur = `${useContext(GaitContext)}s`
+  const dur = `${cycle}s`
   const moves = (k: number) => poses.map((j) => boneMove(limb.rest, j, k))
   const arc = useSettle(poses, sigOf(poses.map(String)), 'walk')
   const spin = useSettle([turn], `${turn}`, 'walk')
@@ -1635,7 +1640,7 @@ function HipBalance({ s, active, feet, children }: { s: number; active: boolean;
   const phaseTimes = samples(GAIT_FRAMES)
   const angles = active ? phaseTimes.map((p) => String(num((feet ? -1 : 1) * hipBalanceAt(p, s)))) : ['0']
   const move = useSettle(angles, angles.join('|'), 'walk', active ? phaseTimes : undefined)
-  const cycle = useContext(GaitContext)
+  const { cycle } = useContext(GaitContext)
   const begin = active ? clock.run('walk', cycle) : undefined
   const transformOf = (angle: string) => `${angle} ${HIP_BALANCE_PIVOT[0]} ${HIP_BALANCE_PIVOT[1]}`
   return (
@@ -1653,7 +1658,7 @@ function WingCounterRoll({ s, active, children }: { s: number; active: boolean; 
   const phaseTimes = samples(GAIT_FRAMES)
   const angles = active ? phaseTimes.map((p) => String(num(wingCounterRoll(p, s)))) : ['0']
   const move = useSettle(angles, angles.join('|'), 'walk', active ? phaseTimes : undefined)
-  const cycle = useContext(GaitContext)
+  const { cycle } = useContext(GaitContext)
   const begin = active ? clock.run('walk', cycle) : undefined
   const transformOf = (angle: string) => `${angle} ${SHOULDER[0]} ${SHOULDER[1]}`
   const cycleValues = angles.map(transformOf).join(';')
@@ -1735,6 +1740,8 @@ export type DragonLook = {
   detach?: Partial<Record<DragonPart, number>>
   /** Passada no lugar da da faixa: a faixa cujo passo (amplitude e balanço) ela usa e a duração do ciclo. */
   gait?: { band: number; cycle: number }
+  /** Passo no lugar de STEP: altura do pé e recuo. */
+  step?: Step
   crawl?: number
   /** Congela a passada assim que a aparência entra na postura baixa (crawl). */
   stopAtCrawl?: boolean
@@ -2026,7 +2033,8 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const crawling = (look.crawl !== undefined && s >= look.crawl && s < 4) || late > 0
   const gaitStopped = STILL || look.rest || late > 0 || (look.stopAtCrawl === true && crawling)
   const { band, cycle } = look.gait ?? { band: s, cycle: CYCLE[s] }
-  const pace = gaitStopped ? 0 : groundSpeed(band, cycle)
+  const step = look.step ?? STEP
+  const pace = gaitStopped ? 0 : groundSpeed(band, cycle, step.reach)
   const dash = pace > 0 ? Number(num(24 / pace)) : 0
   const dashBegin = clock.run('dash', dash)
   const motion = { '--amp': gaitStopped ? 0 : AMPLITUDE[band], '--cycle': `${cycle}s` } as CSSProperties
@@ -2106,7 +2114,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const head = <Swing deg={s < 4 ? look.nod ?? 0 : 0} origin={NAPE} dur={2.9} begin={0}><g transform={HEAD_FIT}><DragonHead s={s} look={look} fire={fire} fireBegin={fireBegin} jaw={jaw} /></g></Swing>
   return (
     <ClockContext.Provider value={clock}>
-    <GaitContext.Provider value={cycle}>
+    <GaitContext.Provider value={{ cycle, step }}>
     <DefsScope.Provider value={scope}>
     <svg ref={svg} className={`dragon ${s === 4 || look.rest ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" overflow="visible" role="img" aria-label={`${look.name} com ${hp} de ${max} pontos de vida`}>
       <defs>
