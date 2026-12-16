@@ -133,7 +133,7 @@ const BLOOD_TRAIL = [[262, 3], [300, 2], [338, 3.6], [352, 1.6], [391, 2.6], [43
 const TUFTS = [[-40, -36, 120], [-12, -54, -80], [26, -44, 160], [44, -20, -140], [-30, -8, 60], [8, -64, 200]]
 // Dedos de poeira levantados pelo corpo ao desabar.
 const FALL_DUST = [[270, 0], [320, 1], [380, 2], [440, 3], [500, 4], [560, 5]]
-// Hototogisu (cuco) que cruza a lua na derrota: no Heike, foi o canto dele que ouviram quando Yorimasa recebeu a espada pela façanha.
+// Hototogisu (cuco) que cruza a lua na derrota (lore.ts).
 const CUCKOO = 'M0 0 C4 -2 10 -2 14 0 L22 -1 L16 2 C12 4 5 4 0 0Z'
 const CUCKOO_WING = 'M6 -1 C8 -8 13 -11 18 -12 C15 -7 12 -3 10 0Z'
 
@@ -591,9 +591,9 @@ function Morph({ d, frames, dur, ...rest }: { d: string; frames?: string; dur: n
   )
 }
 
-// Flecha cravada com a ponta na origem e a haste saindo no ângulo a: bambu com nós e penas de falcão listradas,
-// como as de Minamoto no Yorimasa, que abateu o Nue com um tiro. Cravada, balança com o passo (pela ponta); kabura
-// é a flecha assobiadora em voo, com o bulbo furado atrás da ponta e o assobio no ar.
+// Flecha cravada com a ponta na origem e a haste saindo no ângulo a: bambu com nós e penas de falcão listradas.
+// Cravada, balança com o passo (pela ponta); kabura é a flecha assobiadora em voo, com o bulbo furado atrás da ponta e
+// o assobio no ar.
 function Arrow({ x, y, a, kabura = false }: { x: number; y: number; a: number; kabura?: boolean }) {
   return (
     <g className={kabura ? undefined : 'nue-arrow'} style={{ transformOrigin: `${x}px ${y}px` }}>
@@ -628,8 +628,8 @@ function Print({ x }: { x: number }) {
     </g>
   )
 }
-// Utsubo-bune: o tronco escavado onde, no conto, selaram o corpo do Nue para largá-lo no rio, com as cordas e os
-// ofuda que o prendem e a ponta da cauda de serpente ainda saindo pela fresta.
+// Utsubo-bune: o tronco escavado que sela o corpo do Nue, com as cordas e os ofuda que o prendem e a ponta da cauda de
+// serpente ainda saindo pela fresta.
 const BOAT = 'M228 300C218 296 218 274 232 268H490C504 272 506 296 494 300Z'
 const BOAT_ROPES = [272, 362, 452]
 
@@ -653,8 +653,8 @@ function useTurnOn(on: boolean, ms: number) {
 const PRINTS = [446, 398, 350, 302, 254]
 
 /**
- * Nue da batalha, alternativa ao dragão com o mesmo contrato, no pátio do palácio à noite (`Seiryoden`): quimera do
- * Heike monogatari, com cara de macaco, corpo de tanuki, patas de tigre e cauda de serpente. Quatro pernas compridas,
+ * Nue da batalha, alternativa ao dragão com o mesmo contrato, no pátio do palácio à noite (`Seiryoden`): quimera com
+ * cara de macaco, corpo de tanuki, patas de tigre e cauda de serpente. Quatro pernas compridas,
  * articuladas como as de gato (espádua ou quadril, cotovelo ou jarrete alto, pulso): coxa e espádua inclinam e esticam
  * com elas e, de pé, seguem a silhueta do corpo sob o pelo do tanuki, e elas afinam até o pulso; cada pata, bem mais
  * larga que ele, é uma luva baixa com quatro dedos em lobos (a da frente com esporão), num passeio de tigre com os pés
@@ -677,7 +677,7 @@ const PRINTS = [446, 398, 350, 302, 254]
  */
 export function Nue({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
   const s = stageOf(hp, max)
-  // Acima de 87,5% da vida é a isca: o palácio na hora do boi, sem o Nue; ao sair dela ele desce da nuvem uma vez.
+  // Acima de 87,5% da vida é a isca: o palácio sem o Nue; ao sair dela ele desce da nuvem uma vez.
   const lure = hp > max * LURE
   const reveal = useTurnOn(!lure, 2600)
   const fur = FUR[s]
@@ -1145,7 +1145,7 @@ export function Nue({ hp, max, event }: { hp: number; max: number; event: Dragon
                       {s >= 2 && <path className="nue-drip" d="M383 220 q2 4 0 6 q-2 -2 0 -6Z" fill={BLOOD} />}
                       {s >= 3 && <ellipse cx="314" cy="214" rx="12" ry="9" fill="#4A2A3A" opacity={0.35} />}
                       {s >= 2 && <Arrow x={404} y={192} a={150} />}
-                      {/* Na derrota, as nove estocadas com que Ii no Hayata acabou com o Nue, segundo o Heike. */}
+                      {/* Na derrota, as nove estocadas de espada no flanco. */}
                       {s === 4 && STABS.map(([x, y], i) => (
                         <g key={i}>
                           <path d={`M${x} ${y}l5 -3.4`} stroke="#2A0C0A" strokeWidth={1.6} strokeLinecap="round" />

@@ -3154,9 +3154,8 @@ const GAUGE = (
 )
 /**
  * Doca, no desenho de baixo enquanto ele está desligado: a fábrica calma, o pórtico amarelo e preto com a talha, o
- * console de manutenção com o manômetro do óleo (GAUGE), a tela rolando código, a placa 整備 (manutenção) e o estado,
- * 充電中 (carregando) piscando e, ao ligar, 起動 (ligar); os cabos dele pelo chão até o carregador sob o dragão e a faixa
- * de segurança.
+ * console de manutenção com o manômetro do óleo (GAUGE), a tela rolando código, a placa 整備 e o estado, 充電中
+ * piscando e, ao ligar, 起動; os cabos dele pelo chão até o carregador sob o dragão e a faixa de segurança.
  */
 function Dock({ booting }: { booting: boolean }) {
   return (

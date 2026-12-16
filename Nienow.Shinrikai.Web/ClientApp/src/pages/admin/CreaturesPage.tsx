@@ -4,10 +4,35 @@ import type { BattleSetting, Response } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { PageTitle } from '../../components/common'
 import { artOf, CREATURES, MODALITIES, RATINGS, shownCreature, toCreature, type Creature, type Modality, type Rating } from '../../components/creatures'
-import { useDialogs } from '../../components/Dialogs'
+import { Modal, useDialogs } from '../../components/Dialogs'
 import type { DragonEvent } from '../../components/Dragon'
+import { LORE } from '../../components/lore'
 
 const RatingBadge = ({ rating }: { rating: Rating }) => <span className={`rating ${rating}`}>{RATINGS[rating]}</span>
+
+/** "?" que abre a lore da criatura: a lenda, o cenário, a batalha da isca à derrota e as fontes. */
+function LoreButton({ creature }: { creature: Creature }) {
+  const [open, setOpen] = useState(false)
+  const { legend, scene, battle, sources } = LORE[creature]
+  return (
+    <>
+      <button type="button" className="icon help" title="Lore" aria-label={`Lore ${CREATURES[creature].of}`} onClick={() => setOpen(true)}>?</button>
+      {open && (
+        <Modal title={CREATURES[creature].name} onClose={() => setOpen(false)} wide>
+          <div className="lore">
+            <h4>A lenda</h4>
+            <p>{legend}</p>
+            <h4>O cenário</h4>
+            <p>{scene}</p>
+            <h4>A batalha</h4>
+            <p>{battle}</p>
+            {sources && <p className="muted">Fontes: {sources}</p>}
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}
 
 /**
  * A criatura selecionada, animada e com a vida ajustável, para ver as faixas de dano e as reações sem abrir uma batalha:
@@ -35,6 +60,7 @@ function CreatureStage({ creature, censored }: { creature: Creature; censored: b
       <div className="row">
         <strong>{name}</strong>
         <RatingBadge rating={rating} />
+        <LoreButton creature={creature} />
         <span className="spacer" />
         <label className="inline dress">
           <input type="checkbox" checked={dressed} onChange={(e) => setDressed(e.target.checked)} /> Roupa

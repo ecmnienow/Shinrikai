@@ -90,7 +90,7 @@ const PEARL: Pt = [168, 240]
 const RIPPED = [[6, 2], [12, 2], [19, 3], [24, 3], [3, 3]]
 // Escamas rachadas: vértebra e faixa a partir da qual aparecem.
 const CRACKED = [[5, 1], [11, 1], [16, 2], [21, 2], [8, 3], [14, 3], [25, 3]]
-// Vértebras com nuvens (zuiun) enroladas no corpo, como nas pinturas de dragão entre as nuvens.
+// Vértebras com nuvens (zuiun) enroladas no corpo.
 const WISPS = [11, 22]
 // Vértebra onde o golpe do aluno acerta.
 export const HIT_AT = 8
@@ -121,10 +121,10 @@ const fan = (from: Pt, to: Pt, count: number, angles: Pt, lengths: Pt, w: number
 /**
  * Peça de uma vértebra no espaço da junta: corpo de i até i+1 (eixo x) com tampa redonda no fim, que preenche a
  * cunha do lado de fora quando a junta dobra; o filho desenha por cima a metade de dentro. O dorso fica em -y
- * (barbatana ou juba) e o ventre em +y (faixa creme com placas). Escamas de carpa (uma das nove semelhanças do
- * dragão), em fileiras desencontradas abertas para a cabeça: contorno, brilho em crescente e a sombra onde a escama da
- * frente cobre a de trás; no meio do flanco, a linha lateral da carpa, uma fila de pontos. O ventre é de concha (mais
- * uma semelhança): placas largas com a sombra da sobreposição. A barbatana leva raios do dorso até a borda.
+ * (barbatana ou juba) e o ventre em +y (faixa creme com placas). Escamas de carpa, em fileiras desencontradas abertas
+ * para a cabeça: contorno, brilho em crescente e a sombra onde a escama da frente cobre a de trás; no meio do flanco, a
+ * linha lateral da carpa, uma fila de pontos. O ventre é de concha: placas largas com a sombra da sobreposição. A
+ * barbatana leva raios do dorso até a borda.
  */
 export const SEGMENTS = Array.from({ length: N }, (_, i) => {
   const a = HALF[i]
@@ -253,8 +253,8 @@ const bone = (len: number, w0: number, w1: number) =>
   `M0 ${num(-w0)}C${num(len * 0.35)} ${num(-w0 * 1.3)} ${num(len * 0.7)} ${num(-w1 * 1.15)} ${len} ${num(-w1)}` +
   `A${num(w1)} ${num(w1)} 0 0 1 ${len} ${num(w1)}C${num(len * 0.7)} ${num(w1 * 1.05)} ${num(len * 0.35)} ${num(w0 * 1.1)} 0 ${num(w0)}` +
   `A${num(w0)} ${num(w0)} 0 0 1 0 ${num(-w0)}Z`
-// Garra de águia (outra das nove semelhanças) na ponta da falange, curvada para o lado da palma (curl ±1): grossa na
-// base, com a quilha clara no dorso e a bainha de pele cobrindo a raiz; quebrada, sobra o toco lascado.
+// Garra de águia na ponta da falange, curvada para o lado da palma (curl ±1): grossa na base, com a quilha clara no
+// dorso e a bainha de pele cobrindo a raiz; quebrada, sobra o toco lascado.
 const claw = (curl: number) => `M0 ${num(-2.2 * curl)}Q7.5 ${num(-1.8 * curl)} 12 ${num(5.2 * curl)}Q5.6 ${num(1.6 * curl)} 0 ${num(2.2 * curl)}Z`
 const clawRidge = (curl: number) => `M1 ${num(-0.7 * curl)}Q7 ${num(-0.5 * curl)} 10.6 ${num(4 * curl)}`
 const clawStub = (curl: number) => `M0 ${num(-2.2 * curl)}Q3 ${num(-2 * curl)} 4.4 ${num(-0.4 * curl)}L3.4 ${num(0.6 * curl)}L4.6 ${num(1.4 * curl)}Q2.4 ${num(1.8 * curl)} 0 ${num(2.2 * curl)}Z`
@@ -270,10 +270,9 @@ const WISP = 'M-14 6C-21 5 -21 -4 -13 -4C-12 -11 -2 -12 1 -6C4 -11 13 -9 12 -2C1
 const WISP_LINES = 'M-13 -4C-11 0 -6 0 -6 -3C-6 -5 -9 -5 -9 -3M1 -6C2 -1 8 -1 8 -4C8 -6 5 -6 5 -4M13 6C20 8 26 6 32 9M-14 6C-20 8 -26 7 -30 10'
 
 /**
- * Perna de três dedos e um esporão (como nas pinturas japonesas), com os eixos do quadro: a vértebra desfaz o próprio
- * giro e a perna fica na mesma direção em qualquer pose. Ossos: [comprimento, meia largura no início e no fim, ângulo
- * da junta, balanço]; cada junta balança atrasada em relação à anterior, e os dedos abrem e fecham a garra. curl é o
- * lado da palma.
+ * Perna de três dedos e um esporão, com os eixos do quadro: a vértebra desfaz o próprio giro e a perna fica na mesma
+ * direção em qualquer pose. Ossos: [comprimento, meia largura no início e no fim, ângulo da junta, balanço]; cada junta
+ * balança atrasada em relação à anterior, e os dedos abrem e fecham a garra. curl é o lado da palma.
  */
 const FRONT_LEG = { bones: [[20, 7, 5.5, 95, 12], [18, 5.5, 4, 55, 16], [7, 4, 3.4, 12, 14]], curl: -1, tuft: fan([20, 0], [20, 0], 3, [-120, -70], [14, 22], 4, 2, 100) }
 // Tufo de chama no cotovelo ou no jarrete, para trás.
@@ -315,10 +314,9 @@ const TAIL_OUTER = fan([-2, 0], [0, 0], 9, [-72, 62], [36, 56], 7, 4, 95)
 const TAIL_TUFT = fan([-2, 0], [0, 0], 7, [-55, 45], [26, 42], 6, 3, 90)
 
 /**
- * Detalhes da cabeça, também no espaço da nuca. Orelha de boi (mais uma das nove semelhanças) atrás do olho, voltada
- * para trás: mexe de tempos em tempos, deita no golpe, cai na derrota e, a partir de 50%, tem um rasgo. No alto da
- * testa, o shakuboku (尺木), o calombo sem o qual o dragão não consegue subir ao céu: a partir de 25% ele racha e
- * escurece, e é quando o Ryū já só voa baixo.
+ * Detalhes da cabeça, também no espaço da nuca. Orelha de boi atrás do olho, voltada para trás: mexe de tempos em
+ * tempos, deita no golpe, cai na derrota e, a partir de 50%, tem um rasgo. No alto da testa, o shakuboku (尺木): a
+ * partir de 25% ele racha e escurece, e é quando o Ryū já só voa baixo.
  */
 const EAR = 'M-14 -22C-8 -34 4 -42 18 -44C12 -36 6 -26 -2 -18C-6 -17 -11 -18 -14 -22Z'
 const EAR_INNER = 'M-9 -23C-4 -31 4 -37 12 -40C8 -33 3 -26 -3 -21C-5 -20.5 -7.5 -21 -9 -23Z'
@@ -338,8 +336,8 @@ const EYE_SOCKET = 'M-60 -15Q-50 -28 -33 -19Q-40 -11 -50 -11Q-57 -11 -60 -15Z'
 const LID_CREASE = 'M-58 -17Q-48 -27 -35 -20'
 const LOWER_LID = 'M-55 -14Q-46 -11.6 -38 -17'
 /**
- * Gekirin (逆鱗), a escama invertida da garganta: quem a toca desperta a fúria do dragão. Ao contrário das outras,
- * abre para a cauda; brilha fraca o tempo todo e, no golpe a partir de 75%, incendeia e o olho fica vermelho de raiva.
+ * Gekirin (逆鱗), a escama invertida da garganta. Ao contrário das outras, abre para a cauda; brilha fraca o tempo todo
+ * e, no golpe a partir de 75%, incendeia e o olho fica vermelho de raiva.
  */
 const GEKIRIN = 'M-6 9.6Q-16 13.4 -6 17.2Q-9 13.4 -6 9.6Z'
 // Escamas miúdas em fileiras desencontradas: bochecha (maiores, atrás da boca), alto do focinho e queixada.
@@ -366,9 +364,8 @@ const TONGUE_OUT = 'M-92 7C-98 12 -102 22 -100 30C-99 35 -93 35 -92 29C-91 22 -8
 const MOUTH_BLOOD = 'M-64 7q2.4 7 0 12q-2.4 -5 0 -12Z'
 
 /**
- * Kanju (干珠), a joia da vazante, a outra joia da maré de Ryūjin, presa na garra de trás. Enquanto ele está inteiro
- * quem manda é a da cheia (o hōju); a cada faixa a kanju acende mais e a maré do cenário desce. Na derrota ela cai na
- * areia ao lado dele, ainda acesa: foi ela que secou a baía.
+ * Kanju (干珠), a joia da vazante, presa na garra de trás. A cada faixa ela acende mais e a maré do cenário desce; na
+ * derrota cai na areia ao lado dele, ainda acesa.
  */
 const KANJU_GLOW = [0, 0.35, 0.6, 0.85, 1]
 const KANJU = 'M0 -7.8C1.5 -5.4 5.4 -3.4 5.4 0.5C5.4 3.7 2.9 5.9 0 5.9C-2.9 5.9 -5.4 3.7 -5.4 0.5C-5.4 -3.4 -1.5 -5.4 0 -7.8Z'
@@ -409,8 +406,8 @@ const WHISKERS = [
 ]
 
 /**
- * A pérola é o hōju (如意宝珠), a joia que realiza desejos que o dragão leva consigo: gota de ponta para cima, com o
- * halo de chamas (kaen) em volta e três línguas mais altas subindo da ponta. Racha a partir de 50% e apaga na derrota.
+ * A pérola é o hōju (如意宝珠): gota de ponta para cima, com o halo de chamas (kaen) em volta e três línguas mais altas
+ * subindo da ponta. Racha a partir de 50% e apaga na derrota.
  */
 const HOJU = 'M0 -16C3 -11 11 -7 11 1C11 7.6 6 12 0 12C-6 12 -11 7.6 -11 1C-11 -7 -3 -11 0 -16Z'
 const HOJU_BAND = 'M-10.6 4.4C-4 7.6 4 7.6 10.6 4.4'
@@ -1024,16 +1021,14 @@ function RyuBreath() {
  * pérola apagada. Os golpes animam o desenho pela Web Animations, sem remontar a cadeia, para não perder as
  * transições.
  *
- * O desenho segue as nove semelhanças (kyūji) do dragão chinês que o Japão herdou: chifres de cervo, cabeça de
- * camelo, olhos de demônio, pescoço de serpente, ventre de concha, escamas de carpa, garras de águia, palmas de tigre
- * e orelhas de boi. Na testa fica o shakuboku, sem o qual ele não sobe ao céu, e na garganta a gekirin, a escama
- * invertida que o enfurece. Ele leva o hōju, a joia dos desejos, e na garra de trás a kanju, a joia da vazante.
+ * O desenho segue as nove semelhanças (kyūji, listadas em lore.ts), com o shakuboku na testa, a gekirin na garganta, o
+ * hōju e, na garra de trás, a kanju.
  *
  * O cenário é o mar de Itsukushima (Itsukushima.tsx). Acima de LURE da vida é a isca: noite calma de maré cheia, só a
- * pérola (a joia da maré de Ryūjin) boiando diante do torii, e ele dormindo estendido no fundo, apagado sob a água,
- * só com o olho aceso e bolhas subindo das narinas; ao sair dela, as juntas o levam devagar do fundo até o voo,
- * dentro de uma tromba-d'água (Waterspout), e ele traz a tempestade; curado de volta, desce por ela e o mar se acalma.
- * Em voo, a sombra dele passa sobre o mar.
+ * pérola boiando diante do torii, e ele dormindo estendido no fundo, apagado sob a água, só com o olho aceso e bolhas
+ * subindo das narinas; ao sair dela, as juntas o levam devagar do fundo até o voo, dentro de uma tromba-d'água
+ * (Waterspout), e ele traz a tempestade; curado de volta, desce por ela e o mar se acalma. Em voo, a sombra dele passa
+ * sobre o mar.
  *
  * Na tempestade os raios correm entre as pontas da galhada, o olho brilha e pisca, o bafo sai das narinas, a água
  * pinga do ventre e o contorno acende a cada clarão do cenário. No golpe do aluno ele aperta o olho e a mandíbula e

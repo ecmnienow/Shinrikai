@@ -856,7 +856,7 @@ function Remains({ s, extra }: { s: number; extra: boolean }) {
  * inteiras se soltam e ficam caídas no chão: a asa de lá a 75%, a cauda a 50% (fica o toco), a asa de cá e a pata de trás de lá a
  * 25%, quando passa a se arrastar nas patas da frente; a 12,5% ele para, a cabeça cai e o peito deita sobre os braços. No estágio extra, a 62,5%, a barriga se rasga e os órgãos caem e ficam no chão até o fim. Sangue verde escorre dos buracos, dos tocos e da boca e pinga no chão, cada vez mais seguido, e de tempos em
  * tempos cai um pedaço de carne podre ou de couro; cada golpe do aluno espirra sangue e arranca um pedaço, que correm
- * para trás com o chão. Derrotado, ficam em volta dele poças verdes e pedaços de carne, e os corvos descem sobre a carcaça. Vadeia o rio de veneno de Náströnd (Nastrond), como Níðhöggr, o dragão que suga os mortos na Völuspá.
+ * para trás com o chão. Derrotado, ficam em volta dele poças verdes e pedaços de carne, e os corvos descem sobre a carcaça. Vadeia o rio de veneno de Náströnd (Nastrond).
  * Censurado (contexto Censored), sobra o dragão de pele podre com os ossos nos buracos: sem carne viva, gosma, sangue,
  * músculos, tripas e órgãos, nada cai dele, não ficam restos no chão e as moscas não rondam o morto da isca.
  */
@@ -902,13 +902,12 @@ const LOOK: DragonLook = {
 }
 
 /**
- * Isca: com a vida quase cheia (acima de 87,5%, como a dos outros) Níðhöggr espreita submerso no rio de Náströnd, só
- * com a cabeça fora do veneno, e um morto amortalhado boia diante do focinho com os corvos pousados nele e na cabeça,
- * achando que é carniça. É o próprio Dragon, parado no primeiro quadro, descido sob a linha d'água (nastrond-sunk no
- * index.css). Ao sair dela (rise) os corvos levantam voo, o morto afunda puxado por ele, o veneno espirra e o corpo
- * sobe do rio em RISE_MS; só então ele anda, montado de novo já com o cenário, do mesmo quadro em que parou. Curado de
- * volta à isca (sink), afunda de novo com o rio se fechando sobre ele (Surge), e a isca volta: o morto boiando e os
- * corvos pousando.
+ * Isca: com a vida quase cheia (acima de 87,5%, como a dos outros) ele espreita submerso no rio de Náströnd, só com a
+ * cabeça fora do veneno, e um morto amortalhado boia diante do focinho com os corvos pousados nele e na cabeça. É o
+ * próprio Dragon, parado no primeiro quadro, descido sob a linha d'água (nastrond-sunk no index.css). Ao sair dela
+ * (rise) os corvos levantam voo, o morto afunda puxado por ele, o veneno espirra e o corpo sobe do rio em RISE_MS; só
+ * então ele anda, montado de novo já com o cenário, do mesmo quadro em que parou. Curado de volta à isca (sink),
+ * afunda de novo com o rio se fechando sobre ele (Surge), e a isca volta: o morto boiando e os corvos pousando.
  */
 const LURE = 0.875
 const RISE_MS = 2400

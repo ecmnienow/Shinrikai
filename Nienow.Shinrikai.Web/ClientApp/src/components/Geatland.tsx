@@ -3,14 +3,12 @@ import { blob, noise, num, pt, samples, STILL, type Pt } from './art'
 import { Layer } from './Graveyard'
 
 /**
- * Gautlândia, a terra dos gautas no Beowulf (2207–2335), por onde o dragão vermelho caminha: acordado pelo roubo da taça,
- * ele sai do túmulo à noite cuspindo fogo, queima as casas e o salão do próprio Beowulf, "o trono das dádivas", e volta
- * ao túmulo antes do dia. Ao fundo, o mar com o cabo alto de Hronesness, onde o monte do Beowulf seria erguido, visível
- * aos navegantes, e um barco de vela quadrada; no meio, o litoral com as casas compridas de teto de colmo, as tábuas
+ * Gautlândia (lore.ts), por onde o dragão vermelho caminha queimando as casas. Ao fundo, o mar com o cabo alto de
+ * Hronesness e um barco de vela quadrada; no meio, o litoral com as casas compridas de teto de colmo, as tábuas
  * cruzadas nas empenas, cercas e medas de feno; na frente, a charneca de urze com o escudo e a lança largados. A cada
- * faixa queimam mais casas (BURNING), o céu avermelha, a fumaça engrossa, as faíscas sobem e a urze pega fogo; derrotado,
- * o fogo se apaga e ficam as ruínas fumegando. Calmo (calm, na isca do túmulo), ainda nada queima: as portas acesas pelo
- * fogo da lareira, a fumaça fina saindo dos telhados e a lua no mar. As camadas correm em parallax (Layer).
+ * faixa queimam mais casas (BURNING), o céu avermelha, a fumaça engrossa, as faíscas sobem e a urze pega fogo;
+ * derrotado, o fogo se apaga e ficam as ruínas fumegando. Calmo (calm, na isca do túmulo), ainda nada queima: as portas
+ * acesas pelo fogo da lareira, a fumaça fina saindo dos telhados e a lua no mar. As camadas correm em parallax (Layer).
  */
 const W = 680
 const HORIZON = 214
@@ -181,7 +179,7 @@ function House({ x, w, h, state, seed }: { x: number; w: number; h: number; stat
 function FarLayer({ calm }: { calm: boolean }) {
   return (
     <g>
-      {/* Cabo de Hronesness, com o monte no alto, e o mais baixo de Earnaness, onde fica o túmulo do dragão. */}
+      {/* Cabo de Hronesness, com o monte no alto, e o mais baixo de Earnaness. */}
       <path d={`M420 ${HORIZON}C440 ${HORIZON - 8} 452 182 482 176L560 172C578 172 588 168 600 170C616 174 628 196 650 ${HORIZON}Z`} fill="#0D0E14" />
       <path d="M534 173C540 162 560 160 568 172Z" fill="#0D0E14" />
       <path d={`M482 176L560 172M600 170C616 174 628 196 650 ${HORIZON}`} fill="none" stroke={calm ? '#5A6478' : '#8A3A22'} strokeWidth={0.7} opacity={0.4} />

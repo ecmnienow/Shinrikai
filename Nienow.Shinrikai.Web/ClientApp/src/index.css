@@ -389,7 +389,7 @@ details { margin-top: 0.75rem; }
 @keyframes cyber-blink { to { opacity: 1; } }
 /* A garra do polegar da asa, que o Dragon pinta com o degradê de osso, em aço (a regra do CSS vence o atributo). */
 .cyber-lair [data-wing] > use:last-child { fill: url(#cyber-claw); }
-/* Isca do dragão vermelho, o túmulo do Beowulf (Barrow): ao acordar a taça sobe e some, o chão treme, a pálpebra abre,
+/* Isca do dragão vermelho, o túmulo do tesouro (Barrow): ao acordar a taça sobe e some, o chão treme, a pálpebra abre,
    a cabeça se ergue com o olho aceso, o fogo estoura da porta e, no clarão, o túmulo se apaga sobre o dragão que já
    anda por baixo (até 2 s); curado de volta (sleep), o túmulo reaparece, a taça volta, a cabeça deita e o olho fecha. */
 .barrow-lair { position: relative; }
@@ -681,8 +681,8 @@ details { margin-top: 0.75rem; }
 @keyframes inari-gust-drift { 0%, 56% { translate: 0 0; opacity: 1; } 70% { translate: 70px -10px; opacity: 0.2; } 76%, 84% { translate: 0 0; opacity: 0; } 92%, 100% { opacity: 1; } }
 @keyframes nogitsune-mask-drop { to { translate: 0 240px; rotate: -100deg; opacity: 0; } }
 @keyframes kitsune-sprout { from { scale: 0; } }
-/* Ataque: sopro de kitsunebi saindo da boca; golpe: tufos de pelo voando do lombo; derrotada, a alma sobe num kitsunebi
-   até o santuário. O guizo da kanzashi balança na isca. */
+/* Ataque: sopro de kitsunebi saindo da boca; golpe: tufos de pelo voando do lombo; derrotada, um kitsunebi sobe do
+   corpo até o santuário. O guizo da kanzashi balança na isca. */
 .kitsune-breath-flame, .kitsune-tufts path, .kitsune-soul { opacity: 0; transform-box: fill-box; transform-origin: center; }
 .attack .kitsune-breath-flame { animation: kitsune-breath 0.7s ease-out backwards; }
 .hit .kitsune-tufts path { animation: kitsune-tuft 0.8s ease-out; }
@@ -691,7 +691,7 @@ details { margin-top: 0.75rem; }
 @keyframes kitsune-breath { 0% { opacity: 0; scale: 0.2; } 25% { opacity: 1; } 100% { opacity: 0; scale: 1.25; } }
 @keyframes kitsune-tuft { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: 120deg; } }
 @keyframes kitsune-soul { 0% { opacity: 0; translate: 0 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; translate: 410px -133px; scale: 0.5; } }
-/* Estrada de Inari: estrelas piscando, nuvens à deriva, lanternas do casamento das raposas balançando (e se inflamando no
+/* Estrada de Inari: estrelas piscando, nuvens à deriva, lanternas do cortejo das raposas balançando (e se inflamando no
    ataque dela), susuki ao vento; derrotada, amanhece. */
 .inari-star { animation: inari-twinkle 3.4s ease-in-out infinite; }
 .inari-cloud { animation: inari-drift 18s ease-in-out infinite alternate; }
@@ -926,7 +926,7 @@ details { margin-top: 0.75rem; }
 @keyframes itsu-ripple { 0% { scale: 0.3; opacity: 0.9; } 100% { scale: 2.6; opacity: 0; } }
 
 /* Dragão do trovão (ThunderDragon.tsx): o corpo, a cabeça e os efeitos são os do Ryū (classes ryu-*); aqui só o que é dele. */
-/* A língua que sai em duas lambidas de víbora e o olho faiscante (目精赫赫). O miolo da crista fica parado: animar a cor dele
+/* A língua que sai em duas lambidas de víbora e o olho faiscante. O miolo da crista fica parado: animar a cor dele
    em cada vértebra obrigava o Firefox a repintar o corpo todo a cada quadro, fora de passo com o giro das vértebras que
    ele roda no compositor, e a traseira tremia. */
 .thunder-tongue { transform-box: view-box; transform-origin: -30px 16px; scale: 0.3 1; animation: thunder-flick 4.2s ease-in-out infinite; }
@@ -1025,7 +1025,7 @@ details { margin-top: 0.75rem; }
 @keyframes bake-drip { from { translate: 0 0; opacity: 1; } to { translate: 0 12px; opacity: 0; } }
 .bake-ear { transform-box: view-box; transition: rotate 0.6s ease-in-out; }
 .bake-wilt { transform-box: view-box; transform-origin: 0 0; transition: rotate 0.9s ease-in-out; }
-/* Kintama: balança na batida da pança, chacoalha no golpe e incha no ataque, como nos ukiyo-e em que o tanuki o estica. */
+/* Kintama: balança na batida da pança, chacoalha no golpe e incha no ataque. */
 .bake-kintama { transform-box: view-box; transform-origin: 338px 276px; animation: bake-jiggle var(--cycle) ease-in-out infinite; }
 .bake .hit .bake-kintama { animation: bake-wobble 0.5s ease-out; }
 .bake .attack .bake-kintama { animation: bake-swell 0.6s ease-in-out; }
@@ -1252,7 +1252,7 @@ details { margin-top: 0.75rem; }
 .seiryoden-spark { animation: seiryoden-spark 1.6s ease-out calc(var(--i) * -0.33s) infinite; }
 .seiryoden-lamplight { animation: seiryoden-glow 2.2s ease-in-out infinite alternate; }
 .seiryoden-mist { transform-box: fill-box; transform-origin: center; animation: nue-drift 9s ease-in-out calc(var(--i) * -2.4s) infinite alternate; }
-/* O mito no cenário: ofuda que tremem no ataque e queimam, a lamparina do quarto que quase apaga no ataque (levando as
+/* Cenário: ofuda que tremem no ataque e queimam, a lamparina do quarto que quase apaga no ataque (levando as
    sombras), os olhos e o canto na nuvem da isca, que se desfaz quando o Nue desce, o fio de fumaça e o sino da hora do boi. */
 .seiryoden-ofuda { transform-box: fill-box; transform-origin: 50% 0; }
 .seiryoden-attack .seiryoden-ofuda { animation: seiryoden-gust 1.2s ease-out calc((var(--i) - 200) * 0.0016s) both; }
@@ -2146,6 +2146,10 @@ details { margin-top: 0.75rem; }
 .creature-card[aria-pressed='true'] { background: var(--surface); }
 .creature-card.selected { outline: 2px solid var(--accent); }
 .creature-card.paused, .creature-card.paused * { animation-play-state: paused !important; }
+.lore h4 { margin: 1rem 0 0.3rem; }
+.lore h4:first-child { margin-top: 0; }
+.lore p { margin: 0; line-height: 1.55; white-space: pre-line; }
+.lore p.muted { margin-top: 1rem; font-size: 0.85rem; }
 .creature-stage svg { max-height: none !important; }
 .creature-stage .controls { flex-wrap: nowrap; white-space: nowrap; }
 .creature-stage .controls label { flex: 1; min-width: 0; }

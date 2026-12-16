@@ -3,12 +3,12 @@ import { blob, noise, num, pt, samples, STILL, useDef, type Pt } from './art'
 import { Layer } from './Graveyard'
 
 /**
- * Teotihuacan ao entardecer, vista da Calzada de los Muertos, por onde caminha o dragão do vento (Ehécatl-Quetzalcóatl).
+ * Teotihuacan ao entardecer, vista da Calzada de los Muertos, por onde caminha o dragão do vento (lenda em lore.ts).
  * Ao fundo o Cerro Gordo, a Pirámide de la Luna diante dele e a grande Pirámide del Sol, em degraus de talud; no meio,
  * as plataformas de talud-tablero que ladeiam a calçada, com restos do reboco vermelho, e os pirules de folhagem
  * caída; mais perto, magueys (um com o quiote florido), nopais com tunas, capim e pedras; na frente, a terra seca.
  * O vento cresce com o dano: nuvens correndo, capim deitado, poeira e folhas voando, redemoinhos de poeira, e por fim
- * as nuvens de Tláloc fechando o céu e a chuva começando de lado. Derrotado, o vento acaba e a chuva cai mansa e
+ * as nuvens de chuva fechando o céu e a chuva começando de lado. Derrotado, o vento acaba e a chuva cai mansa e
  * reta. Calmo (calm, a isca da estátua), é o fim de tarde parado, e o pedestal (plinth) de talud-tablero fica sob a
  * estátua, com a serpente emplumada entalhada. As camadas correm em parallax (Layer).
  */

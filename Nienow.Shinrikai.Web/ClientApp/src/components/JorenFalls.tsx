@@ -3,20 +3,18 @@ import { add, noise, num, polar, pt, samples, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 /**
- * Cenário da Jorōgumo: a cachoeira de Jōren, em Izu, onde a lenda diz que ela mora. A queda desce entre paredões de
- * basalto colunar (os prismas do derrame do Hachikubo), com fios de água escorrendo pelas juntas, trepadeiras e a
- * mata no alto; ao pé, o poço verde-escuro com as rochas de musgo, a névoa e o riacho que sai dele. Ao fundo, a serra
- * de Amagi com o cedral na crista e faixas de neblina; à direita, os cedros com a shimenawa e os terraços de wasabi
- * regados pela água da cachoeira; à esquerda, a pedra com o nome do lugar.
+ * Cenário da Jorōgumo (lenda em lore.ts): a cachoeira de Jōren, em Izu. A queda desce entre paredões de basalto
+ * colunar, com fios de água escorrendo pelas juntas, trepadeiras e a mata no alto; ao pé, o poço verde-escuro com as
+ * rochas de musgo, a névoa e o riacho que sai dele. Ao fundo, a serra de Amagi com o cedral na crista e faixas de
+ * neblina; à direita, os cedros com a shimenawa e os terraços de wasabi regados pela água da cachoeira; à esquerda, a
+ * pedra com o nome do lugar.
  *
- * O resto conta a lenda: um lenhador cochilou à beira do poço e a jorōgumo enrolou fios nos pés dele; ele os passou
- * para um toco, que foi arrastado para dentro d'água, e uma voz disse "かしこい、かしこい" (esperto, esperto). Na isca o
- * toco ainda está ali, com os fios dourados enrolados, o machado cravado, o feixe de lenha e o chapéu do lenhador, e
- * os vaga-lumes rondam o poço. Quando ela se revela, o toco é puxado para o poço e a voz sai da névoa; fica o buraco
- * com as raízes e o rastro até a água. A cada faixa uma das teias dos cedros e do paredão rasga, os vaga-lumes somem,
- * a névoa engrossa e, de 50% para baixo, filhotes de aranha descem pelos fios. Derrotada, amanhece: as estrelas e a
- * lua se apagam, o sol entra entre os cedros e o arco-íris aparece na névoa do poço. No ataque dela as teias tremem;
- * no golpe do aluno, o poço espirra.
+ * Na isca o toco ainda está ali, com os fios dourados enrolados, o machado cravado, o feixe de lenha e o chapéu do
+ * lenhador, e os vaga-lumes rondam o poço. Quando ela se revela, o toco é puxado para o poço e a voz sai da névoa;
+ * fica o buraco com as raízes e o rastro até a água. A cada faixa uma das teias dos cedros e do paredão rasga, os
+ * vaga-lumes somem, a névoa engrossa e, de 50% para baixo, filhotes de aranha descem pelos fios. Derrotada, amanhece:
+ * as estrelas e a lua se apagam, o sol entra entre os cedros e o arco-íris aparece na névoa do poço. No ataque dela as
+ * teias tremem; no golpe do aluno, o poço espirra.
  */
 const W = 680
 const STARS = samples(24).map((u, k) => [num(150 + u * 520), num(6 + noise(k + 900) * 80), num(0.4 + noise(k + 920) * 0.7), num(0.25 + noise(k + 940) * 0.45)])

@@ -3,17 +3,16 @@ import { blob, noise, num, samples, useDef, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 /**
- * Cenário da Nure-onna: Tatami-ga-ura, em Hamada, no litoral de Iwami (Shimane), onde a lenda diz que ela sai do mar
- * do Japão nas noites de chuva. A plataforma de rocha que o mar aplainou é cortada em placas, como tatames, e salpicada
- * das concreções redondas do lugar, com poças de maré entre elas; ao fundo, o cabo com os pinheiros e o rochedo
- * sagrado com o torii, e o mar escuro quebrando na borda da plataforma.
+ * Cenário da Nure-onna (lenda em lore.ts): Tatami-ga-ura, em Hamada, no litoral de Iwami (Shimane), numa noite de
+ * chuva. A plataforma de rocha que o mar aplainou é cortada em placas, como tatames, e salpicada das concreções
+ * redondas do lugar, com poças de maré entre elas; ao fundo, o cabo com os pinheiros e o rochedo sagrado com o torii,
+ * e o mar escuro quebrando na borda da plataforma.
  *
- * O resto conta a lenda: ela pede a um pescador que segure o seu bebê enquanto lava o cabelo; nas mãos dele o bebê
- * vira pedra, pesada a ponto de não deixá-lo fugir, e o ushi-oni sai do mar para devorá-lo. Na isca o barco do pescador
- * está na rocha, com a lanterna acesa e a capa de palha, e o bebê enrolado espera ao lado. Quando ela se revela, o bebê
- * vira pedra (uma concreção a mais) e o ushi-oni começa a subir do mar, mais perto a cada faixa, com os olhos acesos;
- * a lanterna balança e se apaga (≤50%). A chuva diminui faixa a faixa. Derrotada, a chuva para, as nuvens se abrem,
- * amanhece e o ushi-oni afunda. No ataque dela cai um raio; no golpe do aluno, uma onda estoura na borda da rocha.
+ * Na isca o barco do pescador está na rocha, com a lanterna acesa e a capa de palha, e o bebê enrolado espera ao
+ * lado. Quando ela se revela, o bebê vira pedra (uma concreção a mais) e o ushi-oni começa a subir do mar, mais perto
+ * a cada faixa, com os olhos acesos; a lanterna balança e se apaga (≤50%). A chuva diminui faixa a faixa. Derrotada,
+ * a chuva para, as nuvens se abrem, amanhece e o ushi-oni afunda. No ataque dela cai um raio; no golpe do aluno, uma
+ * onda estoura na borda da rocha.
  */
 const W = 680
 const SKY = ['#151B26', '#171E2A', '#1B2330', '#222B38', '#7E8CA6']

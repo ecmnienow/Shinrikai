@@ -2,11 +2,8 @@ import type { CSSProperties } from 'react'
 import { noise, num, polar, pt, samples, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
-// Cenário do bake-danuki: o jardim do Shōjō-ji, em Kisarazu, numa noite de lua cheia, como na lenda do
-// tanuki-bayashi. O templo é famoso pelas moitas de hagi (trevo-arbustivo) do pátio; nas noites de luar os tanuki se
-// juntavam ali e tocavam a pança como tambor, e o monge respondia da varanda no shamisen. Duelaram noite após noite,
-// até que o chefe dos tanuki bateu com tanta força que a pança estourou; o monge o enterrou com reza no tanuki-zuka,
-// o montinho que ainda está no templo.
+// Cenário do bake-danuki: o jardim do Shōjō-ji, em Kisarazu, numa noite de lua cheia (lenda em lore.ts), com as moitas
+// de hagi (trevo-arbustivo) no pátio.
 //
 // Ao fundo, as colinas e os pinheiros de Kisarazu, o muro de taipa (tsuiji) com telhas no alto e o hondō à direita:
 // telhado de kawara em irimoya com o oni-gawara na ponta da cumeeira, pilares, shōji acesos por dentro e a varanda
@@ -257,7 +254,7 @@ export function Shojoji({ s, lure, event }: { s: number; lure: boolean; event: D
             fill="#E8ECF4" opacity={num(0.2 + noise(k + 3020) * 0.45)} style={{ '--i': k } as CSSProperties} />
         ))}
 
-        {/* Lua cheia da lenda, com os mares e o halo; as nuvens a cobrem mais a cada faixa. */}
+        {/* Lua cheia, com os mares e o halo; as nuvens a cobrem mais a cada faixa. */}
         <circle cx={MOON[0]} cy={MOON[1]} r="96" fill="url(#shojo-moon-halo)" />
         <circle cx={MOON[0]} cy={MOON[1]} r="26" fill="url(#shojo-moon)" />
         <path d="M92 54c6 -5 14 -3 15 3c1 6 -6 9 -12 7c-4 -2 -6 -6 -3 -10Z M110 70c4 -2 9 1 8 5c-1 3 -7 4 -9 1Z M88 72c3 0 5 2 3 4c-2 2 -5 0 -3 -4Z M114 50c2 -1 5 0 5 2c0 2 -3 3 -5 2Z" fill="#CDBE96" opacity={0.6} />
@@ -347,7 +344,7 @@ export function Shojoji({ s, lure, event }: { s: number; lure: boolean; event: D
         </g>
         {SUSUKI.map(([x, y, seed]) => <Susuki key={seed} x={x} y={y} seed={seed} />)}
 
-        {/* Tanuki-zuka: o montinho onde o monge enterrou o chefe dos tanuki, com a tábua (sotoba), a pedra e a oferenda. */}
+        {/* Tanuki-zuka: o montinho com a tábua (sotoba), a pedra e a oferenda. */}
         {s === 4 && (
           <g className="shojo-grave" transform="translate(372 -2)">
             <ellipse cx="170" cy="272" rx="34" ry="9" fill="#3A3428" />

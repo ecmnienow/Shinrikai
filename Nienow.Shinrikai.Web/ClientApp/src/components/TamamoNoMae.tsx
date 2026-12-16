@@ -201,8 +201,8 @@ const SLEEVE_MOUTH = 'M302 146C298 152 296 160 296 170C294 196 294 222 298 246'
 const HAND = 'M300.8 144.2C297 143.4 293.4 144.4 290.6 146.2C288.4 145.6 285.6 145.8 284.2 147.4C283.2 148.8 284 150.4 285.6 150.8C283.6 151.4 283.2 153.6 284.8 154.4C283.4 155.2 283.8 157.4 285.6 157.8C285 158.8 285.8 160.4 287.6 160.2C291.4 160 296 158.6 300.2 157Z'
 const HAND_LINES = 'M291 150.8Q288.4 150.6 285.6 150.8M291.2 154.2Q288.4 154 284.8 154.4M291.4 157.4Q289 157.4 285.6 157.8M290.6 146.4Q289.6 153 291.8 159.6'
 const THUMB = 'M300.8 144.4C296.4 142.6 290.6 140.8 285.4 140.6C283 140.6 282.6 142.8 284.2 143.8C287.2 145.2 289.8 146.6 291.6 148.4'
-// Isca: com a vida quase cheia ela se mostra humana para atrair as vítimas, sem orelhas, caudas nem chamas, com o
-// kimono caído dos ombros. No primeiro golpe que a tira dessa faixa, ela se cobre.
+// Isca: com a vida quase cheia ela se mostra humana, sem orelhas, caudas nem chamas, com o kimono caído dos ombros.
+// No primeiro golpe que a tira dessa faixa, ela se cobre.
 export const LURE = 0.875
 // A pele desce 14 abaixo da borda do kimono, escondida pela gola, para aparecer quando ela escorrega.
 const DECOLLETE = 'M348.2 108C347.6 113 344 117 336 120C330 122 324 123 320 125C314 129 312.6 135 312.6 142L314 164C330 168 346 171 364 169C378 167 390 163 400 160L400 146C401.4 134 396 123 386 120C376 117 366 116 362 113C360 111 359 109 358.8 107Z'
@@ -251,7 +251,7 @@ const FOX_SHADOW = 'M200 128C222 120 248 112 270 104C284 98 296 92 304 86L318 22
 const FOX_EYE = 'M292 106Q300 100 311 103Q301 108 292 106Z'
 const FLAME = 'M0 -30C3 -18 9 -10 9 0C9 7 4.5 11 0 11C-4.5 11 -9 7 -9 0C-9 -10 -3 -18 0 -30Z'
 const SPARKS: Pt[] = [[-28, -20], [-36, 4], [-14, 28], [16, -30], [30, 12], [4, -38]]
-// Sesshō-seki, a pedra da morte em que ela se transforma, partida ao meio.
+// Sesshō-seki, a pedra em que ela se transforma, partida ao meio.
 const STONE_LEFT = 'M316 300C310 286 312 268 322 256C326 242 334 232 346 226C354 216 366 210 378 210L384 214L380 232L388 248L382 264L390 282L384 300Z'
 const STONE_RIGHT = 'M391 300L397 282L389 264L395 248L387 232L391 214L394 208C408 206 420 212 430 220C444 224 456 236 462 252C470 266 474 284 470 300Z'
 const ROPE: Pt[] = [[320, 252], [352, 238], [424, 238], [466, 256]]
@@ -484,7 +484,7 @@ function Crack({ d }: { d: string }) {
  * hagoromo se apagam aos poucos (glide), as rachaduras se abrem e, a cada faixa, a raposa aparece: os enfeites caem, o hagoromo esmaece e o rosto racha como porcelana (≤75%), o hagoromo some, olhos
  * dourados de pupila em fenda, marcas vermelhas, manga rasgada e a sombra da raposa ao fundo (≤50%), presas, garras,
  * orelhas para trás e um pedaço do rosto caído mostrando o pelo (≤25%). Derrotada (0), some numa nuvem e vira a
- * Sesshō-seki, a pedra da morte, partida ao meio com a corda sagrada e o miasma em volta, sobre as roupas caídas.
+ * Sesshō-seki, partida ao meio com a corda sagrada e o miasma em volta, sobre as roupas caídas.
  * Os itens corrigidos (StudyCard, de qualquer modalidade) entram na lenda: cada acerto é um ofuda que se mostra grande
  * com a leitura e o significado e voa para o palácio, onde fica pregado; cada erro sai dela num kitsunebi com a palavra,
  * a leitura e o significado. Ao sair da isca ela se revela (clarão, caudas, orelhas e chamas) e cada virada da lenda
@@ -1025,8 +1025,8 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
               ))}
             </g>
           )}
-          {/* Golpes do aluno, conforme a lenda: ofuda (os das palavras voam para o palácio; sem itens, voam em branco) e,
-              a partir de 25%, as flechas dos caçadores de Nasu. */}
+          {/* Golpes do aluno: ofuda (os das palavras voam para o palácio; sem itens, voam em branco) e, a partir de
+              25%, as flechas dos caçadores de Nasu. */}
           {event?.kind === 'hit' && s < 3 && fresh === 0 && THROWS.map(([x, y], k) => (
             <g key={x} transform={`translate(${x} ${y})`}>
               <g className="tamamo-throw" style={{ animationDelay: `${k * 0.08}s` }}>

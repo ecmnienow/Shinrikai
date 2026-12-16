@@ -3,7 +3,7 @@ import { noise, num, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 const VERMILION = '#C8402A'
-// Kitsune no yomeiri: as lanternas do casamento das raposas atravessam o morro e se apagam uma a uma a cada faixa.
+// Lanternas do cortejo das raposas atravessando o morro, que se apagam uma a uma a cada faixa.
 const LANTERNS = [11, 8, 5, 2, 0]
 const PROCESSION: Pt[] = Array.from({ length: 11 }, (_, k) => {
   const t = k / 10
@@ -68,13 +68,12 @@ function Guardian({ x, flip, emblem }: { x: number; flip: boolean; emblem: 'key'
 }
 
 /**
- * Estrada de campo à noite, onde a nogitsune engana os viajantes: céu estrelado e lua entre nuvens, montes ao longe com o
- * casamento das raposas (kitsune no yomeiri) atravessando o morro numa fila de lanternas, arrozais alagados refletindo
- * a lua, o morro de Inari com o senbon torii subindo até o santuário, as raposas de pedra guardando o portal, susuki à
- * beira da estrada de terra. A cada faixa as lanternas se apagam e as nuvens cobrem a lua; derrotada, amanhece e o
- * feitiço se desfaz: o sol nasce atrás dos montes, a vila apaga as luzes e os vaga-lumes somem. O cortejo são raposas de pé
- * levando as lanternas, com a noiva no kago; o marco de pedra da estrada diz 稲荷道 (estrada de Inari). No ataque dela, as
- * lanternas do cortejo se inflamam.
+ * Estrada de campo à noite: céu estrelado e lua entre nuvens, montes ao longe com o cortejo das raposas atravessando o
+ * morro numa fila de lanternas, arrozais alagados refletindo a lua, o morro de Inari com o senbon torii subindo até o
+ * santuário, as raposas de pedra guardando o portal, susuki à beira da estrada de terra. A cada faixa as lanternas se
+ * apagam e as nuvens cobrem a lua; derrotada, amanhece: o sol nasce atrás dos montes, a vila apaga as luzes e os
+ * vaga-lumes somem. O cortejo são raposas de pé levando as lanternas, com a noiva no kago; o marco de pedra da estrada
+ * leva a inscrição 稲荷道. No ataque dela, as lanternas do cortejo se inflamam.
  */
 export function InariRoad({ s, event }: { s: number; event: DragonEvent | null }) {
   return (
@@ -203,7 +202,7 @@ export function InariRoad({ s, event }: { s: number; event: DragonEvent | null }
         {[[90, 308], [184, 322], [254, 306], [452, 318], [520, 307], [610, 324]].map(([x, y]) => <ellipse key={x} cx={x} cy={y} rx="3" ry="1.4" />)}
       </g>
 
-      {/* Michishirube, o marco de pedra do caminho: "estrada de Inari". */}
+      {/* Michishirube, o marco de pedra do caminho, com 稲荷道 gravado. */}
       <g transform="translate(108 300)">
         <path d="M-7 0V-38L0 -43L7 -38V0Z" fill="#8E8880" stroke="#5E5A56" strokeWidth={0.6} />
         <path d="M-7 -38L0 -43L7 -38" fill="none" stroke="#B4AEA4" strokeWidth={0.8} />

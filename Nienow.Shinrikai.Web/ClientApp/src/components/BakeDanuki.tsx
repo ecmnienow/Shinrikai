@@ -104,9 +104,8 @@ const CHEEK = join(
   fringe([[[338, 147], [322, 154], [304, 151], [290, 142]]], 9, 9, -1, -1, 96),
 )
 
-// Kintama: o escroto enorme do tanuki das lendas e das estátuas de Shigaraki (o "kintama de oito tatames" das
-// canções), que nos ukiyo-e ele estica como capa, rede ou guarda-chuva. Nasce entre as coxas, sob a pança, desce para a
-// frente e pousa no chão, achatado pelo peso; peludo como o resto. Balança a cada batida e incha no ataque.
+// Kintama: o escroto enorme do tanuki. Nasce entre as coxas, sob a pança, desce para a frente e pousa no chão, achatado
+// pelo peso; peludo como o resto. Balança a cada batida e incha no ataque.
 // De perfil, como o corpo: a gota que desce da virilha (atrás da coxa de cá) por baixo da pança, que cobre o alto dela,
 // e se esparrama no chão à frente das patas de trás. A bolsa de lá fica atrás da de cá, só com a borda de cima e de trás
 // à mostra. A pele, mais clara e rosada que o pelo, aparece onde estica.
@@ -130,8 +129,7 @@ const KINTAMA_FRINGE = fringe([curveOf(KINTAMA, 1), curveOf(KINTAMA, 2), curveOf
 const SHEATH = 'M296 284C298 280 306 279 314 281C318 282 319 286 315 288C308 290 300 290 297 288C295 287 295 285 296 284Z'
 const SHEATH_TIP = 'M296.4 284.6C297.6 283 300 283 300.6 285C300.6 287 298 287.6 296.8 286.6Z'
 
-// Isca: a chaleira do Bunbuku chagama (Morin-ji, em Tatebayashi). Na lenda, um tanuki virou chaleira de ferro e foi
-// parar no templo; quando o monge a pôs no fogo, ela criou cabeça, cauda e pernas e saiu correndo. Aqui ela esquenta
+// Isca: a chaleira do Bunbuku chagama (lenda em lore.ts). Ela esquenta
 // no fogareiro de barro (shichirin) no meio do pátio: corpo de ferro com os grãos de granizo (arare), a aba (hane), as
 // alças com as argolas (kan), a tampa com a folha da transformação no puxador e o vapor subindo; de vez em quando a
 // ponta da cauda escapa por trás.
@@ -363,11 +361,11 @@ function Track({ type, value, values, children }: { type: 'translate' | 'scale' 
  * ombro, cotovelo e pulso): passeia de um lado a outro com os pés plantados a cada passo (SMIL, calculado aqui)
  * enquanto toca a pança como tambor (hara-tsuzumi, CSS) e abana a cauda. A cada faixa: arranhões na pança (≤75%),
  * chapéu rasgado, garrafa rachada, sangue e folha murchando (≤50%), olho fechando, orelhas baixas e para de andar
- * onde estava (≤25%); derrotado, dá a última batida, tão forte que a pança ressoa (como o chefe dos tanuki do
- * Shōjō-ji), a transformação se desfaz numa nuvem, a folha cai, a garrafa rola e ele tomba de barriga para cima com as
- * patas no ar e o kintama caído de lado (tanuki-neiri). Anda pelo jardim do Shōjō-ji (Shojoji); acima de LURE da vida
- * é a isca, a chaleira do Bunbuku chagama (Kettle), e ao sair dela ele surge da nuvem no ponto de partida do passeio,
- * que só começa depois (o relógio SMIL volta a zero e fica parado até lá).
+ * onde estava (≤25%); derrotado, dá a última batida, tão forte que a pança ressoa, a transformação se desfaz numa
+ * nuvem, a folha cai, a garrafa rola e ele tomba de barriga para cima com as patas no ar e o kintama caído de lado
+ * (tanuki-neiri). Anda pelo jardim do Shōjō-ji (Shojoji); acima de LURE da vida é a isca, a chaleira do Bunbuku
+ * chagama (Kettle), e ao sair dela ele surge da nuvem no ponto de partida do passeio, que só começa depois (o relógio
+ * SMIL volta a zero e fica parado até lá).
  */
 const LURE = 0.875
 const REVEAL_MS = 2400

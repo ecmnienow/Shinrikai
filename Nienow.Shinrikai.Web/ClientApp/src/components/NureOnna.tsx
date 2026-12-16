@@ -1160,15 +1160,15 @@ function TidePool() {
   )
 }
 /**
- * Nure-onna da batalha, alternativa ao dragão com o mesmo contrato: a "mulher molhada" do litoral, de cabeça e tronco
- * de mulher nua e corpo de serpente enorme, com o cabelo negro comprido sempre encharcado, em Tatami-ga-ura, no litoral
- * de Iwami (`IwamiShore`). Acima de 87,5% da vida é a isca: na poça da maré com a água pela cintura, ela lava o cabelo,
- * mergulhando a mão e despejando a água no ombro, e pede com o olhar que o pescador segure o bebê que deixou na rocha;
- * a serpente é só uma sombra sob a água. Ao sair da isca a água estoura, ela sobe sobre as voltas da serpente, os
+ * Nure-onna da batalha, alternativa ao dragão com o mesmo contrato: cabeça e tronco de mulher nua e corpo de serpente
+ * enorme, com o cabelo negro comprido sempre encharcado, em Tatami-ga-ura, no litoral de Iwami (`IwamiShore`). Acima
+ * de 87,5% da vida é a isca: na poça da maré com a água pela cintura, ela lava o cabelo, mergulhando a mão e
+ * despejando a água no ombro, e pede com o olhar que o pescador segure o bebê que deixou na rocha; a serpente é só uma
+ * sombra sob a água. Ao sair da isca a água estoura, ela sobe sobre as voltas da serpente, os
  * olhos viram fenda e o bebê vira pedra; ao voltar para a isca (o aluno erra), ela afunda de novo na poça.
  *
  * Daí em diante ela se ergue sobre a espiral, estende a mão ao aluno e balança, e a cauda chicoteia à esquerda; no
- * ataque a língua comprida da lenda lambe o aluno. A cada faixa (≤75%, ≤50%, ≤25%) ela soma feridas na serpente, que
+ * ataque a língua comprida lambe o aluno. A cada faixa (≤75%, ≤50%, ≤25%) ela soma feridas na serpente, que
  * sangram e empoçam, as escamas sobem pela pele, as cores se apagam; o pente cai e o flanco é arranhado (≤50%), o
  * cabelo gruda no rosto, os olhos se fecham e a cabeça pende (≤25%). Toda troca de faixa anima: perdendo, uma onda
  * quebra sobre ela; curada por um erro, a água do mar sobe em volta e ela se refaz. Derrotada, o tronco tomba de rosto

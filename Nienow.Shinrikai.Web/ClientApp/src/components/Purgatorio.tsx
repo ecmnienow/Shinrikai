@@ -4,28 +4,29 @@ import { CocitoDepths } from './Cocytus'
 import { Layer } from './Graveyard'
 
 /**
- * O caminho de Dante, por onde o Abadom sobe do inferno ao céu (ver Abaddon): o degrau de dano escolhe o trecho, que
- * entra aos poucos (purg-in) sobre o anterior, e as camadas correm em parallax (Layer) na velocidade dos pés.
- * - Cocito (até a burella, desenhado em Cocytus): o lago gelado no fundo do poço, com os gigantes de pé na borda como torres (Inferno XXXI),
- *   o vento das asas e, desperto, a fumaça do poço do abismo subindo "como de uma grande fornalha" (Ap 9:2).
+ * O caminho de Dante, por onde o Abadom sobe do inferno ao céu (lenda em lore.ts; ver Abaddon): o degrau de dano
+ * escolhe o trecho, que entra aos poucos (purg-in) sobre o anterior, e as camadas correm em parallax (Layer) na
+ * velocidade dos pés.
+ * - Cocito (até a burella, desenhado em Cocytus): o lago gelado no fundo do poço, com os gigantes de pé na borda como
+ *   torres, o vento das asas e, desperto, a fumaça do poço do abismo subindo.
  * - Natural burella: a gruta escura por onde Dante e Virgílio sobem, com o córrego descendo pela pedra e, no último
- *   degrau, as estrelas no buraco redondo da saída ("e quindi uscimmo a riveder le stelle", Inferno XXXIV, 139).
- * - Praia: o céu de safira oriental com a Via Láctea, Vênus velando os Peixes e as quatro estrelas, o monte com as
+ *   degrau, as estrelas no buraco redondo da saída.
+ * - Praia: o céu de safira oriental com a Via Láctea, Vênus com os Peixes e as quatro estrelas, o monte com as
  *   cornijas e a floresta no cume, a nau afundada de Ulisses, o mar em cristas, os juncos, o orvalho, Catão e Virgílio
- *   lavando o rosto de Dante (Purgatório I) e, no segundo degrau, o sol, o barco do anjo, de asas por vela, trazendo as
- *   almas, o rebanho dos excomungados e Manfredo com as feridas (Purgatório II e III).
+ *   lavando o rosto de Dante e, no segundo degrau, o sol, o barco do anjo, de asas por vela, trazendo as almas, o
+ *   rebanho dos excomungados e Manfredo com as feridas.
  * - Porta: os três degraus (mármore branco, pedra roxa rachada, pórfiro vermelho), o anjo de veste cor de cinza com a
- *   espada que escreve os sete P na testa de Dante e as duas chaves, de ouro e de prata, a porta de bronze entreaberta na
- *   fenda do paredão, com o canto saindo, e Lúcia subindo de volta ao céu (Purgatório IX).
- * - Cornijas: uma por degrau, cada uma com o castigo do seu pecado (Purgatório X a XXVII): os relevos de mármore e as
- *   almas curvadas sob as pedras, as de cilício encostadas na pedra lívida, a fumaça da ira, a corrida da preguiça sob
- *   a lua, as almas de bruços da avareza e o tremor do monte, a árvore da gula com a água caindo nela, e o muro de fogo.
+ *   espada que escreve os sete P na testa de Dante e as duas chaves, de ouro e de prata, a porta de bronze entreaberta
+ *   na fenda do paredão, com o canto saindo, e Lúcia subindo ao céu.
+ * - Cornijas: uma por degrau, cada uma com o castigo do seu pecado: os relevos de mármore e as almas curvadas sob as
+ *   pedras, as de cilício encostadas na pedra lívida, a fumaça da ira, a corrida da preguiça sob a lua, as almas de
+ *   bruços da avareza e o tremor do monte, a árvore da gula com a água caindo nela, e o muro de fogo.
  * - Paraíso Terrestre: a floresta divina, o Lete e depois o Eunoé, Matelda colhendo flores e, a cada degrau, mais da
- *   procissão (Purgatório XXIX a XXXII): os sete candelabros pintando o céu, os anciãos, o grifo com o carro, a chuva
- *   de flores dos anjos e a árvore que volta a florir.
- * - Subida: as esferas, a lua como uma pérola (Paraíso II) e o monte lá embaixo, entre as nuvens.
+ *   procissão: os sete candelabros pintando o céu, os anciãos, o grifo com o carro, a chuva de flores dos anjos e a
+ *   árvore que volta a florir.
+ * - Subida: as esferas, a lua como uma pérola e o monte lá embaixo, entre as nuvens.
  * - Empíreo (derrota): a rosa branca dos bem-aventurados, os anjos indo e vindo como abelhas, de rosto de chama e asas
- *   de ouro (Paraíso XXXI), e o ponto de luz com os nove círculos de anjos (Paraíso XXVIII).
+ *   de ouro, e o ponto de luz com os nove círculos de anjos.
  */
 export const PATH = { burella: 7, shore: 10, gate: 12, terraces: 13, fire: 19, eden: 20, ascent: 27, empyrean: 28 }
 type Region = 'cocito' | 'burella' | 'shore' | 'gate' | 'terrace' | 'eden' | 'ascent' | 'empyrean'
@@ -62,7 +63,7 @@ function Soul({ x, y, h = 16, bend = 0, fill = '#C8C0B0', seated = false, childr
   )
 }
 
-// Casella cantando na praia para as almas recém-chegadas, que param para ouvir (Purgatório II, 106-117).
+// Casella cantando na praia para as almas recém-chegadas, que param para ouvir.
 function Casella() {
   return (
     <g>
@@ -75,8 +76,7 @@ function Casella() {
 }
 
 /*
- * Maria no alto da rosa, com o anjo Gabriel diante dela de asas abertas cantando "Ave, Maria, gratia plena" (Paraíso
- * XXXII, 94-96).
+ * Maria no alto da rosa, com o anjo Gabriel diante dela de asas abertas, cantando.
  */
 function Gabriel() {
   return (
@@ -94,7 +94,7 @@ function Gabriel() {
   )
 }
 
-// São Bernardo, de velho, apontando para Maria no alto da rosa (Paraíso XXXI, 58-63 e 112-117).
+// São Bernardo, de velho, apontando para Maria no alto da rosa.
 function Bernard() {
   return (
     <g>
@@ -107,17 +107,16 @@ function Bernard() {
   )
 }
 
-// A águia que as mesmas luzes formam depois, a partir do M de TERRAM (Paraíso XVIII, 97-108).
+// A águia que as mesmas luzes formam depois, a partir do M de TERRAM.
 const EAGLE_LIGHTS: Pt[] = [[200, 110], [190, 104], [178, 100], [166, 104], [210, 104], [222, 100], [234, 104], [200, 100], [200, 92], [196, 118], [204, 118], [200, 124]]
 
 /* ------------------------------------------------------------------ Natural burella ------------------------------------------------------------------ */
 
 /*
- * A natural burella (Inferno XXXIV, 85-139): o corredor de pedra que sobe do centro da Terra ao outro hemisfério, "de
- * chão ruim e pouca luz". É o caminho da própria queda dele: a terra fugiu quando ele caiu do céu e abriu este vão
- * (XXXIV, 121-126), e a pedra guarda o rastro, com os sulcos das garras e, presas na rocha, penas de pedra das asas que
- * ele tinha. O riacho que desce gastando a pedra é o caminho da subida, e no alto, pelo buraco redondo, aparecem as
- * estrelas. A rocha é feita de blocos com a borda acesa pelo lado de onde vem a luz. Por degrau (out):
+ * A natural burella: o corredor de pedra, escuro e de chão ruim, que sobe do centro da Terra ao outro hemisfério. Na
+ * pedra, os sulcos das garras dele e, presas na rocha, penas de pedra das asas que ele tinha. O riacho desce gastando
+ * a pedra ao lado da subida, e no alto, pelo buraco redondo, aparecem as estrelas. A rocha é feita de blocos com a
+ * borda acesa pelo lado de onde vem a luz. Por degrau (out):
  *  0. escuro, só o último vermelho do inferno lá embaixo acendendo as bordas de baixo; os poetas no pé da subida;
  *  1. a luz fria entra pelo buraco e acende as bordas de cima, a poeira e os morcegos que fogem; os poetas no meio;
  *  2. o céu estrelado no buraco, com o mar e o monte ao longe, raízes e musgo na borda, as penas acesas e os poetas
@@ -128,7 +127,7 @@ const HOLE_PATH = blob(HOLE, 44, 36, 3300, 0.22)
 // Os blocos da parede do fundo e os da frente, cada um com a borda acesa (centro, raios, semente).
 const BACK_ROCKS = Array.from({ length: 22 }, (_, k): [Pt, number, number, number] => [[(k % 11) * 66 + noise(k + 3200) * 40, 40 + Math.floor(k / 11) * 120 + noise(k + 3205) * 80], 34 + noise(k + 3210) * 30, 26 + noise(k + 3215) * 24, 3220 + k])
 const MID_ROCKS: [Pt, number, number, number][] = [[[30, 160], 40, 60, 3250], [[230, 170], 36, 44, 3251], [[370, 120], 30, 40, 3252], [[520, 200], 44, 50, 3253], [[650, 110], 34, 54, 3254]]
-// Os sulcos das garras dele na queda, de quatro em quatro, numa face de pedra (origem, giro).
+// Os sulcos das garras dele, de quatro em quatro, numa face de pedra (origem, giro).
 const GOUGES: [Pt, number][] = [[[218, 142], 24], [[512, 174], 18]]
 // Penas de pedra presas na rocha, em relevo: posição, giro, tamanho.
 const STONE_FEATHERS: [number, number, number, number][] = [[28, 196, -24, 1], [372, 110, 16, 0.8], [660, 120, -8, 0.9]]
@@ -150,7 +149,7 @@ const pillarPath = (x: number, w: number) => `M${x - w * 1.6} 0Q${x - w * 0.5} 6
 const STALACTITES = samples(20).map((u, k): [number, number, number] => [u * W + (noise(k + 3240) - 0.5) * 20, 14 + noise(k + 3245) ** 1.5 * 60, 5 + noise(k + 3250) * 7])
 const STALAGMITES = [[200, 30, 9], [350, 20, 7], [470, 26, 8], [640, 34, 10]] as [number, number, number][]
 const DRIPS = STALACTITES.filter((_, k) => k % 2 === 0).map(([x, len], k) => [x, len + 2, 1.4 + noise(k + 3370) * 1.2, noise(k + 3380) * 3])
-// Morcegos fugindo para a saída (as asas dele eram assim, XXXIV, 49): partida, caminho, duração e adiantamento.
+// Morcegos fugindo para a saída: partida, caminho, duração e adiantamento.
 const BATS = Array.from({ length: 8 }, (_, k) => [300 + noise(k + 3500) * 340, 120 + noise(k + 3510) * 120, -(220 + noise(k + 3520) * 300), -(80 + noise(k + 3530) * 120), 3 + noise(k + 3540) * 3, noise(k + 3550) * 6])
 const MOTES = Array.from({ length: 30 }, (_, k): [number, number, number, number] => [HOLE[0] + 10 + noise(k + 3560) * 220, HOLE[1] + 30 + noise(k + 3570) * 240, (noise(k + 3580) - 0.5) * 8, 3 + noise(k + 3590) * 4])
 
@@ -332,7 +331,7 @@ function Burella({ n, speed }: { n: number; speed: number }) {
 const SEA = 212
 const BEACH = SEA + 64
 // O monte do Purgatório na outra ponta da praia: o pé de rocha a pique, as sete cornijas com a estrada em espiral, a
-// porta, o cinto de nuvens que não passa da porta (Purgatório XXI, 43-57) e a floresta do Paraíso Terrestre no cume.
+// porta, o cinto de nuvens abaixo dela e a floresta do Paraíso Terrestre no cume.
 const PEAK: Pt = [556, 34]
 const halfWidth = (y: number) => (y - PEAK[1]) * 0.7
 const CORNICES = [170, 152, 134, 116, 98, 82, 66]
@@ -368,7 +367,7 @@ const FISSURES = Array.from({ length: 16 }, (_, k) => {
 const CROWN = samples(8).map((u, k): [number, number, number] => [546 + u * 20, 34 - Math.sin(u * Math.PI) * 4 + noise(k + 3750) * 2, 2.2 + noise(k + 3760) * 1.6])
 const BELT: [Pt, number, number][] = [[[430, 196], 40, 5], [[500, 190], 46, 6], [[600, 192], 50, 5], [[660, 198], 30, 4]]
 
-// As quatro estrelas (Purgatório I, 23), Vênus fazendo rir o oriente, com os Peixes que ela vela, e as nuvens finas.
+// As quatro estrelas, Vênus no oriente com os Peixes e as nuvens finas.
 const FOUR: Pt[] = [[250, 40], [268, 30], [286, 44], [266, 56]]
 const VENUS: Pt = [600, 30]
 const PISCES: Pt[] = [[572, 14], [580, 20], [590, 18], [600, 30], [612, 40], [626, 36], [636, 44], [646, 40], [640, 50], [628, 52]]
@@ -383,7 +382,7 @@ const WAVES = samples(12).slice(1).map((v, r) => {
 const SHORE_LINE = `M0 ${SEA + 64}Q90 ${SEA + 58} 170 ${SEA + 62}Q260 ${SEA + 66} 340 ${SEA + 62}Q430 ${SEA + 58} 510 ${SEA + 66}Q600 ${SEA + 70} ${W} ${SEA + 62}`
 const SHORE_MARSH = Array.from({ length: 34 }, (_, k): [number, number, number] => [150 + noise(k + 3820) * 140, SEA + 62 + noise(k + 3830) * 6, 6 + noise(k + 3840) * 8])
 const SHORE_ROCKS: [Pt, number, number][] = [[[390, 280], 16, 7], [[420, 284], 10, 5], [[300, 290], 8, 4], [[660, 282], 14, 6]]
-// As flores do vale dos príncipes: ouro, prata fina, cochonilha, alvaiade, índigo e esmeralda (Purgatório VII, 73-78).
+// As flores do vale dos príncipes: ouro, prata fina, cochonilha, alvaiade, índigo e esmeralda.
 const FLOWER_COLORS = ['#F0C83A', '#D8DCE4', '#C8203A', '#F8F4EC', '#2A3A9A', '#2AAA6A']
 const VALLEY_FLOWERS = Array.from({ length: 60 }, (_, k): [number, number, string] => [10 + noise(k + 3850) * 230, BEACH + 2 + noise(k + 3860) * 14, FLOWER_COLORS[k % FLOWER_COLORS.length]])
 
@@ -394,8 +393,7 @@ const SHELLS: Pt[] = Array.from({ length: 9 }, (_, k): Pt => [noise(k + 3890) * 
 const TUFTS = Array.from({ length: 14 }, (_, k): Pt => [noise(k + 3900) * W, 304 + noise(k + 3905) * 8])
 
 /*
- * O barco do anjo barqueiro, tão leve que a água não o engolia, sem remo nem vela além das asas do anjo em pé na popa,
- * com mais de cem almas cantando "In exitu Israel" (Purgatório II, 13-48).
+ * O barco do anjo barqueiro, sem remo nem vela além das asas do anjo em pé na popa, com as almas cantando.
  */
 const BOAT_SOULS = Array.from({ length: 24 }, (_, k): Pt => [-28 + (k % 12) * 4.6 + (k < 12 ? 0 : 2.3), k < 12 ? -3.4 : -5.6])
 
@@ -424,8 +422,8 @@ function Boat() {
 }
 
 /*
- * A nau de Ulisses, que afundou à vista do monte, no redemoinho que a fez girar três vezes com todas as águas (Inferno
- * XXVI, 133-142): o casco virado em costelas, o mastro quebrado com o trapo da vela e um crânio preso no cavername.
+ * A nau afundada de Ulisses: o casco virado em costelas, o mastro quebrado com o trapo da vela e um crânio preso no
+ * cavername.
  */
 function Wreck() {
   return (
@@ -443,7 +441,7 @@ function Wreck() {
   )
 }
 
-// Antes da aurora, o lume que vem pelo mar tão rápido que voo nenhum o igualaria, com um branco de cada lado (Purgatório II, 17-24).
+// Antes da aurora, o lume que vem pelo mar, com um branco de cada lado.
 function Approach() {
   return (
     <g className={STILL ? undefined : 'purg-approach'} transform={`translate(110 ${SEA - 1})`}>
@@ -481,7 +479,7 @@ function Newcomers() {
   )
 }
 
-// O rebanho dos excomungados, que anda como ovelhas saindo do curral, uma, duas, três, de cabeça baixa (Purgatório III, 79-84).
+// O rebanho dos excomungados, andando como ovelhas, uma, duas, três, de cabeça baixa.
 const FLOCK = [[250, 0], [262, 1], [268, 1], [282, 2], [289, 2], [296, 2], [312, 3], [320, 3]]
 
 function Flock() {
@@ -492,7 +490,7 @@ function Flock() {
   )
 }
 
-// Manfredo, louro, belo e de aspecto nobre, que mostra a ferida no alto do peito e a sobrancelha partida (Purgatório III, 107-111).
+// Manfredo, louro, mostrando a ferida no alto do peito e a sobrancelha partida.
 function Manfred() {
   const censored = useContext(Censored)
   return (
@@ -506,7 +504,8 @@ function Manfred() {
   )
 }
 
-// Catão, o velho de barba longa e branca, com os cabelos caindo ao peito em duas mechas, o rosto aceso pelas quatro estrelas (Purgatório I, 31-39).
+// Catão, o velho de barba longa e branca, com os cabelos caindo ao peito em duas mechas, o rosto aceso pelas
+// quatro estrelas.
 function Cato() {
   return (
     <g transform={`translate(150 ${BEACH})`}>
@@ -527,8 +526,7 @@ function Cato() {
 }
 
 /*
- * Virgílio lavando com o orvalho o rosto de Dante, que o inferno tinha escurecido, e o junco que ele arranca para
- * cingi-lo e que renasce na hora, onde foi colhido (Purgatório I, 121-136).
+ * Virgílio lavando com o orvalho o rosto de Dante, e o junco que ele arranca, renascendo onde foi colhido.
  */
 function Washing() {
   return (
@@ -547,8 +545,8 @@ function Washing() {
 }
 
 /*
- * Belacqua, o preguiçoso que deixou o arrependimento para a hora da morte: sentado à sombra de uma rocha, abraçado aos
- * joelhos e de cabeça baixa entre eles, esperando, com outros negligentes largados na sombra (Purgatório IV, 103-114).
+ * Belacqua, sentado à sombra de uma rocha, abraçado aos joelhos e de cabeça baixa entre eles, com outros largados
+ * na sombra.
  */
 function Belacqua() {
   return (
@@ -569,8 +567,8 @@ function Belacqua() {
 }
 
 /*
- * O vale dos príncipes ao anoitecer (Purgatório VIII, 25-108): os dois anjos verdes como folhas recém-nascidas, de
- * cabelo louro e espadas de fogo sem ponta, e a serpente que entra pelas flores, lambendo o dorso como um bicho.
+ * O vale dos príncipes ao anoitecer: os dois anjos verdes como folhas recém-nascidas, de cabelo louro e espadas de
+ * fogo sem ponta, e a serpente que entra pelas flores, lambendo o dorso como um bicho.
  */
 function Angel({ x, side }: { x: number; side: number }) {
   return (
@@ -677,7 +675,7 @@ function Shore({ n, speed }: { n: number; speed: number }) {
       <Layer speed={speed} factor={0.08}>
         {WAVES.map((d, r) => <path key={r} d={d} fill="none" stroke={dawn ? '#F8E0D0' : '#9AAAD8'} strokeWidth={num(0.3 + r * 0.08)} opacity={num(0.2 + r * 0.03)} strokeLinecap="round" />)}
       </Layer>
-      {/* O tremular da marina: brilhos que piscam ao longo do mar (Purgatório I, 117). */}
+      {/* O tremular do mar: brilhos que piscam ao longo dele. */}
       {samples(30).map((u, k) => (
         <path key={k} d={`M${num(noise(k + 3460) * W)} ${num(SEA + 4 + u * u * 54)}h${num(4 + u * 14)}`} stroke="#F8E8D8" strokeWidth={0.7} opacity={0.4}>
           {!STILL && k % 3 === 0 && <animate attributeName="opacity" values="0.6;0.05;0.6" dur={`${num(1.4 + noise(k + 3470) * 1.6)}s`} repeatCount="indefinite" />}
@@ -701,7 +699,7 @@ function Shore({ n, speed }: { n: number; speed: number }) {
         <path d={SHORE_LINE} fill="none" stroke={dawn ? '#F8D8C0' : '#8A9AC8'} strokeWidth={4} opacity={0.18} transform="translate(0 3)" />
         <path className={STILL ? undefined : 'purg-wash'} d={SHORE_LINE} fill="none" stroke="#F8F4F0" strokeWidth={1.2} strokeDasharray="14 3 6 4" opacity={0.7} />
         <path className={STILL ? undefined : 'purg-wash'} d={SHORE_LINE} fill="none" stroke="#F8F4F0" strokeWidth={0.6} strokeDasharray="4 6 10 4" opacity={0.5} transform="translate(0 -3)" style={{ animationDelay: '-2s' }} />
-        {/* Os juncos sobre o lodo mole, lá onde a onda bate (Purgatório I, 100-105). */}
+        {/* Os juncos sobre o lodo mole, lá onde a onda bate. */}
         {SHORE_MARSH.map(([x, y, h], k) => <path key={k} d={`M${num(x)} ${num(y)}q${num((noise(k + 3845) - 0.5) * 3)} ${num(-h * 0.6)} ${num((noise(k + 3846) - 0.5) * 4)} ${num(-h)}`} fill="none" stroke={dawn ? '#4A5A2A' : '#1E2A1A'} strokeWidth={0.7} />)}
         {SHORE_ROCKS.map(([c, rx, ry], k) => (
           <g key={k}>
@@ -726,7 +724,7 @@ function Shore({ n, speed }: { n: number; speed: number }) {
         {TUFTS.map(([x, y], k) => <path key={k} d={`M${num(x - 3)} ${num(y)}q1 -4 0 -6M${num(x)} ${num(y)}q-0.6 -5 1 -8M${num(x + 3)} ${num(y)}q-1 -3 1 -5`} fill="none" stroke={dawn ? '#5A7A3A' : '#2A3A2A'} strokeWidth={0.6} />)}
         <ellipse cx={420} cy={318} rx={34} ry={3.4} fill={dawn ? '#D8A898' : '#2A3A6A'} opacity={0.6} />
         <ellipse cx={410} cy={317.6} rx={12} ry={0.8} fill="#FFFFFF" opacity={0.3} />
-        {/* Os juncos da areia mole, que só eles crescem ali e se curvam sem quebrar (Purgatório I, 100-105). */}
+        {/* Os juncos da areia mole, curvando sem quebrar. */}
         {REEDS.map(([x, h, sway], k) => (
           <g key={k} className={STILL ? undefined : 'purg-reed'} style={vars({ transformOrigin: `${num(x)}px 302px`, animationDelay: `${num(-sway * 3)}s` })}>
             <path d={`M${num(x)} 302Q${num(x - 2)} ${num(302 - h * 0.6)} ${num(x + 1 + sway * 3)} ${num(302 - h)}`} fill="none" stroke="#5A7A3A" strokeWidth={1} strokeLinecap="round" />
@@ -735,7 +733,7 @@ function Shore({ n, speed }: { n: number; speed: number }) {
             {k % 3 === 0 && <ellipse cx={num(x + 1 + sway * 3)} cy={num(302 - h - 2)} rx={0.8} ry={2.4} fill="#6A5A3A" />}
           </g>
         ))}
-        {/* O orvalho na relva, com que Virgílio lavou o rosto de Dante. */}
+        {/* O orvalho na relva. */}
         {DEW.map(([x, y], k) => <circle key={k} cx={num(x)} cy={num(y)} r={0.8} fill="#FFFFFF" opacity={0.8}>{!STILL && k % 2 === 0 && <animate attributeName="opacity" values="0.9;0.2;0.9" dur={`${num(1.6 + noise(k + 3480))}s`} repeatCount="indefinite" />}</circle>)}
       </Layer>
     </g>
@@ -745,12 +743,11 @@ function Shore({ n, speed }: { n: number; speed: number }) {
 /* ------------------------------------------------------------------ Porta ------------------------------------------------------------------ */
 
 /*
- * A porta do Purgatório numa fenda da rocha, como um rombo que parte o muro (Purgatório IX, 73-145): o primeiro degrau
- * de mármore branco e polido, em que Dante se espelha; o segundo de pedra quase negra, áspera e rachada ao comprido e
- * de través; o terceiro de pórfiro flamejante como sangue que jorra da veia; o limiar de diamante e o anjo sentado nele,
- * de veste cor de cinza, com a espada que reflete os raios e as chaves de ouro e de prata. Com a ponta da espada ele
- * escreve sete P na testa de Dante, as chagas que cada cornija lava, e a porta abre rugindo nos gonzos, com o "Te Deum"
- * cantado lá dentro, como voz que se mistura ao órgão.
+ * A porta do Purgatório numa fenda da rocha: o primeiro degrau de mármore branco e polido, em que Dante se espelha; o
+ * segundo de pedra quase negra, áspera e rachada ao comprido e de través; o terceiro de pórfiro vermelho-sangue; o
+ * limiar de diamante e o anjo sentado nele, de veste cor de cinza, com a espada que reflete os raios e as chaves de
+ * ouro e de prata. Com a ponta da espada ele escreve sete P na testa de Dante, e a porta abre rugindo nos gonzos, com
+ * o canto saindo de dentro.
  */
 const BREACH = `M-96 300${samples(18).slice(1, -1).map((v, k) => {
   const a = Math.PI * (1 - v)
@@ -780,7 +777,7 @@ function Porter() {
           <path d="M6 -18Q16 -32 28 -40M6 -16L24 -37M7 -15L27 -31M8 -14L23 -23M9 -13L18 -16M9 -12L12 -11" fill="none" stroke="#B8B4AC" strokeWidth={0.3} />
         </g>
       ))}
-      {/* A veste cor de cinza, ou de terra que se cava seca, sentado no limiar com os pés no pórfiro. */}
+      {/* A veste cor de cinza, sentado no limiar com os pés no pórfiro. */}
       <path d="M-7 0L-6 -14Q-6 -20 0 -21Q6 -20 6 -14L6 -4Q10 -2 10 6L4 6L3 0Z" fill="#8A8478" stroke="#3A3632" strokeWidth={0.4} />
       <path d="M-4 -14L-5 0M-1 -16L-1 0M3 -14L5 4M7 -2L8 6" stroke="#6A645A" strokeWidth={0.35} />
       <circle cy={-23.5} r={3} fill="#FFF8E8" />
@@ -792,7 +789,7 @@ function Porter() {
       <path d="M-11 -9.6L-36 2.4" stroke="#E8ECF4" strokeWidth={1.2} strokeLinecap="round" />
       <path className={STILL ? undefined : 'purg-gleam'} d="M-13 -8.6L-36 2.4" stroke="#FFFFFF" strokeWidth={0.5} />
       {[-30, -24, -18].map((x, k) => <path key={k} d={`M${x} ${num(-0.5 - (x + 30) * 0.48)}l-26 ${-16 + k * 8}`} stroke="#FFF8DC" strokeWidth={2.4 - k * 0.5} opacity={0.12} />)}
-      {/* As duas chaves pendentes do cinto: a de ouro, da autoridade, e a de prata, da arte de discernir. */}
+      {/* As duas chaves pendentes do cinto, a de ouro e a de prata. */}
       <g transform="translate(2 -10)">
         <path d="M0 0V8M0 6h2.4M0 3.4h1.8" stroke="#E8B848" strokeWidth={0.9} />
         <circle cy={-1.6} r={1.6} fill="none" stroke="#E8B848" strokeWidth={0.7} />
@@ -834,7 +831,7 @@ function Gate() {
       <circle cy={170} r={60} fill="url(#purg-star)" opacity={0.35} />
       {!STILL && [0, 1, 2].map((k) => <path key={k} className="purg-sound" d="M-16 110Q0 96 16 110" fill="none" stroke="#FFE8A0" strokeWidth={0.8} style={vars({ animationDelay: `${-k}s` })} />)}
       {!STILL && <text className="purg-gloria" x={0} y={56} textAnchor="middle" fill="#FFF8E8" fontSize={9} fontStyle="italic" fontFamily="serif">Te Deum laudamus</text>}
-      {/* A poeira que cai dos gonzos quando a porta range, como a de Tarpeia. */}
+      {/* A poeira que cai dos gonzos quando a porta range. */}
       {!STILL && DUST.map(([x, y, dur, delay], k) => <circle key={k} className="purg-dust" cx={num(x)} cy={num(y)} r={0.7} fill="#C8B8A0" style={vars({ animationDuration: `${num(dur)}s`, animationDelay: `${num(-delay)}s` })} />)}
       {/* A luz da porta derramada pelos degraus. */}
       <path d="M-3 258L-70 300H70L3 258Z" fill="#FFE8A0" opacity={0.18} />
@@ -947,9 +944,7 @@ function Cliff({ stone, seam, k = 0 }: { stone: string; seam: string; k?: number
 }
 
 /*
- * A águia de penas de ouro do sonho de Dante antes da porta (Purgatório IX, 19-33), girando alta no céu: no sonho ela o
- * leva ao fogo, e acordado ele sabe que foi Lúcia quem o carregou até ali enquanto dormia, e que ela subiu de volta
- * quando o dia clareou (IX, 52-63).
+ * A águia de penas de ouro, girando alta no céu.
  */
 function DreamEagle() {
   return (
@@ -976,7 +971,7 @@ function Lucia() {
   )
 }
 
-// O sol já alto, a segunda hora do dia, quando Dante acorda diante da porta (Purgatório IX, 44).
+// O sol já alto, na segunda hora do dia.
 function MorningSun() {
   return (
     <g>
@@ -1042,10 +1037,9 @@ const TERRACES = [
 ]
 
 /*
- * Os relevos de mármore da soberba, exemplos de humildade tão vivos que pareciam falar (Purgatório X, 34-93): a
- * Anunciação, com o anjo dizendo "Ave" e Maria respondendo "Ecce ancilla Dei"; Davi dançando de túnica curta diante da
- * arca levada no carro, e Micol olhando da janela, desdenhosa; e Trajano a cavalo, com as águias de ouro nos
- * estandartes, parando pela viúva que chora agarrada ao freio.
+ * Os relevos de mármore da soberba: a Anunciação, com o anjo e Maria; Davi dançando de túnica curta diante da arca
+ * levada no carro, e Micol olhando da janela; e Trajano a cavalo, com as águias de ouro nos estandartes, parado diante
+ * da viúva que chora agarrada ao freio.
  */
 // Uma figura talhada em relevo: a sombra embaixo à direita, o corpo de mármore e a luz na borda de cima.
 function Carved({ d, limbs }: { d: string; limbs?: string }) {
@@ -1122,8 +1116,8 @@ function Reliefs() {
 }
 
 /*
- * As almas da soberba, dobradas sob pedras, umas maiores, outras menores, de joelhos contra o peito como as figuras que
- * sustentam um teto, e a mais paciente parece dizer chorando "não aguento mais" (Purgatório X, 130-139).
+ * As almas da soberba, dobradas sob pedras, umas maiores, outras menores, de joelhos contra o peito como as figuras
+ * que sustentam um teto.
  */
 const STONE_SIZES = [1, 1.3, 0.85, 1.15]
 
@@ -1158,8 +1152,8 @@ function Burdened() {
 }
 
 /*
- * A inveja: as almas de cilício, sentadas contra a pedra lívida e encostadas umas nas outras, de pálpebras costuradas com
- * arame (Purgatório XIII, 58-72); no ar, as vozes que passam voando sem ninguém ver quem fala (XIII, 25-36).
+ * A inveja: as almas de cilício, sentadas contra a pedra lívida e encostadas umas nas outras, de pálpebras
+ * costuradas com arame; no ar, as vozes que passam voando sem ninguém ver quem fala.
  */
 const VOICES = ['Vinum non habent', 'Io sono Oreste', 'Amate da cui male aveste']
 function Blind({ x, lean, k }: { x: number; lean: number; k: number }) {
@@ -1173,7 +1167,7 @@ function Blind({ x, lean, k }: { x: number; lean: number; k: number }) {
         <path d={k % 2 ? 'M4 -15Q10 -16 13 -14' : 'M-4 -15Q-10 -16 -13 -14'} fill="none" stroke="#5E5A54" strokeWidth={1.8} strokeLinecap="round" />
         <circle cy={-19.6} r={3.4} fill="#B0A69C" stroke="#2A2824" strokeWidth={0.4} />
         <path d="M-2.4 -18.4Q-2 -17 -1.4 -16.6M2.4 -18.4Q2 -17 1.4 -16.6" fill="none" stroke="#7A7068" strokeWidth={0.35} />
-        {/* As pálpebras costuradas com arame e as lágrimas espremidas pela costura horrível (XIII, 70-84). */}
+        {/* As pálpebras costuradas com arame e as lágrimas espremidas pela costura. */}
         <path d="M-2.6 -20.2h2M0.6 -20.2h2" stroke="#3A2A24" strokeWidth={0.5} />
         <path d="M-2.4 -21l0.5 1.6M-1.4 -21l0.5 1.6M0.8 -21l0.5 1.6M1.8 -21l0.5 1.6" stroke="#9A9AA4" strokeWidth={0.3} />
         <path d="M-1.6 -19.4q-0.5 2 0 4.4M1.6 -19.4q0.5 2 0 4.4" fill="none" stroke={censored ? '#A8C0D8' : '#8A2A2A'} strokeWidth={0.4} />
@@ -1202,9 +1196,9 @@ function Voices() {
   )
 }
 
-// A fumaça da ira, escura e áspera como nenhuma noite (Purgatório XVI, 1-7), em rolos que vão e vêm.
+// A fumaça da ira, escura, em rolos que vão e vêm.
 const FOG = Array.from({ length: 14 }, (_, k): [Pt, number, number] => [[noise(k + 3800) * W, 60 + noise(k + 3810) * 240], 60 + noise(k + 3820) * 60, 18 + noise(k + 3830) * 20])
-// Na fumaça, os vultos que rezam em coro e Marco Lombardo, que fala sem ser visto (Purgatório XVI, 25-45).
+// Na fumaça, os vultos que rezam em coro e Marco Lombardo, que fala sem ser visto.
 const FOG_SWIRLS = Array.from({ length: 12 }, (_, k) => {
   const [x, y] = [noise(k + 3870) * W, 70 + noise(k + 3875) * 220]
   return `M${num(x)} ${num(y)}q12 -8 22 0t20 2q6 -6 2 -10`
@@ -1229,7 +1223,7 @@ function Smoke() {
           </Soul>
         </g>
       ))}
-      {/* Dante de olhos fechados, com a mão no ombro de Virgílio, que o guia pela fumaça (XVI, 7-15). */}
+      {/* Dante de olhos fechados, com a mão no ombro de Virgílio, que o guia pela fumaça. */}
       <Soul x={300} y={298} h={28} fill="#4A4A5A" />
       <Soul x={316} y={298} h={27} bend={6} fill="#9A2A24">
         <path d="M-2 -12L-14 -20" stroke="#9A2A24" strokeWidth={1.4} strokeLinecap="round" />
@@ -1244,8 +1238,8 @@ function Smoke() {
   )
 }
 
-// A preguiça, à noite: a multidão correndo pela cornija, curvada para a frente, gritando os exemplos de pressa
-// (Purgatório XVIII, 94-105), sob a lua alta, vermelha como um balde em brasa (XVIII, 76-78).
+// A preguiça, à noite: a multidão correndo pela cornija, curvada para a frente, gritando, sob a lua alta, vermelha
+// como um balde em brasa.
 function Runner({ x, leader }: { x: number; leader?: boolean }) {
   return (
     <g transform={`translate(${num(x)} 300) scale(1.75)`}>
@@ -1272,7 +1266,7 @@ function Running() {
   )
 }
 
-// A avareza: as almas deitadas de bruços, de mãos e pés atados, chorando com o rosto na terra (Purgatório XIX, 70-75).
+// A avareza: as almas deitadas de bruços, de mãos e pés atados, chorando com o rosto na terra.
 function Prone({ x, k }: { x: number; k: number }) {
   return (
     <g transform={`translate(${x} 300) scale(1.9)`}>
@@ -1301,9 +1295,8 @@ function Prostrate() {
 }
 
 /*
- * A gula: a árvore de frutos de cheiro doce que vai se estreitando para baixo, para ninguém subir, com a água clara
- * caindo da rocha sobre as folhas (Purgatório XXII, 130-138), e as almas magras olhando para cima, de órbitas como anéis
- * sem pedra (XXIII, 31).
+ * A gula: a árvore de frutos que vai se estreitando para baixo, com a água clara caindo da rocha sobre as folhas, e
+ * as almas magras olhando para cima, de órbitas como anéis sem pedra.
  */
 function Tree({ x }: { x: number }) {
   return (
@@ -1328,7 +1321,7 @@ function Tree({ x }: { x: number }) {
     </g>
   )
 }
-// Ossos cobertos de pele, de olhos fundos como anéis sem pedra, em que se lê "OMO" no rosto (Purgatório XXIII, 22-36).
+// Ossos cobertos de pele, de olhos fundos como anéis sem pedra, com "OMO" marcado no rosto.
 function Gaunt({ x, k }: { x: number; k: number }) {
   return (
     <g transform={`translate(${x} 300) scale(1.8)`}>
@@ -1357,8 +1350,7 @@ function Starved() {
 
 /*
  * A luxúria: o muro de fogo que sai da parede e cobre a cornija, deixando livre só a beira, com as almas andando dentro
- * das chamas (Purgatório XXV, 109-117), e o anjo do lado de fora cantando "Beati mundo corde" (XXVII, 6-8). Ele passa
- * pelo fogo: as chamas da frente também ardem.
+ * das chamas, e o anjo do lado de fora cantando. Ele passa pelo fogo: as chamas da frente também ardem.
  */
 // O fogo só ocupa a cornija até antes do anjo, que fica do lado de fora, na beira livre.
 const FIRE_END = 584
@@ -1424,9 +1416,8 @@ function FireWall() {
 }
 
 /*
- * O piso da primeira cornija, entalhado com os exemplos de soberba punida (Purgatório XII, 25-63): o primeiro é ele
- * mesmo, "o que foi criado mais nobre que toda criatura" caindo do céu como raio; depois Nemrod ao pé da torre de
- * Babel e Níobe entre os filhos mortos. As lajes correm com o chão.
+ * O piso da primeira cornija, entalhado com exemplos de soberba punida: ele mesmo caindo do céu como raio, Nemrod ao
+ * pé da torre de Babel e Níobe entre os filhos mortos. As lajes correm com o chão.
  */
 function Pavement() {
   const slab = (x: number, children: ReactNode) => (
@@ -1462,8 +1453,8 @@ function Pavement() {
 }
 
 /*
- * O anjo de cada escada, ao pé dela, que com a asa apaga um P da testa de quem passa (Purgatório XII, 98) e diz a
- * bem-aventurança daquela cornija; o do fogo está do lado de fora dele (ver FireWall).
+ * O anjo de cada escada, ao pé dela, que com a asa apaga um P e diz a bem-aventurança daquela cornija; o do fogo
+ * está do lado de fora dele (ver FireWall).
  */
 const BEATITUDES = ['Beati pauperes spiritu', 'Beati misericordes', 'Beati pacifici', 'Beati qui lugent', 'Beati qui sitiunt', 'Beati qui esuriunt']
 
@@ -1480,7 +1471,7 @@ function StairAngel({ k }: { k: number }) {
   )
 }
 
-// Na luxúria, as duas fileiras de almas que se encontram no fogo, se beijam depressa e seguem (Purgatório XXVI, 31-36).
+// Na luxúria, as duas fileiras de almas que se encontram no fogo, se beijam depressa e seguem.
 function Lovers() {
   return (
     <g>
@@ -1495,9 +1486,8 @@ function Lovers() {
 }
 
 /*
- * As visões de mansidão que aparecem a Dante ao entrar na fumaça da ira (Purgatório XV, 85-114): Maria achando o
- * filho no templo, Pisístrato perdoando o rapaz que beijou a filha dele, e Estêvão apedrejado rezando pelos que o
- * matam. Acendem e apagam na fumaça, uma depois da outra.
+ * As visões na fumaça da ira: Maria achando o filho no templo, Pisístrato diante do rapaz e Estêvão apedrejado.
+ * Acendem e apagam na fumaça, uma depois da outra.
  */
 function Visions() {
   const vision = (x: number, k: number, children: ReactNode) => (
@@ -1532,9 +1522,9 @@ function Visions() {
 }
 
 /*
- * Os versos que se ouvem em cada cornija, de quem está nela: o Pai-Nosso dos soberbos (Purgatório XI, 1), o Agnus Dei
- * na fumaça da ira (XVI, 19), o grito dos que correm na preguiça (XVIII, 100), o salmo dos avaros de bruços (XIX, 73), o aviso da árvore da gula (Purgatório XXII, 141) e o
- * trovador Arnaut Daniel no fogo, chorando e cantando (XXVI, 142). Correm devagar pelo alto, como as vozes da inveja.
+ * Os versos que se ouvem em cada cornija, de quem está nela: o Pai-Nosso dos soberbos, o Agnus Dei na fumaça da ira,
+ * o grito dos que correm na preguiça, o salmo dos avaros de bruços, o aviso da árvore da gula e Arnaut Daniel no fogo.
+ * Correm devagar pelo alto, como as vozes da inveja.
  */
 const SAYINGS: Record<number, string> = {
   0: "O Padre nostro, che ne' cieli stai",
@@ -1550,7 +1540,7 @@ function Saying({ k }: { k: number }) {
   return <text className="purg-voice" x={W} y={44} fill={k === 6 ? '#FFF0D0' : '#F8F4E8'} fontSize={9} fontStyle="italic" fontFamily="serif">{SAYINGS[k]}</text>
 }
 
-// Estácio, que acaba de terminar a pena, levantando-se entre os de bruços enquanto o monte treme (Purgatório XXI, 58-72).
+// Estácio levantando-se entre os de bruços enquanto o monte treme.
 function Statius() {
   return (
     <g>
@@ -1618,9 +1608,9 @@ function Terrace({ k, speed }: { k: number; speed: number }) {
 /* ------------------------------------------------------------------ Paraíso Terrestre ------------------------------------------------------------------ */
 
 /*
- * A floresta divina, espessa e viva, que tempera a luz nova aos olhos (Purgatório XXVIII, 1-21): as copas claras ao
- * fundo, enevoadas, as árvores do meio, as grandes da frente com a casca, as folhas tremendo na brisa sempre igual e
- * os passarinhos cantando nos galhos; o prado florido e o Lete na frente, tão claro que nada esconde.
+ * A floresta divina, espessa e viva: as copas claras ao fundo, enevoadas, as árvores do meio, as grandes da frente com
+ * a casca, as folhas tremendo na brisa sempre igual e os passarinhos cantando nos galhos; o prado florido e o Lete na
+ * frente, tão claro que nada esconde.
  */
 const canopy = (base: number, top: number, seed: number) => `M0 ${base}${samples(30).slice(1).map((u, k) => `Q${num(u * W - 11)} ${num(top + noise(k + seed) * 30)} ${num(u * W)} ${num(top + 20 + noise(k + seed + 40) * 24)}`).join('')}L${W} ${base + 40}L0 ${base + 40}Z`
 const FAR_CANOPY = canopy(150, 110, 4200)
@@ -1640,7 +1630,7 @@ const LETHE_GLINTS = Array.from({ length: 22 }, (_, k): [Pt, number] => [[noise(
 const FLOATING = Array.from({ length: 8 }, (_, k): [Pt, string] => [[noise(k + 4740) * W, 310 + noise(k + 4745) * 16], ['#F8B0C8', '#FFFFFF', '#F8D860'][k % 3]])
 const BIRDS = Array.from({ length: 6 }, (_, k) => [noise(k + 4240) * W, 60 + noise(k + 4250) * 60, 8 + noise(k + 4260) * 6])
 
-// Os sete candelabros de ouro e as faixas de sete cores que eles deixam no céu (Purgatório XXIX, 43-78).
+// Os sete candelabros de ouro e as faixas de sete cores que eles deixam no céu.
 const STREAMERS = ['#E84848', '#F09040', '#F0D040', '#58B858', '#4890E0', '#5858C0', '#A058C0']
 function Candles() {
   return (
@@ -1658,7 +1648,7 @@ function Candles() {
     </g>
   )
 }
-// Os vinte e quatro anciãos, dois a dois, coroados de lírios (XXIX, 83-84); aqui oito deles.
+// Os vinte e quatro anciãos, dois a dois, coroados de lírios; aqui oito deles.
 function Elders() {
   return (
     <g>
@@ -1673,12 +1663,12 @@ function Elders() {
   )
 }
 /*
- * O grifo puxando o carro triunfal, metade águia de ouro, metade leão branco e vermelho (XXIX, 106-114), com as três
- * damas dançando junto à roda direita, de vermelho, verde e branco (XXIX, 121-126).
+ * O grifo puxando o carro triunfal, metade águia de ouro, metade leão branco e vermelho, com as três damas dançando
+ * junto à roda direita, de vermelho, verde e branco.
  */
 /*
- * Beatriz no carro, sob a nuvem de flores: véu branco, coroa de oliveira, manto verde e veste cor de chama viva
- * (Purgatório XXX, 31-33); e as quatro damas de púrpura dançando junto à roda esquerda (XXIX, 130-132).
+ * Beatriz no carro, sob a nuvem de flores: véu branco, coroa de oliveira, manto verde e veste cor de chama viva; e
+ * as quatro damas de púrpura dançando junto à roda esquerda.
  */
 function Beatrice() {
   return (
@@ -1707,9 +1697,9 @@ function Griffin() {
     </g>
   )
 }
-// A chuva de flores que os anjos jogam sobre o carro (XXX, 28-33).
+// A chuva de flores que os anjos jogam sobre o carro.
 const PETALS = Array.from({ length: 30 }, (_, k) => [noise(k + 4300) * W, (noise(k + 4310) - 0.5) * 60, 4 + noise(k + 4320) * 4, noise(k + 4330) * 8, ['#F8B0C8', '#FFFFFF', '#F0D0F0'][k % 3]])
-// A árvore despida, que se cobre de flores entre a rosa e a violeta (XXXII, 37-60).
+// A árvore despida, que se cobre de flores entre a rosa e a violeta.
 function Renewed({ bloom }: { bloom: boolean }) {
   return (
     <g transform="translate(330 214)">
@@ -1720,8 +1710,8 @@ function Renewed({ bloom }: { bloom: boolean }) {
 }
 
 /*
- * Os quatro animais da procissão, cada um com seis asas cheias de olhos, como os de Ezequiel e de João (Purgatório
- * XXIX, 92-105; Ap 4:8): o leão, o boi, a águia e o homem, em volta do carro. As asas dele, no alto, serão como essas.
+ * Os quatro animais da procissão, cada um com seis asas cheias de olhos: o leão, o boi, a águia e o homem, em volta
+ * do carro. As asas dele, no alto, serão como essas.
  */
 const LIVING = [{ x: 210, face: '#E8B848' }, { x: 236, face: '#B88A5A' }, { x: 418, face: '#8A6A4A' }, { x: 444, face: '#E8D0B8' }]
 
@@ -1743,8 +1733,8 @@ function Living({ x, face }: { x: number; face: string }) {
 }
 
 /*
- * A fonte única de onde saem os dois rios, o Lete e o Eunoé, que se separam devagar como amigos (Purgatório XXXIII,
- * 112-114): depois do Lete, ela aparece na margem e o braço dourado corre até a frente.
+ * A fonte única de onde saem os dois rios, o Lete e o Eunoé, separando-se devagar: depois do Lete, ela aparece na
+ * margem e o braço dourado corre até a frente.
  */
 function Fountain() {
   return (
@@ -1758,7 +1748,7 @@ function Fountain() {
 }
 
 /*
- * No Sol, a coroa de doze luzes dos sábios girando em volta dele, como um relógio (Paraíso X, 64-81 e 139-148).
+ * No Sol, a coroa de doze luzes girando em volta dele, como um relógio.
  */
 function Wise() {
   return (
@@ -1774,7 +1764,7 @@ function Wise() {
 
 /*
  * Os anjos que voam em volta do alto da rosa, em festa, cada um com seu brilho e sua arte, em volta de Maria
- * (Paraíso XXXI, 130-138), e o estandarte de luz no meio (XXXI, 127).
+ * e o estandarte de luz no meio.
  */
 function Oriflamme() {
   return (
@@ -1841,7 +1831,7 @@ function Eden({ n, speed }: { n: number; speed: number }) {
         {eunoe && <Fountain />}
         {n >= PATH.eden + 4 && <g className="purg-in"><Griffin /></g>}
         {n >= PATH.eden + 4 && <Renewed bloom={n >= PATH.eden + 6} />}
-        {/* Matelda na outra margem, cantando e colhendo flor por flor (XXVIII, 40-42). */}
+        {/* Matelda na outra margem, cantando e colhendo flor por flor. */}
         <Soul x={560} y={232} h={20} bend={-18} fill="#E88AA0">
           <path d="M-2 -10L-3 0M2 -10L3 0" stroke="#C86A80" strokeWidth={0.3} />
           <circle cx={4} cy={-6} r={1.6} fill="#FFFFFF" />
@@ -1884,12 +1874,12 @@ function Eden({ n, speed }: { n: number; speed: number }) {
 
 /* ------------------------------------------------------------------ Subida e Empíreo ------------------------------------------------------------------ */
 
-// A subida pelas esferas: a lua como uma pérola eterna (Paraíso II, 34), os arcos das esferas e o monte lá embaixo.
+// A subida pelas esferas: a lua como uma pérola, os arcos das esferas e o monte lá embaixo.
 /*
- * As esferas por onde ele passa: Marte com a cruz de luz feita de almas (Paraíso XIV, 94-108) e, de Saturno, a escada
- * de ouro que sobe até perder de vista, com os esplendores descendo por ela (Paraíso XXI, 25-33).
+ * As esferas por onde ele passa: Marte com a cruz de luz feita de almas e, de Saturno, a escada de ouro que sobe
+ * até perder de vista, com os esplendores descendo por ela.
  */
-// A cruz de Marte feita de almas acesas (Paraíso XIV, 109-111): os braços cheios de luzes que correm de ponta a ponta.
+// A cruz de Marte feita de almas acesas: os braços cheios de luzes que correm de ponta a ponta.
 const CROSS_LIGHTS = [...samples(9).map((u): Pt => [0, -26 + u * 52]), ...samples(7).map((u): Pt => [-18 + u * 36, -8])]
 
 function Spheres() {
@@ -1920,8 +1910,8 @@ function Spheres() {
   )
 }
 /*
- * Na Lua, as almas aparecem como rostos tão apagados que parecem reflexos numa água parada (Paraíso III, 10-18); em
- * Júpiter, as luzes dos justos escrevem no céu o primeiro versículo do livro da Sabedoria (Paraíso XVIII, 70-93).
+ * Na Lua, as almas aparecem como rostos tão apagados que parecem reflexos numa água parada; em Júpiter, as luzes
+ * escrevem um versículo no céu.
  */
 // Os rostos na Lua, a pérola da subida.
 function Moon() {
@@ -1950,7 +1940,7 @@ function Justice() {
 
 /*
  * No fim da visão, os três círculos de três cores e do mesmo tamanho, um refletido no outro como arco-íris em
- * arco-íris e o terceiro como fogo soprado dos dois (Paraíso XXXIII, 115-120), no alto, acima do ponto.
+ * arco-íris e o terceiro como fogo soprado dos dois, no alto, acima do ponto.
  */
 function Trinity() {
   return (
@@ -1965,8 +1955,7 @@ function Trinity() {
 
 /*
  * As cascas cristalinas das esferas, uma dentro da outra, a Via Láctea atravessando o céu e, lá embaixo, entre as
- * nuvens, a curva da Terra com o monte do Purgatório, que ele olha de cima "aiuola che ci fa tanto feroci" (Paraíso
- * XXII, 151).
+ * nuvens, a curva da Terra com o monte do Purgatório, que ele olha de cima.
  */
 const SPHERE_SHELLS = [220, 270, 320, 370, 420, 470]
 const CLOUD_BANK = Array.from({ length: 26 }, (_, k): [Pt, number, number, number] => [[k * 28 + noise(k + 4800) * 20 - 10, 300 + noise(k + 4805) * 14], 22 + noise(k + 4810) * 20, 9 + noise(k + 4815) * 7, 4820 + k])
@@ -2016,8 +2005,8 @@ function Ascent() {
 }
 /*
  * O Empíreo: a rosa dos bem-aventurados, fileira sobre fileira, branca, com as almas nas pétalas; os anjos voando como
- * abelhas da flor à luz e de volta, de rosto de chama e asas de ouro (Paraíso XXXI, 1-15); e o ponto de luz com os nove
- * círculos de anjos girando em volta, o mais perto o mais rápido (Paraíso XXVIII, 16-39).
+ * abelhas da flor à luz e de volta, de rosto de chama e asas de ouro; e o ponto de luz com os nove círculos de anjos
+ * girando em volta, o mais perto o mais rápido.
  */
 const ROSE = samples(7).map((u) => ({ rx: 120 + u * 230, ry: 18 + u * 52, cy: 250 - u * 40 }))
 const BEES = Array.from({ length: 14 }, (_, k) => [180 + noise(k + 4600) * 440, 60 + noise(k + 4610) * 30, 200 + noise(k + 4620) * 30, 3 + noise(k + 4630) * 3, noise(k + 4640) * 6])
@@ -2025,7 +2014,7 @@ const POINT: Pt = [400, 48]
 
 /*
  * O rio de luz entre margens pintadas de primavera, do qual saem faíscas vivas que pousam nas flores e voltam a
- * mergulhar (Paraíso XXX, 61-69); depois ele vira a rosa.
+ * mergulhar; depois ele vira a rosa.
  */
 const SPARKS = Array.from({ length: 22 }, (_, k) => [noise(k + 4700) * W, 1.6 + noise(k + 4710) * 1.6, noise(k + 4720) * 3])
 

@@ -3,13 +3,11 @@ import { noise, num, pt, samples, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 /**
- * Cenário da Yuki-onna: o vau do rio na província de Musashi, do conto de Lafcadio Hearn, numa noite de nevasca. Os
- * lenhadores Mosaku e Minokichi não conseguiram atravessar, porque o barqueiro deixou a balsa do outro lado do rio
- * congelado, e se abrigaram na cabana dele, onde ela apareceu. A cabana de sapê nevado tem a janela de treliça acesa, o
- * feixe de lenha e os machados encostados e as pegadas deles até a porta; na outra margem fica a balsa presa no gelo,
- * amarrada ao poste. Ao fundo, três planos de serra nevada com a encosta do lado da lua clara, o pinheiral na crista
- * e faixas de névoa; na frente, a lanterna de pedra, dois jizō de babador vermelho, pinheiros vergados de neve e uma
- * árvore seca.
+ * Cenário da Yuki-onna (lenda em lore.ts): o vau de um rio numa noite de nevasca. A cabana de sapê nevado tem a
+ * janela de treliça acesa, o feixe de lenha e os machados encostados e as pegadas dos lenhadores até a porta; na
+ * outra margem fica a balsa presa no gelo, amarrada ao poste. Ao fundo, três planos de serra nevada com a encosta do
+ * lado da lua clara, o pinheiral na crista e faixas de névoa; na frente, a lanterna de pedra, dois jizō de babador
+ * vermelho, pinheiros vergados de neve e uma árvore seca.
  *
  * A nevasca é a força dela: a cada faixa as nuvens se abrem e mostram mais estrelas, os pingentes do beiral encolhem e
  * pingam, a janela volta a brilhar, o gelo do rio racha e abre água escura, e os flocos e o vento diminuem. Derrotada,
@@ -216,7 +214,7 @@ export function SnowPass({ s, lure, event }: { s: number; lure: boolean; event: 
         <path d="M0 262C60 256 120 262 170 258M220 266C300 260 380 268 460 262M500 264C560 258 620 264 680 258" fill="none" stroke="#FFFFFF" strokeWidth={1.4} strokeLinecap="round" opacity={0.6} />
         <path d="M30 300C90 294 150 302 210 296M420 306C500 298 580 306 660 298" fill="none" stroke="#8EA2BE" strokeWidth={6} strokeLinecap="round" opacity={0.25} />
 
-        {/* Cabana do barqueiro, onde os lenhadores se abrigaram. */}
+        {/* Cabana do barqueiro. */}
         <g transform={`translate(${pt(HUT)})`}>
           <ellipse cx="30" cy="70" rx={34 * WINDOW[band] + 6} ry="8" fill="url(#snowpass-window)" opacity={WINDOW[band]} />
           <path d="M-2 36H82V64H-2Z" fill="url(#snowpass-wall)" />

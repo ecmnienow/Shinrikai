@@ -8,25 +8,8 @@ import { CHEEK_FOLD, morph, WEB_FOLD } from './WindDragon'
 import { cracks } from './Zirnitra'
 
 /*
- * Abadom, o dragão caído. A lore junta três textos que falam do mesmo anjo:
- * - No Apocalipse, uma estrela cai do céu e recebe a chave do poço do abismo (9:1); do poço sobem os gafanhotos de rosto
- *   humano, coroa de ouro e cauda de escorpião, e o rei deles é o anjo do abismo, Abadom em hebraico e Apoliom em grego
- *   (9:3-11). Mais adiante, um anjo desce do céu com a chave do abismo e uma grande corrente e prende o dragão (20:1-3).
- * - Em hebraico, saraf é tanto o serafim de seis asas de Isaías (6:2) quanto a serpente ardente do deserto (Números
- *   21:6). O serafim e a serpente têm o mesmo nome: caído, ele virou dragão.
- * - Na Comédia de Dante, o fundo do inferno é o Cocito, o lago gelado onde o anjo caído fica preso até o peito, roendo
- *   um traidor e chorando sangue (Inferno XXXIV). De lá um caminho sobe à praia do Purgatório, onde o anjo da porta grava
- *   sete P na testa de quem entra (Purgatório IX), um P para cada pecado, e cada cornija do monte apaga um; no alto estão
- *   o muro de fogo, o Lete, que lava a lembrança do pecado, o Eunoé, que devolve a do bem, e o céu.
- *
- * A batalha é a volta dele. Começa negro, de focinho em sangue, com a coroa de chifres (a auréola que quebrou na
- * queda), crânios de condenados pendurados nos espinhos, a chave do abismo marcada a fogo no flanco e a nuvem de
- * gafanhotos em volta. Cada golpe racha a casca negra e deixa a luz passar. Ele sobe o caminho de Dante (Purgatorio):
- * lava o sangue no córrego da natural burella e no orvalho da praia, recebe os sete P na porta, apaga um P por cornija,
- * atravessa o fogo e sai emplumado, branco. No Paraíso Terrestre recupera a auréola e as outras quatro asas do serafim.
- * Derrotado, prostra-se no Empíreo como os anjos diante do trono (Ap 7:11), com as seis asas de Isaías (duas cobrindo o
- * rosto, duas os pés, duas abertas), e diante dele ficam a chave e a grande corrente, de ouro: agora ele é o anjo que
- * desce para prender o dragão.
+ * Abadom, o dragão caído (lenda e batalha em lore.ts): começa negro e sanguinário, preso no gelo do Cocito, e cada
+ * golpe racha a casca negra e o leva um passo acima no caminho de Dante, até se prostrar branco no Empíreo.
  *
  * Vinte e oito degraus por batalha (ver o que cada um traz em PATH, HORNS_OUT e nos degraus abaixo); com menos pontos de
  * vida que degraus, um golpe pula degraus e o que eles trazem vem junto. 0 a 2: a isca, preso no gelo do Cocito (ver
@@ -306,9 +289,8 @@ const Defs = ({ n }: { n: number }) => (
 // --- Cabeça (nas coordenadas dela, antes de encolher; ver HEAD_FIT do Dragon) ---
 
 /*
- * Coroa de chifres: a auréola que quebrou na queda e endureceu em sete chifres negros, saindo do alto do crânio em
- * leque e deitados para trás, com anéis e a ponta lascada. Cada um quebra no seu degrau (HORNS_OUT) e fica o toco, que
- * cai na soberba (PRIDE) deixando só a marca.
+ * Coroa de chifres: sete chifres negros saindo do alto do crânio em leque e deitados para trás, com anéis e a ponta
+ * lascada. Cada um quebra no seu degrau (HORNS_OUT) e fica o toco, que cai na soberba (PRIDE) deixando só a marca.
  */
 const CROWN = [[0.12, 14], [0.3, 20], [0.48, 24], [0.66, 22], [0.84, 18], [1.02, 14], [1.18, 10]].map(([t, len], k) => {
   const curve = t <= 1 ? curveOf(UPPER, 0) : curveOf(UPPER, 1)
@@ -358,8 +340,8 @@ function Crown({ n }: { n: number }) {
 }
 
 /*
- * Os sete P, um para cada pecado, que o anjo da porta grava com a ponta da espada (Purgatório IX, 112): ao longo do alto
- * do focinho, em brasa de ouro. Cada cornija apaga um, da soberba à luxúria, e o que acaba de sair sobe em luz.
+ * Os sete P, ao longo do alto do focinho, em brasa de ouro. Cada cornija apaga um, da soberba à luxúria, e o que
+ * acaba de sair sobe em luz.
  */
 const P_GLYPH = 'M0 6V0H2.6Q4.4 0 4.4 1.7Q4.4 3.4 2.6 3.4H0'
 const P_AT: Pt[] = [160, 169, 178, 187, 196, 205, 214].map((x) => [x, 94.5 - (x - 150) * 0.16 - Math.max(0, x - 190) * 0.12])
@@ -419,8 +401,8 @@ function Eye({ n }: { n: number }) {
   )
 }
 
-// Sangue do focinho: manchas nos lábios e nas narinas, e as lágrimas de sangue do olho até a bochecha (Inferno
-// XXXIV, 53); o orvalho da praia as lava.
+// Sangue do focinho: manchas nos lábios e nas narinas, e as lágrimas de sangue do olho até a bochecha; o orvalho da
+// praia as lava.
 const MUZZLE_BLOOD: [Pt, number, number][] = [[[156, 112], 9, 3.5], [[176, 114], 8, 3], [[150, 100], 4, 3], [[198, 115], 7, 2.4], [[222, 114], 6, 2]]
 const TEARS = 'M233 91Q234 98 236 104Q238 110 241 114M229 91Q229 96 231 101'
 const UPPER_DRIPS: [Pt, number][] = [[[168, 116], 7], [[190, 117], 9], [[214, 117], 6]]
@@ -513,8 +495,8 @@ function Halo({ n }: { n: number }) {
 }
 
 /*
- * Na isca as lágrimas de sangue congelaram no rosto (Inferno XXXIV, 53-54): o risco vermelho sob o gelo e, onde a gota
- * ia cair, pingentes cor-de-rosa. Censurado, o gelo fica limpo.
+ * Na isca as lágrimas de sangue congelaram no rosto: o risco vermelho sob o gelo e, onde a gota ia cair, pingentes
+ * cor-de-rosa. Censurado, o gelo fica limpo.
  */
 const FROZEN_TEARS: [Pt, number][] = [[[231, 101], 7], [[236.4, 105], 11], [[241, 114], 14]]
 
@@ -561,7 +543,7 @@ function Fangs({ n }: { n: number }) {
   )
 }
 
-// O orvalho da praia no focinho, com que Virgílio lavou o rosto de Dante (Purgatório I, 121-129): gotas que brilham.
+// O orvalho da praia no focinho: gotas que brilham.
 const DEW_DROPS: Pt[] = [[158, 104], [172, 100], [186, 97], [204, 96], [222, 98], [246, 104], [260, 108], [178, 108], [214, 110]]
 
 function Dew({ n }: { n: number }) {
@@ -579,8 +561,8 @@ function Dew({ n }: { n: number }) {
 }
 
 /*
- * A estrela da manhã na fronte (Is 14:12, "como caíste do céu, estrela da manhã, filha da alva"): no último degrau do
- * Paraíso Terrestre a estrela que caiu volta a acender, de oito pontas, sobre o olho.
+ * A estrela da manhã na fronte: no último degrau do Paraíso Terrestre ela volta a acender, de oito pontas, sobre o
+ * olho.
  */
 const STAR_AT: Pt = [262, 79]
 const STAR_PATH = samples(16).slice(0, -1).map((u, k) => {
@@ -631,8 +613,8 @@ function CheekSpikes({ n }: { n: number }) {
 /*
  * Canto da boca, como o do dragão do vento: a bochecha esconde a fresta e, na frente dela, a membrana da comissura
  * estica quando a boca abre. A membrana conta a subida: congelada na isca; em carne viva no abismo, com fios de sangue
- * entre os lábios que esticam ao abrir; cinzenta nas cornijas; em brasa no fogo, onde a brasa do serafim toca os
- * lábios (Is 6:6-7); rosada e com brilho de ouro depois de purificada.
+ * entre os lábios que esticam ao abrir; cinzenta nas cornijas; em brasa no fogo, onde a brasa toca os lábios;
+ * rosada e com brilho de ouro depois de purificada.
  */
 const LIP_FLESH = ramp([[0, '#3A2A34'], [3, '#5A0A0C'], [9, '#6A1214'], [12, '#5A3634'], [18, '#7A5A56'], [19, '#E8642A'], [20, '#E09A98'], [27, '#F4CCC6']])
 // Fios de sangue do lábio de cima à mandíbula, caindo para trás no meio.
@@ -676,7 +658,7 @@ function Lips({ n, jaw }: { n: number; jaw: JawMotion }) {
   )
 }
 
-// Prostrado, o par de cima nasce atrás da crista e se dobra para a frente sobre o olho e o focinho (Is 6:2).
+// Prostrado, o par de cima nasce atrás da crista e se dobra para a frente sobre o olho e o focinho.
 const FACE_ROOT: Pt = [286, 80]
 
 function FaceWings({ n }: { n: number }) {
@@ -838,9 +820,9 @@ const MANE = samples(9).slice(1, -1).map((t) => {
 })
 
 /*
- * O nome dele, "Abadom em hebraico e Apoliom em grego" (Ap 9:11), queimado ao longo do pescoço: gelado na isca, em
- * brasa no abismo, esfriando na subida e cicatriz nas cornijas; o fogo o leva com a casca. No Lete a lembrança do nome
- * sobe da água e se apaga, e no Eunoé volta o nome de antes da queda, saraf (Is 6:2), em ouro (ver Moments).
+ * O nome dele em hebraico e em grego, queimado ao longo do pescoço: gelado na isca, em brasa no abismo, esfriando na
+ * subida e cicatriz nas cornijas; o fogo o leva com a casca. No Lete o nome sobe da água e se apaga, e no Eunoé volta
+ * o nome saraf, em ouro (ver Moments).
  */
 const NAME_PATH = 'M286 124Q314 150 330 166Q346 182 362 200'
 const NAME_LOW = 'M300 146Q322 168 336 182Q348 194 360 210'
@@ -897,8 +879,8 @@ function Neck({ n }: { n: number }) {
 }
 
 /*
- * A chave do poço do abismo (Ap 9:1), marcada a fogo no flanco: argola, haste e palhetão, em brasa por dentro da
- * cicatriz alta. Na avareza o fogo dela apaga e fica a cicatriz; o fogo da última cornija a leva com a casca.
+ * A chave do poço do abismo, marcada a fogo no flanco: argola, haste e palhetão, em brasa por dentro da cicatriz
+ * alta. Na avareza o fogo dela apaga e fica a cicatriz; o fogo da última cornija a leva com a casca.
  */
 const KEY = 'M0 6a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M12 6H46M36 6V14H46V6M41 6V11'
 const KEY_AT = 'translate(400 198) rotate(10)'
@@ -925,8 +907,7 @@ const TORSO_ASH: Patch[] = [[[420, 200], 10, 6, PRIDE], [[446, 228], 9, 5, ENVY]
 const BELLY_EMBER = 'M388 240Q420 236 450 241Q476 245 504 241'
 
 /*
- * Olho numa pena do serafim, "cheio de olhos ao redor e por dentro" (Ap 4:8; Ez 1:18): anel de ouro, íris clara e a
- * pupila; abrem na glória.
+ * Olho numa pena do serafim: anel de ouro, íris clara e a pupila; abrem na glória.
  */
 function Ocellus({ at: [x, y], r = 1.8 }: { at: Pt; r?: number }) {
   return (
@@ -939,8 +920,8 @@ function Ocellus({ at: [x, y], r = 1.8 }: { at: Pt; r?: number }) {
 }
 
 /*
- * Par de asas do serafim (Is 6:2), de penas: rêmiges abrindo em leque da raiz para deg, com as coberteiras por cima e
- * a de lá atrás, mais escura. Entram encolhidas e abrem; batem devagar.
+ * Par de asas do serafim, de penas: rêmiges abrindo em leque da raiz para deg, com as coberteiras por cima e a de lá
+ * atrás, mais escura. Entram encolhidas e abrem; batem devagar.
  */
 function Pinion({ root, deg, len, spread, open, n, far }: { root: Pt; deg: number; len: number; spread: number; open: number; n: number; far?: boolean }) {
   const fill = far ? '#C9C7CF' : '#FFFFFF'
@@ -959,7 +940,7 @@ function Pinion({ root, deg, len, spread, open, n, far }: { root: Pt; deg: numbe
 /*
  * Poses dos dois pares a mais: o de cima nasce na cernelha e se ergue para a frente; o de baixo nasce na anca e desce
  * para trás. Prostrado, o de baixo cobre os pés e o de cima passa para a cabeça, cobrindo o rosto (FaceWings): com as
- * asas grandes abertas, são as seis de Isaías.
+ * asas grandes abertas, são seis.
  */
 const UPPER_PINION = { root: [372, 160] as Pt, deg: -118, len: 66, spread: 64 }
 const LOWER_PINION = { root: [520, 200] as Pt, deg: 52, len: 62, spread: 56 }
@@ -1032,8 +1013,8 @@ function Thaw({ chunks, n, seed, crust = false }: { chunks: Chunk[]; n: number; 
 }
 
 /*
- * A gula: na sexta cornija ele jejua como as almas magras de lá (Purgatório XXIII, 22-36) e as costelas aparecem
- * sob a pele, com a barriga funda; no degrau seguinte o corpo se refaz.
+ * A gula: na sexta cornija ele jejua e as costelas aparecem sob a pele, com a barriga funda; no degrau seguinte o
+ * corpo se refaz.
  */
 const RIBS = samples(7).slice(1, -1).map((u) => {
   const x = 372 + u * 120
@@ -1191,9 +1172,8 @@ const TAIL_SPIKES: [number, number, number, number][] = [[1, 0.5, 9, PATH.burell
 const spike = (x: number, y: number, h: number) => `M${num(x - h * 0.45)} ${num(y + 1)}Q${num(x - h * 0.1)} ${num(y - h * 0.5)} ${num(x + h * 0.35)} ${num(y - h)}Q${num(x + h * 0.15)} ${num(y - h * 0.4)} ${num(x + h * 0.45)} ${num(y + 1)}Z`
 
 /*
- * O ferrão de escorpião na ponta da cauda, como o dos gafanhotos de que ele é rei (Ap 9:10): segmentos curvando por
- * cima, a agulha voltada para a frente e a gota de veneno pendendo dela. Quebra na praia, quando os gafanhotos se vão,
- * e fica o toco.
+ * O ferrão de escorpião na ponta da cauda: segmentos curvando por cima, a agulha voltada para a frente e a gota de
+ * veneno pendendo dela. Quebra na praia, quando os gafanhotos se vão, e fica o toco.
  */
 const STINGER_OUT = PATH.shore
 const STING = (len: number, h: number) => {
@@ -1346,11 +1326,10 @@ const startOf = (d: string): Pt => {
 }
 
 /*
- * Gafanhoto do abismo (Ap 9:7-10), voltado para +x. O que o separa de uma mosca é a silhueta de gafanhoto: corpo
- * comprido, a pata traseira de salto esticada para trás sob o corpo e as asas longas (a de fora estreita e couraçada, a de
- * dentro em leque, batendo como carros de guerra). Por cima disso, o que João viu: cabeça comprida de cavalo de
- * guerra com rosto de homem e dentes de leão, coroa de ouro, cabelo de mulher solto para trás, couraça de ferro e a
- * cauda de escorpião erguida sobre o dorso, com o ferrão.
+ * Gafanhoto do abismo, voltado para +x. O que o separa de uma mosca é a silhueta de gafanhoto: corpo comprido, a pata
+ * traseira de salto esticada para trás sob o corpo e as asas longas (a de fora estreita e couraçada, a de dentro em
+ * leque). Por cima disso: cabeça comprida de cavalo com rosto de homem e dentes de leão, coroa de ouro, cabelo longo
+ * solto para trás, couraça de ferro e a cauda de escorpião erguida sobre o dorso, com o ferrão.
  */
 const LOCUST_BODY = '#6E5232'
 const LOCUST_LIGHT = '#A07E4A'
@@ -1430,7 +1409,7 @@ const FISSURE_AT: Pt[] = [[346, 190], [386, 222], [472, 226], [512, 186], [430, 
 const FEET: Pt[] = [[318, 305], [462, 306]]
 // Gotas da água da burella ou do Lete pingando da barriga, do peito e da borda da asa.
 const WET_DROPS: Pt[] = [[352, 240], [396, 248], [440, 244], [486, 240], [520, 232], [430, 160], [470, 120]]
-// O arame com que os olhos da inveja são costurados (Purgatório XIII, 70-72), arrebentado em pedaços.
+// O arame dos olhos costurados na inveja, arrebentado em pedaços.
 const WIRE = samples(4).slice(0, -1).map((u, k) => `M${num(EYE[0] - 10 + u * 22)} ${num(EYE[1] + 3 - k)}l2 -1.6l2 1.6l2 -1.6l2 1.6`)
 // Distância até o chão, nas coordenadas da cabeça (HEAD_FIT encolhe 0,72 a partir de 272, 92).
 const headDrop = ([x, y]: Pt): Pt => [-20 - (x - 230) * 0.2, (300 - 92) / 0.72 + 104 - y]
@@ -1439,8 +1418,8 @@ const headDrop = ([x, y]: Pt): Pt => [-20 - (x - 230) * 0.2, (300 - 92) / 0.72 +
 const MOUTH = toBody([160, 114])
 
 /*
- * A pedra da soberba (Purgatório X, 115-120): na primeira cornija ele anda curvado sob ela, apoiada na cernelha, e ela
- * rola das costas quando ele chega à inveja (ver Moments).
+ * A pedra da soberba: na primeira cornija ele anda curvado sob ela, apoiada na cernelha, e ela rola das costas quando
+ * ele chega à inveja (ver Moments).
  */
 const BURDEN_AT: Pt = [368, 150]
 const BURDEN = blob(BURDEN_AT, 22, 15, 9300, 0.35)
@@ -1458,14 +1437,14 @@ function Burden({ n }: { n: number }) {
 }
 
 /*
- * O fruto da árvore da gula (Purgatório XXII, 130-138), que cai do alto diante da boca dele e rola: ele não come, e a
- * água que desce da rocha pinga por cima.
+ * O fruto da árvore da gula, que cai do alto diante da boca dele e rola: ele não come, e a água que desce da rocha
+ * pinga por cima.
  */
 const FRUIT_FALL: Pt = [150, 60]
 
 /*
- * A subida (Paraíso I, 61-63, 91-93): na última faixa antes do céu as nuvens passam por ele de baixo para cima, uma
- * coluna de luz o leva e as penas que soltam ficam para trás, caindo.
+ * A subida: na última faixa antes do céu as nuvens passam por ele de baixo para cima, uma coluna de luz o leva e as
+ * penas que soltam ficam para trás, caindo.
  */
 const UPDRAFT = Array.from({ length: 9 }, (_, k) => [300 + noise(k + 9400) * 300, 330 + noise(k + 9410) * 40, 18 + noise(k + 9420) * 24, 1.6 + noise(k + 9430) * 1.4, noise(k + 9440) * 3])
 
@@ -1482,8 +1461,7 @@ function Updraft({ n }: { n: number }) {
 }
 
 /*
- * A estrela que caiu volta a subir (Ap 9:1, ao contrário): no último degrau da praia um risco de luz sai das costas
- * dele e sobe pelo céu, antes da porta.
+ * Risco de luz: no último degrau da praia ele sai das costas dele e sobe pelo céu, antes da porta.
  */
 function RisingStar() {
   return (
@@ -1496,8 +1474,8 @@ function RisingStar() {
 }
 
 /*
- * Na inveja ele anda de olhos costurados com arame, como os invejosos (Purgatório XIII, 70-72): a pálpebra fechada sobre
- * o olho e os pontos atravessando. O arame arrebenta ao chegar à ira (ver Moments).
+ * Na inveja ele anda de olhos costurados com arame: a pálpebra fechada sobre o olho e os pontos atravessando. O
+ * arame arrebenta ao chegar à ira (ver Moments).
  */
 function Stitches({ n }: { n: number }) {
   if (n !== ENVY) return null
@@ -1511,8 +1489,7 @@ function Stitches({ n }: { n: number }) {
 }
 
 /*
- * As duas chaves do anjo da porta, a de ouro e a de prata (Purgatório IX, 117-126), aparecendo sobre ele e girando
- * na fechadura do ar: a do abismo é uma só; a do perdão são duas.
+ * As duas chaves do anjo da porta, a de ouro e a de prata, aparecendo sobre ele e girando na fechadura do ar.
  */
 const KEYS_AT: Pt = [300, 70]
 
@@ -1530,8 +1507,7 @@ function GateKeys() {
 }
 
 /*
- * Matelda mergulha a cabeça dele no Lete (Purgatório XXXI, 100-102): o anel de água em volta do focinho e a água
- * escorrendo dele quando ele a levanta.
+ * O mergulho no Lete: o anel de água em volta do focinho e a água escorrendo dele quando ele levanta a cabeça.
  */
 function Dunk() {
   return (
@@ -1554,7 +1530,7 @@ function ColdBreath({ n }: { n: number }) {
 }
 
 /*
- * Gafanhotos saindo do poço quando ele ataca no abismo (Ap 9:2-3): sobem da fumaça e se espalham.
+ * Gafanhotos saindo do poço quando ele ataca no abismo: sobem da fumaça e se espalham.
  */
 const BROOD = Array.from({ length: 6 }, (_, k) => [(noise(k + 9500) - 0.5) * 160, -60 - noise(k + 9510) * 90, k * 0.07])
 
@@ -1571,8 +1547,7 @@ function Brood() {
 }
 
 /*
- * Na preguiça ele corre, como as almas da quarta cornija que gritam "depressa, depressa" (Purgatório XVIII, 103):
- * riscos de vento atrás dele, do lombo às patas, enquanto o degrau dura.
+ * Na preguiça ele corre: riscos de vento atrás dele, do lombo às patas, enquanto o degrau dura.
  */
 const RUSH: [number, number, number][] = [[150, 80, 0], [176, 110, 0.3], [204, 60, 0.6], [232, 96, 0.15], [262, 70, 0.45], [288, 50, 0.75]]
 
@@ -1595,8 +1570,7 @@ function HaloDescent() {
 }
 
 /*
- * Na glória, os umbrais tremem com o clamor e a casa se enche de fumaça (Is 6:4): incenso dourado subindo à volta
- * dele, com o tremor do covil (abaddon-lair.quake).
+ * Na glória, incenso dourado subindo à volta dele, com o tremor do covil (abaddon-lair.quake).
  */
 const GLORY_SMOKE: Pt[] = [[300, 150], [360, 120], [440, 110], [520, 130], [580, 170], [340, 200], [500, 210]]
 
@@ -1657,7 +1631,7 @@ function Moments({ n }: { n: number }) {
       {n === SEALED && FISSURE_AT.map(([x, y], k) => <circle key={k} className="abaddon-steam" cx={x} cy={y} r={5} fill="url(#abaddon-vapor)" style={vars({ '--d': `${-k * 0.5}s` })} />)}
       {n === SLOTH && FEET.map(([x, y], k) => [0, 1, 2].map((j) => <ellipse key={`${k}-${j}`} className="abaddon-dust" cx={x + j * 6} cy={y - 2} rx={6} ry={3} fill="#B8AE9E" style={vars({ animationDelay: `${-(k * 0.4 + j * 0.25)}s` })} />))}
       {n === GREED && [0, 1, 2, 3].map((k) => <circle key={k} className="abaddon-steam" cx={404 + k * 12} cy={200 + k * 2} r={4} fill="url(#abaddon-vapor)" style={vars({ '--d': `${-k * 0.4}s` })} />)}
-      {/* Is 6:6-7: um serafim toca os lábios dele com uma brasa tirada do altar, com uma tenaz; assim a culpa é tirada. */}
+      {/* Um serafim toca os lábios dele com uma brasa presa numa tenaz. */}
       {n === PATH.fire && (
         <g className="abaddon-tongs" style={vars({ '--dx': `${num(MOUTH[0] - 120)}px`, '--dy': `${num(MOUTH[1] + 40)}px` })}>
           <g transform="translate(120 -40)">
@@ -1775,8 +1749,8 @@ function Over({ n, event }: { n: number; event: DragonEvent | null }) {
 /*
  * Ataque, conforme o trecho: no abismo o poço se abre sob ele, com a onda vermelha no chão e a fumaça subindo; na
  * burella o rugido solta pedras do teto da gruta; na praia a asa levanta uma onda de espuma; nas cornijas, o anel de
- * fumaça da ira; no fogo, as chamas saltam do corpo; emplumado, as sete trombetas (Ap 8:2): sete raios de luz abrindo
- * da auréola.
+ * fumaça da ira; no fogo, as chamas saltam do corpo; emplumado, as sete trombetas: sete raios de luz abrindo da
+ * auréola.
  */
 const PIT: Pt = [420, 308]
 const ROCKS = Array.from({ length: 9 }, (_, k) => [200 + noise(k + 8920) * 360, 3 + noise(k + 8930) * 4, (noise(k + 8940) - 0.5) * 300, k * 0.06])
@@ -1837,8 +1811,8 @@ function Strike({ n }: { n: number }) {
 }
 
 /*
- * Derrotado, no Empíreo: diante dele, no chão de luz, a chave do abismo e a grande corrente, agora de ouro (Ap 20:1),
- * e plumas caídas; num svg interno (o CSS da derrota desce todo g filho direto do desenho).
+ * Derrotado, no Empíreo: diante dele, no chão de luz, a chave do abismo e a grande corrente, agora de ouro, e
+ * plumas caídas; num svg interno (o CSS da derrota desce todo g filho direto do desenho).
  */
 const CHAIN = samples(22).map((u, k): [Pt, number] => {
   const a = u * 5.2
@@ -1846,8 +1820,8 @@ const CHAIN = samples(22).map((u, k): [Pt, number] => {
 })
 
 /*
- * A coroa de chifres, que ele perdeu na subida, jogada diante do trono como as coroas dos anciãos (Ap 4:10), já sem
- * cor de osso queimado; e o poço do abismo fechado com o selo (Ap 20:3), para onde a corrente desce.
+ * A coroa de chifres, que ele perdeu na subida, jogada diante do trono, já sem cor de osso queimado; e o poço do
+ * abismo fechado com o selo, para onde a corrente desce.
  */
 const CAST_CROWN = samples(8).slice(0, -1).map((u) => u * 180 - 180)
 
@@ -1877,7 +1851,7 @@ function Seal() {
   )
 }
 
-// O "Santo, santo, santo" que os serafins clamam um ao outro (Is 6:3; Ap 4:8), subindo em letras de luz sobre ele.
+// O "Santo, santo, santo" subindo em letras de luz sobre ele.
 const SANCTUS = ['Sanctus', 'Sanctus', 'Sanctus']
 
 function Ground({ n }: { n: number }) {
@@ -1939,9 +1913,8 @@ function Paw({ kind, k }: { kind: Print; k: number }) {
 }
 
 /*
- * No gelo do Cocito, debaixo dele, o reflexo não é o dragão: é o serafim que ele foi, de seis asas e auréola, de
- * cabeça para baixo e tremendo no gelo. Some quando ele sai do lago e volta na água do Lete e do Eunoé, dourado, quando
- * o reflexo e ele já são o mesmo.
+ * No gelo do Cocito, debaixo dele, o reflexo é um serafim de seis asas e auréola, de cabeça para baixo e tremendo no
+ * gelo. Some quando ele sai do lago e volta, dourado, na água do Lete e do Eunoé, igual a ele.
  */
 const SERAPH_WINGS: [number, number, number][] = [[-70, 34, 20], [-20, 46, 26], [30, 30, 18]]
 
@@ -1979,8 +1952,8 @@ function Reflection({ n }: { n: number }) {
 }
 
 /*
- * As rodas de Ezequiel (Ez 1:15-21; 10:12), que andam junto dos querubins para onde o espírito vai: roda dentro de
- * roda, de aros altos cheios de olhos. Aparecem atrás dele na glória, girando devagar enquanto ele anda.
+ * As rodas de Ezequiel: roda dentro de roda, de aros altos cheios de olhos. Aparecem atrás dele na glória, girando
+ * devagar enquanto ele anda.
  */
 const WHEELS: [Pt, number][] = [[[250, 236], 30], [[600, 220], 24]]
 
@@ -2024,9 +1997,9 @@ function Trail({ n, speed }: { n: number; speed: number }) {
 /* --- Lanças da guerra no céu, ovos do enxame, cicatrizes, sobrancelha, pés e o ouro do fim --- */
 
 /*
- * As lanças da guerra no céu (Ap 12:7-9): três hastes partidas da hoste de Miguel, cravadas no dorso desde a queda.
- * Cada uma sai num degrau (puxada para cima, sumindo) e deixa a ferida aberta, que vira crosta e cicatriz com o resto
- * da pele até o fogo levar a casca; no Eunoé o lugar dela volta como um veio de ouro.
+ * Três hastes de lança partidas, cravadas no dorso. Cada uma sai num degrau (puxada para cima, sumindo) e deixa a
+ * ferida aberta, que vira crosta e cicatriz com o resto da pele até o fogo levar a casca; no Eunoé o lugar dela volta
+ * como um veio de ouro.
  */
 const SPEARS: { at: Pt; deg: number; len: number; out: number; seed: number }[] = [
   { at: [400, 198], deg: -40, len: 56, out: PATH.burella + 1, seed: 9600 },
@@ -2107,7 +2080,7 @@ function Spears({ n }: { n: number }) {
 }
 
 /*
- * As ootecas do enxame (Ap 9:3): os gafanhotos dele saem do próprio couro, de vagens de ovos grudadas no flanco, com
+ * As ootecas do enxame: os gafanhotos dele saem do próprio couro, de vagens de ovos grudadas no flanco, com
  * as veias inchadas em volta e os furos de onde já saíram. Geladas na isca; a água da praia as lava.
  */
 const PODS = Array.from({ length: 9 }, (_, k): [Pt, number, number] => [[486 + (k % 3) * 11 + noise(k + 9640) * 5, 212 + Math.floor(k / 3) * 9 + noise(k + 9645) * 4], -30 + noise(k + 9650) * 60, 3.4 + noise(k + 9655) * 1.4])
@@ -2137,7 +2110,7 @@ function Pods({ n }: { n: number }) {
   )
 }
 
-// Cicatriz do focinho, do golpe da espada de Miguel na queda: geada, brasa, carne, cicatriz e, no Eunoé, ouro.
+// Cicatriz do focinho: geada, brasa, carne, cicatriz e, no Eunoé, ouro.
 const SNOUT_SCAR = 'M168 93Q177 98 186 102Q193 105 198 110'
 const SNOUT_STITCH = samples(6).slice(1, -1).map((u) => {
   const [x, y] = [168 + u * 30, 93 + u * 16]
@@ -2221,8 +2194,8 @@ function Spats({ kind, n }: { kind: 'front' | 'hind'; n: number }) {
 }
 
 /*
- * No Eunoé a chave do abismo, que o fogo levou com a casca, volta no mesmo lugar como o lírio de Gabriel (Lc 1:26-38),
- * de ouro: três pétalas, os estames e a haste com duas folhas; brilha mais na glória.
+ * No Eunoé a chave do abismo, que o fogo levou com a casca, volta no mesmo lugar como um lírio de ouro: três pétalas,
+ * os estames e a haste com duas folhas; brilha mais na glória.
  */
 const LILY = 'M0 0Q-6 -6 -4 -14Q-1 -10 0 -6Q1 -10 4 -14Q6 -6 0 0ZM0 -2Q-2 -10 0 -18Q2 -10 0 -2Z'
 
@@ -2258,7 +2231,7 @@ function Glints({ list, n }: { list: Pt[]; n: number }) {
 }
 
 /*
- * A fumaça do poço do abismo (Ap 9:2) saindo pelos respiros da nuca: rolos escuros subindo, com a brasa no fundo de
+ * A fumaça do poço do abismo saindo pelos respiros da nuca: rolos escuros subindo, com a brasa no fundo de
  * cada respiro, que esfria na subida; a praia fecha os respiros.
  */
 const VENTS = samples(5).slice(1, -1).map((t) => rim(curveOf(NECK, 0), 0.3 + t * 0.5, -1)[0])

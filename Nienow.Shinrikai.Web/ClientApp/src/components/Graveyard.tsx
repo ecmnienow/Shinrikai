@@ -144,9 +144,9 @@ const NEAR_LAYER = (
 )
 
 /**
- * Camada que corre para a direita (o dracolich anda para a esquerda) a factor da velocidade do chão: as duas cópias
- * emendadas cobrem a tela enquanto ela corre uma largura inteira. Parado (speed 0), fica onde está. Também a usa o
- * cenário de Náströnd.
+ * Camada que corre para a direita (o dragão anda para a esquerda) a factor da velocidade do chão: as duas cópias
+ * emendadas cobrem a tela enquanto ela corre uma largura inteira. Parado (speed 0), fica onde está. Também a usam os
+ * cenários dos outros dragões.
  */
 export function Layer({ speed, factor, children }: { speed: number; factor: number; children: ReactNode }) {
   // No relógio do dragão: muda de velocidade e para sem saltar (parada, fica onde estava).
@@ -164,7 +164,7 @@ export function Layer({ speed, factor, children }: { speed: number; factor: numb
 }
 
 /**
- * Cemitério à noite por onde o dracolich caminha: céu com a lua esverdeada, morros com uma ruína de castelo, árvores
+ * Cemitério à noite por onde o dragão de ossos caminha: céu com a lua esverdeada, morros com uma ruína de castelo, árvores
  * secas, lápides, cerca torta e fogos-fátuos, névoa baixa e o chão com ossos e crânios. As camadas correm em parallax
  * (mais devagar quanto mais longe) na velocidade dos pés, que cai com o dano; derrotado, tudo para. Num svg interno,
  * que recorta o cenário no quadro e não desce com o corpo na derrota.

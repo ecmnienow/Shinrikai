@@ -217,9 +217,9 @@ function Leg({ kind, part, fill, dx = 0, dy = 0 }: { kind: 'front' | 'hind'; par
   )
 }
 
-// Isca: a nogitsune disfarçada de moça da estrada. Cabelo branco como o pelo dela, olhos de âmbar e as marcas vermelhas
-// da raposa no canto dos olhos; kimono branco de chamas azuis (kitsunebi) usado frouxo, com o decote aberto até a faixa
-// baixa e a fenda mostrando a perna, a máscara de raposa de Inari presa de lado e a lanterna na mão.
+// Isca: a moça da estrada. Cabelo branco como o pelo da raposa, olhos de âmbar e as marcas vermelhas da raposa no canto
+// dos olhos; kimono branco de chamas azuis (kitsunebi) usado frouxo, com o decote aberto até a faixa baixa e a fenda
+// mostrando a perna, a máscara de raposa de Inari presa de lado e a lanterna na mão.
 const KIMONO = '#E6E9F0'
 const HAIR = '#ECE9F0'
 const HAIR_SHEEN = '#A9A2BE'
@@ -1652,7 +1652,7 @@ export function Kitsune({ hp, max, event, real = false, censored = false }: { hp
               </g>
             </g>
           ))}
-          {/* Derrotada, a alma dela sobe num kitsunebi e volta ao santuário de Inari, no alto do morro. */}
+          {/* Derrotada, um kitsunebi sobe do corpo em direção ao santuário, no alto do morro. */}
           {s === 4 && (
             <g transform="translate(300 250) scale(.6)">
               <g className="kitsune-soul">

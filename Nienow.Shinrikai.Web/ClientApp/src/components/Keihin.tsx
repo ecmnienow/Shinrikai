@@ -3,23 +3,20 @@ import { add, angleOf, blob, noise, num, polar, pt, samples, STILL, type Pt } fr
 import { Layer } from './Graveyard'
 
 /**
- * Zona industrial de Keihin (京浜工業地帯), na baía de Tóquio entre Kawasaki e Yokohama, à noite: o "kōjō yakei", a
- * paisagem das refinarias acesas que se visita de barco. Por ela o dragão cibernético caminha, saído da doca da
- * fábrica onde foi montado. Ao fundo, sob o céu alaranjado pela poluição, o casario da fábrica com as janelas acesas
- * em andares, os galpões de telhado de serra, as caixas-d'água e as antenas, as torres de destilação com as plataformas
- * acesas, as chaminés listradas com a luz vermelha de aviação, as esferas de gás, o guindaste de contêiner, a torre do
- * flare com a chama e o reflexo das luzes no canal; mais longe, os prédios da outra margem, a ponte estaiada na névoa
- * e um avião descendo para Haneda; um helicóptero de TV que vem filmar o dragão com o holofote; no canal, um petroleiro
- * passando devagar; no meio, o cais com os tanques, a tubovia sobre cavaletes com as válvulas, o contêiner, o
- * caminhão-tanque com a placa 危, os tambores em paletes, os postes de sódio e as placas
- * 高圧ガス (gás de alta pressão), 火気厳禁 (proibido fogo) e 危険 (perigo); mais perto, a cerca de tela com 立入禁止
- * (entrada proibida), os cones de obra, a máquina de bebidas acesa e o transformador; na frente, o concreto molhado com
+ * Zona industrial de Keihin à noite (lore.ts), por onde o dragão cibernético caminha, saído da doca da fábrica. Ao
+ * fundo, sob o céu alaranjado pela poluição, o casario da fábrica com as janelas acesas em andares, os galpões de
+ * telhado de serra, as caixas-d'água e as antenas, as torres de destilação com as plataformas acesas, as chaminés
+ * listradas com a luz vermelha de aviação, as esferas de gás, o guindaste de contêiner, a torre do flare com a chama e
+ * o reflexo das luzes no canal; mais longe, os prédios da outra margem, a ponte estaiada na névoa e um avião descendo
+ * para Haneda; um helicóptero de TV que vem filmar o dragão com o holofote; no canal, um petroleiro passando devagar;
+ * no meio, o cais com os tanques, a tubovia sobre cavaletes com as válvulas, o contêiner, o caminhão-tanque com a
+ * placa 危, os tambores em paletes, os postes de sódio e as placas 高圧ガス, 火気厳禁 e 危険; mais perto, a cerca de
+ * tela com 立入禁止, os cones de obra, a máquina de bebidas acesa e o transformador; na frente, o concreto molhado com
  * a faixa amarela, a canaleta de drenagem, poças com o reflexo do neon e porcas soltas. Chove fino, respingando no chão
- * e nas poças. A cada faixa de dano o alarme gira mais (giroflex nos tanques e o céu tingido de
- * vermelho), o flare cresce, o vapor escapa, o transformador solta faíscas e um cano rompido pega fogo; derrotado, o
- * alarme cala e só o vapor sobe. Armado (armed, até a faixa 2), o canhão de laser do dragão derruba o helicóptero e
- * afunda o petroleiro, numa explosão que acende o céu. Calmo (calm, na isca), a fábrica só trabalha: luzes acesas,
- * flare baixo, sem alarme.
+ * e nas poças. A cada faixa de dano o alarme gira mais (giroflex nos tanques e o céu tingido de vermelho), o flare
+ * cresce, o vapor escapa, o transformador solta faíscas e um cano rompido pega fogo; derrotado, o alarme cala e só o
+ * vapor sobe. Armado (armed, até a faixa 2), o canhão de laser do dragão derruba o helicóptero e afunda o petroleiro,
+ * numa explosão que acende o céu. Calmo (calm, na isca), a fábrica só trabalha: luzes acesas, flare baixo, sem alarme.
  * As camadas correm em parallax (Layer).
  */
 const W = 680
@@ -765,8 +762,8 @@ const CONTAINER = 306
 const LORRY = 380
 
 /**
- * Caminhão-tanque com a placa 危 (carga perigosa: preta com a letra amarela) sobre a cabine e na traseira do tanque, as
- * luzes de posição âmbar ao longo do chassi e o reflexo do sódio no tanque.
+ * Caminhão-tanque com a placa 危 (preta com a letra amarela) sobre a cabine e na traseira do tanque, as luzes de
+ * posição âmbar ao longo do chassi e o reflexo do sódio no tanque.
  */
 function Lorry() {
   const plate = (x: number, y: number) => (

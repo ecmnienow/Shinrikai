@@ -9,9 +9,9 @@ import {
 } from './Ryu'
 
 /**
- * Visual do corpo do Ryū para o deus do trovão: pele amarelo-ouro com as listras de tigre do Raijin, juba e
- * barbatanas azul-tempestade com o miolo branco de relâmpago e galhada escura de bronze. Sem as nuvens zuiun nem a
- * kanju, que são do Ryū.
+ * Visual do corpo do Ryū para o deus do trovão: pele amarelo-ouro com listras de tigre, juba e barbatanas
+ * azul-tempestade com o miolo branco de relâmpago e galhada escura de bronze. Sem as nuvens zuiun nem a kanju, que são
+ * do Ryū.
  */
 const LOOK: Look = {
   id: 'thunder',
@@ -63,9 +63,8 @@ const BOLT_GLOW = 'M-98 0C-180 -16 -300 -30 -420 -10Q-430 30 -420 60C-300 50 -18
 const FIZZLE = [3, 6, 9, 12, 16, 20, 24].map((i, k): [number, number] => [i, (noise(k + 3650) - 0.5) * 14])
 
 /**
- * Lápide de Sugaru, que o imperador mandou pôr na colina com a inscrição 取雷栖軽之墓 ("túmulo de Sugaru, que pegou o
- * trovão"). Aparece quando o dragão já está exausto (≤25%); derrotado, ele cai sobre ela, a pedra racha e as metades
- * se fecham em volta do pescoço: preso na fenda, como no Ryōiki. front é a parte que fica na frente do corpo.
+ * Lápide de Sugaru, com a inscrição 取雷栖軽之墓. Aparece quando o dragão já está exausto (≤25%); derrotado, ele cai
+ * sobre ela, a pedra racha e as metades se fecham em volta do pescoço. front é a parte que fica na frente do corpo.
  */
 const STELE: Pt = [152, 286]
 const STONE = 'M-13 0V-58Q-13 -66 0 -70Q13 -66 13 -58V0Z'
@@ -135,17 +134,17 @@ const BREATH = (
 )
 
 /**
- * Dragão do trovão: o deus do monte Mimoro, que o Nihon Shoki descreve como uma grande serpente que trovejava de olhos
- * faiscando. Usa o corpo do Ryū (RyuLook), o dragão serpentino japonês de quatro patas: as mesmas 28 vértebras, a
- * cabeça com galhada, juba, bigodes e barba e as patas de garra de águia, aqui amarelo-ouro com listras de tigre (a
- * pele do Raijin) e juba azul de tempestade. Ele voa baixo sobre os arrozais e o corpo inteiro ondula.
+ * Dragão do trovão: o deus do monte Mimoro (lenda em lore.ts).
+ * Usa o corpo do Ryū (RyuLook), o dragão serpentino japonês de quatro patas: as mesmas 28 vértebras, a
+ * cabeça com galhada, juba, bigodes e barba e as patas de garra de águia, aqui amarelo-ouro com listras de tigre e juba
+ * azul de tempestade. Ele voa baixo sobre os arrozais e o corpo inteiro ondula.
  *
- * O cenário é Asuka (Asuka.tsx). Acima de LURE da vida é a isca: o palanquim fechado em que os sacerdotes o levaram,
- * com a luz do deus vazando pelas frestas; o primeiro golpe estoura as tábuas e ele sai trovejando; curado de volta,
- * encolhe para dentro e o palanquim se refaz. Na tempestade os raios correm entre as pontas da galhada, faíscas de
- * estática percorrem o dorso e o contorno acende a cada clarão. A cada faixa a carga se apaga como a do Ryū (cortes,
- * galhada quebrada, bigode cortado, juba rasgada, voo baixo e olho semicerrado); exausto (≤25%) aparece a lápide de
- * Sugaru (Stele). Derrotado, ele cai estendido sobre ela e fica preso na fenda, enlameado, soltando as últimas faíscas.
+ * O cenário é Asuka (Asuka.tsx). Acima de LURE da vida é a isca: o palanquim fechado, com a luz do deus vazando pelas
+ * frestas; o primeiro golpe estoura as tábuas e ele sai trovejando; curado de volta, encolhe para dentro e o palanquim
+ * se refaz. Na tempestade os raios correm entre as pontas da galhada, faíscas de estática percorrem o dorso e o
+ * contorno acende a cada clarão. A cada faixa a carga se apaga como a do Ryū (cortes, galhada quebrada, bigode cortado,
+ * juba rasgada, voo baixo e olho semicerrado); exausto (≤25%) aparece a lápide de Sugaru (Stele). Derrotado, ele cai
+ * estendido sobre ela e fica preso na fenda, enlameado, soltando as últimas faíscas.
  *
  * No golpe do aluno ele aperta o olho e a mandíbula e escamas, faíscas e sangue voam do flanco; no ataque ele ruge, o
  * anel de tambores do trovão gira atrás da cabeça e o raio sai da boca em direção ao aluno.

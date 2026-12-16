@@ -366,8 +366,8 @@ const cuff = (a: Pt, b: Pt, t: number, r: number) => ({
 type Cuff = ReturnType<typeof cuff>
 
 /**
- * Flecha do bando de Raikō cravada no corpo, da entrada para fora na direção dir: haste de bambu com os nós, as penas
- * de falcão listradas (de perfil, duas das três) e o entalhe; em volta da entrada, o sangue que escorre.
+ * Flecha cravada no corpo, da entrada para fora na direção dir: haste de bambu com os nós, as penas de falcão
+ * listradas (de perfil, duas das três) e o entalhe; em volta da entrada, o sangue que escorre.
  */
 const arrow = ([x, y]: Pt, dir: number, len: number) => {
   const p = (d: number, o = 0) => add(add([x, y], polar(d, dir)), polar(o, dir + 90))
@@ -381,8 +381,8 @@ const arrow = ([x, y]: Pt, dir: number, len: number) => {
     wound: `M${x - 2.2} ${y}q-0.6 4 0.6 9q1 1.6 1.6 0q-0.4 -5 1.4 -9Z`,
   }
 }
-// Entrada, direção e comprimento de cada flecha do tronco e a partir de que faixa ela aparece: nas costas, de quem
-// cercou o oni por trás (a da coxa, de frente, vem da trilha).
+// Entrada, direção e comprimento de cada flecha do tronco e a partir de que faixa ela aparece: nas costas (a da coxa,
+// de frente, vem da trilha).
 const ARROWS = ([[[159, 86], -8, 28, 1], [[154, 110], -22, 26, 2], [[151, 72], -52, 30, 3]] as const)
   .map(([at, dir, len, from]) => ({ ...arrow([at[0], at[1]], dir, len), from }))
 const THIGH_ARROW = arrow([105, 138], 192, 26)
@@ -865,8 +865,8 @@ function Hair({ layer, fill, live, edge }: { layer: ReturnType<typeof locks>; fi
  * enquanto ardem. Na noite fria o bafo sai a cada respiração, mais curta conforme cansa; ele pisca, olha de relance
  * para trás e a veia da têmpora pulsa; a cada passo sobe poeira do calcanhar e a cauda da pele de tigre, a barra da
  * tanga, as pontas da corda e o brinco balançam. Na pancada ruge de queixo aberto, as veias dos braços incham e os
- * cravos tiram fagulhas da pedra. Golpeado, a cabeça recua, o sangue espirra e as flechas cravadas tremem: o bando de
- * Raikō crava uma a mais por faixa (costas e coxa). Ferido, sua, baba, os nós dos dedos e o kanabō se sujam de sangue,
+ * cravos tiram fagulhas da pedra. Golpeado, a cabeça recua, o sangue espirra e as flechas cravadas tremem: uma a
+ * mais crava por faixa (costas e coxa). Ferido, sua, baba, os nós dos dedos e o kanabō se sujam de sangue,
  * surgem hematomas, a ponta do chifre quebrado cai girando e fica para trás, e o kanabō arrastado risca a terra; de
  * quatro, as garras arranham o chão; derrotado, o último bafo sobe e some.
  */

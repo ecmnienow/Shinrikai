@@ -5,11 +5,10 @@ import { SkyRuins } from './SkyRuins'
 import { cracks } from './Zirnitra'
 
 /*
- * Dragão ancestral: criatura sem lenda, só de aparência. Um dragão tão velho que a pele virou pedra em placas, com
- * líquen por cima, e o raio carmesim que ele guarda corre por dentro das fendas. Tinha três cabeças: restam duas, e do
- * pescoço do meio, colado aos outros dois, sobra o toco cauterizado com a vértebra partida, de onde ainda saltam raios
- * da cabeça perdida. Desenhado sobre o dragão europeu (Dragon), com os dois pescoços a mais (DragonLook.necks), a coroa
- * de pontas na cabeça e a barba de tentáculos de pedra sob a mandíbula.
+ * Dragão ancestral (lenda em lore.ts): pele de pedra em placas, com líquen por cima, e o raio carmesim correndo por
+ * dentro das fendas. Duas cabeças, e do pescoço do meio, colado aos outros dois, sobra o toco cauterizado com a
+ * vértebra partida, de onde ainda saltam raios. Desenhado sobre o dragão europeu (Dragon), com os dois pescoços a mais
+ * (DragonLook.necks), a coroa de pontas na cabeça e a barba de tentáculos de pedra sob a mandíbula.
  *
  * Degraus de dano: vinte e quatro por batalha. Do 0 ao 2 ele é a isca, o ovo de pedra que as asas fechadas formam,
  * flutuando (ver Egg); do 3 ao 23 anda, e a cada degrau cai uma crosta de pedra, abre-se um rasgo, rasga-se a asa,
@@ -208,7 +207,7 @@ const BEARD = beardOf(13, 164, 276, 40, 7460)
 const BEARD_BACK = beardOf(7, 176, 268, 52, 7480)
 const BEARD_BREAK = [[0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 21, 0, 0, 13, 0, 0, 0]]
 const EYE: Pt = [233, 86.2]
-// A pálpebra pesa primeiro na cabeça de lá, a mais velha.
+// A pálpebra pesa primeiro na cabeça de lá.
 const EYE_HEAVY = [18, 16]
 
 // Tentáculo de pedra que sai de base na direção deg com o comprimento len, ondulando e afinando a partir da largura
@@ -464,9 +463,9 @@ const TAIL_BOLTS = TAIL_LEN.map((len, k) => cracks([[[0, -TAIL_HALF[k] * 0.4], [
 const TAIL_CRUSTS: Record<number, Crust[]> = { 1: [[[10, -6], 9, 6, 0]], 3: [[[8, -4], 7, 5, 17]], 5: [[[6, -3], 5, 4, 0]] }
 
 /*
- * Figura de Lichtenberg: a cicatriz que o raio da cabeça perdida queimou ao sair, descendo do pé do pescoço pelo peito e
- * pelo flanco e se ramificando como o próprio raio (cada galho sai para um lado, mais curto, até depth). Fica o sulco
- * escuro, e o raio ainda corre por dentro dele.
+ * Figura de Lichtenberg: a cicatriz de raio que desce do pé do pescoço pelo peito e pelo flanco, se ramificando como
+ * o próprio raio (cada galho sai para um lado, mais curto, até depth). Fica o sulco escuro, e o raio ainda corre por
+ * dentro dele.
  */
 const lichtenberg = (from: Pt, deg: number, len: number, depth: number, seed: number): string => {
   const to: Pt = [from[0] + Math.cos(rad(deg)) * len, from[1] + Math.sin(rad(deg)) * len]

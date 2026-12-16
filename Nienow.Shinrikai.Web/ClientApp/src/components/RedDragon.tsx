@@ -9,9 +9,9 @@ const LOOK: DragonLook = { ...DRAGON, step: { lift: 11, push: 0.4, reach: 1.4 },
 const ASLEEP: DragonLook = { ...DRAGON, scene: (s, speed) => <Geatland s={s} speed={speed} calm /> }
 
 /**
- * Dragão vermelho, o dragão do Beowulf: caminha pela Gautlândia em chamas (Geatland). Com a vida quase cheia (acima de
- * 87,5%, como a dos outros) dorme no túmulo sobre o tesouro (Barrow), que cobre o Dragon parado por baixo, com a terra
- * ainda calma. Ao sair da isca (wake) o Dragon volta a andar dali, o túmulo se apaga sobre ele e a terra pega fogo
+ * Dragão vermelho (lore.ts): caminha pela Gautlândia em chamas (Geatland). Com a vida quase cheia (acima de 87,5%,
+ * como a dos outros) dorme no túmulo sobre o tesouro (Barrow), que cobre o Dragon parado por baixo, com a terra ainda
+ * calma. Ao sair da isca (wake) o Dragon volta a andar dali, o túmulo se apaga sobre ele e a terra pega fogo
  * (o atraso fica no index.css, enquanto dura WAKE_MS). Curado de volta (sleep), o túmulo reaparece sobre o fogo, e só
  * depois de coberto o Dragon para e a terra se acalma.
  */

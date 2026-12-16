@@ -2,22 +2,14 @@ import type { CSSProperties, ReactNode } from 'react'
 import { noise, num, samples, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
-// Cenário do oni: o monte Ōe (Ōeyama), na província de Tango, ao norte de Quioto, refúgio do bando de Shuten-dōji no
-// Ōeyama ekotoba (séc. XIV) e no conto Shuten-dōji do Otogi-zōshi. Os oni desciam à capital e levavam as moças; por
-// volta de 990 a corte mandou Minamoto no Raikō (Yorimitsu) com Fujiwara no Hōshō e os quatro guardiões (shitennō:
-// Watanabe no Tsuna, Sakata no Kintoki, Urabe no Suetake e Usui no Sadamitsu). Os seis subiram o monte disfarçados de
-// yamabushi (tokin na testa, suzukake com os pompons, caixa oi nas costas e o cajado), com o saquê jinben kidokushu
-// que três velhos (os deuses de Sumiyoshi, Yawata e Kumano) lhes deram: remédio para gente, veneno que paralisa oni.
-// No rio, uma moça raptada da capital lavava roupas ensanguentadas e lhes mostrou o caminho ao palácio de ferro
-// (kurogane no gosho), na boca da caverna; ali beberam com os oni até eles dormirem e os mataram.
-//
-// Ao fundo, a lua minguante de fim de noite (ariake no tsuki) e as cristas do Ōe sobre o mar de nuvens (unkai) pelo
-// qual o monte é conhecido; à esquerda, a trilha da crista por onde sobe o bando e o rio com a moça lavando a roupa;
-// atrás, os cedros (sugi). À direita, o paredão com a boca da caverna, os portões de ferro cravejados, as fogueiras em
-// cesto (kagaribi) e os barris de saquê (komodaru) com o grande copo laqueado do banquete. A cada faixa, mais
-// yamabushi aparecem na trilha e as fogueiras baixam; derrotado o oni, amanhece, as fogueiras viram fumaça e a moça se
-// levanta. A isca tem dois tempos: de vida cheia os portões estão trancados (só a brasa vaza pela fresta e o golpe os
-// sacode); no primeiro ponto perdido eles se escancaram e o oni, desperto lá dentro, encara antes de sair.
+// Cenário do oni: o Ōeyama (lenda em lore.ts). Ao fundo, a lua minguante de fim de noite (ariake no tsuki) e as
+// cristas do Ōe sobre o mar de nuvens (unkai); à esquerda, a trilha da crista por onde sobe o bando de yamabushi e o
+// rio com a moça lavando roupas ensanguentadas; atrás, os cedros (sugi). À direita, o paredão com a boca da caverna,
+// os portões de ferro cravejados, as fogueiras em cesto (kagaribi) e os barris de saquê (komodaru) com o grande copo
+// laqueado do banquete. A cada faixa, mais yamabushi aparecem na trilha e as fogueiras baixam; derrotado o oni,
+// amanhece, as fogueiras viram fumaça e a moça se levanta. A isca tem dois tempos: de vida cheia os portões estão
+// trancados (só a brasa vaza pela fresta e o golpe os sacode); no primeiro ponto perdido eles se escancaram e o oni,
+// desperto lá dentro, encara antes de sair.
 //
 // Fora da isca o oni desce a crista e se afasta da caverna: as camadas correm para a direita em paralaxe (o Oni.tsx
 // move cada uma pela fração da velocidade do chão em data-depth). As de data-period se repetem a cada W e rolam sem
@@ -303,7 +295,7 @@ function Yamabushi({ at: [x, y], k, torch }: { at: Pt; k: number; torch: boolean
   )
 }
 
-/** Moça raptada da capital, ajoelhada na margem lavando um kosode manchado; derrotado o oni, se levanta livre. */
+/** Moça ajoelhada na margem lavando um kosode manchado; derrotado o oni, se levanta. */
 function Washer({ at: [x, y], freed }: { at: Pt; freed: boolean }) {
   return (
     <g transform={`translate(${x} ${y})`}>
@@ -415,7 +407,7 @@ function Cup({ at: [x, y], spilled }: { at: Pt; spilled: boolean }) {
 }
 
 /**
- * Isca: o oni bêbado no fundo da caverna. Dormindo, só os olhos piscam e o bafo sai no ronco; atacado, arregala os
+ * Isca: o oni dormindo no fundo da caverna. Só os olhos piscam e o bafo sai no ronco; atacado, arregala os
  * olhos. Desperto (portões abertos), encara de olhos acesos e bufa curto, ainda sem sair.
  */
 function Sleeper({ event, awake }: { event: DragonEvent | null; awake: boolean }) {

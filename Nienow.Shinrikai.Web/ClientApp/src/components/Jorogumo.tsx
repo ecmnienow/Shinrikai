@@ -151,8 +151,8 @@ const DRIP_FROM = WOUNDS.map(({ ends }) => onAbdomen([ends[0][0] + 6, 56 * Math.
 const FALLEN_OBI = 'M232 297C262 292 300 300 336 294C344 293 350 295 352 298L350 303C316 306 280 300 232 304Z'
 const FALLEN_BOW = 'M338 296C330 286 334 280 344 284C350 287 350 292 346 297C356 292 364 294 362 300C358 305 348 302 342 300Z'
 
-// Teia dourada atrás dela:// Teia dourada atrás dela: raios saindo do centro e anéis caídos para dentro. A cada faixa mais raios se rompem
-// perto do centro e os pedaços ficam pendurados.
+// Teia dourada atrás dela: raios saindo do centro e anéis caídos para dentro. A cada faixa mais raios se rompem perto
+// do centro e os pedaços ficam pendurados.
 const HUB: Pt = [410, 110]
 const SPOKES = 16
 const RINGS = Array.from({ length: 12 }, (_, k) => 22 + k * 15)
@@ -205,9 +205,9 @@ const NAPE = 'M368 88C377 85 385 91 384 100C383 107 377 110 371 107Z'
 const HEAD = 'translate(350 109) scale(1.14) translate(-350 -104)'
 const BOW = 'M398 172C410 158 428 152 436 160C440 168 432 176 420 178C432 182 440 192 434 200C426 206 410 196 398 186Z'
 const SHARDS: Pt[] = [[-26, -18], [-34, 6], [-12, 26], [18, -28], [28, 14], [6, -34]]
-// Isca: com a vida quase cheia (acima de 87,5%, como a Tamamo-no-Mae) ela se mostra humana para atrair as vítimas, sem
-// patas, abdome nem teia, com o kimono descendo até o chão; só a sombra no chão tem patas. A mão direita segue estendida
-// e a esquerda abre o lado esquerdo da gola, cuja borda puxada corta o seio pela metade.
+// Isca: com a vida quase cheia (acima de 87,5%, como a Tamamo-no-Mae) ela se mostra humana, sem patas, abdome nem
+// teia, com o kimono descendo até o chão; só a sombra no chão tem patas. A mão direita segue estendida e a esquerda
+// abre o lado esquerdo da gola, cuja borda puxada corta o seio pela metade.
 // O kimono da isca marca o quadril largo sob o obi antes de cair até o chão.
 const LURE_SKIRT = 'M328 190C321 200 316 212 316 226C315.6 250 310 276 298 300H474C462 292 448 280 438 264C426 246 416 234 412 222C407 206 401 196 397 188Z'
 const HIP_LIGHT = 'M325.6 196C320.6 204 318.2 214 318 224M400 194C405 202 409 211 410.6 220'

@@ -3,22 +3,17 @@ import { blob, noise, num, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 /**
- * Cenário do dragão do trovão: Asuka, na província de Yamato, num fim de tarde de verão. Ao fundo, o cone do monte
- * Miwa (o Mimoro), que é ele mesmo o corpo do deus e por isso não tem salão de culto, só o torii ao pé; à esquerda o
- * Toyura-dera, de telhado de telha com os shibi nas pontas da cumeeira; à direita a Ikazuchi-no-oka, a colina do
- * trovão, à beira do rio Asuka com as pedras de travessia; na frente, os arrozais e o dique de terra onde ele pisa.
- *
- * O resto conta a lenda (Nihon Shoki, Yūryaku 7; Nihon Ryōiki I-1): o imperador mandou Chiisakobe no Sugaru trazer o
- * deus do Mimoro, e ele voltou com uma grande serpente que trovejava de olhos faiscando. No Ryōiki, Sugaru corre de
- * faixa vermelha na testa e alabarda de estandarte vermelho, o trovão cai entre o Toyura-dera e a colina, e os
- * sacerdotes o levam num palanquim; o imperador, com medo, o devolve onde caiu, que desde então é a Ikazuchi-no-oka.
+ * Cenário do dragão do trovão: Asuka, na província de Yamato, num fim de tarde de verão (lenda em lore.ts). Ao fundo,
+ * o cone do monte Miwa (o Mimoro), sem salão de culto, só com o torii ao pé; à esquerda o Toyura-dera, de telhado de
+ * telha com os shibi nas pontas da cumeeira; à direita a Ikazuchi-no-oka, à beira do rio Asuka com as pedras de
+ * travessia; na frente, os arrozais e o dique de terra onde ele pisa.
  *
  * Na isca é o entardecer abafado antes da tempestade: a bigorna de nuvem sobre o Miwa relampeja por dentro sem som, os
  * vaga-lumes piscam sobre os arrozais, as garças pescam e o palanquim fechado espera no dique (Palanquin), com o
  * estandarte de Sugaru fincado no alto da colina. Acordado, ele traz a tempestade: céu verde-chumbo, chuva, raios caindo
  * na colina e nos arrozais, o rio barrento subindo e o estandarte chicoteando. A cada faixa a tempestade enfraquece; com
  * ele derrotado, o céu limpa num fim de tarde dourado, o vapor sobe dos arrozais, as garças voltam e as libélulas
- * (akitsu, o velho nome do Japão é Akitsushima) voam sobre a água.
+ * (akitsu) voam sobre a água.
  */
 const W = 680
 const HORIZON = 206
@@ -134,8 +129,8 @@ function Dragonfly({ at: [x, y], i }: { at: Pt; i: number }) {
 }
 
 /**
- * Estandarte de Sugaru: a alabarda (hoko) fincada no alto da colina, com a lâmina no topo e a longa faixa vermelha (o
- * "赤い幡桙" do Ryōiki) presa na travessa, ondulando com o vento da cena; rasga na tempestade e fica de pé no fim.
+ * Estandarte de Sugaru: a alabarda (hoko) fincada no alto da colina, com a lâmina no topo e a longa faixa vermelha
+ * presa na travessa, ondulando com o vento da cena; rasga na tempestade e fica de pé no fim.
  */
 function Banner({ wind, torn }: { wind: number; torn: boolean }) {
   return (
@@ -179,10 +174,9 @@ function Temple({ lit }: { lit: number }) {
 }
 
 /**
- * Palanquim (koshi) em que os sacerdotes levaram o trovão e o devolveram à colina: caixa de hinoki sobre as duas
- * varas, porta de treliça, telhado de duas águas, a corda sagrada (shimenawa) com as tiras shide e o gohei no alto. Na
- * isca a luz amarela do deus vaza pelas frestas e ele estremece com o trovão abafado; no despertar, as tábuas voam;
- * na volta, ele se refaz.
+ * Palanquim (koshi): caixa de hinoki sobre as duas varas, porta de treliça, telhado de duas águas, a corda sagrada
+ * (shimenawa) com as tiras shide e o gohei no alto. Na isca a luz amarela do deus vaza pelas frestas e ele estremece
+ * com o trovão abafado; no despertar, as tábuas voam; na volta, ele se refaz.
  */
 const PIECES: [string, number, number, number][] = [
   ['M-26 -44L0 -58L26 -44L22 -42L0 -53L-22 -42Z', -30, -90, -160],

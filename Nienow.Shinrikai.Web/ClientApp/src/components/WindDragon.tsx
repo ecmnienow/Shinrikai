@@ -34,7 +34,7 @@ const LIVE: Palette = {
   light: '#CFEFFF',
 }
 const five = (c: string) => [c, c, c, c, c]
-// Pedra da estátua: as penas entalhadas ficam no relevo e os olhos são de obsidiana, como os das esculturas de lá.
+// Pedra da estátua: as penas entalhadas ficam no relevo e os olhos são de obsidiana.
 const STONE: Palette = {
   skin: five('#8E8B80'), far: five('#66635B'), belly: five('#A9A598'), membrane: five('#77746A'), farMembrane: five('#55534C'),
   flight: five('#7E7B71'), farFlight: five('#5E5C55'), covert: five('#9A978B'), farCovert: five('#6C6A62'), quetzal: five('#8A877C'),
@@ -554,7 +554,7 @@ const crack = (p: Pt, deg: number, len: number, seed: number) => {
   return `M${pts.map(pt).join('L')}M${pt(pts[2])}L${pt(fork)}`
 }
 const CRACKS = [crack([372, 158], 70, 40, 1200), crack([452, 150], 100, 34, 1210), crack([506, 172], 60, 30, 1220), crack([318, 128], 52, 36, 1230), crack([214, 78], 20, 22, 1240), crack([360, 236], 90, 40, 1250), crack([484, 236], 85, 44, 1260), crack([420, 60], 40, 50, 1270), crack([500, 40], 70, 42, 1280)].join('')
-// Liquens e o que restou da pintura (vermelho e turquesa, como nas esculturas de Teotihuacan).
+// Liquens e o que restou da pintura, vermelho e turquesa.
 const LICHEN: [Pt, number, number, string][] = [[[468, 156], 12, 5, '#9FA05A'], [[386, 174], 8, 5, '#C9C6A8'], [[300, 120], 7, 4, '#9FA05A'], [[520, 200], 9, 6, '#C9C6A8'], [[452, 70], 10, 6, '#9FA05A'], [[350, 270], 7, 4, '#C9C6A8'], [[486, 262], 8, 5, '#9FA05A']]
 const PIGMENT: [Pt, number, number, string][] = [[[262, 56], 14, 8, '#A8453A'], [[372, 196], 12, 18, '#3FA7A0'], [[420, 210], 20, 10, '#A8453A'], [[500, 100], 22, 12, '#3FA7A0'], [[334, 226], 8, 8, '#A8453A']]
 // Lascas que estouram da pedra ao acordar: espalhadas pelo corpo, cada uma com o rumo e o giro da queda.
@@ -688,7 +688,7 @@ const MOLT_FROM: Pt[] = [[420, 170], [470, 160], [380, 200], [510, 190], [440, 2
 const MOLTING = [0, 2, 4, 6, 0]
 // Pés no chão (x, y) e a fase do passo em que cada um pousa, para a poeira subir ali: de cá frente e trás, de lá.
 const FEET: [number, number, number][] = [[320, 307, 0.25], [468, 307, 0], [344, 304, 0.75], [498, 303, 0.5]]
-// Gotas da chuva de Tláloc pousadas nas penas do dorso e do pescoço, e as que escorrem.
+// Gotas da chuva pousadas nas penas do dorso e do pescoço, e as que escorrem.
 const BEADS: Pt[] = [[400, 150], [430, 148], [462, 150], [494, 156], [520, 168], [352, 160], [330, 140], [312, 124], [372, 156], [446, 162]]
 
 function Molt({ s, c }: { s: number; c: Palette }) {
@@ -734,7 +734,7 @@ function Rain() {
 
 /**
  * Oferendas ao pé do pedestal da estátua: o incensário de barro de três pés com o copal fumegando, a concha-trompete
- * (atecocolli) do deus, o prato com espigas de milho amarelo, azul e vermelho, um colar de contas de jade e flores de
+ * (atecocolli), o prato com espigas de milho amarelo, azul e vermelho, um colar de contas de jade e flores de
  * cempasúchil. Ao acordar, o vento apaga a fumaça e as leva junto com o pedestal.
  */
 const MARIGOLDS: Pt[] = [[256, 326], [272, 329], [288, 327], [534, 327], [552, 329], [566, 326]]
@@ -871,8 +871,8 @@ function Flock() {
 }
 
 /**
- * O ninho de beija-flor (huitzitzilin, a ave dos guerreiros mortos) que fez casa no focinho da estátua: a taça de fibra
- * e líquen com dois ovinhos, e o beija-flor pairando em cima. Ao acordar, ele foge e o ninho cai com as lascas.
+ * O ninho de beija-flor que fez casa no focinho da estátua: a taça de fibra e líquen com dois ovinhos, e o beija-flor
+ * pairando em cima. Ao acordar, ele foge e o ninho cai com as lascas.
  */
 const NEST: Pt = [204, 92]
 

@@ -4,8 +4,7 @@ import { DRAGON, Dragon, TAIL_HALF, TAIL_LEN, type DragonEvent, type DragonLook 
 import { Rethra } from './Rethra'
 
 /*
- * Zirnitra, o dragão negro da feitiçaria dos vendos, conhecido pelos ídolos de bronze de Prillwitz (Masch, 1771), que o
- * tinham por deus do templo de Rethra e traziam o nome dele gravado em runas. Desenhado sobre o mesmo dragão europeu
+ * Zirnitra (lenda em lore.ts). Desenhado sobre o mesmo dragão europeu
  * (Dragon), com outra aparência: pele negra arroxeada, ventre em brasa escura, membrana cor de sangue, olho e fogo
  * violeta. Por cima, o que o faz demoníaco: chifres de carneiro em espiral atrás dos chifres retos, chifre no focinho,
  * espinhos na sobrancelha, na bochecha e no queixo, fendas de fogo infernal na pele e as runas ᛉᛁᚱᚾᛁᛏᚱᚨ (ZIRNITRA)
@@ -271,7 +270,7 @@ function Head({ n, s }: { n: number; s: number }) {
       <path d={n < NOSE_LOST ? NOSE_HORN + NOSE_SMALL : NOSE_HORN} fill={fill} stroke={edge} strokeWidth={0.6} />
       <path d={NOSE_SHINE} fill="none" stroke={light} strokeWidth={0.6} opacity={0.5} />
       <Mark d={HEAD_SEAMS} n={n} w={0.8} />
-      {/* A primeira runa do nome, gravada na testa como marca do deus; no ídolo é só entalhe até rachar. */}
+      {/* A primeira runa do nome, gravada na testa; no ídolo é só entalhe até rachar. */}
       <g transform="translate(195 85.5) scale(0.8)"><Mark d={GLYPHS.z} n={n} w={1.1} /></g>
       {/* Brasa violeta na narina, de onde sai a fumaça. */}
       {!idol && n < STEPS && <g opacity={glowOf(n)}><ellipse className="zirnitra-pulse" cx={150.5} cy={94.6} rx={2.2} ry={1.4} fill={HELL} /></g>}
@@ -297,7 +296,7 @@ function Jaw({ n }: { n: number }) {
 
 // --- Corpo (nas coordenadas do dragão) ---
 
-// Runas de Prillwitz, cada uma numa caixa de 6 por 12: ᛉ ᛁ ᚱ ᚾ ᛁ ᛏ ᚱ ᚨ, o nome dele.
+// Runas do nome, cada uma numa caixa de 6 por 12: ᛉ ᛁ ᚱ ᚾ ᛁ ᛏ ᚱ ᚨ.
 const GLYPHS: Record<string, string> = {
   z: 'M3 0V12M3 4L0 0M3 4L6 0',
   i: 'M3 0V12',
@@ -932,7 +931,7 @@ function Shrine({ hp, max, entry, phase }: { hp: number; max: number; entry: Ent
 }
 
 /**
- * Zirnitra (dragão demoníaco): o dragão europeu com a aparência do dragão negro dos vendos (ver o topo), andando pelo
+ * Zirnitra (dragão demoníaco): o dragão europeu com a aparência de dragão negro (ver o topo), andando pelo
  * bosque de Rethra (Rethra). Como o dragão vermelho, se degrada pelas faixas do Dragon, e por cima delas cada degrau
  * traz o seu: os rasgos que escorrem icor violeta se abrem pelo corpo, pescoço, patas e focinho; o nome no flanco apaga
  * letra a letra e um golpe o atravessa; os espinhos da sobrancelha, do queixo e da coxa quebram, o chifre menor do

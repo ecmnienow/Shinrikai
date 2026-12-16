@@ -2,12 +2,7 @@ import type { CSSProperties } from 'react'
 import { noise, num, samples, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
-// Cenário do gashadokuro: o Sōma no Furudairi, o palácio em ruínas de Taira no Masakado em Sōma (Shimōsa), como no
-// tríptico de Utagawa Kuniyoshi (c. 1844), que tirou a cena do romance de Santō Kyōden (1806). Masakado se declarou
-// "Shinnō" (novo imperador) e caiu em 940; anos depois a filha, a princesa Takiyasha, aprendeu a magia do sapo com o
-// espírito do monte Tsukuba e, no palácio abandonado, leu o encantamento que ergueu um esqueleto gigante contra o
-// guerreiro Ōya no Tarō Mitsukuni, enviado para acabar com os fantasmas. O nome gashadokuro é posterior (século XX):
-// o esqueleto feito dos ossos dos mortos sem enterro, que bate os dentes ("gasha-gasha") na noite.
+// Cenário do gashadokuro: o Sōma no Furudairi, o palácio em ruínas em Sōma, Shimōsa (lenda em lore.ts).
 //
 // Ao fundo, os dois picos do Tsukuba (Nantai à esquerda, Nyotai à direita, um pouco mais alto) sobre a planície e os
 // brejos de Shimōsa, a lua velada (oborozuki) e as nuvens. À direita, o salão do palácio em estilo shinden: telhado de
@@ -18,8 +13,8 @@ import type { DragonEvent } from './Dragon'
 // (kasane) sobre o hakama vermelho e cabelo solto até os joelhos, lê o rolo do encantamento, com o sapo ao lado.
 //
 // A cada faixa a nuvem cobre mais a lua, uma sudare cai, o furo do telhado cresce e o rolo brilha menos; derrotado o
-// esqueleto, o encanto se quebra ao amanhecer: o rolo cai e queima no chão, Takiyasha se ajoelha cobrindo o rosto com
-// a manga e os corvos levantam voo.
+// esqueleto, amanhece: o rolo cai e queima no chão, Takiyasha se ajoelha cobrindo o rosto com a manga e os corvos
+// levantam voo.
 const W = 680
 const MOON: Pt = [146, 50]
 const CLOUDS = [[128, 54, 44], [170, 44, 36], [110, 40, 30], [150, 62, 54]]
@@ -43,7 +38,7 @@ const HOLE_RAFTERS = (x0: number, x1: number, y0: number, y1: number) => samples
 const PILLARS = [252, 318, 384, 450, 516, 582, 648]
 // Borda irregular do pé de cada sudare: o bambu rompido deixa pontas soltas.
 const SUDARE_BAYS = PILLARS.slice(0, -1).map((x, k) => [x + 5, PILLARS[k + 1] - 5, 196 + noise(k + 4100) * 22])
-// Ordem em que as sudare caem, por faixa (a da baía 2 já está enrolada para cima: dela saiu o esqueleto).
+// Ordem em que as sudare caem, por faixa (a da baía 2 já está enrolada para cima).
 const SUDARE_FALL = [[], [1], [1, 4], [1, 4, 0], [1, 4, 0, 5]]
 const ROLLED = 2
 const KORAN_GAPS = [[330, 378], [520, 548]]
@@ -417,7 +412,7 @@ export function SomaPalace({ s, lure, event }: { s: number; lure: boolean; event
           <Takiyasha s={fall} glow={[1, 0.8, 0.6, 0.4, 0][fall]} />
         </g>
 
-        {/* Amanhecer: derrotado o esqueleto, o encanto acaba com a luz. */}
+        {/* Amanhecer, com o esqueleto derrotado. */}
         <rect className={`soma-dawn ${fall === 4 ? 'on' : ''}`} width={W} height={330} fill="url(#soma-dawn)" />
       </g>
     </g>

@@ -3,23 +3,19 @@ import { blob, noise, num, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 /**
- * Cenário do Ryū: o santuário de Itsukushima, em Miyajima, no mar interior de Seto. O grande torii vermelho fica na
- * água diante do santuário, que se ergue sobre estacas na baía; ao fundo, o monte Misen coberto de mata e o pagode de
- * cinco andares (gojū-no-tō) na colina. Na maré cheia o torii e os corredores parecem flutuar; na vazante a baía vira
- * um banco de areia e dá para andar até o pé do torii.
+ * Cenário do Ryū: o santuário de Itsukushima (lenda em lore.ts). O grande torii vermelho fica na água diante do
+ * santuário, sobre estacas na baía; ao fundo, o monte Misen coberto de mata e o pagode de cinco andares (gojū-no-tō) na
+ * colina. A maré cheia cobre a baía até o pé do torii; a vazante descobre o banco de areia.
  *
- * O resto conta a lenda: o mar pertence a Ryūjin, o rei dragão, senhor das chuvas e das marés pelas duas joias, a da
- * maré cheia (manju) e a da vazante (kanju), que ele emprestou à imperatriz Jingū. Nas noites sagradas surgem no mar
- * as ryūtō, as luzes do dragão, que vagam até o santuário como oferenda dele à deusa. A isca é a noite calma de maré
- * cheia: a joia brilha sozinha na água, as ryūtō vagam e o dragão dorme no fundo, apagado sob a superfície. Acordado, ele sobe numa tromba-d'água (tatsumaki, "dragão que gira") e traz a tempestade: nuvens
- * fechando a lua, chuva, raios, ondas com garras de espuma. A cada faixa uma ryūtō se apaga, a tempestade enfraquece e
- * a maré baixa; derrotado, a chuva para, amanhece e ele fica estendido no banco de areia da vazante, ao pé do torii.
+ * Na isca, noite calma de maré cheia: a joia brilha sozinha na água, as ryūtō vagam e o dragão dorme no fundo, apagado
+ * sob a superfície. Acordado, ele sobe numa tromba-d'água e traz a tempestade: nuvens fechando a lua, chuva, raios,
+ * ondas com garras de espuma. A cada faixa uma ryūtō se apaga, a tempestade enfraquece e a maré baixa; derrotado, a
+ * chuva para, amanhece e ele fica estendido no banco de areia da vazante, ao pé do torii.
  *
- * A ilha também conta: na margem à esquerda, as lanternas de pedra (ishidōrō) e os cervos sagrados de Miyajima, que
- * fogem um a cada faixa e voltam com o sol; no mar da isca passa o gozabune do Kangen-sai, a festa em que a música da
- * corte é tocada para a deusa num barco na maré cheia da noite. Na tempestade a névoa cobre o Misen, a espuma bate nos
- * pilares do torii e os raios clareiam tudo e se refletem na água; no amanhecer as garças cruzam o céu e um sacerdote
- * (kannushi) sai do santuário e purifica a praia com o ōnusa.
+ * Na margem à esquerda, as lanternas de pedra (ishidōrō) e os cervos, que fogem um a cada faixa e voltam com o sol; no
+ * mar da isca passa o gozabune do Kangen-sai. Na tempestade a névoa cobre o Misen, a espuma bate nos pilares do torii e
+ * os raios clareiam tudo e se refletem na água; no amanhecer as garças cruzam o céu e um sacerdote (kannushi) sai do
+ * santuário e purifica a praia com o ōnusa.
  */
 const W = 680
 const HORIZON = 214

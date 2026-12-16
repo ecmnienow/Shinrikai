@@ -3,18 +3,15 @@ import { DRAGON, DragonHead, HeadDefs } from './Dragon'
 import { Geatland } from './Geatland'
 
 /**
- * Isca do dragão vermelho, o guardião do ouro: o túmulo do dragão do Beowulf. No poema, um dragão dorme trezentos anos sobre o tesouro de um
- * povo extinto, num monte de terra com arcos de pedra sobre pilares, até que um escravo fugido entra e leva uma taça
- * cravejada; ao acordar ele dá pela falta dela e sai queimando a terra. Do draugr nórdico (o haugbúi, "o que mora no
- * monte") vem o morto que guarda o próprio túmulo. Aqui o aluno é o ladrão: no cabo sobre o mar da Gautlândia, ainda em
- * paz (Geatland calmo), o monte coberto de relva com o anel de pedras na base, a fachada de pedra seca e a porta de
- * pilares e verga; da escuridão sai o pescoço de escamas e a cabeça do próprio Dragon (DragonHead) dorme sobre o ouro
- * derramado, de olho fechado com a brasa luzindo por baixo da pálpebra e a fumaça subindo da narina. Em volta,
- * moedas, braceletes, a espada cravada, o elmo caído, o escudo encostado e, no alto do monte de ouro, a taça com as
- * granadas, brilhando. Ao lado, uma pedra rúnica pintada de vermelho, com a serpente e as runas ᚢᚱᛘᛦ (ormr, a serpe).
- * Ao sair da isca (wake) a taça some, o chão treme, a pálpebra abre, a cabeça se ergue com o olho aceso, o fogo estoura
- * da porta e o túmulo se apaga sobre o dragão, que já anda por baixo; curado de volta (sleep), o túmulo reaparece. As
- * escamas, os chifres e o olho usam os degradês e recortes do Dragon montado por baixo (RedDragon).
+ * Isca do dragão vermelho: o túmulo do dragão (lore.ts). No cabo sobre o mar da Gautlândia, ainda em paz (Geatland
+ * calmo), o monte coberto de relva com o anel de pedras na base, a fachada de pedra seca e a porta de pilares e verga;
+ * da escuridão sai o pescoço de escamas e a cabeça do próprio Dragon (DragonHead) dorme sobre o ouro derramado, de
+ * olho fechado com a brasa luzindo por baixo da pálpebra e a fumaça subindo da narina. Em volta, moedas, braceletes,
+ * a espada cravada, o elmo caído, o escudo encostado e, no alto do monte de ouro, a taça com as granadas, brilhando.
+ * Ao lado, uma pedra rúnica pintada de vermelho, com a serpente e as runas ᚢᚱᛘᛦ. Ao sair da isca (wake) a taça some,
+ * o chão treme, a pálpebra abre, a cabeça se ergue com o olho aceso, o fogo estoura da porta e o túmulo se apaga sobre
+ * o dragão, que já anda por baixo; curado de volta (sleep), o túmulo reaparece. As escamas, os chifres e o olho usam
+ * os degradês e recortes do Dragon montado por baixo (RedDragon).
  */
 const GOLD_EDGE = '#5E4210'
 const STONE = '#2B3030'
@@ -71,7 +68,7 @@ const GLINTS: [Pt, number][] = [[[188, 278], 0], [[250, 297], 1.1], [[154, 303],
 // Brilho fraco das moedas lá dentro, na luz da brasa.
 const INSIDE = Array.from({ length: 12 }, (_, k) => [306 + noise(k + 2800) * 56, 296 + noise(k + 2900) * 10])
 
-// Runas da palavra ormr (serpe) em fuþark novo, numa célula de 4 × 8: ᚢ ᚱ ᛘ ᛦ.
+// Runas ᚢ ᚱ ᛘ ᛦ, numa célula de 4 × 8.
 const RUNES = ['M0 8V0L4 3V8', 'M0 8V0L3.2 2L0 4L4 8', 'M2 8V0M0 1L2 3L4 1', 'M2 8V0M0 7L2 5L4 7']
 const RUNESTONE = 'M50 310L46 242C46 220 58 204 76 202C94 204 102 222 100 246L96 310Z'
 // Serpente da pedra: a faixa em arco, com a cabeça embaixo à direita e o rabo enrolado embaixo à esquerda.
@@ -99,8 +96,8 @@ function Glint({ at, delay, r = 4 }: { at: Pt; delay: number; r?: number }) {
   )
 }
 
-// A taça: pé, haste com o nó, o bojo de ouro com a faixa de granadas em células (o cloisonné anglo-saxão), filigrana
-// embaixo dela, a pedra no meio e a boca escura.
+// A taça: pé, haste com o nó, o bojo de ouro com a faixa de granadas em células (cloisonné), filigrana embaixo dela,
+// a pedra no meio e a boca escura.
 const BOWL = 'M-7.5 -21C-7.5 -12.5 -4 -8 0 -8C4 -8 7.5 -12.5 7.5 -21Z'
 function Cup() {
   return (

@@ -3,15 +3,13 @@ import { blob, noise, num, pt, samples, STILL, type Pt } from './art'
 import { Layer } from './Graveyard'
 
 /**
- * Rethra (Riedegost), o santuário dos rédaros às margens do lago, como Thietmar de Merseburg o descreve (Crônica, VI,
- * 23–25): a fortaleza de três portões no meio de uma grande floresta, o templo de madeira assentado sobre chifres de
- * animais, com as paredes de fora entalhadas de figuras de deuses, e o lago de onde, antes de uma guerra longa, sai um
- * javali de presas brancas para chafurdar na lama. Diante dele, no bosque sagrado, ídolos de madeira, crânios de auroque
- * em estacas, as lanças cruzadas fincadas no chão por onde se leva o cavalo sagrado para tirar a sorte, e as fogueiras
- * dos sacerdotes. É ali que o Zirnitra, o dragão negro da feitiçaria, anda. Desperto, a bruxaria dele tinge de violeta
- * o céu e as fogueiras, cada vez mais à medida que se machuca, e a partir de 50% o javali agourento aparece no lago;
- * derrotado, a magia se desfaz, as fogueiras viram brasa e a aurora clareia o céu. Calmo (calm, na isca do ídolo), as
- * fogueiras ardem laranja e a noite é só de lua. As camadas correm em parallax (Layer).
+ * Rethra à beira do lago (lenda em lore.ts): a fortaleza de três portões na floresta, o templo de madeira sobre
+ * chifres, com as paredes entalhadas de deuses, e o lago. Diante dele, no bosque sagrado, ídolos de madeira, crânios de
+ * auroque em estacas, as lanças cruzadas e as fogueiras dos sacerdotes. É ali que o Zirnitra anda. A partir do primeiro
+ * golpe, a bruxaria dele tinge de violeta o céu e as fogueiras, cada vez mais à medida que se machuca, e a partir de
+ * 50% o javali aparece no lago; derrotado, a magia se desfaz, as fogueiras viram brasa e a aurora clareia o céu. Calmo
+ * (calm, na primeira fase da isca), as fogueiras ardem laranja e a noite é só de lua. As camadas correm em parallax
+ * (Layer).
  */
 const W = 680
 const HORIZON = 200
@@ -305,8 +303,7 @@ function Oak({ x, y, h, w, seed, lit }: { x: number; y: number; h: number; w: nu
 
 /**
  * Ídolo de madeira do bosque, com a base em (x, y): um poste entalhado, o rosto de bigode e olhos fundos sob o
- * chapéu redondo, os braços colados ao corpo segurando o chifre de beber, e o nome do deus riscado na base, como os
- * que Thietmar viu no templo.
+ * chapéu redondo, os braços colados ao corpo segurando o chifre de beber, e o nome do deus riscado na base.
  */
 function Idol({ x, y, h }: { x: number; y: number; h: number }) {
   return (
@@ -344,8 +341,8 @@ const spear = (x: number, y: number, lean: number) => (
 )
 
 /**
- * Javali agourento de Thietmar, saindo da água na beira do lago com as presas brancas (a partir de 50%); com
- * rethra-omen, aparece devagar e volta a afundar.
+ * Javali saindo da água na beira do lago, com as presas brancas (a partir de 50%); com rethra-omen, aparece devagar
+ * e volta a afundar.
  */
 function Boar({ at: [x, y] }: { at: Pt }) {
   return (
@@ -597,8 +594,8 @@ function NetRack({ x }: { x: number }) {
 }
 
 /**
- * Aterro de terra ao pé da paliçada, como nos gords eslavos: a crista arredondada de terra batida sobre os caixões
- * de toras, com as pontas das toras aparecendo na encosta.
+ * Aterro de terra ao pé da paliçada: a crista arredondada de terra batida sobre os caixões de toras, com as pontas
+ * das toras aparecendo na encosta.
  */
 function Rampart() {
   const [x0, x1] = PALISADE
@@ -632,9 +629,8 @@ function Owl({ at: [x, y] }: { at: Pt }) {
 }
 
 /**
- * O cavalo sagrado de Svarožič, que os sacerdotes conduziam por entre as lanças fincadas para ler a sorte da guerra:
- * preto, de crina longa, parado perto delas, abaixando a cabeça para pastar e sacudindo o rabo; o luar contorna o
- * lombo.
+ * O cavalo sagrado, perto das lanças fincadas: preto, de crina longa, abaixando a cabeça para pastar e sacudindo o
+ * rabo; o luar contorna o lombo.
  */
 function Horse({ at: [x, y], uneasy }: { at: Pt; uneasy: boolean }) {
   const neck = (a: number) => `${a} ${x - 12} ${y - 26}`
@@ -707,7 +703,7 @@ function Fern({ at: [x, y], k, seed }: { at: Pt; k: number; seed: number }) {
   return <path d={fronds} fill="none" stroke="#1E2C24" strokeWidth={0.7} strokeLinecap="round" />
 }
 
-/** Mata-moscas (Amanita muscaria), o cogumelo dos ritos: o pé claro com o anel e o chapéu vermelho de pintas brancas. */
+/** Mata-moscas (Amanita muscaria): o pé claro com o anel e o chapéu vermelho de pintas brancas. */
 function Amanita({ at: [x, y], k }: { at: Pt; k: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${k})`}>
@@ -721,8 +717,8 @@ function Amanita({ at: [x, y], k }: { at: Pt; k: number }) {
 }
 
 /**
- * Pedra das oferendas diante do ídolo: a laje chata, a tigela de barro com grãos, o chifre de beber deitado (o
- * hidromel que se derramava para o deus), o pão redondo e as penas de galo.
+ * Pedra das oferendas diante do ídolo: a laje chata, a tigela de barro com grãos, o chifre de beber deitado, o pão
+ * redondo e as penas de galo.
  */
 function Offering({ at: [x, y] }: { at: Pt }) {
   return (
@@ -826,8 +822,7 @@ function Heron({ at: [x, y] }: { at: Pt }) {
 }
 
 /**
- * Os estandartes sagrados (vexilla) que Thietmar conta guardados no templo e levados para fora só na guerra: com o
- * dragão desperto, as duas lanças com os panos de franja tremulando à porta.
+ * Os estandartes sagrados (vexilla): com o dragão desperto, as duas lanças com os panos de franja tremulando à porta.
  */
 function Vexilla({ at: [x, y] }: { at: Pt }) {
   return (

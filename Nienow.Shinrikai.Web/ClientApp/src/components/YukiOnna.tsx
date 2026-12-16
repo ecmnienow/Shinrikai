@@ -179,7 +179,7 @@ function Crack({ d }: { d: string }) {
 
 // Rosto, olhos, franja e pescoço da Tamamo-no-Mae, como na Jorōgumo, ampliados pelo mesmo HEAD.
 const HEAD = 'translate(350 109) scale(1.14) translate(-350 -104)'
-// Kimono amarrado à moda dos mortos (lado direito por cima), como no shiroshōzoku.
+// Kimono amarrado com o lado direito por cima.
 export const TORSO = 'M344 118C335 122 327 127 321 134C317 146 319 160 325 174L329 192H395L397 174C401 158 401 144 395 133C389 125 379 120 366 118Z'
 export const COLLAR = 'M343 118C350 134 360 152 373 172L379 170C368 150 358 132 351 117Z'
 export const UNDER_COLLAR = 'M362 117C359 125 356 133 352 141L356 145C360 136 364 127 368 118Z'
@@ -221,9 +221,9 @@ const MIST: { cx: number; cy: number; rx: number; delay: number }[] = [
 ]
 const SHARDS: Pt[] = [[-26, -18], [-34, 6], [-12, 26], [18, -28], [28, 14], [6, -34]]
 
-// Isca: com a vida quase cheia (acima de 87,5%, como a Jorōgumo e a Tamamo-no-Mae) ela é a moça perdida na nevasca da
-// lenda, de pele corada e olhos escuros, de pé no chão com o kimono até os pés e as pegadas atrás, oferecendo ao
-// viajante o bebê enrolado no braço estendido ("segura o meu filho?"). Na revelação o bebê vira gelo e se parte.
+// Isca: com a vida quase cheia (acima de 87,5%, como a Jorōgumo e a Tamamo-no-Mae) ela é a moça perdida na nevasca,
+// de pele corada e olhos escuros, de pé no chão com o kimono até os pés e as pegadas atrás, oferecendo ao viajante o
+// bebê enrolado no braço estendido ("segura o meu filho?"). Na revelação o bebê vira gelo e se parte.
 const LURE = 0.875
 const LURE_SKIN = '#F7E9E1'
 const LURE_FACE: FacePalette = { skin: LURE_SKIN, lid: '#C98080', iris: ['#E3AC86', '#8A4A30'], lips: '#C9405A', blush: '#F08C9A', brow: '#5A3A2C' }

@@ -2,23 +2,23 @@ import type { CSSProperties } from 'react'
 import { noise, num, samples } from './art'
 import type { DragonEvent } from './Dragon'
 
-// Cenário do Nue: o pátio do palácio imperial numa noite de nuvens, como no Heike monogatari, quando a nuvem negra
-// pousava sobre o Seiryō-den. Ao fundo, as colinas de Higashiyama com um pagode e os pinheiros do muro; o salão
-// erguido sobre pilotis, de telhado de casca de hinoki (hiwadabuki) em irimoya, varanda com balaustrada, escada
-// central, persianas de bambu (sudare) acesas por dentro e lanternas de bronze nos beirais; os corredores cobertos
-// dos lados; a cerejeira e a tangerineira do pátio (sakon no sakura e ukon no tachibana), com pétalas ao vento; as
-// fogueiras de vigia soltando faíscas, a névoa rente ao chão e a areia branca rastelada sob o luar.
+// Cenário do Nue (lenda em lore.ts): o pátio do palácio imperial numa noite de nuvens. Ao fundo, as colinas de
+// Higashiyama com um pagode e os pinheiros do muro; o salão erguido sobre pilotis, de telhado de casca de hinoki
+// (hiwadabuki) em irimoya, varanda com balaustrada, escada central, persianas de bambu (sudare) acesas por dentro e
+// lanternas de bronze nos beirais; os corredores cobertos dos lados; a cerejeira e a tangerineira do pátio (sakon no
+// sakura e ukon no tachibana), com pétalas ao vento; as fogueiras de vigia soltando faíscas, a névoa rente ao chão e a
+// areia branca rastelada sob o luar.
 //
-// O resto conta o mito: atrás da sudare do meio, o imperador Konoe arde em febre, com uma dama ajoelhada ao lado; nos
-// pilares, os ofuda das rezas inúteis tremem no ataque e queimam; o sino de um templo nas colinas marca a hora do boi. Na isca
-// o Nue ainda não chegou: só a nuvem negra, com a forma dele nos relâmpagos e os olhos, o canto agourento e um fio de
-// fumaça descendo sobre o telhado; quando ele desce, a nuvem se desfaz. A cada faixa o jardim murcha, as lamparinas
-// enfraquecem e mais ofuda queimam; com o Nue morto, o imperador se ergue e o quarto volta a se acender.
+// Atrás da sudare do meio, o imperador doente, com uma dama ajoelhada ao lado; nos pilares, os ofuda tremem no ataque
+// e queimam; o sino de um templo nas colinas marca a hora do boi. Na isca o Nue ainda não chegou: só a nuvem negra,
+// com a forma dele nos relâmpagos e os olhos, o canto e um fio de fumaça descendo sobre o telhado; quando ele desce, a
+// nuvem se desfaz. A cada faixa o jardim murcha, as lamparinas enfraquecem e mais ofuda queimam; com o Nue morto, o
+// imperador se ergue e o quarto volta a se acender.
 const W = 680
 const MOON: [number, number] = [560, 58]
 const HILLS_FAR = 'M0 178C60 150 110 158 160 140C210 124 260 146 320 138C380 130 430 150 490 132C540 118 600 126 680 142V250H0Z'
 const HILLS_NEAR = 'M0 200C50 186 100 192 150 180C210 168 250 186 300 182C360 178 420 192 480 180C540 170 600 176 680 186V250H0Z'
-// Nuvem negra do conto: rolos (x, y, r) de trás para a frente, os de baixo cobrindo os de cima, sobre um bojo
+// Nuvem negra: rolos (x, y, r) de trás para a frente, os de baixo cobrindo os de cima, sobre um bojo
 // borrado que dá corpo; cada um sombreado pela lua, à direita, com a borda esfiapada e a base se desfazendo.
 const CLOUD = [[456, 52, 21], [480, 47, 19], [434, 60, 18], [503, 54, 17], [412, 68, 14], [524, 61, 15], [544, 68, 12],
   [394, 75, 10], [563, 74, 10], [580, 80, 7], [424, 78, 14], [452, 74, 18], [486, 72, 19], [518, 76, 15], [548, 80, 11]]
@@ -123,7 +123,7 @@ const Ofuda = ({ x, burnt }: { x: number; burnt: boolean }) => (
   </g>
 )
 
-// Gohei ao pé da escada: a vara com as tiras de papel em zigue-zague (shide) da reza de purificação.
+// Gohei ao pé da escada: a vara com as tiras de papel em zigue-zague (shide).
 const Gohei = ({ x }: { x: number }) => (
   <g>
     <path d={`M${x} 250V222`} stroke="#8A6A44" strokeWidth={1} />
@@ -246,8 +246,8 @@ export function Seiryoden({ stage, lure, reveal, event }: { stage: number; lure:
         <path d="M552 50c4 -3 9 -2 10 2c1 4 -4 6 -8 5c-3 -1 -4 -4 -2 -7Z M564 62c3 -1 6 1 5 4c-1 2 -5 2 -6 0Z M548 64c2 0 3 2 2 3c-2 1 -3 -1 -2 -3Z" fill="#D8CCAE" opacity={0.7} />
         <path d={STREAKS} fill="none" stroke="#2A2638" strokeWidth={6} strokeLinecap="round" opacity={0.45} filter="url(#seiryoden-soft)" />
 
-        {/* A nuvem negra que, segundo o conto, cobria o palácio toda noite à hora do boi e escondia o Nue: só existe
-            até ele descer dela (reveal), quando se desfaz; na luta, a nuvem é a fumaça que ele traz consigo. */}
+        {/* A nuvem negra que esconde o Nue: só existe até ele descer dela (reveal), quando se desfaz; na luta, a nuvem
+            é a fumaça que ele traz consigo. */}
         {(lure || reveal) && (
         <g className={reveal ? 'seiryoden-cloud-gone' : undefined}>
         <path d={SCUD} fill="none" stroke="#100D18" strokeWidth={7} strokeLinecap="round" opacity={0.6} filter="url(#seiryoden-wisp)" />
@@ -261,7 +261,7 @@ export function Seiryoden({ stage, lure, reveal, event }: { stage: number; lure:
           </g>
         </g>
         <path className="seiryoden-flicker" d="M486 72l-6 10l5 1l-6 11l4 1l-5 8" fill="none" stroke="#C8C0FF" strokeWidth={1} strokeLinejoin="round" />
-        {/* No clarão do relâmpago, a forma escondida na nuvem, como a que Yorimasa mirou: cabeça de macaco, dorso e cauda. */}
+        {/* No clarão do relâmpago, a forma escondida na nuvem: cabeça de macaco, dorso e cauda. */}
         <g className="seiryoden-flicker" fill="none" stroke="#8A82B8" strokeWidth={1} opacity={0.8}>
           <path d="M448 66C444 58 452 52 460 54C466 50 474 56 472 64C478 62 500 60 520 64C532 66 538 72 534 78M472 64C470 72 462 76 454 72C448 70 448 68 448 66Z" />
           <path d="M534 78C542 74 548 66 546 58" />
@@ -377,7 +377,7 @@ export function Seiryoden({ stage, lure, reveal, event }: { stage: number; lure:
           </g>
         )}
 
-        {/* Cerejeira à esquerda do salão e tangerineira à direita, como no pátio do Shishin-den. */}
+        {/* Cerejeira à esquerda do salão e tangerineira à direita. */}
         <path d={SAKURA_BRANCHES} fill="none" stroke="#2A1E1A" strokeWidth={4} strokeLinecap="round" />
         <path d="M70 286C69 270 72 254 68 240" fill="none" stroke="#2A1E1A" strokeWidth={8} strokeLinecap="round" />
         <path d="M72 282C71 270 73 258 70 246M66 276C65 266 67 256 65 248" fill="none" stroke="#3E2E28" strokeWidth={0.8} />

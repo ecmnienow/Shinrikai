@@ -22,7 +22,7 @@ const HEAD_TILT = [0, -3, -7, -14, 0]
 // Movimento parado: amplitude e duração do ciclo por faixa; derrotado, desaba e não se mexe.
 const AMPLITUDE = [1, 0.7, 0.45, 0.2, 0]
 const CYCLE = [2.4, 2.8, 3.4, 4.2, 4.2]
-// Bater de dentes (o "gasha-gasha" do nome): intervalo das rajadas e abertura da mandíbula por faixa.
+// Bater de dentes: intervalo das rajadas e abertura da mandíbula por faixa.
 const CHATTER = [2.2, 2.8, 3.8, 5.5, 0]
 const JAW_OPEN = [16, 14, 10, 6, 0]
 const GROUND = 310
@@ -171,8 +171,8 @@ const CRUMBS = Array.from({ length: 9 }, (_, i) => ({ at: lerp(ribTip(5 + (i % 6
 const CHIPS = [[-30, -34, 160], [-44, -10, -120], [-20, 18, 90], [-52, -40, 220], [-10, -48, -60], [-36, 26, 140]]
 
 /**
- * Almas dos mortos de fome que formam o gashadokuro: rostos pálidos de boca aberta que surgem na fumaça das costas e
- * se desfazem subindo, menos a cada faixa. Cada uma: vértebra de onde sai, tamanho e atraso.
+ * Almas: rostos pálidos de boca aberta que surgem na fumaça das costas e se desfazem subindo, menos a cada faixa. Cada
+ * uma: vértebra de onde sai, tamanho e atraso.
  */
 const SOULS = [[5, 1, 0], [7, 0.8, 2.2], [3, 0.9, 4.1], [6, 0.7, 5.6]]
 const SOUL_COUNT = [4, 3, 2, 1, 0]
@@ -679,9 +679,9 @@ function Piece({ part, fill }: { part: string; fill: string }) {
   )
 }
 
-// Isca: ossos de gente sem enterro (nozarashi) espalhados no mato em volta do buraco, do tamanho de um homem, sem
-// sinal do gigante. Cada um diz onde está, o giro e o que é: crânio (com a mandíbula solta ao lado), osso longo,
-// costela ou vértebra. Num dos crânios cresce susuki pela órbita, a imagem clássica do crânio no campo.
+// Isca: ossos de gente espalhados no mato em volta do buraco, do tamanho de um homem, sem sinal do gigante. Cada um diz
+// onde está, o giro e o que é: crânio (com a mandíbula solta ao lado), osso longo, costela ou vértebra. Num dos crânios
+// cresce susuki pela órbita.
 type LureBone = { at: Pt; turn: number; kind: 'skull' | 'long' | 'rib' | 'vertebra'; size: number }
 const LURE_BONES: LureBone[] = [
   { at: [360, 314], turn: 0, kind: 'skull', size: 0.16 },
@@ -773,9 +773,9 @@ function LureBones({ entry }: { entry: 'still' | 'gather' | 'scatter' }) {
  * chão (LOSSES); derrotado, a coluna quebra: o toco fica no buraco e o resto cai estendido no chão, com as costelas
  * achatadas; o crânio cai preso ao pescoço e, ao bater no chão, solta-se e rola até parar de topo.
  *
- * O cenário é o palácio em ruínas de Sōma (SomaPalace), onde a princesa Takiyasha lê o encantamento. Acima de LURE da
- * vida é a isca: só ossos de gente espalhados no mato em volta do buraco (LureBones). Ao sair dela os ossos voam para
- * o buraco, a terra espirra e o esqueleto sobe dele; curado de volta, afunda e os ossos se espalham de novo.
+ * O cenário é o palácio em ruínas de Sōma (SomaPalace). Acima de LURE da vida é a isca: só ossos de gente espalhados no
+ * mato em volta do buraco (LureBones). Ao sair dela os ossos voam para o buraco, a terra espirra e o esqueleto sobe
+ * dele; curado de volta, afunda e os ossos se espalham de novo.
  */
 const LURE = 0.875
 const RISE_MS = 2600

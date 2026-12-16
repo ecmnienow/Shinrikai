@@ -4,19 +4,18 @@ import { Layer } from './Graveyard'
 import { cracks } from './Zirnitra'
 
 /*
- * Isca do Abadom: ele preso até o peito no gelo do Cocito, o lago congelado do fundo do inferno, como o anjo caído do
- * último canto do Inferno (XXXIV): roendo um traidor de cabeça para dentro da boca e pernas para fora, chorando sangue
- * que congela, com o vento das asas gelando o lago. No gelo, os condenados da Judeca, cobertos inteiros e vistos "como
- * palha no vidro" (XXXIV, 12), e na beira as cabeças dos de Antenora para fora, o conde Ugolino roendo a nuca do
- * arcebispo Ruggieri (XXXII-XXXIII). Diante dele, presa no gelo, a chave do poço do abismo (Ap 9:1); à esquerda, Dante
- * e Virgílio. É o próprio Dragon com a aparência gelada, parado no primeiro quadro, com isto por cima (ver Abaddon).
+ * Isca do Abadom (lenda em lore.ts): ele preso até o peito no gelo do Cocito, roendo um traidor de cabeça para dentro
+ * da boca e pernas para fora, chorando sangue que congela, com o vento das asas gelando o lago. No gelo, os condenados
+ * da Judeca, cobertos inteiros, e na beira as cabeças dos de Antenora para fora, com Ugolino roendo a nuca de
+ * Ruggieri. Diante dele, presa no gelo, a chave do poço do abismo; à esquerda, Dante e Virgílio. É o próprio Dragon
+ * com a aparência gelada, parado no primeiro quadro, com isto por cima (ver Abaddon).
  * Cada golpe é uma fase:
  *  0. o gelo inteiro, o olho fechado sob a geada; as pernas do traidor esperneiam; Dante olha de trás de Virgílio;
  *  1. o gelo racha em volta dele com o vermelho por dentro e solta vapor, o olho abre em brasa, a chave esquenta, o
  *     traidor para de espernear e Dante se agarra a Virgílio;
  *  2. o gelo se parte em blocos que se erguem do peito, a água derretida empoça, a luz vermelha corre sob o gelo e
  *     acende os condenados, a chave fica em brasa e solta vapor, ele bafeja, e Virgílio põe Dante nas costas para
- *     descer pelo corpo dele, como no canto.
+ *     descer pelo corpo dele.
  * Ao sair da isca (wake) o gelo estoura em estilhaços, o traidor cai, um clarão vermelho sai do olho, a onda de choque
  * corre no lago e o vapor sobe; curado de volta (sleep), o gelo se refaz sobre ele.
  */
@@ -47,7 +46,7 @@ const VEINS = samples(14).slice(1).map((u, k) => {
 
 /*
  * Condenados da Judeca, cobertos pelo gelo (x, y do quadril, giro, tamanho): deitados, em pé, de cabeça para baixo,
- * curvados com o rosto nos pés (XXXIV, 13-15). Cada um é uma silhueta de corpo, com braços e pernas nas juntas.
+ * curvados com o rosto nos pés. Cada um é uma silhueta de corpo, com braços e pernas nas juntas.
  */
 const DAMNED: [number, number, number, number][] = [[70, 286, 90, 1], [168, 300, 0, 0.9], [236, 276, 180, 0.8], [432, 296, -20, 1], [598, 282, 160, 0.9], [640, 310, 70, 0.8], [120, 318, -60, 0.7], [520, 312, 10, 0.75], [300, 314, 120, 0.85], [380, 270, -150, 0.7], [470, 320, 40, 0.8], [20, 312, -30, 0.75]]
 function Damned({ x, y, turn, k, lit }: { x: number; y: number; turn: number; k: number; lit: boolean }) {
@@ -60,8 +59,8 @@ function Damned({ x, y, turn, k, lit }: { x: number; y: number; turn: number; k:
   )
 }
 
-// Cabeças de Antenora para fora do gelo, com as lágrimas congeladas nos olhos (XXXII, 46-48); a da direita é Ugolino
-// roendo a nuca de Ruggieri, que fica na frente dele, de costas.
+// Cabeças de Antenora para fora do gelo, com as lágrimas congeladas nos olhos; a da direita é Ugolino roendo a nuca
+// de Ruggieri, que fica na frente dele, de costas.
 const HEADS: [number, Grief][] = [[30, 'scream'], [96, 'chatter'], [140, 'bowed'], [236, 'scream'], [548, 'chatter'], [596, 'visor']]
 function Ugolino() {
   const censored = useContext(Censored)
@@ -143,9 +142,9 @@ function Key({ phase }: { phase: number }) {
 }
 
 /*
- * O traidor na boca, de cabeça para dentro (XXXIV, 61-63): quadril e pernas para fora, com o farrapo da túnica e os pés
- * descalços. Esperneia na primeira fase, mal se mexe na segunda e pende morto na terceira, pingando sangue; ao acordar
- * cai no gelo. Na versão censurada não aparece.
+ * O traidor na boca, de cabeça para dentro: quadril e pernas para fora, com o farrapo da túnica e os pés descalços.
+ * Esperneia na primeira fase, mal se mexe na segunda e pende morto na terceira, pingando sangue; ao acordar cai no
+ * gelo. Na versão censurada não aparece.
  */
 const MOUTH: Pt = [152, 101]
 function Traitor({ phase }: { phase: number }) {
@@ -211,7 +210,7 @@ const SHARDS = Array.from({ length: 44 }, (_, k) => {
   const y = 206 + noise(k + 810) * 40
   return [x, y, (x - 420) * (0.4 + noise(k + 820) * 0.6), -40 - noise(k + 830) * 80, (noise(k + 840) - 0.5) * 600, 2 + noise(k + 850) * 5]
 })
-// Vento das asas: riscos de geada correndo do alto das asas para a esquerda, sobre o lago (XXXIV, 49-52).
+// Vento das asas: riscos de geada correndo do alto das asas para a esquerda, sobre o lago.
 const GUSTS = Array.from({ length: 12 }, (_, k) => [360 + noise(k + 860) * 220, 30 + noise(k + 870) * 160, 140 + noise(k + 880) * 160, 2 + noise(k + 890) * 2, noise(k + 900) * 3])
 // Olho na tela (o da cabeça, passado por HEAD_FIT e pelos 24 px do corpo) e a narina.
 const EYE: Pt = [211, 79]
@@ -308,17 +307,17 @@ export function Cocytus({ hp, max, entry, phase }: { hp: number; max: number; en
  * O fundo do Cocito, atrás dele na isca e nos degraus do abismo (ver Purgatorio), de longe para perto, cada plano no
  * seu parallax:
  * - a abóbada: os anéis dos círculos de cima vistos do fundo do funil, com as fornalhas de Dite acesas lá no alto, a
- *   única luz que chega ao poço (Inferno VIII, 67-75);
- * - as paredes do poço, com o Flegetonte, o rio de sangue fervente, descendo congelado em cascata até o lago com os
- *   violentos presos dentro (Inferno XII e XIV, 112-120: os rios do inferno terminam no Cocito);
- * - os gigantes de pé na borda, da cintura para cima, que de longe parecem torres (XXXI, 19-45);
+ *   única luz que chega ao poço;
+ * - as paredes do poço, com o Flegetonte, o rio de sangue, descendo congelado em cascata até o lago com os violentos
+ *   presos dentro;
+ * - os gigantes de pé na borda, da cintura para cima, como torres;
  * - a borda do poço, com os condenados espremidos no gelo da parede, pingentes de sangue e um pendurado de cabeça
  *   para baixo dentro de um pingente;
- * - o lago: ao longe o campo de "mil rostos roxos de frio" (XXXII, 70-72), mais perto as cabeças da Caína, da Antenora
- *   e da Tolomeia, mãos arranhando para sair, pernas para fora, ossos dos que ele já roeu e Bocca degli Abati com os
- *   tufos de cabelo que Dante lhe arrancou (XXXII, 97-105);
+ * - o lago: ao longe o campo de rostos roxos de frio, mais perto as cabeças da Caína, da Antenora e da Tolomeia, mãos
+ *   arranhando para sair, pernas para fora, ossos dos que ele já roeu e Bocca degli Abati com os tufos de cabelo
+ *   arrancados;
  * - o chão sob os pés dele: o gelo da Judeca, transparente, com os rostos e as palmas colados por baixo.
- * Acordado (depois da isca), o vermelho do poço do abismo corre sob o gelo e a fumaça sobe ao longe (Ap 9:2).
+ * Acordado (depois da isca), o vermelho do poço do abismo corre sob o gelo e a fumaça sobe ao longe.
  * Na versão censurada, o sangue vira gelo.
  * ================================================================================================================ */
 
@@ -425,8 +424,8 @@ function Walls({ censored }: { censored: boolean }) {
 /*
  * Os gigantes de pé no poço, da cintura para cima (base na borda, em y 150): Nemrod gritando, com a trompa pendurada
  * na correia; Efialtes com a corrente dando cinco voltas no corpo, um braço preso na frente e o outro atrás; Anteu,
- * solto, inclinado com o braço estendido para baixo, como quando pôs Dante e Virgílio no gelo. A geada pega no
- * cabelo, na barba e nos ombros, e o hálito condensa no frio.
+ * solto, inclinado com o braço estendido para baixo. A geada pega no cabelo, na barba e nos ombros, e o hálito
+ * condensa no frio.
  */
 const GIANT_TORSO = 'M-32 4Q-36 -30 -32 -62Q-28 -78 -13 -82H13Q28 -78 32 -62Q36 -30 32 4Z'
 // Crânio de queixo largo; o cabelo comprido e desgrenhado cai atrás até os ombros e a barba termina em pontas.
@@ -636,8 +635,8 @@ function FarIce({ awake }: { awake: boolean }) {
 
 /*
  * As cabeças mais perto, cada uma com o castigo da sua zona: na Caína, curvadas, de rosto para o gelo; na Antenora,
- * de frente, gritando ou batendo os dentes "em nota de cegonha" (XXXII, 36); na Tolomeia, de rosto virado para o
- * alto, com as lágrimas congeladas tapando os olhos como uma viseira de cristal (XXXIII, 94-99).
+ * de frente, gritando ou batendo os dentes; na Tolomeia, de rosto virado para o alto, com as lágrimas congeladas
+ * tapando os olhos como uma viseira de cristal.
  */
 type Grief = 'bowed' | 'scream' | 'chatter' | 'visor'
 const SINNER_SKULL = 'M-4.4 -1Q-5.4 -6 -4.6 -9Q-3 -12.4 0 -12.4Q3 -12.4 4.6 -9Q5.4 -6 4.4 -1Q2 1 0 1Q-2 1 -4.4 -1Z'
@@ -699,7 +698,7 @@ function Hand({ x, y, turn, k }: { x: number; y: number; turn: number; k: number
   )
 }
 
-// Pernas para fora do gelo, de cabeça para baixo (XXXIV, 15), com os pés roxos.
+// Pernas para fora do gelo, de cabeça para baixo, com os pés roxos.
 const LEGS_OUT: Pt[] = [[132, 290], [312, 262], [450, 294], [544, 272]]
 function Legs({ at: [x, y] }: { at: Pt }) {
   return (
@@ -728,8 +727,8 @@ function Bones({ x, y, turn }: { x: number; y: number; turn: number }) {
 }
 
 /*
- * Em Caína, os dois irmãos que se mataram, presos no gelo tão juntos que os cabelos se misturam, batendo as cabeças
- * um no outro como bodes (Inferno XXXII, 41-51).
+ * Em Caína, dois condenados presos no gelo tão juntos que os cabelos se misturam, batendo as cabeças um no outro
+ * como bodes.
  */
 function Brothers() {
   return (
@@ -748,8 +747,7 @@ function Brothers() {
 }
 
 /*
- * Bocca degli Abati, o traidor de Montaperti, que se recusou a dizer o nome: Dante o pegou pelos cabelos e arrancou
- * mais de um tufo, e ele latia de olhos baixos (Inferno XXXII, 97-105). Os tufos ficam no gelo, ao lado.
+ * Bocca degli Abati, de olhos baixos e com o cabelo arrancado em tufos, que ficam no gelo, ao lado.
  */
 function Bocca({ censored }: { censored: boolean }) {
   return (
@@ -784,7 +782,7 @@ function NearIce({ awake, censored }: { awake: boolean; censored: boolean }) {
 const FLOOR = 300
 // Rostos colados por baixo do gelo do chão: rosto, giro e tamanho.
 const UNDER: [number, number, number, number][] = [[40, 316, 80, 1.5], [150, 322, -70, 1.7], [276, 314, 100, 1.4], [372, 324, -90, 1.8], [470, 316, 70, 1.5], [590, 322, -100, 1.7], [660, 314, 90, 1.3]]
-// Os da Judeca, inteiros e retorcidos mais fundo, "como palha no vidro" (XXXIV, 12).
+// Os da Judeca, inteiros e retorcidos mais fundo, vistos através do gelo.
 const JUDECCA: [number, number, number, number][] = [[96, 326, 20, 0.9], [214, 328, -60, 0.8], [330, 330, 160, 0.9], [420, 326, 90, 0.8], [530, 330, -20, 0.9], [626, 328, 130, 0.8]]
 const FLOOR_CRACKS = [[60, 0], [250, 1], [440, 2], [610, 3]].map(([x, k]) => {
   const rays = samples(6).slice(0, -1).map((u, j) => {
@@ -824,7 +822,7 @@ function Floor({ awake, censored }: { awake: boolean; censored: boolean }) {
 
 /* ---------------------------------------------------------------- vento, fumaça e montagem ---------------------------------------------------------------- */
 
-// O vento gelado das asas (XXXIV, 46-52): rajadas varrendo o gelo da direita para a esquerda, com o pó de neve.
+// O vento gelado das asas: rajadas varrendo o gelo da direita para a esquerda, com o pó de neve.
 const WINDS = Array.from({ length: 7 }, (_, k) => [180 + noise(k + 3150) * 120, 2.4 + noise(k + 3160) * 2, noise(k + 3170) * 4, 40 + noise(k + 3180) * 60])
 const FLAKES = Array.from({ length: 40 }, (_, k) => [noise(k + 3040) * W, 20 + noise(k + 3050) * 280, 1.6 + noise(k + 3060) * 2.4, noise(k + 3070) * 4, 0.5 + noise(k + 3080)])
 // A névoa gelada parada no pé dos gigantes.
@@ -843,8 +841,7 @@ function PitSmoke({ n }: { n: number }) {
 }
 
 /*
- * Nemrod gritando do alto da borda, desperto, as palavras sem sentido da torre de Babel (Inferno XXXI, 67): só
- * quando ele já está solto.
+ * Nemrod gritando do alto da borda, desperto: só quando ele já está solto.
  */
 function Babel() {
   if (STILL) return null

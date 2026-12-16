@@ -3,13 +3,10 @@ import { blob, noise, num, pt, samples, STILL, type Pt } from './art'
 import { Layer } from './Graveyard'
 
 /**
- * Náströnd, a praia dos cadáveres da Völuspá (38–39 e 66), por onde o dracolich (Níðhöggr) caminha: um salão longe do
- * sol, de portas voltadas para o norte, tecido de espinhas de serpente, com gotas de veneno caindo pelos respiros do
- * teto; ali os perjuros e os assassinos atravessam rios pesados, e Níðhöggr suga os cadáveres dos mortos. Ao fundo, os
- * montes escuros de onde ele vem (Niðafjöll) e a raiz de Yggdrasil que ele rói; no meio, o salão e os condenados com
- * a água pela cintura; na margem, mortos amortalhados, costelas e os corvos esperando a carniça, mais deles a cada
- * faixa; na frente, o rio de veneno em que ele vadeia. A névoa engrossa a cada faixa e o veneno pinga mais depressa.
- * As camadas correm em parallax como as do cemitério (Layer).
+ * Náströnd (lore.ts), por onde o dracolich caminha. Ao fundo, os montes de Niðafjöll e a raiz de Yggdrasil, mordida;
+ * no meio, o salão de espinhas e os condenados com a água pela cintura; na margem, mortos amortalhados, costelas e os
+ * corvos esperando a carniça, mais deles a cada faixa; na frente, o rio de veneno em que ele vadeia. A névoa engrossa a
+ * cada faixa e o veneno pinga mais depressa. As camadas correm em parallax como as do cemitério (Layer).
  */
 const W = 680
 // Linha d'água: o rio vai daqui até o fim do quadro; na isca, o corpo some abaixo dela.
@@ -30,14 +27,14 @@ const ridge = (y: number, amp: number, step: number, seed: number, sharp = false
 }
 
 // Raiz de Yggdrasil descendo do alto até o chão: grossa em cima e afinando, retorcida, com o lenho ao comprido, as
-// radicelas e as mordidas de Níðhöggr (lascas arrancadas, com o lenho claro por dentro).
+// radicelas e as mordidas (lascas arrancadas, com o lenho claro por dentro).
 const ROOT = 'M196 -4C200 44 226 66 220 108C214 148 250 176 292 196C318 208 334 230 330 262L346 262C352 228 338 200 312 184C280 162 264 138 268 106C272 62 256 36 270 -4Z'
 const ROOT_GRAIN = 'M212 0C214 44 238 70 232 110C228 146 262 174 300 194C322 206 334 228 336 262M232 0C234 40 252 66 246 106C242 140 270 166 304 186M252 0C250 30 262 58 258 96'
 const ROOTLETS = 'M300 190C286 210 264 222 250 250M318 204C330 214 350 222 366 246M226 120C210 130 196 152 190 176M262 140C276 150 290 156 306 158'
 const BITES: Pt[] = [[262, 92], [222, 138], [300, 192], [336, 240]]
 
 // Salão de Náströnd: casa longa de teto curvo, as paredes tecidas de espinhas (fileiras de vértebras cruzadas), a
-// porta para o norte acesa de verde, cabeças de serpente nas pontas da cumeeira e os respiros do teto pingando veneno.
+// porta acesa de verde, cabeças de serpente nas pontas da cumeeira e os respiros do teto pingando veneno.
 const HALL = 'M392 262V238Q394 218 404 210Q480 192 556 210Q566 218 568 238V262Z'
 const vertebrae = (a: Pt, b: Pt, n: number) => samples(n).map((u) => {
   const [x, y] = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]

@@ -2,14 +2,13 @@ import type { CSSProperties } from 'react'
 import { glide, noise, num, samples, useDef } from './art'
 
 /**
- * Cenário da Tamamo-no-Mae, seguindo a lenda: o jardim de areia branca diante do Seiryōden, no palácio de Heian, numa
- * noite de lua de outono em que o imperador Toba dava um banquete. A cada faixa a história avança: o vento apaga as
- * luzes uma a uma conforme ela perde vida (fogueira, lanterna, salão, candeeiro e a última lanterna) e espalha folhas
- * de bordo (foi no escuro que o corpo dela brilhou); o onmyōji Abe no Yasunari a desmascara com o altar e o gohei, as
- * nuvens cobrem a lua e a sudare rasga (≤50%); ela foge e as flechas dos caçadores de Nasu se cravam no chão e na
- * madeira, mais a cada golpe (≤25%). Os ofuda pregados no palácio são os da Tamamo, com as palavras acertadas. Derrotada, o palácio some e fica
- * a planície vulcânica de Nasu, onde ela virou a Sesshō-seki: o vapor de enxofre que mata quem se aproxima, as crostas
- * amarelas nas pedras, os Senbon Jizō de babador vermelho com os cata-ventos e a placa do lugar.
+ * Cenário da Tamamo-no-Mae (lenda em lore.ts): o jardim de areia branca diante do Seiryōden numa noite de lua de
+ * outono. A cada faixa o vento apaga as luzes uma a uma conforme ela perde vida (fogueira, lanterna, salão, candeeiro e
+ * a última lanterna) e espalha folhas de bordo; surgem o altar e o gohei de Abe no Yasunari, as nuvens cobrem a lua e
+ * a sudare rasga (≤50%); as flechas dos caçadores de Nasu se cravam no chão e na madeira, mais a cada golpe (≤25%).
+ * Os ofuda pregados no palácio são os da Tamamo, com as palavras acertadas. Derrotada, o palácio some e fica a
+ * planície vulcânica de Nasu com a Sesshō-seki: o vapor de enxofre, as crostas amarelas nas pedras, os Senbon Jizō de
+ * babador vermelho com os cata-ventos e a placa do lugar.
  */
 const W = 680
 const MOON_HALO = [0.65, 0.45, 0.18, 0.05, 0]
