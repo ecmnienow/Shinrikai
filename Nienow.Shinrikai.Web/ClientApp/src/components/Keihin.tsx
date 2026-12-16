@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { blob, noise, num, samples, STILL, type Pt } from './art'
+import { add, angleOf, blob, noise, num, polar, pt, samples, STILL, type Pt } from './art'
 import { Layer } from './Graveyard'
 
 /**
@@ -9,14 +9,17 @@ import { Layer } from './Graveyard'
  * em andares, os galpões de telhado de serra, as caixas-d'água e as antenas, as torres de destilação com as plataformas
  * acesas, as chaminés listradas com a luz vermelha de aviação, as esferas de gás, o guindaste de contêiner, a torre do
  * flare com a chama e o reflexo das luzes no canal; mais longe, os prédios da outra margem, a ponte estaiada na névoa
- * e um avião descendo para Haneda; no canal, um petroleiro passando devagar; no meio, o cais com os tanques, a tubovia
- * sobre cavaletes com as válvulas, o contêiner, o caminhão-tanque com a placa 危, os tambores em paletes, os postes de sódio e as placas
+ * e um avião descendo para Haneda; um helicóptero de TV que vem filmar o dragão com o holofote; no canal, um petroleiro
+ * passando devagar; no meio, o cais com os tanques, a tubovia sobre cavaletes com as válvulas, o contêiner, o
+ * caminhão-tanque com a placa 危, os tambores em paletes, os postes de sódio e as placas
  * 高圧ガス (gás de alta pressão), 火気厳禁 (proibido fogo) e 危険 (perigo); mais perto, a cerca de tela com 立入禁止
  * (entrada proibida), os cones de obra, a máquina de bebidas acesa e o transformador; na frente, o concreto molhado com
  * a faixa amarela, a canaleta de drenagem, poças com o reflexo do neon e porcas soltas. Chove fino, respingando no chão
  * e nas poças. A cada faixa de dano o alarme gira mais (giroflex nos tanques e o céu tingido de
  * vermelho), o flare cresce, o vapor escapa, o transformador solta faíscas e um cano rompido pega fogo; derrotado, o
- * alarme cala e só o vapor sobe. Calmo (calm, na isca), a fábrica só trabalha: luzes acesas, flare baixo, sem alarme.
+ * alarme cala e só o vapor sobe. Armado (armed, até a faixa 2), o canhão de laser do dragão derruba o helicóptero e
+ * afunda o petroleiro, numa explosão que acende o céu. Calmo (calm, na isca), a fábrica só trabalha: luzes acesas,
+ * flare baixo, sem alarme.
  * As camadas correm em parallax (Layer).
  */
 const W = 680
@@ -278,36 +281,324 @@ function Plane() {
 // Petroleiro saindo devagar pelo canal, navegando por conta própria (alheio ao passo do dragão): casco com o vermelho da
 // linha d'água, a tubulação do convés com as luzes, o castelo de popa com as janelas acesas, a chaminé e os mastros.
 const SAIL = 240
+const SAIL_BEGIN = -SAIL * 0.45
 const PORTHOLES = samples(5).flatMap((u, j) => [-22, -18.4, -14.8].map((y, r): [number, number, boolean] => [86 + u * 13, y, noise(j * 7 + r + 3950) > 0.3]))
-function Tanker() {
+function Tanker({ armed }: { armed: boolean }) {
   return (
     <g transform={`translate(300 ${HORIZON + 3})`}>
-      {!STILL && <animateTransform attributeName="transform" type="translate" values={`${W + 20} ${HORIZON + 3};-100 ${HORIZON + 3}`} dur={`${SAIL}s`} begin={`${-SAIL * 0.45}s`} repeatCount="indefinite" />}
-      <g transform="scale(0.75)">
-        <path d="M-2 -10L5 0H104L109 -11Z" fill="#0E121A" stroke="#05080C" strokeWidth={0.6} />
-        <path d="M5.5 -1H104" stroke="#5A1A14" strokeWidth={1.4} />
-        <path d="M8 -11.4H84M30 -11.4V-15H34M60 -11.4V-15H64" fill="none" stroke="#2A3240" strokeWidth={0.9} />
-        {samples(9).map((u) => <circle key={u} cx={num(10 + u * 72)} cy={-12.6} r={0.55} fill={SODIUM} opacity={0.8} />)}
-        <path d="M9 -10.6V-23" stroke="#1A2030" strokeWidth={0.8} />
-        <rect x={84} y={-26} width={18} height={15} fill="#161C26" stroke="#05080C" strokeWidth={0.6} />
-        <path d="M80 -24.4H104" stroke="#1A2030" strokeWidth={1.4} />
-        {PORTHOLES.map(([x, y, lit], k) => <rect key={k} x={num(x)} y={y} width={1.2} height={1} fill={lit ? (k % 4 ? SODIUM : WHITE) : '#05080C'} opacity={lit ? 0.85 : 1} />)}
-        <rect x={96} y={-33} width={6} height={7} fill="#1A2030" stroke="#05080C" strokeWidth={0.5} />
-        <rect x={96} y={-33} width={6} height={2} fill="#6A1A14" />
-        <path d="M90 -26V-35" stroke="#1A2030" strokeWidth={0.7} />
-        <circle cx={9} cy={-23.6} r={0.8} fill={WHITE} />
-        <circle cx={90} cy={-35.6} r={0.8} fill={WHITE} />
-        <circle cx={81} cy={-24.4} r={0.8} fill="#3AFF8A" />
-        {/* Reflexo das janelas e das luzes do convés na água. */}
-        <g stroke={SODIUM} strokeWidth={0.9} strokeDasharray="1.6 1.4" opacity={0.3}>
-          {[14, 40, 66, 88, 96].map((x) => (
-            <path key={x} d={`M${x} 1.5v${x > 80 ? 10 : 6}`}>
-              {!STILL && <animate attributeName="stroke-dashoffset" values="0;3" dur="0.9s" repeatCount="indefinite" />}
+      {!STILL && <animateTransform attributeName="transform" type="translate" values={`${W + 20} ${HORIZON + 3};-100 ${HORIZON + 3}`} dur={`${SAIL}s`} begin={`${SAIL_BEGIN}s`} repeatCount="indefinite" />}
+      <g transform="scale(0.75)">{armed ? <Sinking /> : <Hull />}</g>
+    </g>
+  )
+}
+function Hull() {
+  return (
+    <>
+      <path d="M-2 -10L5 0H104L109 -11Z" fill="#0E121A" stroke="#05080C" strokeWidth={0.6} />
+      <path d="M5.5 -1H104" stroke="#5A1A14" strokeWidth={1.4} />
+      <path d="M8 -11.4H84M30 -11.4V-15H34M60 -11.4V-15H64" fill="none" stroke="#2A3240" strokeWidth={0.9} />
+      {samples(9).map((u) => <circle key={u} cx={num(10 + u * 72)} cy={-12.6} r={0.55} fill={SODIUM} opacity={0.8} />)}
+      <path d="M9 -10.6V-23" stroke="#1A2030" strokeWidth={0.8} />
+      <rect x={84} y={-26} width={18} height={15} fill="#161C26" stroke="#05080C" strokeWidth={0.6} />
+      <path d="M80 -24.4H104" stroke="#1A2030" strokeWidth={1.4} />
+      {PORTHOLES.map(([x, y, lit], k) => <rect key={k} x={num(x)} y={y} width={1.2} height={1} fill={lit ? (k % 4 ? SODIUM : WHITE) : '#05080C'} opacity={lit ? 0.85 : 1} />)}
+      <rect x={96} y={-33} width={6} height={7} fill="#1A2030" stroke="#05080C" strokeWidth={0.5} />
+      <rect x={96} y={-33} width={6} height={2} fill="#6A1A14" />
+      <path d="M90 -26V-35" stroke="#1A2030" strokeWidth={0.7} />
+      <circle cx={9} cy={-23.6} r={0.8} fill={WHITE} />
+      <circle cx={90} cy={-35.6} r={0.8} fill={WHITE} />
+      <circle cx={81} cy={-24.4} r={0.8} fill="#3AFF8A" />
+      {/* Reflexo das janelas e das luzes do convés na água. */}
+      <g stroke={SODIUM} strokeWidth={0.9} strokeDasharray="1.6 1.4" opacity={0.3}>
+        {[14, 40, 66, 88, 96].map((x) => (
+          <path key={x} d={`M${x} 1.5v${x > 80 ? 10 : 6}`}>
+            {!STILL && <animate attributeName="stroke-dashoffset" values="0;3" dur="0.9s" repeatCount="indefinite" />}
+          </path>
+        ))}
+      </g>
+    </>
+  )
+}
+
+/**
+ * Canhão de laser no dorso do dragão cibernético (a torreta está em CyberDragon): derruba o helicóptero que vem filmá-lo
+ * e afunda o petroleiro, cada um quando passa diante da cabeça. Tudo corre no relógio do documento, com begin fixo e
+ * laços que cabem em LASER_LOOP, para a torreta, o raio e o alvo baterem sem combinar nada em tempo de execução.
+ */
+export const LASER_LOOP = 240
+// Eixo da cabeça da torreta erguida, no quadro do cenário, e o cano até a lente.
+export const TURRET: Pt = [314, 110]
+export const BARREL = 14
+// Helicóptero: um a cada HELI segundos; entra, paira em HOVER e leva o tiro HELI_HIT segundos depois de entrar.
+const HELI = 80
+const HELI_BEGIN = -71
+const HELI_HIT = 18
+const HOVER: Pt = [104, 40]
+// Petroleiro: o tiro no laço dele, com a meia-nau diante da cabeça (casco em x 50); explode um instante depois.
+const SHIP_HIT = 195
+const SHIP_BOOM = SHIP_HIT + 0.3
+const SHIP_X = W + 20 - ((W + 120) * SHIP_HIT) / SAIL
+export type Shot = { at: number; to: Pt; aim: number }
+// aim: giro da cabeça (cano para -x) que leva a lente ao alvo.
+const shotAt = (at: number, to: Pt): Shot => ({ at, to, aim: angleOf(to, TURRET) })
+export const SHOTS = [
+  ...[1, 2, 3].map((k) => shotAt(HELI_BEGIN + HELI_HIT + HELI * k, HOVER)),
+  shotAt(SAIL_BEGIN + SHIP_HIT, [SHIP_X + 37.5, HORIZON - 6]),
+].sort((a, b) => a.at - b.at)
+const SHIP_SHOT = SAIL_BEGIN + SHIP_BOOM
+const muzzle = (shot: Shot) => add(TURRET, polar(BARREL, shot.aim + 180))
+// Animação de um laço de loop segundos, parada em rest e passando pelos pontos (instante, valor); ease suaviza cada trecho.
+export const timeline = (loop: number, rest: string, keys: [number, string][], ease = false) => {
+  const all: [number, string][] = [[0, rest], ...keys, [loop, rest]]
+  return {
+    values: all.map(([, v]) => v).join(';'),
+    keyTimes: all.map(([t]) => (t / loop).toFixed(5)).join(';'),
+    dur: `${loop}s`,
+    repeatCount: 'indefinite',
+    ...(ease && { calcMode: 'spline', keySplines: all.slice(1).map(() => '.45 0 .25 1').join(';') }),
+  }
+}
+// O mesmo num laço que começa em begin (o do helicóptero, o do petroleiro).
+type Loop = (rest: string, keys: [number, string][], ease?: boolean) => ReturnType<typeof timeline> & { begin: string }
+const loopOf = (loop: number, begin: number): Loop => (rest, keys, ease = false) => ({ ...timeline(loop, rest, keys, ease), begin: `${begin}s` })
+// Acende num instante, segura e apaga devagar: opacidade de clarões e fogo.
+const glow = (at: number, peak: number, hold: number, fade: number): [number, string][] => [[at - 0.01, '0'], [at + 0.04, `${peak}`], [at + hold, `${peak}`], [at + hold + fade, '0']]
+const FLAME = 'M0 0C-3 -2.6 -2.4 -7 0 -11C2.2 -7 3 -2.6 0 0Z'
+// Labareda tremendo no lugar, cada uma num ritmo.
+function Flame({ x, y, size, seed, fill = '#FF8A2A' }: { x: number; y: number; size: number; seed: number; fill?: string }) {
+  return (
+    <g transform={`translate(${num(x)} ${num(y)}) scale(${num(size)})`}>
+      <path d={FLAME} fill={fill}>
+        <animateTransform attributeName="transform" type="scale" values="1 1;0.8 1.3;1.1 0.85;0.9 1.15;1 1" dur={`${num(0.35 + noise(seed) * 0.3)}s`} repeatCount="indefinite" />
+      </path>
+      <path d={FLAME} fill="#FFE08A" transform="scale(0.5)" />
+    </g>
+  )
+}
+
+// Bola de fogo: um clarão branco, e o fogo incha e sobe; o miolo se apaga primeiro e o resto escurece em fumaça e some.
+function Blast({ loop, at, p, size, seed }: { loop: Loop; at: number; p: Pt; size: number; seed: number }) {
+  return (
+    <g transform={`translate(${pt(p)})`}>
+      <circle r={num(30 * size)} fill="url(#keihin-fireball)" opacity={0}>
+        <animate attributeName="opacity" {...loop('0', glow(at, 1, 0.12, 0.5 * size))} />
+      </circle>
+      <g opacity={0}>
+        <animate attributeName="opacity" {...loop('0', glow(at, 1, 1.4 * size, 2.6 * size))} />
+        <animateTransform attributeName="transform" type="translate" {...loop('0 0', [[at, '0 0'], [at + 4 * size, `0 ${num(-12 * size)}`]], true)} />
+        <g>
+          <animateTransform attributeName="transform" type="scale" {...loop('0.1', [[at, '0.1'], [at + 0.45, `${size}`], [at + 4 * size, `${num(size * 1.5)}`]], true)} />
+          <path d={blob([0, -2], 13, 10, seed, 0.5)}>
+            <animate attributeName="fill" {...loop('#C8401A', [[at, '#C8401A'], [at + 0.9 * size, '#9A3018'], [at + 2.6 * size, '#2A2226']])} />
+          </path>
+          {([[9, 7, '#FF8A2A', 0.9], [5, 4, '#FFE8A0', 0.45]] as [number, number, string, number][]).map(([rx, ry, fill, life], k) => (
+            <path key={fill} d={blob([0, -3], rx, ry, seed + k + 1, 0.5)} fill={fill}>
+              <animateTransform attributeName="transform" type="scale" {...loop('1', [[at, '1'], [at + life * size, '1'], [at + life * size * 2.2, '0']])} />
             </path>
           ))}
         </g>
       </g>
     </g>
+  )
+}
+
+// Raio: liga e desliga em cada tiro, com o miolo branco tremendo e a faísca onde acerta.
+function Beams() {
+  return (
+    <g strokeLinecap="round">
+      {SHOTS.map((shot) => {
+        const d = `M${pt(muzzle(shot))}L${pt(shot.to)}`
+        return (
+          <g key={shot.at} opacity={0}>
+            <animate attributeName="opacity" {...timeline(LASER_LOOP, '0', [[shot.at - 0.02, '0'], [shot.at, '1'], [shot.at + 0.7, '1'], [shot.at + 0.9, '0']])} />
+            <path d={d} stroke="#2FD8FF" strokeWidth={7} opacity={0.16} />
+            <path d={d} stroke="#5FF4FF" strokeWidth={2.6} opacity={0.75} />
+            <path d={d} stroke="#F4FFFF" strokeWidth={1}>
+              <animate attributeName="stroke-width" values="1;1.6;0.8;1.3;1" dur="0.12s" repeatCount="indefinite" />
+            </path>
+            <circle cx={shot.to[0]} cy={shot.to[1]} r={8} fill="url(#keihin-zap)" />
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
+// Clarão da explosão do petroleiro: o céu se acende por trás das silhuetas, repica e volta a escurecer.
+function SkyFlash({ peak, fill }: { peak: number; fill: string }) {
+  return (
+    <rect width={W} height={330} fill={fill} opacity={0}>
+      <animate attributeName="opacity" {...timeline(LASER_LOOP, '0', [[SHIP_SHOT - 0.01, '0'], [SHIP_SHOT + 0.06, `${peak}`], [SHIP_SHOT + 0.35, `${peak * 0.55}`], [SHIP_SHOT + 0.55, `${peak * 0.9}`], [SHIP_SHOT + 1.8, `${peak * 0.3}`], [SHIP_SHOT + 5, '0']])} />
+    </rect>
+  )
+}
+
+// Helicóptero de TV que vem filmar o dragão: entra pela esquerda, para diante da cabeça com o holofote nele e, com o
+// canhão armado, leva o tiro, explode e cai girando no canal, deixando o rastro de fumaça; senão, segue por cima dele.
+const HELI_BOOM = HELI_HIT + 0.15
+const SPLASH = HELI_HIT + 4.2
+const WRECK_AT: Pt = [HOVER[0] + 52, HORIZON]
+const FALL = `M${pt(HOVER)}Q${HOVER[0] + 46} ${HOVER[1] + 20} ${pt(WRECK_AT)}`
+const DEBRIS = Array.from({ length: 8 }, (_, k): Pt => [(noise(k + 4100) - 0.5) * 50, -10 + noise(k + 4110) * 46])
+function Helicopter({ armed }: { armed: boolean }) {
+  const heli = loopOf(HELI, HELI_BEGIN)
+  const flight: [number, string][] = armed ? [[11, pt(HOVER)], [HELI - 0.01, pt(HOVER)]] : [[11, pt(HOVER)], [26, pt(HOVER)], [40, `${W + 40} -10`], [HELI - 0.01, `${W + 40} -10`]]
+  const pitch: [number, string][] = [[1, '8'], [9, '6'], [11.5, '-3'], [13, '0'], ...(armed ? [] : ([[26, '0'], [28, '10'], [40, '10']] as [number, string][]))]
+  return (
+    <g>
+      <g opacity={1}>
+        {armed && <animate attributeName="opacity" {...heli('1', [[HELI_BOOM, '1'], [HELI_BOOM + 0.02, '0'], [HELI - 0.02, '0']])} />}
+        <g>
+          <animateTransform attributeName="transform" type="translate" {...heli('-30 26', flight, true)} />
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0 0;0 -1.4;0 0" dur="3s" repeatCount="indefinite" />
+            <g>
+              <animateTransform attributeName="transform" type="rotate" {...heli('0', pitch, true)} />
+              {/* Holofote no dragão, varrendo devagar, aceso enquanto paira. */}
+              <path d={`M7 3L${pt(add([7, 3], polar(210, 28)))}L${pt(add([7, 3], polar(210, 44)))}Z`} fill="url(#keihin-searchlight)" opacity={0}>
+                <animate attributeName="opacity" {...heli('0', [[9, '0'], [10.5, '1'], [armed ? HELI_BOOM : 26, '1'], [(armed ? HELI_BOOM : 26) + 0.1, '0']])} />
+                <animateTransform attributeName="transform" type="rotate" values="-5 7 3;5 7 3;-5 7 3" dur="6s" repeatCount="indefinite" />
+              </path>
+              <path d="M-6 -1.4L-19 -0.7V0.7L-5.6 1.4Z" fill="#1A2230" />
+              <path d="M-19 -0.6L-21.2 -4.6H-19.6L-17.4 -0.6Z" fill="#1A2230" />
+              <circle cx={-19.4} cy={-0.4} r={2.4} fill="none" stroke="#8A94A0" strokeWidth={0.5} opacity={0.35} />
+              <path d="M-6 -2.6C-3 -4.4 4 -4.6 7.4 -2.4C9.6 -1 9.8 1.8 8 2.8H-5.4C-7 2.6 -7.6 -0.6 -6 -2.6Z" fill="#1E2634" stroke="#05080C" strokeWidth={0.4} />
+              <path d="M3.4 -3.6C6.2 -3.2 8.2 -1.9 8.7 0.1H4Z" fill="#8FB8D8" opacity={0.5} />
+              <path d="M-4 2.8L-5 5M5 2.8L6 5M-7.6 5H8.6" fill="none" stroke="#2A3240" strokeWidth={0.6} />
+              <path d="M0 -4.4V-6" stroke="#2A3240" strokeWidth={0.8} />
+              <ellipse cy={-6.3} rx={15} ry={0.6} fill="#9AA4B0" opacity={0.3}>
+                <animate attributeName="rx" values="15;12;15" dur="0.09s" repeatCount="indefinite" />
+              </ellipse>
+              <circle cy={-4.8} r={0.8} fill="#FF3030">
+                <animate attributeName="opacity" values="1;0.1;1" dur="1.1s" repeatCount="indefinite" />
+              </circle>
+              <circle cx={-21} cy={-4.6} r={0.7} fill={WHITE} opacity={0}>
+                <animate attributeName="opacity" values="0;1;0;0" keyTimes="0;0.05;0.1;1" dur="1.4s" repeatCount="indefinite" />
+              </circle>
+            </g>
+          </g>
+        </g>
+      </g>
+      {armed && (
+        <>
+          {/* Explosão no ar e os pedaços que saltam. */}
+          <Blast loop={heli} at={HELI_BOOM} p={HOVER} size={1.3} seed={4140} />
+          <g transform={`translate(${pt(HOVER)})`}>
+            {DEBRIS.map(([dx, dy], k) => (
+              <circle key={k} r={0.8} fill={k % 3 ? '#FFC060' : '#2A3240'} opacity={0}>
+                <animate attributeName="opacity" {...heli('0', glow(HELI_BOOM, 1, 0.6, 0.8))} />
+                <animateTransform attributeName="transform" type="translate" {...heli('0 0', [[HELI_BOOM, '0 0'], [HELI_BOOM + 0.5, `${num(dx * 0.6)} ${num(dy * 0.3 - 12)}`], [HELI_BOOM + 1.4, `${num(dx)} ${num(dy)}`]])} />
+              </circle>
+            ))}
+          </g>
+          {/* Rastro de fumaça da queda, que fica no céu e se desfaz. */}
+          <g fill="none" strokeLinecap="round" opacity={0}>
+            <animate attributeName="opacity" {...heli('0', [[HELI_BOOM - 0.01, '0'], [HELI_BOOM, '0.6'], [SPLASH + 3, '0.45'], [SPLASH + 16, '0']])} />
+            {([[5, '#2A2226', 0.6], [2.2, '#4A3C34', 1]] as [number, string, number][]).map(([w, c, o]) => (
+              <path key={c} d={FALL} stroke={c} strokeWidth={w} opacity={o} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1}>
+                <animate attributeName="stroke-dashoffset" {...heli('1', [[HELI_BOOM, '1'], [SPLASH, '0'], [SPLASH + 16, '0']], true)} />
+              </path>
+            ))}
+          </g>
+          {/* Destroço em chamas, girando até a água. */}
+          <g opacity={0}>
+            <animate attributeName="opacity" {...heli('0', [[HELI_BOOM - 0.01, '0'], [HELI_BOOM, '1'], [SPLASH, '1'], [SPLASH + 0.05, '0']])} />
+            <animateMotion path={FALL} keyPoints="0;0;1;1" keyTimes={`0;${(HELI_BOOM / HELI).toFixed(5)};${(SPLASH / HELI).toFixed(5)};1`} calcMode="spline" keySplines="0 0 1 1;.5 0 .9 .7;0 0 1 1" dur={`${HELI}s`} begin={`${HELI_BEGIN}s`} repeatCount="indefinite" />
+            <g>
+              <animateTransform attributeName="transform" type="rotate" {...heli('0', [[HELI_BOOM, '0'], [SPLASH, '620']])} />
+              <circle r={6} fill="url(#keihin-flareglow)" />
+              <path d="M-7 -1.6C-3 -3.6 3 -3.4 6 -1L5 2.4H-6.4Z" fill="#14181F" />
+              <path d="M-6 -0.6L-13 1.4" stroke="#14181F" strokeWidth={1.2} />
+              <Flame x={0} y={-1.6} size={0.5} seed={4120} />
+              <Flame x={-3.6} y={-1.2} size={0.35} seed={4121} />
+            </g>
+          </g>
+          {/* Queda no canal: clarão, a coluna d'água e o fogo boiando. */}
+          <g transform={`translate(${pt(WRECK_AT)})`}>
+            <g opacity={0}>
+              <animate attributeName="opacity" {...heli('0', glow(SPLASH, 1, 0.2, 1.2))} />
+              <circle r={14} fill="url(#keihin-fireball)" />
+            </g>
+            <path d="M-5 0Q-3 -12 0 -20Q3 -12 5 0Z" fill="#B8C8D8" opacity={0}>
+              <animate attributeName="opacity" {...heli('0', glow(SPLASH, 0.7, 0.3, 1.2))} />
+              <animateTransform attributeName="transform" type="scale" {...heli('1 0.1', [[SPLASH, '1 0.1'], [SPLASH + 0.5, '1.4 1'], [SPLASH + 1.5, '2 0.6']])} />
+            </path>
+            <g opacity={0}>
+              <animate attributeName="opacity" {...heli('0', glow(SPLASH + 0.2, 0.9, 8, 6))} />
+              <ellipse rx={10} ry={2} fill="url(#keihin-flareglow)" />
+              {[-4, 0, 3.6].map((x, k) => <Flame key={x} x={x} y={0} size={0.35 + k * 0.08} seed={4130 + k} />)}
+            </g>
+          </g>
+        </>
+      )}
+    </g>
+  )
+}
+
+// O petroleiro atingido: a meia-nau explode, os tanques de bordo estouram em seguida, o casco parte em dois e cada
+// metade empina e afunda, ardendo; o óleo pega fogo na água, a fumaça sobe em coluna e o anel do choque corre pelo canal.
+const SMOKE = Array.from({ length: 8 }, (_, k): [number, number] => [SHIP_BOOM + 0.6 + k * 0.8, noise(k + 4200)])
+const EMBERS = Array.from({ length: 12 }, (_, k): Pt => [(noise(k + 4210) - 0.5) * 150, -40 - noise(k + 4220) * 70])
+const OIL_FIRE = samples(9).map((u, k): [number, number] => [-10 + u * 124, 0.5 + noise(k + 4230) * 0.6])
+const HALVES: [string, number][] = [['keihin-bow', 16], ['keihin-stern', -11]]
+function Sinking() {
+  const sail = loopOf(SAIL, SAIL_BEGIN)
+  const end = SAIL - 0.02
+  return (
+    <>
+      <g>
+        <animate attributeName="opacity" {...sail('1', [[SHIP_BOOM, '1'], [SHIP_BOOM + 0.01, '0'], [end, '0']])} />
+        <Hull />
+      </g>
+      {SMOKE.map(([at, u], k) => (
+        <g key={k} opacity={0}>
+          <animate attributeName="opacity" {...sail('0', [[at - 0.01, '0'], [at + 1, '0.9'], [at + 24, '0.7'], [end, '0']])} />
+          <animateTransform attributeName="transform" type="translate" {...sail('50 -14', [[at, '50 -14'], [at + 30, `${num(70 + u * 40)} ${num(-150 - u * 40)}`], [end, `${num(80 + u * 50)} -200`]])} />
+          <g>
+            <animateTransform attributeName="transform" type="scale" {...sail('0.4', [[at, '0.4'], [at + 30, `${num(3 + u)}`], [end, '4.5']])} />
+            <path d={blob([0, 0], 12, 9, 4270 + k * 7, 0.5)} fill="url(#keihin-smoke-column)" />
+          </g>
+        </g>
+      ))}
+      <g clipPath="url(#keihin-sea)" opacity={0}>
+        <animate attributeName="opacity" {...sail('0', [[SHIP_BOOM, '0'], [SHIP_BOOM + 0.01, '1'], [end, '1']])} />
+        {HALVES.map(([clip, tilt]) => (
+          <g key={clip}>
+            <animateTransform attributeName="transform" type="translate" {...sail('0 0', [[SHIP_BOOM, '0 0'], [SHIP_BOOM + 40, '0 52']], true)} />
+            <g>
+              <animateTransform attributeName="transform" type="rotate" {...sail('0 50 0', [[SHIP_BOOM, '0 50 0'], [SHIP_BOOM + 2.5, `${tilt * 0.6} 50 0`], [SHIP_BOOM + 40, `${tilt} 50 0`]], true)} />
+              <g clipPath={`url(#${clip})`}>
+                <Hull />
+                {[20, 34, 46, 56, 70, 88].map((x, k) => <Flame key={x} x={x} y={-11} size={0.6 + noise(k + 4280) * 0.5} seed={4290 + k} />)}
+              </g>
+            </g>
+          </g>
+        ))}
+      </g>
+      <g opacity={0}>
+        <animate attributeName="opacity" {...sail('0', [[SHIP_BOOM + 0.4, '0'], [SHIP_BOOM + 2, '1'], [SAIL - 8, '0.9'], [end, '0']])} />
+        <ellipse cx={52} cy={0.5} rx={80} ry={6} fill="url(#keihin-flareglow)" />
+        {OIL_FIRE.map(([x, size], k) => <Flame key={k} x={x} y={1} size={size} seed={4300 + k} />)}
+      </g>
+      <ellipse cx={50} cy={0} rx={2} ry={0.5} fill="none" stroke="#FFD8A0" strokeWidth={1.2} opacity={0}>
+        <animate attributeName="opacity" {...sail('0', glow(SHIP_BOOM, 0.8, 0.1, 1.4))} />
+        <animate attributeName="rx" {...sail('2', [[SHIP_BOOM, '2'], [SHIP_BOOM + 1.5, '170']])} />
+        <animate attributeName="ry" {...sail('0.5', [[SHIP_BOOM, '0.5'], [SHIP_BOOM + 1.5, '9']])} />
+      </ellipse>
+      {/* A carga de meia-nau sobe em coluna e abre em cogumelo. */}
+      {([[0.55, [44, -96], 3.4], [0.3, [52, -62], 3], [0.12, [48, -36], 3.4]] as [number, Pt, number][]).map(([dt, p, size], k) => (
+        <Blast key={k} loop={sail} at={SHIP_BOOM + dt} p={p} size={size} seed={4310 + k * 3} />
+      ))}
+      <Blast loop={sail} at={SHIP_BOOM} p={[50, -14]} size={4.4} seed={4240} />
+      <Blast loop={sail} at={SHIP_BOOM + 0.5} p={[22, -10]} size={1.4} seed={4250} />
+      <Blast loop={sail} at={SHIP_BOOM + 1.1} p={[86, -20]} size={1.8} seed={4260} />
+      {EMBERS.map(([dx, dy], k) => (
+        <circle key={k} r={1.1} fill="#FFC060" opacity={0}>
+          <animate attributeName="opacity" {...sail('0', glow(SHIP_BOOM, 1, 1, 1.4))} />
+          <animateTransform attributeName="transform" type="translate" {...sail('50 -14', [[SHIP_BOOM, '50 -14'], [SHIP_BOOM + 0.9, `${num(50 + dx * 0.6)} ${num(-14 + dy)}`], [SHIP_BOOM + 2.4, `${num(50 + dx)} ${num(-14 + dy * 0.2 + 30)}`]])} />
+        </circle>
+      ))}
+    </>
   )
 }
 
@@ -691,7 +982,8 @@ const CLOUDS = [[80, 70, 110], [300, 50, 140], [520, 84, 120], [640, 40, 70]]
 // Respingos da chuva no concreto: piscam em pontos soltos do chão, cada um no seu ritmo.
 const SPLASHES = Array.from({ length: 18 }, (_, k): [number, number, number] => [noise(k + 3830) * W, 308 + noise(k + 3840) * 17, 0.7 + noise(k + 3850) * 0.8])
 
-export function Keihin({ s, speed, calm }: { s: number; speed: number; calm?: boolean }) {
+export function Keihin({ s, speed, calm, armed: arms }: { s: number; speed: number; calm?: boolean; armed?: boolean }) {
+  const armed = !!arms && !calm && !STILL
   const alarm = !calm && s > 0 && s < 4
   return (
     <svg overflow="hidden">
@@ -795,6 +1087,35 @@ export function Keihin({ s, speed, calm }: { s: number; speed: number; calm?: bo
           <rect width="4" height="8" fill="#14171A" />
         </pattern>
         <clipPath id="keihin-frame"><rect width={W} height={330} rx={14} /></clipPath>
+        <radialGradient id="keihin-zap">
+          <stop offset="0" stopColor="#FFFFFF" />
+          <stop offset=".3" stopColor="#8FF6FF" stopOpacity={0.8} />
+          <stop offset="1" stopColor="#2FD8FF" stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id="keihin-fireball">
+          <stop offset="0" stopColor="#FFF6D8" />
+          <stop offset=".35" stopColor="#FFB040" stopOpacity={0.85} />
+          <stop offset="1" stopColor="#C8401A" stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id="keihin-blast" gradientUnits="userSpaceOnUse" cx={90} cy={215} r={430}>
+          <stop offset="0" stopColor="#FFF6D8" />
+          <stop offset=".12" stopColor="#FFC070" stopOpacity={0.9} />
+          <stop offset=".45" stopColor="#C86040" stopOpacity={0.45} />
+          <stop offset="1" stopColor="#402040" stopOpacity={0} />
+        </radialGradient>
+        <linearGradient id="keihin-smoke-column" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1E1A1E" />
+          <stop offset=".6" stopColor="#3A2A2A" />
+          <stop offset="1" stopColor="#8A4E32" />
+        </linearGradient>
+        <linearGradient id="keihin-searchlight" x1="0" y1="0" x2="1" y2="0.8">
+          <stop offset="0" stopColor="#F4F8FF" stopOpacity={0.4} />
+          <stop offset="1" stopColor="#F4F8FF" stopOpacity={0} />
+        </linearGradient>
+        {/* Água para o casco que afunda, e as duas metades dele, partidas num corte dentado. */}
+        <clipPath id="keihin-sea"><rect x={-60} y={-300} width={260} height={301} /></clipPath>
+        <clipPath id="keihin-bow"><path d="M-10 -60H50L46 -30L53 -14L47 -4L52 10H-10Z" /></clipPath>
+        <clipPath id="keihin-stern"><path d="M50 -60H130V10H52L47 -4L53 -14L46 -30Z" /></clipPath>
       </defs>
       <g clipPath="url(#keihin-frame)">
         <rect width={W} height={330} fill="url(#keihin-sky)" />
@@ -811,12 +1132,14 @@ export function Keihin({ s, speed, calm }: { s: number; speed: number; calm?: bo
           ))}
         </Layer>
         <Plane />
+        {armed && <SkyFlash peak={1} fill="url(#keihin-blast)" />}
         <Layer speed={speed} factor={0.04}><Distant /><Bridge /></Layer>
         <rect y={HORIZON} width={W} height={QUAY - HORIZON} fill="url(#keihin-water)" />
         <Layer speed={speed} factor={0.08}><FarLayer s={s} calm={calm} /></Layer>
         {/* Névoa baixa sobre o canal, entre a outra margem e o cais. */}
         <rect y={206} width={W} height={34} fill="url(#keihin-mist)" />
-        <Tanker />
+        <Tanker armed={armed} />
+        {!STILL && <Helicopter armed={armed} />}
         <Layer speed={speed} factor={0.3}><MidLayer s={s} calm={calm} /></Layer>
         <Layer speed={speed} factor={0.6}><FenceLayer s={s} calm={calm} /></Layer>
         <Layer speed={speed} factor={1}><NearLayer /></Layer>
@@ -829,6 +1152,8 @@ export function Keihin({ s, speed, calm }: { s: number; speed: number; calm?: bo
             ))}
           </g>
         )}
+        {armed && <Beams />}
+        {armed && <SkyFlash peak={0.22} fill="#FFB070" />}
         {/* O alarme tinge tudo de vermelho, mais forte a cada faixa. */}
         {alarm && (
           <rect width={W} height={330} fill="#FF2020" opacity={0} style={{ mixBlendMode: 'screen' } as CSSProperties}>

@@ -1,7 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, polar, pt, samples, STILL, wrap, type Pt } from './art'
 import { BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GAIT_PHASES, gaitPose, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
-import { Keihin } from './Keihin'
+import { BARREL, Keihin, LASER_LOOP, SHOTS, timeline, TURRET, type Shot } from './Keihin'
 import { Rampage } from './KeihinRampage'
 import { lerp, oval, ribLine, tube, turn, type Art } from './Skeleton'
 
@@ -2904,6 +2904,67 @@ function Defs() {
   )
 }
 
+/**
+ * Canhão de laser no dorso. O braço dorme deitado sobre o dorso, sob a asa, e se ergue no vão entre o pescoço e a asa.
+ * A cabeça aponta a lente para o alvo de cada tiro (SHOTS, no relógio do cenário), carrega com a bobina acendendo,
+ * dispara com o clarão e o recuo, esfria em brasa e volta a deitar. O braço fica no tronco, que só balança com o passo:
+ * a cabeça do dragão gira em CSS, num relógio que não é o do cenário, e erraria o alvo.
+ */
+const TURRET_MOUNT: Pt = [386, 154]
+const TURRET_TIP = add(TURRET, [24, 0])
+const TURRET_ARM = dist(TURRET_MOUNT, TURRET_TIP)
+const ARM_UP = angleOf(TURRET_MOUNT, TURRET_TIP)
+const ARM_REST = -5
+function LaserTurret({ armed }: { armed: boolean }) {
+  const track = (rest: number | string, keys: (shot: Shot) => [number, number | string][]) =>
+    armed && !STILL ? timeline(LASER_LOOP, `${rest}`, SHOTS.flatMap((shot) => keys(shot).map(([t, v]): [number, string] => [t, typeof v === 'number' ? num(v) : v])), true) : undefined
+  const arm = track(ARM_REST, ({ at }) => [[at - 3.2, ARM_REST], [at - 2.2, ARM_UP], [at + 1.8, ARM_UP], [at + 2.8, ARM_REST]])
+  const aim = track(-ARM_REST, ({ at, aim }) => [[at - 3.2, -ARM_REST], [at - 2.2, -ARM_UP], [at - 1.4, aim - ARM_UP], [at + 0.9, aim - ARM_UP], [at + 1.8, -ARM_UP], [at + 2.8, -ARM_REST]])
+  const recoil = track('0 0', ({ at }) => [[at, '0 0'], [at + 0.06, '2.2 0'], [at + 0.6, '0 0']])
+  const charge = track(0, ({ at }) => [[at - 1.3, 0], [at, 1], [at + 0.7, 1], [at + 0.8, 0]])
+  const flash = track(0, ({ at }) => [[at - 0.01, 0], [at + 0.03, 1], [at + 0.7, 0.8], [at + 0.85, 0]])
+  const heat = track(0, ({ at }) => [[at + 0.6, 0], [at + 0.9, 0.9], [at + 3, 0]])
+  return (
+    <g transform={`translate(${pt(TURRET_MOUNT)})`}>
+      <g transform={`rotate(${ARM_REST})`}>
+        {arm && <animateTransform attributeName="transform" type="rotate" {...arm} />}
+        <rect x={-3} y={-2.6} width={TURRET_ARM + 3} height={5.2} rx={2.6} fill="url(#cyber-armor)" stroke="#070B10" strokeWidth={1} />
+        <path d={`M5 3.6H${num(TURRET_ARM * 0.7)}`} stroke="#8A97A3" strokeWidth={1.3} strokeLinecap="round" />
+        <path d={`M4 0H${num(TURRET_ARM - 5)}`} stroke="#5FF4FF" strokeWidth={0.6} opacity={0.6} />
+        <circle r={3.4} fill="#1B2935" stroke="#070B10" strokeWidth={0.8} />
+        <circle r={1} fill="#8A97A3" />
+        <g transform={`translate(${num(TURRET_ARM)} 0)`}>
+          <g transform={`rotate(${-ARM_REST})`}>
+            {aim && <animateTransform attributeName="transform" type="rotate" {...aim} />}
+            <g>
+              {recoil && <animateTransform attributeName="transform" type="translate" {...recoil} />}
+              <rect x={-BARREL} y={-1.9} width={BARREL - 4} height={3.8} rx={1} fill="#1B2935" stroke="#070B10" strokeWidth={0.8} />
+              <rect x={-BARREL + 1} y={-1.3} width={BARREL - 6} height={2.6} rx={0.8} fill="#FF7A2A" opacity={0}>
+                {heat && <animate attributeName="opacity" {...heat} />}
+              </rect>
+              <path d={`M${-BARREL + 3} -2.2V2.2M${-BARREL + 5.5} -2.2V2.2M${-BARREL + 8} -2.2V2.2`} stroke="#2A3846" strokeWidth={1.1} />
+              <path d={`M${-BARREL + 3} -2.2V2.2M${-BARREL + 5.5} -2.2V2.2M${-BARREL + 8} -2.2V2.2`} stroke="#5FF4FF" strokeWidth={0.7} opacity={0}>
+                {charge && <animate attributeName="opacity" {...charge} />}
+              </path>
+              <rect x={-6} y={-5} width={13} height={10} rx={3} fill="url(#cyber-armor)" stroke="#070B10" strokeWidth={1} />
+              <path d="M1.5 -3.6V3.6M3.5 -3.6V3.6M5.5 -3.6V3.6" stroke="#252C33" strokeWidth={0.7} />
+              <circle cx={-3} cy={-2.6} r={0.7} fill="#5FF4FF" />
+              <circle cx={-BARREL} r={2.4} fill="#04131A" stroke="#8A97A3" strokeWidth={0.7} />
+              <circle cx={-BARREL} r={1.3} fill="#5FF4FF" opacity={0.45} />
+              <circle cx={-BARREL} r={5} fill="url(#cyber-core)" opacity={0}>
+                {charge && <animate attributeName="opacity" {...charge} />}
+              </circle>
+            </g>
+            <circle cx={-BARREL - 1} r={10} fill="url(#cyber-core)" opacity={0}>
+              {flash && <animate attributeName="opacity" {...flash} />}
+            </circle>
+          </g>
+        </g>
+      </g>
+    </g>
+  )
+}
+
 type Drop = { n: number; lo: number; moved: number }
 
 /**
@@ -2917,7 +2978,7 @@ function Scene({ s, n, drop, speed, background = true }: { s: number; n: number;
   return (
     <>
       <Defs />
-      {background ? <Keihin s={s} speed={speed} /> : <g data-cyber-scene-placeholder="true" />}
+      {background ? <Keihin s={s} speed={speed} armed={s < 3} /> : <g data-cyber-scene-placeholder="true" />}
       {background && s < 4 && <Rampage s={s} speed={speed} />}
       <svg overflow="visible">
         {drop.n === n && n <= MOVING && n > drop.lo && <Pile key={`${drop.lo}-${n}`} pieces={PIECES.filter((p) => p.from > drop.lo && p.from <= n)} n={n} speed={speed} />}
@@ -2964,7 +3025,7 @@ const lookOf = (n: number, drop: Drop, power: Power, steps: number): DragonLook 
   detach: { farWing: 3 },
   // Desligado e ligando, a fábrica e a doca ficam no desenho de baixo (Dock), vivas enquanto o corpo está parado.
   scene: (s, speed) => (power === 'on' || s === 4 ? <Scene s={s} n={n} drop={drop} speed={speed} background={power === 'on'} /> : <Defs />),
-  torso: () => <>{draw('back', n)}<Core n={n} />{draw('torso', n)}</>,
+  torso: (s) => <>{draw('back', n)}<Core n={n} />{draw('torso', n)}<LaserTurret armed={power === 'on' && s < 3} /></>,
   neck: () => draw('neck', n),
   neckRoot: (_s, _late, thorax, neck) => (
     <>
