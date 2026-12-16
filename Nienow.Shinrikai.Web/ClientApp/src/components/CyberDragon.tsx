@@ -65,8 +65,7 @@ function Metal({ art, kind, far }: { art: Plate; kind: Kind; far?: boolean }) {
   const rule = art.evenodd ? 'evenodd' : undefined
   return (
     <g>
-      <path d={art.d} fill={edge} fillRule={rule} stroke={edge} strokeWidth={1.6} strokeLinejoin="round" />
-      <path d={art.d} fill={art.fill ?? `url(#cyber-${kind}${far ? '-far' : ''})`} fillRule={rule} />
+      <path d={art.d} fill={art.fill ?? `url(#cyber-${kind}${far ? '-far' : ''})`} fillRule={rule} stroke={edge} strokeWidth={1.6} strokeLinejoin="round" paintOrder="stroke" />
       {art.seams && <path d={art.seams} fill="none" stroke={edge} strokeWidth={0.7} opacity={0.85} />}
       {art.holes && <path d={art.holes} fill="#04070A" />}
       {art.shade && <path d={art.shade} fill="none" stroke="#000000" strokeWidth={1.1} strokeLinecap="round" opacity={0.4} />}
@@ -589,6 +588,9 @@ const FLANK = ROWS.flatMap(([v0, v1, xs, from, glow]) => xs.slice(1).map((x1, i)
     const art = patch(x0, x1, v0, v1, glow < 0 ? undefined : glow)
     return part('torso', 'armor', art, from, false, i % 2 === 0 ? art.c : undefined)
   }))
+// Degrau em que cai cada fileira do flanco. Até lá o que ela tapa não aparece por fresta nenhuma, nem com o corpo
+// andando: a turbina e o circuito dela (de baixo), os motores (do meio) e o giroscópio (de cima) só animam depois.
+const [LOW_FLANK, MID_FLANK, HIGH_FLANK] = ROWS.map((row) => row[3])
 const BELLY = [504, 482, 460, 438, 416, 394, 372].map((x, i) => {
   const art = patch(x, x + 24, 0.84, 1, undefined, 3)
   return part('torso', 'armor', art, 7, false, i % 3 === 1 ? art.c : undefined)
@@ -623,16 +625,15 @@ const NUCHAL_SPRING = gadget('back', 18, SPRING_ART.c, SPRING_ART.axis, SPRING_A
 // A falha começa ao atingir 25% de vida: n=15 corresponde a 75% de dano acumulado.
 const COOLANT_SPEED = 24
 const COOLANT_FAILURE_STEP = 15
-// A ruptura, a interrupção do fluxo e o início da instabilidade pertencem ao mesmo degrau: 25% de vida.
-const COOLANT_CUTOFF_STEP = COOLANT_FAILURE_STEP
 // Da ruptura ao surto da turbina: o tempo de a câmara esquentar depois que o líquido para.
 const COOLANT_DAMAGE_DURATION = 1.35
 const polylineLength = (line: Pt[]) => line.slice(1).reduce((sum, p, i) => sum + dist(line[i], p), 0)
 const cubicLength = (curve: Pt[]) => samples(32).slice(1).reduce((sum, t, i) => sum + dist(at(curve, i / 32), at(curve, t)), 0)
 const cubicPath = (curve: Pt[]) => `M${pt(curve[0])}C${pt(curve[1])} ${pt(curve[2])} ${pt(curve[3])}`
-const liquidTube = (path: string, tone: string, width: number, duration: number, count = 4, phase = 0, stopped = false): ReactNode => {
+const liquidTube = (path: string, tone: string, width: number, duration: number, count = 4, phase = 0, stopped = false, covered = false): ReactNode => {
   const bubbleR = Math.max(0.38, Math.min(0.82, width * 0.34))
   const fluidTone = stopped ? '#285567' : tone
+  const flowing = !STILL && !stopped && !covered
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       {/* Camada externa escura e camisa azul-acinzentada: o fluido fica visivelmente dentro do tubo. */}
@@ -640,11 +641,11 @@ const liquidTube = (path: string, tone: string, width: number, duration: number,
       <path d={path} stroke={stopped ? '#142A34' : '#183342'} strokeWidth={width + 0.85} />
       <path d={path} stroke={fluidTone} strokeWidth={width * 0.72} opacity={stopped ? 0.62 : 0.92} />
       <path d={path} stroke="#D7FAFF" strokeWidth={Math.max(0.24, width * 0.17)} opacity={stopped ? 0.22 : 0.72} transform="translate(-0.28 -0.32)" />
-      {/* O reflexo e as bolhas param quando o circuito perde pressão. */}
+      {/* O reflexo e as bolhas param quando o circuito perde pressão, e nem correm enquanto a armadura cobre o tubo. */}
       <path d={path} stroke="#F0FDFF" strokeWidth={Math.max(0.22, width * 0.13)} strokeDasharray="0.7 4.8" opacity={stopped ? 0.14 : 0.75}>
-        {!STILL && !stopped && <animate attributeName="stroke-dashoffset" from="0" to="-11" dur={`${duration}s`} repeatCount="indefinite" />}
+        {flowing && <animate attributeName="stroke-dashoffset" from="0" to="-11" dur={`${duration}s`} repeatCount="indefinite" />}
       </path>
-      {!STILL && !stopped && Array.from({ length: count }, (_, i) => (
+      {flowing && Array.from({ length: count }, (_, i) => (
         <g key={`coolant-bubble-${i}`}>
           <circle r={bubbleR} fill="#9BEAFF" fillOpacity={0.9} stroke="#F0FDFF" strokeWidth={Math.max(0.16, width * 0.12)} />
           <circle cx={-bubbleR * 0.28} cy={-bubbleR * 0.3} r={bubbleR * 0.24} fill="#FFFFFF" fillOpacity={0.95} stroke="none" />
@@ -786,7 +787,7 @@ const CAPACITORS = ([[414, 15, 12], [422.5, 12, 15], [431, 14, 13]] as const).ma
 
 // Motor elétrico deitado: carcaça cromada com as janelas mostrando o enrolamento de cobre, a tampa, o eixo e a
 // engrenagem, e os fios de alimentação.
-const motor = (c: Pt, from: number, spark?: Pt) => gadget('torso', from, c, 0, 6.5, () => {
+const motor = (c: Pt, from: number, spark?: Pt) => gadget('torso', from, c, 0, 6.5, (n) => {
   const [x, y] = c
   return (
     <g>
@@ -809,7 +810,7 @@ const motor = (c: Pt, from: number, spark?: Pt) => gadget('torso', from, c, 0, 6
               <path d="M0 -1.05Q2.1 -4.2 3.05 -1.0Q1.8 -0.15 0 -1.05Z" fill={k % 2 ? "#5BCFE7" : "#C4D1DA"} stroke="#111B24" strokeWidth={0.35} />
             </g>
           ))}
-          {!STILL && <animateTransform attributeName="transform" type="rotate" values="0;360" dur="1.35s" repeatCount="indefinite" />}
+          {!STILL && n >= MID_FLANK && <animateTransform attributeName="transform" type="rotate" values="0;360" dur="1.35s" repeatCount="indefinite" />}
         </g>
         <circle r={1.45} fill="#101820" stroke="#D7E1E8" strokeWidth={0.65} />
         <circle r={0.58} fill="#72E9FF" className="cyber-neon" />
@@ -919,11 +920,11 @@ const FUSE_BANK = gadget('torso', 18, [493, 190], 90, 6, () => (
 const COOLANT_CORE_SUPPLY = 'M414 190C404 193 402 203 408 211C414 219 424 222 431 220C441 217 446 210 451 202C456 194 463 194 470 198'
 const COOLANT_CORE_RETURN = 'M461 191C452 195 448 204 442 211C436 218 425 221 416 216C406 211 400 199 403 191C405 185 412 182 418 186'
 const COOLANT_LOOP = gadget('back', 20, [432, 207], 0, 22, (n) => {
-  const stopped = n >= COOLANT_CUTOFF_STEP
+  const stopped = n >= COOLANT_FAILURE_STEP
   return (
   <g>
-    {liquidTube(COOLANT_CORE_SUPPLY, '#45D4F0', 1.7, 3.6, 4, 0, stopped)}
-    {liquidTube(COOLANT_CORE_RETURN, '#37AFCF', 1.55, 3.9, 4, 0.35, stopped)}
+    {liquidTube(COOLANT_CORE_SUPPLY, '#45D4F0', 1.7, 3.6, 4, 0, stopped, n < LOW_FLANK)}
+    {liquidTube(COOLANT_CORE_RETURN, '#37AFCF', 1.55, 3.9, 4, 0.35, stopped, n < LOW_FLANK)}
     {[[414,190],[470,198],[418,186],[461,191],[431,220]].map(([x,y], k) => (
       <g key={k} transform={`translate(${x} ${y})`}>
         <circle r={1.85} fill="#111B24" stroke="#05080B" strokeWidth={0.65} />
@@ -949,12 +950,12 @@ const COOLANT_THORAX_SUPPLY_LENGTH = cubicLength(COOLANT_THORAX_SUPPLY_CURVE)
 const COOLANT_THORAX_RETURN_LENGTH = cubicLength(COOLANT_THORAX_RETURN_CURVE)
 const COOLANT_REAR_BRIDGE_LENGTH = cubicLength(COOLANT_REAR_BRIDGE_CURVE)
 const THORAX_COOLANT = gadget('back', 20, [439, 191], 0, 3.2, (n) => {
-  const stopped = n >= COOLANT_CUTOFF_STEP
+  const stopped = n >= COOLANT_FAILURE_STEP
   return (
   <g>
-    {liquidTube(COOLANT_THORAX_SUPPLY, '#48D7F1', 1.55, COOLANT_THORAX_SUPPLY_LENGTH / COOLANT_SPEED, 5, (HEAD_COOLANT_SUPPLY_LENGTH + NECK_COOLANT_SUPPLY_LENGTH) / COOLANT_SPEED, stopped)}
-    {liquidTube(COOLANT_REAR_BRIDGE, '#3BC5E2', 1.45, COOLANT_REAR_BRIDGE_LENGTH / COOLANT_SPEED, 2, (HEAD_COOLANT_SUPPLY_LENGTH + NECK_COOLANT_SUPPLY_LENGTH + COOLANT_THORAX_SUPPLY_LENGTH) / COOLANT_SPEED, stopped)}
-    {liquidTube(COOLANT_THORAX_RETURN, '#299FC5', 1.45, COOLANT_THORAX_RETURN_LENGTH / COOLANT_SPEED, 5, (HEAD_COOLANT_SUPPLY_LENGTH + NECK_COOLANT_SUPPLY_LENGTH + COOLANT_THORAX_SUPPLY_LENGTH + COOLANT_REAR_BRIDGE_LENGTH) / COOLANT_SPEED, stopped)}
+    {liquidTube(COOLANT_THORAX_SUPPLY, '#48D7F1', 1.55, COOLANT_THORAX_SUPPLY_LENGTH / COOLANT_SPEED, 5, (HEAD_COOLANT_SUPPLY_LENGTH + NECK_COOLANT_SUPPLY_LENGTH) / COOLANT_SPEED, stopped, n < LOW_FLANK)}
+    {liquidTube(COOLANT_REAR_BRIDGE, '#3BC5E2', 1.45, COOLANT_REAR_BRIDGE_LENGTH / COOLANT_SPEED, 2, (HEAD_COOLANT_SUPPLY_LENGTH + NECK_COOLANT_SUPPLY_LENGTH + COOLANT_THORAX_SUPPLY_LENGTH) / COOLANT_SPEED, stopped, n < LOW_FLANK)}
+    {liquidTube(COOLANT_THORAX_RETURN, '#299FC5', 1.45, COOLANT_THORAX_RETURN_LENGTH / COOLANT_SPEED, 5, (HEAD_COOLANT_SUPPLY_LENGTH + NECK_COOLANT_SUPPLY_LENGTH + COOLANT_THORAX_SUPPLY_LENGTH + COOLANT_REAR_BRIDGE_LENGTH) / COOLANT_SPEED, stopped, n < LOW_FLANK)}
     <CoolantRupture active={n >= COOLANT_FAILURE_STEP} />
     {[[364,176],[363,180],[510,184],[510,202]].map(([x,y], k) => (
       <g key={k} transform={`translate(${x} ${y}) rotate(${k < 2 ? -18 : 18})`}>
@@ -1247,7 +1248,7 @@ const DORSAL_GYRO = gadget('torso', 18, [443.5, 171.5], 0, 7.5, (n) => {
         <g>
           <circle r={3.0} fill="none" stroke={active} strokeWidth={0.82} strokeDasharray="5.2 1.2 1.1 1.2" opacity={dim ? 0.55 : 0.95} />
           <path d="M0 -2.8L0.9 -0.6L2.8 0M0 2.8L-0.9 0.6L-2.8 0" fill="none" stroke="#C8D6E0" strokeWidth={0.72} strokeLinecap="round" />
-          {!STILL && <animateTransform attributeName="transform" type="rotate" values="0;360" dur="4.2s" repeatCount="indefinite" />}
+          {!STILL && n >= HIGH_FLANK && <animateTransform attributeName="transform" type="rotate" values="0;360" dur="4.2s" repeatCount="indefinite" />}
         </g>
         <g>
           <circle r={1.72} fill="#0B1822" stroke="#88A1B2" strokeWidth={0.62} />
@@ -1311,7 +1312,7 @@ const shoulderMount = (far: boolean): Piece => {
   const platePoints: Pt[] = [[-11, -7], [-7, -12], [5, -11], [12, -5], [12, 4], [5, 10], [-7, 9], [-12, 2]].map(([x, y]) => [center[0] + x * scale, center[1] + y * scale])
   return gadget('torso', 20, center, 0, 13 * scale, (n) => (
     <g>
-      <path d={`M${pt(add(center, [0, 0]))}L${pt(anchor)}`} stroke="#05090E" strokeWidth={6.2 * scale} strokeLinecap="round" />
+      <path d={`M${pt(center)}L${pt(anchor)}`} stroke="#05090E" strokeWidth={6.2 * scale} strokeLinecap="round" />
       <path d={`M${pt(center)}L${pt(anchor)}`} stroke={far ? '#3A4855' : '#566A79'} strokeWidth={3.4 * scale} strokeLinecap="round" />
       <path d={`M${pt(center)}L${pt(anchor)}`} stroke={far ? '#71818D' : '#B7C6D0'} strokeWidth={0.65 * scale} strokeLinecap="round" opacity={0.8} />
       <path d={poly(platePoints)} fill={far ? '#17232D' : '#263744'} stroke="#050A0F" strokeWidth={1.5 * scale} strokeLinejoin="round" />
@@ -1330,7 +1331,7 @@ const shoulderMount = (far: boolean): Piece => {
         return (
           <g key={deg} fill="none" strokeLinecap="round">
             <path d={d} stroke="#03080D" strokeWidth={2.6 * scale} />
-            <path d={d} stroke={n >= COOLANT_CUTOFF_STEP ? '#285567' : tone} strokeWidth={1.4 * scale} opacity={far ? 0.6 : 1} />
+            <path d={d} stroke={n >= COOLANT_FAILURE_STEP ? '#285567' : tone} strokeWidth={1.4 * scale} opacity={far ? 0.6 : 1} />
           </g>
         )
       })}
@@ -1464,7 +1465,7 @@ const NECK_COOLANT_RETURN_PATH = open(NECK_COOLANT_RETURN_POINTS)
 const NECK_COOLANT_SUPPLY_LENGTH = polylineLength(NECK_COOLANT_SUPPLY_POINTS)
 const NECK_COOLANT_RETURN_LENGTH = polylineLength(NECK_COOLANT_RETURN_POINTS)
 const NECK_COOLANT = gadget('neck', 20, at(NECK_LINE, 0.5), angleOf(NECK_LINE[0], NECK_LINE[3]), 3.1, (n) => {
-  const stopped = n >= COOLANT_CUTOFF_STEP
+  const stopped = n >= COOLANT_FAILURE_STEP
   const supplyPhase = HEAD_COOLANT_SUPPLY_LENGTH / COOLANT_SPEED
   const returnPhase = (HEAD_COOLANT_SUPPLY_LENGTH + NECK_COOLANT_SUPPLY_LENGTH + COOLANT_THORAX_SUPPLY_LENGTH + COOLANT_REAR_BRIDGE_LENGTH + COOLANT_THORAX_RETURN_LENGTH) / COOLANT_SPEED
   // A linha de fluido é desenhada primeiro. A blindagem passa por cima como uma malha aberta,
@@ -1728,7 +1729,7 @@ function CervicalRootCoupling({ thorax, neck }: { thorax: Pt; neck: Pt }) {
 }
 
 const HEAD_COOLANT_LINK = gadget('head', 20, [284, 104], 0, 7.4, (n) => {
-  const stopped = n >= COOLANT_CUTOFF_STEP
+  const stopped = n >= COOLANT_FAILURE_STEP
   const channel = stopped ? '#285567' : '#4ADAF2'
   return (
     <g strokeLinecap="round" strokeLinejoin="round">
@@ -1763,7 +1764,7 @@ const HEAD_COOLANT_LINK = gadget('head', 20, [284, 104], 0, 7.4, (n) => {
 // Estator fixo da união rotativa: as duas pistas concêntricas coincidem com o rotor depois de HEAD_FIT.
 // A ida usa raio 4.32 e o retorno raio 3.024 no referencial global; o centro é o pivô imóvel [272,92].
 const NECK_COOLANT_SWIVEL = gadget('neck', 20, [272, 92], 0, 7.2, (n) => {
-  const stopped = n >= COOLANT_CUTOFF_STEP
+  const stopped = n >= COOLANT_FAILURE_STEP
   const supply = stopped ? '#285567' : '#4ADAF2'
   const returning = stopped ? '#23495B' : '#278FB8'
   return (
@@ -1793,7 +1794,7 @@ const NECK_COOLANT_SWIVEL = gadget('neck', 20, [272, 92], 0, 7.2, (n) => {
 // Presilhas transversais prendem os dois tubos nos intervalos dos sete colares.
 // As posições são derivadas da mesma linha cervical e mantêm afastamento constante de 3.8 unidades.
 const NECK_COOLANT_RETENTION = gadget('neck', 20, at(NECK_LINE, 0.5), angleOf(NECK_LINE[0], NECK_LINE[3]), 4.8, (n) => {
-  const stopped = n >= COOLANT_CUTOFF_STEP
+  const stopped = n >= COOLANT_FAILURE_STEP
   // A ferragem continua metálica mesmo sem pressão; apenas o indicador perde a cor ativa.
   const metal = stopped ? '#82929C' : '#D0DCE3'
   const status = stopped ? '#59463E' : '#55DDF5'
@@ -2114,8 +2115,7 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
     const light = paths(key, 'light')
     return (
       <g>
-        <path d={d[0]} fill={edge} stroke={edge} strokeWidth={1.2}>{animate(key, 'd')}</path>
-        <path d={d[0]} fill={bodyFill}>{animate(key, 'd')}</path>
+        <path d={d[0]} fill={bodyFill} stroke={edge} strokeWidth={1.2} paintOrder="stroke">{animate(key, 'd')}</path>
         {seams[0] && <path d={seams[0]} fill="none" stroke="#101820" strokeWidth={0.8}>{animate(key, 'seams')}</path>}
         {holes[0] && <path d={holes[0]} fill="#04070A">{animate(key, 'holes')}</path>}
         {light[0] && <path d={light[0]} fill="none" stroke="#B9CBD8" strokeWidth={0.65} opacity={far ? 0.18 : 0.3}>{animate(key, 'light')}</path>}
@@ -2135,23 +2135,19 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
     <g className="cyber-hydraulic-actuator">
       {eye('baseEye')}
       {/* Camisa/cilindro: objeto independente da haste, com anéis de reforço. */}
-      <path d={barrel[0]} fill={edge} stroke={edge} strokeWidth={1.7} strokeLinejoin="round">{animate('barrel', 'd')}</path>
-      <path d={barrel[0]} fill={bodyFill}>{animate('barrel', 'd')}</path>
+      <path d={barrel[0]} fill={bodyFill} stroke={edge} strokeWidth={1.7} strokeLinejoin="round" paintOrder="stroke">{animate('barrel', 'd')}</path>
       {barrelSeams[0] && <path d={barrelSeams[0]} fill="none" stroke="#111923" strokeWidth={0.85}>{animate('barrel', 'seams')}</path>}
       {barrelLight[0] && <path d={barrelLight[0]} fill="none" stroke="#A9BAC8" strokeWidth={0.65} opacity={far ? 0.2 : 0.32}>{animate('barrel', 'light')}</path>}
       <path d={tube[0]} fill={far ? '#5D6B76' : '#B3C1CB'} stroke={edge} strokeWidth={0.55}>{animate('tube', 'd')}</path>
       <path d={paths('tube', 'holes')[0]} fill="#04070A">{animate('tube', 'holes')}</path>
-      <path d={valve[0]} fill={edge} stroke={edge} strokeWidth={1.1} strokeLinejoin="round">{animate('valve', 'd')}</path>
-      <path d={valve[0]} fill={far ? '#1B252E' : '#33495A'}>{animate('valve', 'd')}</path>
+      <path d={valve[0]} fill={far ? '#1B252E' : '#33495A'} stroke={edge} strokeWidth={1.1} strokeLinejoin="round" paintOrder="stroke">{animate('valve', 'd')}</path>
       <path d={paths('valve', 'light')[0]} fill="none" stroke="#A9BAC8" strokeWidth={0.5} opacity={far ? 0.25 : 0.6}>{animate('valve', 'light')}</path>
       <path d={paths('valve', 'holes')[0]} fill={far ? '#7C6A3A' : '#D8A94A'} stroke={edge} strokeWidth={0.3}>{animate('valve', 'holes')}</path>
       {/* Haste cromada: caminho e animação próprios, deslizando para dentro/fora da camisa. */}
-      <path d={rod[0]} fill={edge} stroke={edge} strokeWidth={1.35} strokeLinejoin="round">{animate('rod', 'd')}</path>
-      <path d={rod[0]} fill={rodFill}>{animate('rod', 'd')}</path>
+      <path d={rod[0]} fill={rodFill} stroke={edge} strokeWidth={1.35} strokeLinejoin="round" paintOrder="stroke">{animate('rod', 'd')}</path>
       {rodLight[0] && <path d={rodLight[0]} fill="none" stroke="#D5E2EB" strokeWidth={0.72} strokeLinecap="round" opacity={far ? 0.3 : 0.58}>{animate('rod', 'light')}</path>}
       {/* Prensa-gaxeta/gland independente, abraçando a saída da haste. */}
-      <path d={gland[0]} fill={edge} stroke={edge} strokeWidth={1.2}>{animate('gland', 'd')}</path>
-      <path d={gland[0]} fill={bodyFill}>{animate('gland', 'd')}</path>
+      <path d={gland[0]} fill={bodyFill} stroke={edge} strokeWidth={1.2} paintOrder="stroke">{animate('gland', 'd')}</path>
       {glandLight[0] && <path d={glandLight[0]} fill="none" stroke="#C1CED8" strokeWidth={0.65} opacity={far ? 0.2 : 0.4}>{animate('gland', 'light')}</path>}
       {eye('rodEye')}
     </g>
@@ -2178,17 +2174,14 @@ function JawHydraulicPiston({ jaw }: { jaw: JawMotion }) {
   }
   return (
     <g className="cyber-hydraulic-actuator" clipPath="url(#cyber-jaw-piston-window)">
-      <path d={closed.barrel.d} fill={EDGE.frame} stroke={EDGE.frame} strokeWidth={1.45} strokeLinejoin="round">{animatePart('barrel', 'd')}</path>
-      <path d={closed.barrel.d} fill="url(#cyber-piston-recessed)">{animatePart('barrel', 'd')}</path>
+      <path d={closed.barrel.d} fill="url(#cyber-piston-recessed)" stroke={EDGE.frame} strokeWidth={1.45} strokeLinejoin="round" paintOrder="stroke">{animatePart('barrel', 'd')}</path>
       {closed.barrel.seams && <path d={closed.barrel.seams} fill="none" stroke="#111923" strokeWidth={0.75}>{animatePart('barrel', 'seams')}</path>}
       <path d={closed.tube.d} fill="#B3C1CB" stroke={EDGE.frame} strokeWidth={0.5}>{animatePart('tube', 'd')}</path>
       <path d={closed.valve.d} fill="#33495A" stroke={EDGE.frame} strokeWidth={0.9} strokeLinejoin="round">{animatePart('valve', 'd')}</path>
       <path d={closed.valve.holes ?? ''} fill="#D8A94A">{animatePart('valve', 'holes')}</path>
-      <path d={closed.rod.d} fill={EDGE.frame} stroke={EDGE.frame} strokeWidth={1.15}>{animatePart('rod', 'd')}</path>
-      <path d={closed.rod.d} fill="url(#cyber-piston-rod)">{animatePart('rod', 'd')}</path>
+      <path d={closed.rod.d} fill="url(#cyber-piston-rod)" stroke={EDGE.frame} strokeWidth={1.15} paintOrder="stroke">{animatePart('rod', 'd')}</path>
       {closed.rod.light && <path d={closed.rod.light} fill="none" stroke="#D5E2EB" strokeWidth={0.65} opacity={0.55}>{animatePart('rod', 'light')}</path>}
-      <path d={closed.gland.d} fill={EDGE.frame} stroke={EDGE.frame} strokeWidth={1.1}>{animatePart('gland', 'd')}</path>
-      <path d={closed.gland.d} fill="url(#cyber-piston-recessed)">{animatePart('gland', 'd')}</path>
+      <path d={closed.gland.d} fill="url(#cyber-piston-recessed)" stroke={EDGE.frame} strokeWidth={1.1} paintOrder="stroke">{animatePart('gland', 'd')}</path>
       <path d={closed.baseEye.d} fill={EDGE.frame}>{animatePart('baseEye', 'd')}</path>
       <path d={closed.baseEye.holes ?? ''} fill="#04070A">{animatePart('baseEye', 'holes')}</path>
       <path d={closed.rodEye.d} fill={EDGE.frame}>{animatePart('rodEye', 'd')}</path>
@@ -2622,6 +2615,8 @@ function Core({ n }: { n: number }) {
   const unstable = n >= COOLANT_FAILURE_STEP
   const out = n >= FLAMEOUT
   const surging = unstable && !out && !STILL
+  // Atrás da fileira de baixo do flanco a turbina não aparece: a roda, o anel e o pulso do brilho só giram depois.
+  const spinning = !STILL && !out && n >= LOW_FLANK
   const beat = n >= PINNED ? 0.45 : red ? 0.9 : 1.8
   const tone = red ? '-red' : ''
   const active = out ? '#5C4A44' : red ? '#FF8A63' : '#A9F8FF'
@@ -2664,7 +2659,7 @@ function Core({ n }: { n: number }) {
         </circle>
       ) : (
         <circle r={31} fill={`url(#cyber-core${tone})`} opacity={unstable && STILL ? 0.34 : 0.52}>
-          {!STILL && <animate attributeName="r" values="27;33;27" dur={`${beat}s`} repeatCount="indefinite" />}
+          {spinning && <animate attributeName="r" values="27;33;27" dur={`${beat}s`} repeatCount="indefinite" />}
           {surging && <animate attributeName="opacity" values="0.52;0.27;0.68;0.2;0.52" keyTimes="0;0.18;0.42;0.7;1" dur="0.74s" begin={instabilityBegin} repeatCount="indefinite" />}
         </circle>
       )}
@@ -2687,7 +2682,7 @@ function Core({ n }: { n: number }) {
       <circle r={22} fill="none" stroke={out ? EMBER : red ? '#FF6849' : '#54DFF4'} strokeWidth={0.65} strokeDasharray="1.2 2.2" opacity={0.72} />
       <g>
         <circle r={18.4} fill="none" stroke={active} strokeWidth={0.9} strokeDasharray="11 2.4 2 2.4" opacity={0.9}>
-          {!STILL && !out && <animateTransform attributeName="transform" type="rotate" values="0;360" dur={`${beat * 3}s`} repeatCount="indefinite" />}
+          {spinning && <animateTransform attributeName="transform" type="rotate" values="0;360" dur={`${beat * 3}s`} repeatCount="indefinite" />}
         </circle>
         <circle r={15.8} fill="none" stroke={red ? '#A83C2C' : '#2A8297'} strokeWidth={0.65} strokeDasharray="2 1.8" opacity={0.85} />
       </g>
@@ -2717,7 +2712,7 @@ function Core({ n }: { n: number }) {
           {/* Sem chama, a roda perde o giro pela inércia até parar. */}
           {!STILL && (out
             ? <animateTransform attributeName="transform" type="rotate" values="0;-420" dur="3.2s" calcMode="spline" keyTimes="0;1" keySplines=".1 .6 .3 1" begin={at3(tOut)} fill="freeze" />
-            : <animateTransform attributeName="transform" type="rotate" values="0;-360" dur={`${beat * 1.7}s`} repeatCount="indefinite" />)}
+            : spinning && <animateTransform attributeName="transform" type="rotate" values="0;-360" dur={`${beat * 1.7}s`} repeatCount="indefinite" />)}
           {Array.from({ length: 14 }, (_, k) => {
             const a = (k * 360 / 14 * Math.PI) / 180
             const p1 = [Math.cos(a) * 3.4, Math.sin(a) * 3.4]
@@ -2780,10 +2775,10 @@ function WingTube({ href, width, drained, clip }: { href: string; width: number;
  * radiante: um filme fino e translúcido com microcanais (as linhas de varredura) por onde o líquido se espalha e
  * brilha; furada, perde pressão e tremeluz. No degrau 7 (a de lá) ou 9 (a de cá) a película se parte em cacos que
  * caem apagando (filmOf), e fica só o coletor nos ossos,
- * que esvazia quando o circuito rompe (COOLANT_CUTOFF_STEP).
+ * que esvazia quando o circuito rompe (COOLANT_FAILURE_STEP).
  */
 function WingSkin({ id, far, n }: { id: string; far: boolean; n: number }) {
-  const feed = <WingTube href={`#${id}-feed`} width={far ? 1.6 : 2} drained={n >= COOLANT_CUTOFF_STEP} />
+  const feed = <WingTube href={`#${id}-feed`} width={far ? 1.6 : 2} drained={n >= COOLANT_FAILURE_STEP} />
   if (n >= (far ? FAR_BARE : NEAR_BARE)) return feed
   if (n < (far ? FAR_SHARDS : NEAR_SHARDS)) {
     return (
