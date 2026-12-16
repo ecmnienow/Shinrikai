@@ -49,12 +49,97 @@ const VEINS = samples(14).slice(1).map((u, k) => {
  * curvados com o rosto nos pés. Cada um é uma silhueta de corpo, com braços e pernas nas juntas.
  */
 const DAMNED: [number, number, number, number][] = [[70, 286, 90, 1], [168, 300, 0, 0.9], [236, 276, 180, 0.8], [432, 296, -20, 1], [598, 282, 160, 0.9], [640, 310, 70, 0.8], [120, 318, -60, 0.7], [520, 312, 10, 0.75], [300, 314, 120, 0.85], [380, 270, -150, 0.7], [470, 320, 40, 0.8], [20, 312, -30, 0.75]]
-function Damned({ x, y, turn, k, lit }: { x: number; y: number; turn: number; k: number; lit: boolean }) {
+/*
+ * Os cadáveres presos no gelo, cada um numa pose de juntas (quadril perto da origem, cabeça para cima): em pé
+ * empurrando o gelo de cima com as mãos, contorcido, encolhido, curvado em arco com o rosto nos pés e de braços e
+ * pernas abertos como quem caiu. O corpo leva o rosto de órbitas e boca abertas, o cabelo solto parado na água que
+ * congelou, as costelas marcadas pela fome do frio, mãos de dedos abertos e a geada no lado da luz;
+ * alguns, a ferida de onde o sangue subiu e congelou.
+ */
+type Pose = { head: Pt; neck: Pt; sh: [Pt, Pt]; el: [Pt, Pt]; ha: [Pt, Pt]; hip: [Pt, Pt]; kn: [Pt, Pt]; ft: [Pt, Pt] }
+const POSES: Pose[] = [
+  { head: [0, -17.5], neck: [0, -13], sh: [[-5, -11], [5, -11]], el: [[-9, -17], [9, -18]], ha: [[-8, -24], [10, -25]], hip: [[-3.4, 2], [3.4, 2]], kn: [[-4, 12], [4.4, 12]], ft: [[-4.6, 22], [5, 22]] },
+  { head: [-3, -17], neck: [-1, -13], sh: [[-6, -11], [4, -10]], el: [[-12, -14], [9, -4]], ha: [[-15, -21], [13, 1]], hip: [[-1.4, 2], [4.6, 1.6]], kn: [[-6, 10], [10, 8]], ft: [[-3, 19], [8, 18]] },
+  { head: [4, -12], neck: [2, -9], sh: [[-1, -8], [5, -6]], el: [[3, -1], [8, 0]], ha: [[7, 4], [10, 5]], hip: [[-3, 2], [1, 4]], kn: [[6, 0], [9, 3]], ft: [[2, 9], [5, 11]] },
+  { head: [-8, 10], neck: [-8, 6], sh: [[-9, 3], [-5, 2]], el: [[-13, 8], [-10, 10]], ha: [[-12, 14], [-7, 15]], hip: [[1, -2], [4, 1]], kn: [[-2, 8], [2, 10]], ft: [[-6, 14], [-3, 16]] },
+  { head: [1, -17], neck: [0, -13], sh: [[-5, -11], [5, -11]], el: [[-12, -9], [12, -14]], ha: [[-18, -12], [17, -11]], hip: [[-3, 2], [3, 2]], kn: [[-9, 10], [8, 11]], ft: [[-12, 19], [13, 18]] },
+]
+const mix = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+const unit = (a: Pt, b: Pt): Pt => {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+  return [(b[0] - a[0]) / len, (b[1] - a[1]) / len]
+}
+const turnBy = ([x, y]: Pt, a: number): Pt => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]
+const seg = (a: Pt, b: Pt) => `M${pt(a)}L${pt(b)}`
+const BODIES = POSES.map(({ head, neck, sh, el, ha, hip, kn, ft }) => {
+  const mid = mix(mix(sh[0], sh[1], 0.5), mix(hip[0], hip[1], 0.5), 0.5)
+  const waist = (j: number) => mix(mix(sh[j], hip[j], 0.55), mid, 0.18)
+  const up = unit(mix(hip[0], hip[1], 0.5), mix(sh[0], sh[1], 0.5))
+  const rib = (t: number) => {
+    const [a, b] = [mix(sh[0], hip[0], t), mix(sh[1], hip[1], t)]
+    return `M${pt(a)}Q${pt(add(mix(a, b, 0.5), [up[0] * 1.6, up[1] * 1.6]))} ${pt(b)}`
+  }
+  const fingers = (j: number) => {
+    const d = unit(el[j], ha[j])
+    return [-0.7, -0.25, 0.2, 0.65].map((a) => seg(ha[j], add(ha[j], turnBy([d[0] * 2.6, d[1] * 2.6], a)))).join('')
+  }
+  const foot = (j: number) => {
+    const d = turnBy(unit(kn[j], ft[j]), j ? 1.4 : -1.4)
+    return seg(ft[j], add(ft[j], [d[0] * 2.8, d[1] * 2.8]))
+  }
+  return {
+    torso: `M${pt(sh[0])}L${pt(sh[1])}Q${pt(waist(1))} ${pt(hip[1])}L${pt(hip[0])}Q${pt(waist(0))} ${pt(sh[0])}Z`,
+    upper: [0, 1].map((j) => seg(sh[j], el[j])).join(''),
+    fore: [0, 1].map((j) => seg(el[j], ha[j])).join(''),
+    thigh: [0, 1].map((j) => seg(hip[j], kn[j])).join(''),
+    shin: [0, 1].map((j) => seg(kn[j], ft[j])).join(''),
+    neck: seg(neck, mix(sh[0], sh[1], 0.5)),
+    ribs: [0.22, 0.34, 0.46].map(rib).join('') + seg(mix(sh[0], sh[1], 0.5), mid) + `M${pt(hip[0])}Q${pt(add(mix(hip[0], hip[1], 0.5), [up[0] * -1.4, up[1] * -1.4]))} ${pt(hip[1])}`,
+    hands: fingers(0) + fingers(1),
+    feet: foot(0) + foot(1),
+    knees: kn,
+    frost: `M${pt(sh[0])}Q${pt(waist(0))} ${pt(hip[0])}`,
+    wound: mix(mix(sh[1], hip[0], 0.5), mid, 0.3),
+    head,
+    tilt: (Math.atan2(head[1] - neck[1], head[0] - neck[0]) * 180) / Math.PI + 90,
+  }
+})
+
+function Corpse({ pose, lit, wounded, censored }: { pose: number; lit: boolean; wounded: boolean; censored: boolean }) {
+  const b = BODIES[pose]
+  const [skin, dark, face] = lit ? ['#5A1414', '#1A0404', '#9A4A4A'] : [ICE_DEEP, '#0C1A30', '#6A7A98']
+  const [wx, wy] = b.wound
   return (
-    <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${k})`} opacity={lit ? 0.75 : 0.45}>
-      <path d={BODY} fill={lit ? '#5A1414' : ICE_DEEP} />
-      <path d={ARMS} fill="none" stroke={lit ? '#5A1414' : ICE_DEEP} strokeWidth={2.2} strokeLinecap="round" />
-      <path d="M-1 -19.6Q0 -20.4 1.4 -19.6" fill="none" stroke="#C8DCF0" strokeWidth={0.5} opacity={0.6} />
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <path d={b.thigh} stroke={skin} strokeWidth={3.8} />
+      <path d={b.shin} stroke={skin} strokeWidth={2.8} />
+      <path d={b.feet} stroke={skin} strokeWidth={1.4} />
+      <path d={b.torso} fill={skin} stroke={skin} strokeWidth={1.6} />
+      <path d={b.neck} stroke={skin} strokeWidth={2} />
+      <path d={b.upper} stroke={skin} strokeWidth={2.8} />
+      <path d={b.fore} stroke={skin} strokeWidth={2.1} />
+      <path d={b.hands} stroke={skin} strokeWidth={0.6} />
+      <path d={b.ribs} fill="none" stroke={dark} strokeWidth={0.4} opacity={0.8} />
+      {b.knees.map(([kx, ky], j) => <circle key={j} cx={kx} cy={ky} r={0.7} fill={dark} opacity={0.6} />)}
+      <path d={b.frost} fill="none" stroke="#C8DCF0" strokeWidth={0.5} opacity={0.5} />
+      <g transform={`translate(${pt(b.head)}) rotate(${num(b.tilt)}) scale(0.46)`}>
+        <DeadFace eyes={pose % 2 ? 'open' : 'hollow'} mouth="scream" hair="drowned" face={face} shade={lit ? '#3A0A0A' : LIVID_DARK} />
+      </g>
+      {wounded && !censored && (
+        <g>
+          <path d={`M${num(wx - 1.6)} ${num(wy - 1)}l3.2 2`} stroke={BLOOD} strokeWidth={0.9} />
+          <path d={`M${num(wx)} ${num(wy)}q3 -3 1 -7t2 -7`} fill="none" stroke={BLOOD} strokeWidth={0.7} opacity={0.6} />
+        </g>
+      )}
+    </g>
+  )
+}
+
+function Damned({ x, y, turn, k, lit, j }: { x: number; y: number; turn: number; k: number; lit: boolean; j: number }) {
+  const censored = useContext(Censored)
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${k * 1.35})`} opacity={lit ? 0.8 : 0.6}>
+      <Corpse pose={j % POSES.length} lit={lit} wounded={j % 3 === 0} censored={censored} />
     </g>
   )
 }
@@ -65,7 +150,7 @@ const HEADS: [number, Grief][] = [[30, 'scream'], [96, 'chatter'], [140, 'bowed'
 function Ugolino() {
   const censored = useContext(Censored)
   return (
-    <g transform={`translate(640 ${SURFACE})`}>
+    <g transform={`translate(640 ${SURFACE}) scale(0.6)`}>
       {/* Ruggieri, de costas, e Ugolino atrás dele, de dentes na nuca. */}
       <path d="M-14 0Q-15 -9 -8 -11Q-1 -10 -1 0Z" fill={LIVID_DARK} stroke="#3A3036" strokeWidth={0.5} />
       <path d="M-14 -4Q-12 -11 -6 -11" fill="none" stroke="#5A5048" strokeWidth={1.6} strokeLinecap="round" />
@@ -79,38 +164,153 @@ function Ugolino() {
 }
 
 /*
- * Dante e Virgílio na beira do gelo (base em x, sobre a superfície): Virgílio de manto claro e coroa de louro, apontando
- * para ele; Dante de lucco vermelho e capuz, atrás. Na primeira fase, Dante espia de trás do mestre; na segunda, se
- * agarra a ele; na terceira, vai nas costas de Virgílio, que se prepara para descer pelo pelo do anjo (XXXIV, 70-75).
+ * Dante e Virgílio na beira do gelo, de perfil para ele, na escala de gente da isca (48 de altura, sete cabeças e meia;
+ * as cabeças presas no gelo e os braços em volta seguem a mesma medida). Virgílio de túnica clara e manto atravessado
+ * no peito, cabelo grisalho e coroa de louro, sandálias, apontando para ele; Dante de lucco vermelho até os pés,
+ * capuz com a ponta caída nas costas, a touca branca em volta do rosto e o perfil de nariz curvo. O hálito dos dois
+ * congela na frente da boca. Na primeira fase, Dante espia de trás do mestre com a mão no ombro dele; na segunda, se
+ * encolhe e se agarra ao manto; na terceira, vai nas costas de Virgílio, de braços no pescoço e pernas em volta da
+ * cintura, e Virgílio o segura para descer pelo pelo do anjo. Quando ele acorda, Virgílio atravessa o gelo com Dante
+ * nas costas até a pata dianteira e desce por ela para baixo do chão, a caminho da burella; curado de volta, sobem
+ * por ali até a beira.
  */
-function Poets({ phase }: { phase: number }) {
-  const robe = 'M-5 0L-4 -14Q-4 -19 0 -20Q4 -19 4 -14L5 0Z'
+const LAUREL = samples(8).map((u, k): [number, number, number] => {
+  const at = (p: number, c: number, e: number) => (1 - u) ** 2 * p + 2 * (1 - u) * u * c + u ** 2 * e
+  const slope = (p: number, c: number, e: number) => 2 * (1 - u) * (c - p) + 2 * u * (e - c)
+  return [at(-2.2, 1, 4.4), at(-45.6, -49.4, -47.2), (Math.atan2(slope(-45.6, -49.4, -47.2), slope(-2.2, 1, 4.4)) * 180) / Math.PI + (k % 2 ? 35 : -35)]
+})
+const VIRGIL_SKIN = '#D8C0A8'
+const DANTE_SKIN = '#D8B8A0'
+const ROBE = '#B8B0A0'
+const ROBE_DARK = '#8A8270'
+const LUCCO = '#9A1A14'
+const LUCCO_DARK = '#5A0A08'
+
+function Virgil({ phase }: { phase: number }) {
   return (
-    <g transform={`translate(46 ${SURFACE})`}>
-      <g>
-        <path d={robe} fill="#B8B0A0" stroke="#2A2620" strokeWidth={0.5} />
-        <path d="M-3 -8Q0 -9 3 -8M-3.6 -4Q0 -5 3.6 -4" fill="none" stroke="#8A8270" strokeWidth={0.5} />
-        <circle cy={-22.4} r={2.6} fill="#D8C0A8" stroke="#2A2620" strokeWidth={0.4} />
-        <path d="M-2.8 -23.4Q0 -26.4 2.8 -23.4" fill="none" stroke="#5A8A3A" strokeWidth={1.1} strokeDasharray="1 0.6" />
-        <path d={phase === 2 ? 'M3 -16Q7 -18 8 -22' : 'M3 -16L12 -20'} fill="none" stroke="#B8B0A0" strokeWidth={1.8} strokeLinecap="round" />
-      </g>
+    <g>
+      <path d="M-3 -0.6Q-0.4 -1.4 0.8 -0.2Q-1 0.3 -3 0Z" fill="#4A3A2A" />
+      <path d="M-4.6 -40Q-6.4 -30 -6.8 -20Q-7.6 -9 -8.4 -1.4Q0 0.6 8 -1.4Q7.2 -10 6.4 -20Q6.2 -31 4.8 -40Q0 -41.6 -4.6 -40Z" fill={ROBE} stroke="#2A2620" strokeWidth={0.4} />
+      <path d="M-3 -26Q-3.6 -14 -4.6 -2M0 -27Q0.4 -14 0 -1.2M3 -26Q4 -14 5 -2M-5.4 -18Q-6 -10 -6.8 -2" fill="none" stroke={ROBE_DARK} strokeWidth={0.4} />
+      <path d="M1.4 -24Q2 -14 2.4 -2" fill="none" stroke="#D8D0C0" strokeWidth={0.5} opacity={0.7} />
+      <path d="M-4.8 -40.4Q0 -41.8 4.6 -40Q3 -33 -1 -28Q-4 -24 -6.6 -20.8Q-6.4 -31 -4.8 -40.4Z" fill="#CEC6B4" stroke="#2A2620" strokeWidth={0.3} />
+      <path d="M2.6 -38Q0 -33 -3.6 -28.6M0.4 -39.6Q-2 -34 -5.2 -30" fill="none" stroke={ROBE_DARK} strokeWidth={0.35} />
+      <path d="M-1 -31.6q1 -0.6 1.8 0.2q-0.6 1 -1.8 0.4Z" fill={VIRGIL_SKIN} stroke="#5A4030" strokeWidth={0.2} />
+      <path d="M3 -0.8Q6.4 -1.6 7.6 -0.2Q5.4 0.4 3 0Z" fill={VIRGIL_SKIN} stroke="#4A3A2A" strokeWidth={0.4} />
+      <path d="M3.6 -0.9l0.4 0.8M5.2 -1.1l0.3 1" stroke="#4A3A2A" strokeWidth={0.4} />
+      <path d="M-8 -1.6Q0 0.2 7.8 -1.6" fill="none" stroke={FROST_WHITE} strokeWidth={0.5} opacity={0.6} />
+      <path d="M-0.4 -41.8L-0.2 -39.8H2.2L2 -41.8Z" fill={VIRGIL_SKIN} />
+      <path d="M-1.8 -44Q-2.6 -48.4 1 -48.8Q4 -48.8 4.2 -46L4.4 -45.2Q5.4 -44.2 4.6 -43.8L4.6 -42.8Q4 -41.4 2.4 -41.4Q0 -41.4 -1.2 -42.2Q-2.2 -43 -1.8 -44Z" fill={VIRGIL_SKIN} stroke="#5A4030" strokeWidth={0.3} />
+      <path d="M-1.8 -44Q-2.8 -48.6 1 -49.2Q4 -49.2 4.4 -46.6Q2.8 -47.6 1.6 -47Q0.8 -45.6 -0.4 -45.8Q-1.4 -45.4 -1.8 -44Z" fill="#8A8478" />
+      {LAUREL.map(([x, y, a], k) => <ellipse key={k} cx={num(x)} cy={num(y)} rx={0.9} ry={0.38} transform={`rotate(${num(a)} ${num(x)} ${num(y)})`} fill="#4A7A30" stroke="#2A4A18" strokeWidth={0.12} />)}
+      <path d="M0.2 -45.2q-0.9 0.2 -0.6 1.4q0.5 0.4 0.9 0" fill="none" stroke="#8A6A50" strokeWidth={0.3} />
+      <path d="M2.6 -46.4q0.8 -0.4 1.6 0" fill="none" stroke="#5A5048" strokeWidth={0.3} />
+      <path d="M3.1 -45.6h0.8" stroke="#1A120C" strokeWidth={0.35} strokeLinecap="round" />
+      <path d="M3.8 -42.8h0.8M2.6 -44.2q0.6 0.8 1.6 0.6" fill="none" stroke="#7A5A48" strokeWidth={0.25} strokeLinecap="round" />
       {phase === 2 ? (
-        // Dante nas costas de Virgílio, de braços no pescoço dele.
-        <g transform="translate(-3 -13)">
-          <path d="M-4 2L-3 -9Q-3 -13 0 -13Q3 -13 3 -9L4 2Z" fill="#8A1A14" stroke="#2A0A08" strokeWidth={0.5} />
-          <circle cy={-15} r={2.3} fill="#D8B8A0" stroke="#2A0A08" strokeWidth={0.4} />
-          <path d="M-2.6 -15.6Q-2 -18.6 1 -18Q3 -17 2.4 -15.6Z" fill="#A01E16" />
-          <path d="M2 -9Q6 -9 6 -6" fill="none" stroke="#8A1A14" strokeWidth={1.4} strokeLinecap="round" />
+        <g>
+          <path d="M3 -39Q2.6 -31 -1.6 -27L-4.8 -25.8" fill="none" stroke={ROBE} strokeWidth={2.4} strokeLinecap="round" />
+          <path d="M3 -39Q2.6 -31 -1.6 -27" fill="none" stroke={ROBE_DARK} strokeWidth={0.3} />
+          <circle cx={-5.2} cy={-25.8} r={0.9} fill={VIRGIL_SKIN} stroke="#5A4030" strokeWidth={0.2} />
         </g>
       ) : (
-        <g transform={`translate(${phase ? -6 : -11} 0)`}>
-          <path d="M-4 0L-3 -13Q-3 -17 0 -18Q3 -17 3 -13L4 0Z" fill="#8A1A14" stroke="#2A0A08" strokeWidth={0.5} />
-          <circle cy={-20.2} r={2.4} fill="#D8B8A0" stroke="#2A0A08" strokeWidth={0.4} />
-          <path d="M-2.6 -20.8Q-2 -24 1 -23.4Q3.4 -22.4 2.6 -20.6Q4 -19 3 -17Z" fill="#A01E16" />
-          <path d={phase ? 'M2 -14Q5 -14 6.4 -12' : 'M2 -14Q3 -9 2 -6'} fill="none" stroke="#8A1A14" strokeWidth={1.5} strokeLinecap="round" />
+        <g>
+          <path d="M2.8 -39.6Q7 -38.8 9 -36.6L14 -38.4L14.2 -36.8L9.4 -34.4Q8 -33 6.6 -33.4Q4 -35 2.6 -36Z" fill={ROBE} stroke="#2A2620" strokeWidth={0.3} />
+          <path d="M6.6 -33.4Q7.6 -30 6.4 -28.4Q5.4 -30.6 5 -34Z" fill={ROBE_DARK} />
+          <path d="M14 -38.4Q15.2 -38.8 15.6 -38L18.2 -38.4Q18.6 -38 18.2 -37.7L15.8 -37.4Q15.4 -36.6 14.2 -36.8Z" fill={VIRGIL_SKIN} stroke="#5A4030" strokeWidth={0.2} />
+          <path d="M15.4 -37.6q0.4 0.6 1.2 0.6" fill="none" stroke="#8A6A50" strokeWidth={0.2} />
         </g>
       )}
-      <ellipse cy={1} rx={14} ry={1.6} fill="#06101C" opacity={0.6} />
+    </g>
+  )
+}
+
+// A cabeça de Dante: perfil de nariz curvo e queixo forte, capuz vermelho com a ponta nas costas e a touca branca.
+function DanteHead({ fear }: { fear: boolean }) {
+  return (
+    <g>
+      <path d="M-2 -45.6Q-5 -45 -6.2 -41Q-5.6 -40.6 -5 -41.4Q-4 -43.6 -1.6 -44.4Z" fill="#7A1410" />
+      <path d="M-1.6 -41.4Q-2.2 -45.6 1 -46Q3.8 -46 4 -43.4L4.4 -42.8Q5.4 -41.6 4.6 -41.2L4.4 -40.4Q4.6 -39.6 3.8 -39.2Q1.6 -38.8 -0.8 -39.6Q-1.8 -40.4 -1.6 -41.4Z" fill={DANTE_SKIN} stroke="#5A3020" strokeWidth={0.3} />
+      <path d="M-2.4 -40.6Q-3.2 -46.6 1.2 -47.2Q4.4 -47.2 4.6 -44.2Q3.6 -45 2.4 -44.8Q1.6 -43.6 0.4 -43.4Q0.2 -41.4 -0.6 -39.4Q-1.8 -39.4 -2.4 -40.6Z" fill="#B8261C" stroke="#2A0A08" strokeWidth={0.3} />
+      <path d="M2.4 -44.8Q1.6 -43.6 0.4 -43.4Q0.2 -41.4 -0.6 -39.4" fill="none" stroke="#E8E0D0" strokeWidth={0.6} />
+      <path d="M0 -46.4Q2.4 -46.8 3.8 -45.4" fill="none" stroke="#E04A3A" strokeWidth={0.4} opacity={0.7} />
+      <path d={fear ? 'M2.4 -43.6l1.4 0.3' : 'M2.4 -43.8l1.4 -0.2'} stroke="#3A2018" strokeWidth={0.3} strokeLinecap="round" />
+      <path d="M2.9 -42.9h0.8" stroke="#1A0E08" strokeWidth={0.35} strokeLinecap="round" />
+      <path d={fear ? 'M3.4 -40.4q0.5 0.4 1 0' : 'M3.6 -40.2h0.7'} fill="none" stroke="#7A4A38" strokeWidth={0.3} strokeLinecap="round" />
+    </g>
+  )
+}
+
+// O lucco de Dante, do pescoço até onde a figura pede (até os pés de pé, até o quadril montado).
+const LUCCO_FULL = 'M-4.4 -37.6Q-6 -28 -6.4 -18Q-7 -8 -7.6 -1.2Q0 0.6 7.2 -1.2Q6.6 -9 6 -18Q5.6 -29 4.4 -37.6Q0 -39.2 -4.4 -37.6Z'
+const LUCCO_UPPER = 'M-4.4 -37.6Q-6 -30 -5.6 -21Q0 -19.6 5 -21Q5.4 -30 4.4 -37.6Q0 -39.2 -4.4 -37.6Z'
+
+function Dante({ phase }: { phase: number }) {
+  const collar = <path d="M-1.2 -39.4Q1 -38.4 3 -39.4L3 -38Q1 -37 -1.2 -38Z" fill="#E8E0D0" />
+  if (phase === 2) {
+    return (
+      <g transform="translate(-7 -5)">
+        <path d={LUCCO_UPPER} fill={LUCCO} stroke="#2A0A08" strokeWidth={0.4} />
+        <path d="M-2 -34Q-3 -28 -3.4 -22M1.6 -34Q2 -28 2 -22" fill="none" stroke={LUCCO_DARK} strokeWidth={0.4} />
+        {collar}
+        <DanteHead fear />
+      </g>
+    )
+  }
+  const cling = phase === 1
+  return (
+    <g transform={cling ? 'translate(-12 0) rotate(4)' : 'translate(-10 0)'}>
+      <path d="M-2.6 -0.6Q0 -1.4 1.4 -0.2Q-0.6 0.3 -2.6 0Z" fill="#1A0A08" />
+      <path d="M2.6 -0.8Q5.6 -1.6 6.6 -0.2Q4.6 0.4 2.6 0Z" fill="#1A0A08" />
+      <path d={LUCCO_FULL} fill={LUCCO} stroke="#2A0A08" strokeWidth={0.4} />
+      <path d="M-2.6 -26Q-3.4 -14 -4.4 -2M1 -27Q1.4 -14 1.2 -1.2M3.6 -24Q4.4 -13 5 -2" fill="none" stroke={LUCCO_DARK} strokeWidth={0.4} />
+      <path d="M-0.6 -30Q-0.8 -16 -1.4 -2" fill="none" stroke="#C83A2A" strokeWidth={0.5} opacity={0.6} />
+      <path d="M-7.4 -1.4Q0 0.2 7 -1.4" fill="none" stroke={FROST_WHITE} strokeWidth={0.5} opacity={0.6} />
+      {collar}
+      <DanteHead fear={cling} />
+      {cling ? (
+        <g>
+          <path d="M3 -36.6Q6 -35 7.2 -33.2M1.4 -36Q4.4 -32.4 6 -30.4" fill="none" stroke={LUCCO} strokeWidth={2} strokeLinecap="round" />
+          <circle cx={7.6} cy={-33} r={0.85} fill={DANTE_SKIN} stroke="#5A3020" strokeWidth={0.2} />
+          <circle cx={6.4} cy={-30.2} r={0.85} fill={DANTE_SKIN} stroke="#5A3020" strokeWidth={0.2} />
+        </g>
+      ) : (
+        <g>
+          <path d="M3 -36.6Q6 -36.4 8.4 -38.6" fill="none" stroke={LUCCO} strokeWidth={2} strokeLinecap="round" />
+          <path d="M8.2 -39.4q1.4 -0.4 1.6 0.6q-0.6 0.8 -1.6 0.4Z" fill={DANTE_SKIN} stroke="#5A3020" strokeWidth={0.2} />
+        </g>
+      )}
+    </g>
+  )
+}
+
+// Dante montado: as pernas na frente da cintura de Virgílio e os braços no pescoço dele (por cima de Virgílio).
+function DanteAstride() {
+  return (
+    <g transform="translate(-7 -5)">
+      <path d="M-4 -23Q2 -24.4 8.6 -21.6Q10.4 -20.6 9.6 -18.6Q4 -19.4 -3.6 -19Z" fill={LUCCO} stroke="#2A0A08" strokeWidth={0.35} />
+      <path d="M0 -22.6Q4 -22.8 8 -21" fill="none" stroke={LUCCO_DARK} strokeWidth={0.35} />
+      <path d="M7.4 -20Q8.6 -15 8.8 -11L10.8 -11Q10.8 -16 10.2 -20.2Z" fill="#4A1410" stroke="#1A0604" strokeWidth={0.3} />
+      <path d="M8.6 -11Q12 -11.6 12.8 -10Q10.6 -9.4 8.6 -10Z" fill="#1A0A08" />
+      <path d="M3 -36.4Q6 -35.8 8.2 -35" fill="none" stroke={LUCCO} strokeWidth={2} strokeLinecap="round" />
+      <circle cx={8.6} cy={-35} r={0.85} fill={DANTE_SKIN} stroke="#5A3020" strokeWidth={0.2} />
+    </g>
+  )
+}
+
+function Poets({ phase }: { phase: number }) {
+  return (
+    <g className="abaddon-poets">
+      <g transform={`translate(60 ${SURFACE})`}>
+        <ellipse cx={-2} cy={0.8} rx={18} ry={1.8} fill="#06101C" opacity={0.6} />
+        <g className="abaddon-stride">
+          <Dante phase={phase} />
+          <Virgil phase={phase} />
+          {phase === 2 && <DanteAstride />}
+          <circle cx={7.4} cy={-43.2} r={1.8} fill="url(#cocytus-steam)" opacity={0.7} />
+          {phase < 2 && <circle cx={phase ? 3.8 : -1.2} cy={phase ? -36.8 : -40.6} r={1.5} fill="url(#cocytus-steam)" opacity={0.6} />}
+        </g>
+      </g>
     </g>
   )
 }
@@ -216,6 +416,255 @@ const GUSTS = Array.from({ length: 12 }, (_, k) => [360 + noise(k + 860) * 220, 
 const EYE: Pt = [211, 79]
 const NOSE: Pt = [148, 87]
 
+/*
+ * O lago por dentro, abaixo dos da Judeca: a multidão empilhada até onde a vista alcança, cada vez mais apagada, como
+ * se o gelo não tivesse fundo. Acesa de vermelho quando ele quebra o gelo.
+ */
+const THRONG = Array.from({ length: 64 }, (_, k): [number, number, number, number] => [noise(k + 6000) * 680, SURFACE + 26 + noise(k + 6010) ** 0.7 * 100, (noise(k + 6020) - 0.5) * 360, 0.3 + noise(k + 6030) * 0.3])
+function Throng({ lit }: { lit: boolean }) {
+  return (
+    <g>
+      {THRONG.map(([x, y, turn, k], j) => (
+        <g key={j} transform={`translate(${num(x)} ${num(y)}) rotate(${num(turn)}) scale(${num(k)})`} opacity={num(0.42 - (y - SURFACE) / 360)}>
+          <Corpse pose={j % POSES.length} lit={lit} wounded={false} censored />
+        </g>
+      ))}
+    </g>
+  )
+}
+
+// O sangue dele se abriu na água antes de congelar: nuvens em camadas e fiapos enrolados, como fumaça presa no vidro.
+const PLUMES = SEEP_ENDS.map(([[x, y], r], k) => ({
+  clouds: [0, 1, 2].map((j) => blob([x + (noise(k * 5 + j + 6100) - 0.5) * r * 3, y + j * r * 0.8], r * (1.6 + j * 0.7), r * (1 + j * 0.4), 6110 + k * 5 + j, 0.5)),
+  curls: [-1, 1].map((s) => `M${num(x)} ${num(y)}q${num(s * r * 2)} ${num(r * 0.6)} ${num(s * r * 2.6)} ${num(r * 2.2)}t${num(-s * r * 1.4)} ${num(r * 1.8)}`).join(''),
+}))
+
+// O último fôlego de cada um, em bolhas que subiam da boca quando a água congelou e ficaram paradas no meio do caminho.
+const BREATH = SLAB_PRESSED.flatMap(([x, y, , k], j) => Array.from({ length: 6 }, (_, i): [number, number, number] => [x + Math.sin(i * 1.3 + j) * 2.4, y - k * (13 + i * 5.5), k * (1.4 - i * 0.16)]))
+
+/*
+ * O rosto de cadáver de todos os mortos do lago (os espremidos no gelo, os corpos inteiros, as cabeças para fora e o
+ * pendurado), em unidades de um rosto de 17 de altura com o centro no nariz: crânio fundo nas têmporas, maçãs saltadas
+ * sobre as bochechas chupadas, orelhas, nariz e testa negros da queimadura do gelo. Variam os olhos (abertos e turvos
+ * como os dos mortos, um aberto e o outro de pálpebra caída, fechados, órbitas vazias ou a viseira de lágrimas da
+ * Tolomeia), a boca (o grito de queixo caído com gelo dentro, os dentes batendo ou os lábios rachados fechados) e o
+ * cabelo (de afogado, aberto fio a fio na água antes de congelar, ou duro de geada, nos que estão para fora).
+ */
+type Eyes = 'open' | 'mixed' | 'shut' | 'hollow' | 'visor'
+type Mouth = 'scream' | 'chatter' | 'shut'
+// Cabelo de afogado: os fios saem do couro, se abrem para os lados e descem em ondas ao lado do rosto, passando do queixo.
+const DROWNED_HAIR = Array.from({ length: 26 }, (_, k) => {
+  const side = k < 13 ? -1 : 1
+  const i = k % 13
+  const a = -Math.PI / 2 + side * (0.15 + (i / 12) * 1.25)
+  const [sx, sy] = [Math.cos(a) * 4.4, -3.4 + Math.sin(a) * 4.6]
+  const [ex, ey] = [side * (5 + i * 0.45 + noise(k + 6400) * 3), -3 + i * 0.9 + noise(k + 6410) * 5]
+  const wob = (noise(k + 6420) - 0.5) * 3
+  return `M${num(sx)} ${num(sy)}C${num(sx + side * 3)} ${num(sy - 2)} ${num(ex - side)} ${num(ey - 6)} ${num(ex)} ${num(ey)}S${num(ex + side * 1.5)} ${num(ey + 3)} ${num(ex - side * 0.5 + wob)} ${num(ey + 6 + noise(k + 6430) * 4)}`
+}).join('')
+// Cabelo duro de geada, em mechas espetadas, com a ponta branca.
+const STIFF_HAIR = 'M-4 -5.6Q-5.6 -7.6 -5.4 -10.2M-2.6 -7.2Q-3.4 -9.6 -2.6 -11.8M-0.8 -8Q-0.6 -10.6 0.6 -12.4M1.2 -7.8Q2.4 -10 3.8 -11.2M3 -7Q4.8 -8.4 5.8 -10.4M4.2 -5Q5.8 -5.8 7 -7.6'
+const STIFF_FROST = 'M-5.5 -9.4l0.1 -0.8M-2.8 -11.1l0.2 -0.7M0.3 -11.8l0.3 -0.6M3.3 -10.8l0.5 -0.4M5.4 -9.7l0.4 -0.7M6.6 -7.1l0.4 -0.5'
+const HAIR_CAP = 'M-4.6 -3Q-5 -8.6 0 -8.8Q5 -8.6 4.6 -3Q3.6 -6.4 0 -6.8Q-3.6 -6.4 -4.6 -3Z'
+const EARS = 'M-4.6 -1.6Q-5.6 -1.8 -5.6 -0.4Q-5.4 1 -4.2 0.8M4.6 -1.6Q5.6 -1.8 5.6 -0.4Q5.4 1 4.2 0.8'
+const DEAD_SKULL = 'M-4.4 -3.4Q-4.8 -7.8 0 -8.2Q4.8 -7.8 4.4 -3.4Q4.6 -0.8 3.8 0.8Q3.2 2.6 2.8 4.8Q2.2 7.8 0 8.4Q-2.2 7.8 -2.8 4.8Q-3.2 2.6 -3.8 0.8Q-4.6 -0.8 -4.4 -3.4Z'
+const HOLLOWS = 'M-3.8 0.8Q-3 2.4 -2.6 4.4Q-2 2.6 -1.8 1.2Q-2.6 0.4 -3.8 0.8ZM3.8 0.8Q3 2.4 2.6 4.4Q2 2.6 1.8 1.2Q2.6 0.4 3.8 0.8ZM-4.4 -3.4Q-4 -5 -3.4 -5.4Q-3.8 -4 -3.6 -2.6ZM4.4 -3.4Q4 -5 3.4 -5.4Q3.8 -4 3.6 -2.6Z'
+const FROSTBITE: [string, string, number][] = [
+  [blob([0, 0.6], 0.9, 0.9, 6420, 0.5), '#2A1A34', 0.7],
+  [blob([-5, -0.6], 0.8, 1.2, 6421, 0.5), '#140C1A', 0.6],
+  [blob([5, -0.6], 0.8, 1.2, 6422, 0.5), '#140C1A', 0.6],
+  [blob([-2.4, -5.6], 1.2, 0.6, 6423, 0.5), '#3A2A48', 0.4],
+]
+const DEAD_INK = '#2A2030'
+const CLOUDED = '#B8BCC0'
+
+function DeadEye({ x, kind }: { x: number; kind: Eyes }) {
+  switch (kind) {
+    case 'hollow':
+      return <ellipse cx={x} cy={-1.8} rx={1.05} ry={0.85} fill="#06030A" />
+    case 'shut':
+      return <path d={`M${x - 1.1} -2Q${x} -1.2 ${x + 1.1} -2`} fill="none" stroke="#1A1020" strokeWidth={0.3} strokeLinecap="round" />
+    case 'mixed':
+      if (x > 0) {
+        return (
+          <g>
+            <path d={`M${x - 0.9} -1.9Q${x} -1.4 ${x + 0.9} -1.9Q${x} -1.6 ${x - 0.9} -1.9Z`} fill={CLOUDED} />
+            <path d={`M${x - 1.1} -2Q${x} -3 ${x + 1.1} -2Q${x} -1.6 ${x - 1.1} -2Z`} fill={LIVID} stroke="#1A1020" strokeWidth={0.2} />
+          </g>
+        )
+      }
+      return <DeadEye x={x} kind="open" />
+    default:
+      return (
+        <g>
+          <ellipse cx={x} cy={-1.9} rx={1} ry={0.72} fill={CLOUDED} />
+          <circle cx={x + 0.1} cy={-1.8} r={0.5} fill="#8A96A4" />
+          <circle cx={x + 0.1} cy={-1.8} r={0.18} fill="#4A5260" />
+          <path d={`M${x - 1} -2.4Q${x} -2.9 ${x + 1} -2.4`} fill="none" stroke="#1A1020" strokeWidth={0.25} />
+          <path d={`M${x - 0.7} -2.55l-0.12 -0.2M${x + 0.2} -2.8l0 -0.2M${x + 0.8} -2.6l0.1 -0.18`} stroke={FROST_WHITE} strokeWidth={0.1} strokeLinecap="round" opacity={0.7} />
+        </g>
+      )
+  }
+}
+
+function DeadMouth({ kind }: { kind: Mouth }) {
+  if (kind === 'shut') {
+    return (
+      <g fill="none" strokeLinecap="round">
+        <path d="M-1.8 4.4Q0 3.8 1.8 4.4" stroke="#0A0410" strokeWidth={0.5} />
+        <path d="M-1.8 4.4l-0.3 0.5M1.8 4.4l0.3 0.5M-0.6 3.9l0.1 0.6M0.7 3.9l-0.1 0.5" stroke="#1A1020" strokeWidth={0.2} />
+      </g>
+    )
+  }
+  if (kind === 'chatter') {
+    return (
+      <g className={STILL ? undefined : 'coc-chatter'}>
+        <path d="M-2.2 3.4Q0 2.8 2.2 3.4V5Q0 5.6 -2.2 5Z" fill="#140810" />
+        <path d="M-2 3.6h4M-2 4.8h4" stroke="#C8C0A8" strokeWidth={0.55} strokeDasharray="0.36 0.14" />
+        <path d="M-2.3 3.3Q0 2.6 2.3 3.3M-2.3 5.1Q0 5.8 2.3 5.1" fill="none" stroke="#0A0410" strokeWidth={0.45} strokeLinecap="round" />
+      </g>
+    )
+  }
+  return (
+    <g>
+      <path d="M-1.8 2.4Q0 1.8 1.8 2.4Q2 5.2 1.2 6.4Q0 7 -1.2 6.4Q-2 5.2 -1.8 2.4Z" fill="#140810" />
+      <path d="M-1.6 2.5h3.2" stroke="#C8C0A8" strokeWidth={0.45} strokeDasharray="0.36 0.14" />
+      <path d="M-1 6.2h2" stroke="#B8B098" strokeWidth={0.4} strokeDasharray="0.3 0.2 0.3 0.4" />
+      <path d="M-0.8 3.6L-0.2 3L0.6 3.8L1 3.2L0.8 5.2L-0.4 5.6Z" fill={FROST_WHITE} opacity={0.6} />
+      <path d="M-1.9 2.3Q0 1.5 1.9 2.3M-1.3 6.6Q0 7.2 1.3 6.6" fill="none" stroke="#0A0410" strokeWidth={0.45} strokeLinecap="round" />
+    </g>
+  )
+}
+
+function DeadFace({ eyes, mouth, hair, face = LIVID, shade = LIVID_DARK, neck = false, tears = false }: { eyes: Eyes; mouth: Mouth; hair: 'drowned' | 'stiff' | 'none'; face?: string; shade?: string; neck?: boolean; tears?: boolean }) {
+  return (
+    <g>
+      {hair === 'drowned' && <path d={DROWNED_HAIR} fill="none" stroke={DEAD_INK} strokeWidth={0.28} strokeLinecap="round" opacity={0.75} />}
+      {hair === 'stiff' && <path d={STIFF_HAIR} fill="none" stroke="#1E1826" strokeWidth={0.9} strokeLinecap="round" />}
+      {hair === 'stiff' && <path d={STIFF_FROST} stroke={FROST_WHITE} strokeWidth={0.5} strokeLinecap="round" />}
+      {hair !== 'none' && <path d={HAIR_CAP} fill="#1E1826" />}
+      <path d={EARS} fill={shade} stroke="#1A1020" strokeWidth={0.2} />
+      {neck && <path d="M-1.4 8.2L-1.8 12M1.4 8.2L1.8 12M0 8.4V12" stroke={shade} strokeWidth={1.1} strokeLinecap="round" />}
+      <path d={DEAD_SKULL} fill={face} stroke={DEAD_INK} strokeWidth={0.25} />
+      <path d={HOLLOWS} fill={shade} opacity={0.75} />
+      {FROSTBITE.map(([d, c, o], k) => <path key={k} d={d} fill={c} opacity={o} />)}
+      <path d="M-3.4 -3.4Q-1.8 -4.4 -0.6 -3.6M3.4 -3.4Q1.8 -4.4 0.6 -3.6" fill="none" stroke={DEAD_INK} strokeWidth={0.4} strokeLinecap="round" />
+      <ellipse cx={-1.9} cy={-1.9} rx={1.5} ry={1.15} fill={shade} />
+      <ellipse cx={1.9} cy={-1.9} rx={1.5} ry={1.15} fill={shade} />
+      {eyes === 'visor' ? (
+        <g>
+          <path d="M-3.8 -3.2Q0 -4 3.8 -3.2L3.6 -0.8Q0 -0.2 -3.6 -0.8Z" fill="#D8ECFF" stroke="#FFFFFF" strokeWidth={0.2} opacity={0.88} />
+          <path d="M-2.6 -3.4L-1.8 -0.6M-0.4 -3.6L0.2 -0.4M1.6 -3.5L2.4 -0.6" stroke="#9ABCE0" strokeWidth={0.15} />
+        </g>
+      ) : (
+        <g>
+          <DeadEye x={-1.9} kind={eyes} />
+          <DeadEye x={1.9} kind={eyes} />
+        </g>
+      )}
+      {tears && <path d="M-1.6 -1.1Q-1.8 0 -1.5 1.2M2 -1.1Q2.2 0.2 1.9 1" fill="none" stroke={FROST_WHITE} strokeWidth={0.35} strokeLinecap="round" />}
+      <path d="M0 -2.4Q-0.3 -0.6 -0.5 0.8Q0 1.1 0.5 0.8" fill="none" stroke={DEAD_INK} strokeWidth={0.25} />
+      <path d="M-0.5 0.8h0.3M0.2 0.8h0.3" stroke="#0A0610" strokeWidth={0.3} strokeLinecap="round" />
+      <DeadMouth kind={mouth} />
+      <path d="M-3.2 -6.6Q0 -8 3.2 -6.6M-3.6 0.4Q-3 -0.4 -2.2 -0.2M3.6 0.4Q3 -0.4 2.2 -0.2" fill="none" stroke={FROST_WHITE} strokeWidth={0.3} opacity={0.6} />
+    </g>
+  )
+}
+
+// Um rosto colado ao gelo bem na frente, maior que os outros, de um olho aberto e o outro de pálpebra caída.
+function Starer() {
+  return (
+    <g transform="translate(262 304) rotate(-6) scale(2.4)" opacity={0.78}>
+      <ellipse rx={11} ry={12} fill="#C8DCF0" opacity={0.1} />
+      <DeadFace eyes="mixed" mouth="scream" hair="drowned" neck />
+    </g>
+  )
+}
+
+/*
+ * Sob o peito dele, onde o gelo se amontoa, os que ficaram embaixo foram esmagados: um crânio achatado e partido, de
+ * queixo solto, com a rachadura correndo pelo gelo, e uma caixa torácica de costelas quebradas.
+ */
+const RIBS = samples(5).map((u, i) => {
+  const x = -8 + u * 16
+  const broke = i % 2 ? 1.4 : 0
+  return `M${num(x)} 0q-1 -4 ${num(1.4 - broke)} ${num(-6.4 + broke * 2)}M${num(x)} 0q-1 4 1.4 6.4`
+}).join('')
+function Crushed() {
+  return (
+    <g opacity={0.5}>
+      <path d="M392 240L378 232L372 224M398 250L420 262L428 274M388 252L376 266" fill="none" stroke={FROST_WHITE} strokeWidth={0.5} opacity={0.6} />
+      <g transform="translate(386 246) rotate(-8) scale(1.6)">
+        <path d="M-6 0Q-7 -5 -4 -7.4Q0 -9 4 -7.4Q7 -5 6 0Q3 1.4 0 0.6Q-3 1.4 -6 0Z" fill="#A8B4C0" stroke="#3A4250" strokeWidth={0.4} />
+        <ellipse cx={-2.2} cy={-3.6} rx={1.4} ry={1.1} fill="#1A1410" />
+        <ellipse cx={2.4} cy={-3.4} rx={1.2} ry={1} fill="#1A1410" />
+        <path d="M-0.4 -1.6L0 -0.6L0.4 -1.6Z" fill="#1A1410" />
+        <path d="M1 -8.4L0 -6L1.6 -4.2L0.6 -2" fill="none" stroke="#1A1410" strokeWidth={0.5} />
+        <path d="M-4 2.8Q0 4.6 4 2.8" fill="none" stroke="#A8B4C0" strokeWidth={1.2} strokeLinecap="round" />
+        <path d="M-3 2.4h6" stroke="#1A1410" strokeWidth={0.4} strokeDasharray="0.5 0.4" />
+      </g>
+      <g transform="translate(472 252) rotate(6) scale(1.5)">
+        <path d="M-10 0H10" stroke="#A8B4C0" strokeWidth={1.2} strokeLinecap="round" />
+        <path d={RIBS} fill="none" stroke="#A8B4C0" strokeWidth={0.8} strokeLinecap="round" />
+      </g>
+    </g>
+  )
+}
+
+/*
+ * Braços que romperam o gelo por cima e congelaram arranhando o ar: o antebraço roxo de veias escuras, os dedos tortos
+ * com a ponta negra de necrose, as unhas arrancadas de tanto cavar e o sangue delas congelado no pulso.
+ */
+const REACHERS: [number, number, number][] = [[118, -10, 0.55], [574, 12, 0.5], [668, 8, 0.46]]
+const FINGERS_UP = 'M-2.4 -27L-4.6 -31.4L-4 -34M-0.8 -27.8L-1.6 -33L-0.6 -35.8M0.8 -27.8L1.4 -33.2L2.8 -35.4M2.4 -27.2L4.4 -31L5.8 -32.2M3.2 -23L6 -24.6L6.6 -27'
+const NECROSIS = 'M-4.6 -31.4L-4 -34M-1.6 -33L-0.6 -35.8M1.4 -33.2L2.8 -35.4M4.4 -31L5.8 -32.2M6 -24.6L6.6 -27'
+const NAIL_BEDS: Pt[] = [[-4, -34], [-0.6, -35.8], [2.8, -35.4], [5.8, -32.2], [6.6, -27]]
+function Reacher({ x, y = SURFACE, turn, k, censored }: { x: number; y?: number; turn: number; k: number; censored: boolean }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${k})`}>
+      <path d="M-2.6 2L-2.2 -14Q-2 -18 -2.8 -21L2.6 -21Q2.4 -17 2.6 -14L3 2Z" fill={LIVID} stroke="#2A2030" strokeWidth={0.4} />
+      <path d="M-1 -4Q-0.4 -10 -1.2 -16M1 -6Q1.6 -12 0.8 -18" fill="none" stroke={LIVID_DARK} strokeWidth={0.4} />
+      <path d="M-3.4 -21Q-4.2 -25 -2.6 -27.4Q0 -28.4 2.8 -27.2Q4 -25 3.4 -21Z" fill={LIVID} stroke="#2A2030" strokeWidth={0.4} />
+      <path d={FINGERS_UP} fill="none" stroke={LIVID} strokeWidth={1.3} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={NECROSIS} fill="none" stroke="#14080E" strokeWidth={1.4} strokeLinecap="round" />
+      {!censored && NAIL_BEDS.map(([nx, ny], j) => <circle key={j} cx={nx} cy={ny} r={0.5} fill={BLOOD} />)}
+      {!censored && <path d="M2 -27Q2.6 -22 2.2 -16Q2.4 -10 2 -4" fill="none" stroke={FROZEN_BLOOD} strokeWidth={0.7} strokeLinecap="round" />}
+      <path d="M-2.4 -10v-3M2.6 -8v-4M-1.6 -26.6l1 -0.6" stroke={FROST_WHITE} strokeWidth={0.5} strokeLinecap="round" opacity={0.8} />
+      <path d={ICE_COLLAR} transform="scale(0.8)" fill={FROST_WHITE} opacity={0.9} />
+      <path d="M-9 2.4Q0 0.4 9 2.4" fill="none" stroke="#4A6A90" strokeWidth={0.6} opacity={0.6} />
+    </g>
+  )
+}
+
+/*
+ * A baba de sangue que escorre pelos queixos dele, congelada em colunas de contas até o gelo, com a poça gelada em
+ * volta do pé de cada uma. Na versão censurada são pingentes de gelo.
+ */
+const DROOL = ([[178, 118, 1.7], [204, 120, 1.3]] as [number, number, number][]).map(([x, y, w], k) => {
+  const at = samples(14).map((u, i) => [y + u * (SURFACE - y), w * (0.45 + noise(k * 20 + i + 6300) * 0.5 + u ** 4 * 1.8), Math.sin(u * 3 + k) * 1.2])
+  const side = (s: number) => at.map(([py, half, sway]) => `${num(x + sway + s * half)} ${num(py)}`)
+  return {
+    d: `M${side(-1).join('L')}L${side(1).reverse().join('L')}Z`,
+    shine: `M${at.map(([py, half, sway]) => `${num(x + sway - half * 0.5)} ${num(py)}`).join('L')}`,
+    pool: blob([x, SURFACE + 1], w * 5, 1.8, 6340 + k, 0.4),
+  }
+})
+function Drool({ censored }: { censored: boolean }) {
+  const [core, edge] = censored ? ['#A8C8E8', FROST_WHITE] : ['#4A0610', '#B83A4A']
+  return (
+    <g>
+      {DROOL.map(({ d, shine, pool }, k) => (
+        <g key={k}>
+          <path d={pool} fill={core} opacity={0.8} />
+          <path d={d} fill="#C8E0F4" stroke={FROST_WHITE} strokeWidth={1.6} strokeOpacity={0.35} opacity={0.4} />
+          <path d={d} fill={core} opacity={0.75} />
+          <path d={shine} fill="none" stroke={edge} strokeWidth={0.5} opacity={0.6} />
+        </g>
+      ))}
+    </g>
+  )
+}
+
 export function Cocytus({ hp, max, entry, phase }: { hp: number; max: number; entry: IceEntry; phase: number }) {
   const censored = useContext(Censored)
   const label = ['preso no gelo, roendo um traidor', 'com o gelo rachando e o olho aceso', 'quebrando o gelo, em brasa'][phase]
@@ -248,15 +697,30 @@ export function Cocytus({ hp, max, entry, phase }: { hp: number; max: number; en
           <stop offset="0" stopColor="#0A1424" stopOpacity={0.9} />
           <stop offset="1" stopColor="#1A3050" stopOpacity={0.7} />
         </linearGradient>
+        <linearGradient id="cocytus-gloom" x1="0" y1="0" x2="0" y2="1">
+          <stop offset=".2" stopColor="#0A0410" stopOpacity={0} />
+          <stop offset="1" stopColor="#0A0410" stopOpacity={0.5} />
+        </linearGradient>
         <clipPath id="cocytus-clip"><path d={MOUND} /></clipPath>
       </defs>
       <g className="abaddon-slab">
         <path d={MOUND} fill="url(#cocytus-ice)" />
         <g clipPath="url(#cocytus-clip)">
-          {DAMNED.map(([x, y, turn, k], j) => <Damned key={j} x={x} y={y} turn={turn} k={k} lit={lit} />)}
+          <Throng lit={lit} />
+          {DAMNED.map(([x, y, turn, k], j) => <Damned key={j} j={j} x={x} y={y} turn={turn} k={k} lit={lit} />)}
+          <rect y={SURFACE} width={680} height={330 - SURFACE} fill="url(#cocytus-gloom)" />
+          <Starer />
+          <Crushed />
+          {!censored && PLUMES.map(({ clouds, curls }, k) => (
+            <g key={k}>
+              {clouds.map((d, j) => <path key={j} d={d} fill={BLOOD} opacity={0.24 - j * 0.06} />)}
+              <path d={curls} fill="none" stroke={BLOOD} strokeWidth={0.8} strokeLinecap="round" opacity={0.5} />
+            </g>
+          ))}
           {!censored && <path d={SEEPS} fill="none" stroke={BLOOD} strokeWidth={1.8} strokeLinecap="round" opacity={0.55} />}
           {!censored && SEEP_ENDS.map(([c, r], k) => <path key={k} d={blob(c, r, r * 0.7, 1000 + k, 0.6)} fill={BLOOD} opacity={0.4} />)}
           {SLAB_PRESSED.map(([x, y, turn, k], j) => <Pressed key={j} at={[x, y]} turn={turn} k={k} depth={lit ? 0.8 : 0.62} seed={j + 40} />)}
+          {BREATH.map(([x, y, r], k) => <circle key={k} cx={num(x)} cy={num(y)} r={num(r)} fill="#E8F4FF" fillOpacity={0.15} stroke="#E8F4FF" strokeWidth={0.4} opacity={0.7} />)}
           {phase > 0 && <ellipse className="abaddon-open" cx={420} cy={SURFACE + 20} rx={260} ry={70} fill="url(#cocytus-under)" opacity={phase === 2 ? 1 : 0.5} />}
           <path d={VEINS} fill="none" stroke="#E8F4FF" strokeWidth={0.6} opacity={0.35} />
           {BUBBLES.map(([x, y, r], k) => <circle key={k} cx={num(x)} cy={num(y)} r={num(r)} fill="none" stroke="#E8F4FF" strokeWidth={0.4} opacity={0.5} />)}
@@ -274,9 +738,12 @@ export function Cocytus({ hp, max, entry, phase }: { hp: number; max: number; en
           </g>
         ))}
         {BONE_PILE.map(([x, turn], k) => <Bones key={k} x={x} y={SURFACE} turn={turn} />)}
-        {HEADS.map(([x, grief], k) => <Sinner key={k} x={x} y={SURFACE} grief={grief} />)}
+        {!censored && HEADS.map(([x], k) => <path key={k} d={blob([x, SURFACE + 0.8], 5, 1, 6200 + k, 0.5)} fill={FROZEN_BLOOD} opacity={0.6} />)}
+        {HEADS.map(([x, grief], k) => <Sinner key={k} x={x} y={SURFACE} grief={grief} size={0.6} />)}
         <Ugolino />
         <Key phase={phase} />
+        {REACHERS.map(([x, turn, k]) => <Reacher key={x} x={x} turn={turn} k={k} censored={censored} />)}
+        <Drool censored={censored} />
       </g>
       <Poets phase={phase} />
       <Traitor phase={phase} />
@@ -395,10 +862,6 @@ const FALL_STREAKS = samples(7).slice(1, -1).map((u) => `M${num(294 + u * 18)} 0
 // Os violentos presos na cascata, de cabeça para baixo e de braços abertos: posição, giro e tamanho.
 const BOILED: [number, number, number, number][] = [[302, 60, 170, 0.7], [298, 120, 200, 0.8], [306, 176, 150, 0.9]]
 
-// Silhueta de um condenado inteiro, retorcido: braços e pernas abertos, a cabeça para trás.
-const BODY = 'M-3 -18Q0 -21 3 -18Q4 -14 1 -12L4 -11Q6 -4 4 2L5 14L2 22H-1L0 13L-1 4L-3 13L-4 22H-7L-5 13L-5 2Q-7 -4 -5 -11L-2 -12Q-5 -14 -3 -18Z'
-const ARMS = 'M4 -10Q10 -14 13 -20M-5 -10Q-11 -6 -14 -12'
-
 function Walls({ censored }: { censored: boolean }) {
   return (
     <g>
@@ -409,8 +872,7 @@ function Walls({ censored }: { censored: boolean }) {
       <path d={FALL_STREAKS} fill="none" stroke={censored ? '#C8DCF0' : '#D86A6A'} strokeWidth={0.6} opacity={0.4} />
       {BOILED.map(([x, y, turn, k], j) => (
         <g key={j} transform={`translate(${x} ${y}) rotate(${turn}) scale(${k})`} opacity={0.55}>
-          <path d={BODY} fill={censored ? LIVID_DARK : '#2A0406'} />
-          <path d={ARMS} fill="none" stroke={censored ? LIVID_DARK : '#2A0406'} strokeWidth={2} strokeLinecap="round" />
+          <Corpse pose={(j + 1) % POSES.length} lit={!censored} wounded={false} censored={censored} />
         </g>
       ))}
       <path d="M262 216Q270 204 284 206Q298 198 312 206Q326 202 336 216Z" fill={censored ? '#8AA8C8' : '#7A2A30'} />
@@ -537,9 +999,9 @@ function Hanged({ x, censored, flip = false }: { x: number; censored: boolean; f
       <path d="M-3.8 19Q-4.4 28 -3.2 34H3.2Q4.4 28 3.8 19Z" fill={HANGED} />
       <path d="M-3 22Q-7 32 -6 47M3 22Q6 34 4 48" fill="none" stroke={HANGED} strokeWidth={1.5} strokeLinecap="round" />
       <path d="M-6.6 47l-0.8 2.4M-6 47.4l0.2 2.6M4 48l-0.6 2.4M4.4 48l0.8 2.2" stroke={HANGED} strokeWidth={0.6} strokeLinecap="round" />
-      <circle cy={38} r={3.2} fill={HANGED} />
-      <ellipse cy={36.4} rx={1.1} ry={1.4} fill="#120610" />
-      <path d="M-1.6 39.6h1M0.6 39.6h1" stroke="#120610" strokeWidth={0.7} strokeLinecap="round" />
+      <g transform="translate(0 38.6) rotate(180) scale(0.42)">
+        <DeadFace eyes="open" mouth="scream" hair="none" face={HANGED} />
+      </g>
       <path d="M-2.6 40.6Q-2.4 46 -1.4 49M0 41.4V50M2.6 40.6Q2.4 46 1.4 49" stroke="#2A2030" strokeWidth={0.6} fill="none" />
       {!censored && <path d="M0.2 36.8Q1 40 0.4 44Q0.2 48 0.6 55" fill="none" stroke={FROZEN_BLOOD} strokeWidth={0.9} strokeLinecap="round" />}
       <path d="M-5 4Q-6 30 -3 50" fill="none" stroke={FROST_WHITE} strokeWidth={0.6} opacity={0.45} />
@@ -558,14 +1020,7 @@ function Pressed({ at: [x, y], turn, k, depth, seed }: { at: Pt; turn: number; k
   return (
     <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${k})`} opacity={depth}>
       <ellipse rx={9} ry={10} fill="#C8DCF0" opacity={0.12} />
-      <path d="M-4.4 -3Q-6 -9 -2 -10.6Q-6 -12 -8 -8M4.4 -3Q6 -9 2 -10.6Q6 -12 8 -7M0 -6Q-1 -12 -3 -13M0 -6Q1 -12 3 -13.4" fill="none" stroke="#2A2030" strokeWidth={0.8} strokeLinecap="round" />
-      <path d="M-4 -3Q-4.6 -7 0 -7.4Q4.6 -7 4 -3Q4 3 2 6.6Q0 8 -2 6.6Q-4 3 -4 -3Z" fill={LIVID} />
-      <path d="M-2.8 -2.6L-0.6 -2M2.8 -2.6L0.6 -2" stroke="#2A2030" strokeWidth={0.5} strokeLinecap="round" />
-      <ellipse cx={-1.6} cy={-1} rx={0.9} ry={1.3} fill="#0A0610" />
-      <ellipse cx={1.6} cy={-1} rx={0.9} ry={1.3} fill="#0A0610" />
-      <ellipse cy={3.6} rx={1.4} ry={2.6} fill="#0A0610" />
-      <path d="M-0.9 1.4h1.8M-0.8 5.8h1.6" stroke="#C8C0B0" strokeWidth={0.4} strokeDasharray="0.4 0.3" />
-      <path d="M-3.6 -3.6Q0 -5.4 3.6 -3.6" fill="none" stroke={FROST_WHITE} strokeWidth={0.4} opacity={0.6} />
+      <DeadFace eyes={(['open', 'shut', 'mixed', 'hollow'] as Eyes[])[seed % 4]} mouth={seed % 3 ? 'scream' : 'shut'} hair="drowned" />
       {[[lx, -1, -20], [rx, -3, 16]].map(([hx, hy, a], j) => (
         <g key={j} transform={`translate(${num(hx)} ${hy}) rotate(${a}) scale(1.3)`}>
           <path d={PALM} fill={LIVID} />
@@ -584,12 +1039,11 @@ const FIELD = FIELD_ROWS.map(([y, r, step], j) => {
   const xs = Array.from({ length: Math.floor(W / step) }, (_, k) => k * step + noise(k + j * 97 + 5400) * step * 0.8)
   const at = (x: number, k: number): Pt => [x, y + (noise(k + j * 97 + 5500) - 0.5) * r]
   return {
-    heads: xs.map((x, k) => ring(at(x, k), r, r * 1.1)).join(''),
-    collars: xs.map((x, k) => { const [hx, hy] = at(x, k); return `M${num(hx - r * 1.7)} ${num(hy + r)}q${num(r * 1.7)} ${num(-r * 0.9)} ${num(r * 3.4)} 0` }).join(''),
-    mouths: r > 2 ? xs.map((x, k) => ring(add(at(x, k), [0, r * 0.35]), r * 0.22, r * 0.34)).join('') : '',
-    hair: xs.map((x, k) => { const [hx, hy] = at(x, k); return `M${num(hx - r)} ${num(hy - r * 0.1)}a${num(r)} ${num(r * 1.1)} 0 0 1 ${num(2 * r)} 0q${num(-r)} ${num(-r * 0.5)} ${num(-2 * r)} 0Z` }).join(''),
-    eyes: r > 2.4 ? xs.map((x, k) => { const [hx, hy] = at(x, k); return `M${num(hx - r * 0.45)} ${num(hy - r * 0.25)}h${num(r * 0.3)}M${num(hx + r * 0.15)} ${num(hy - r * 0.25)}h${num(r * 0.3)}` }).join('') : '',
-    r,
+    heads: xs.map((x, k) => { const [hx, hy] = at(x, k); return `M${num(hx - r * 0.85)} ${num(hy - r * 0.2)}Q${num(hx - r * 0.95)} ${num(hy - r * 1.25)} ${num(hx)} ${num(hy - r * 1.3)}Q${num(hx + r * 0.95)} ${num(hy - r * 1.25)} ${num(hx + r * 0.85)} ${num(hy - r * 0.2)}Q${num(hx + r * 0.6)} ${num(hy + r * 0.9)} ${num(hx)} ${num(hy + r * 1.05)}Q${num(hx - r * 0.6)} ${num(hy + r * 0.9)} ${num(hx - r * 0.85)} ${num(hy - r * 0.2)}Z` }).join(''),
+    collars: xs.map((x, k) => { const [hx, hy] = at(x, k); return `M${num(hx - r * 1.5)} ${num(hy + r * 1.15)}l${num(r * 0.4)} ${num(-r * 0.45)}l${num(r * 0.35)} ${num(r * 0.3)}l${num(r * 0.4)} ${num(-r * 0.55)}l${num(r * 0.35)} ${num(r * 0.4)}l${num(r * 0.4)} ${num(-r * 0.5)}l${num(r * 0.35)} ${num(r * 0.35)}l${num(r * 0.4)} ${num(-r * 0.45)}l${num(r * 0.35)} ${num(r * 0.6)}Z` }).join(''),
+    mouths: r > 1.2 ? xs.map((x, k) => ring(add(at(x, k), [0, r * 0.5]), r * 0.2, r * 0.32)).join('') : '',
+    hair: xs.map((x, k) => { const [hx, hy] = at(x, k); return `M${num(hx - r * 0.9)} ${num(hy - r * 0.4)}Q${num(hx - r)} ${num(hy - r * 1.45)} ${num(hx)} ${num(hy - r * 1.4)}Q${num(hx + r)} ${num(hy - r * 1.45)} ${num(hx + r * 0.9)} ${num(hy - r * 0.4)}Q${num(hx + r * 0.5)} ${num(hy - r * 0.95)} ${num(hx)} ${num(hy - r * 0.95)}Q${num(hx - r * 0.5)} ${num(hy - r * 0.95)} ${num(hx - r * 0.9)} ${num(hy - r * 0.4)}Z` }).join(''),
+    eyes: r > 1.6 ? xs.map((x, k) => [-1, 1].map((s) => ring(add(at(x, k), [s * r * 0.38, -r * 0.2]), r * 0.2, r * 0.17)).join('')).join('') : '',
   }
 })
 // Seracs: agulhas de gelo do lago (x, altura, largura), uns com um condenado preso dentro.
@@ -604,13 +1058,13 @@ function FarIce({ awake }: { awake: boolean }) {
     <g>
       <rect y={212} width={W} height={92} fill="url(#coc-plain)" />
       <path d={`M0 213.5H${W}`} stroke={FROST_WHITE} strokeWidth={0.6} opacity={0.4} />
-      {FIELD.map(({ heads, collars, mouths, hair, eyes, r }, j) => (
+      {FIELD.map(({ heads, collars, mouths, hair, eyes }, j) => (
         <g key={j} opacity={0.55 + j * 0.06}>
           <path d={heads} fill={j < 3 ? LIVID_DARK : LIVID} />
           <path d={hair} fill="#1A1420" />
           {mouths && <path d={mouths} fill="#120610" />}
-          {eyes && <path d={eyes} stroke="#120610" strokeWidth={num(r * 0.28)} strokeLinecap="round" />}
-          <path d={collars} fill="none" stroke={FROST_WHITE} strokeWidth={num(Math.max(0.4, r * 0.35))} strokeLinecap="round" opacity={0.7} />
+          {eyes && <path d={eyes} fill="#120610" />}
+          <path d={collars} fill={FROST_WHITE} opacity={0.8} />
         </g>
       ))}
       {SERACS.map(({ d, lit, x, h, w }, k) => (
@@ -618,9 +1072,8 @@ function FarIce({ awake }: { awake: boolean }) {
           <path d={d} fill="#2E4A6E" stroke="#8AAAD0" strokeWidth={0.6} />
           <path d={lit} fill="#6A8AB0" opacity={0.5} />
           {k % 2 === 0 && (
-            <g transform={`translate(${x} ${num(254 - h * 0.4)}) rotate(${k * 40 - 30}) scale(${num(w / 30)})`} opacity={0.5}>
-              <path d={BODY} fill={LIVID_DARK} />
-              <path d={ARMS} fill="none" stroke={LIVID_DARK} strokeWidth={2} strokeLinecap="round" />
+            <g transform={`translate(${x} ${num(254 - h * 0.4)}) rotate(${k * 40 - 30}) scale(${num(w / 26)})`} opacity={0.6}>
+              <Corpse pose={k % POSES.length} lit={false} wounded={false} censored />
             </g>
           )}
           <path d={`M${num(x - w * 0.2)} ${num(254 - h)}L${num(x - w * 0.1)} 254`} stroke={FROST_WHITE} strokeWidth={0.8} opacity={0.6} />
@@ -639,44 +1092,18 @@ function FarIce({ awake }: { awake: boolean }) {
  * tapando os olhos como uma viseira de cristal.
  */
 type Grief = 'bowed' | 'scream' | 'chatter' | 'visor'
-const SINNER_SKULL = 'M-4.4 -1Q-5.4 -6 -4.6 -9Q-3 -12.4 0 -12.4Q3 -12.4 4.6 -9Q5.4 -6 4.4 -1Q2 1 0 1Q-2 1 -4.4 -1Z'
-const SINNER_HAIR = 'M-4.8 -6Q-5.6 -11 -2 -12.8Q2 -14 4.8 -10.8Q5.6 -8 4.8 -6L4 -8.6L3 -7.2L2.4 -9.6L1 -8.4L0 -10.2L-1.2 -8.6L-2.4 -9.8L-3 -7.8L-4 -8.8Z'
 // A gola de gelo quebrado onde o pescoço some no lago.
 const ICE_COLLAR = 'M-8 1L-6.4 -2L-5 0.2L-3.6 -2.8L-2 -0.2L0 -1.6L2 0L3.6 -2.6L5 0.2L6.4 -1.8L8 1Z'
 const NEAR_HEADS: [number, number, Grief][] = [[24, 268, 'bowed'], [70, 284, 'scream'], [150, 262, 'visor'], [214, 290, 'chatter'], [276, 270, 'bowed'], [352, 286, 'scream'], [416, 266, 'visor'], [488, 288, 'chatter'], [534, 264, 'scream'], [612, 276, 'visor'], [660, 292, 'bowed']]
 
-function Sinner({ x, y, grief }: { x: number; y: number; grief: Grief }) {
+function Sinner({ x, y, grief, size = 1.35 }: { x: number; y: number; grief: Grief; size?: number }) {
   const tilt = { bowed: 30, scream: 0, chatter: 0, visor: -34 }[grief]
   return (
-    <g transform={`translate(${x} ${y}) scale(1.35)`}>
+    <g transform={`translate(${x} ${y}) scale(${size})`}>
       <g transform={`rotate(${tilt} 0 -2)`}>
-        <path d={SINNER_SKULL} fill={LIVID} stroke="#2A2030" strokeWidth={0.4} />
-        <path d="M-3.4 -4Q-2.6 -2.4 -1.6 -2.2M3.4 -4Q2.6 -2.4 1.6 -2.2" fill="none" stroke={LIVID_DARK} strokeWidth={0.5} />
-        <path d={SINNER_HAIR} fill="#1E1824" />
-        <path d="M-3.6 -11.4l0.4 1M-1 -12.6l0.2 1.2M1.6 -12.4l-0.2 1.2M3.8 -10.8l-0.6 1" stroke={FROST_WHITE} strokeWidth={0.5} strokeLinecap="round" />
-        <path d="M-3.2 -7.8L-0.8 -7.1M3.2 -7.8L0.8 -7.1" stroke="#1E1824" strokeWidth={0.6} strokeLinecap="round" />
-        {grief === 'visor' ? (
-          <path d="M-3.6 -7.4Q0 -8.6 3.6 -7.4L3.2 -5.2Q0 -4.4 -3.2 -5.2Z" fill="#D8ECFF" stroke="#FFFFFF" strokeWidth={0.3} opacity={0.9} />
-        ) : (
-          <g>
-            <ellipse cx={-1.7} cy={-6.4} rx={0.9} ry={1} fill="#0A0610" />
-            <ellipse cx={1.7} cy={-6.4} rx={0.9} ry={1} fill="#0A0610" />
-            <path d="M-1.7 -5.4v2M1.7 -5.4v1.6" stroke={FROST_WHITE} strokeWidth={0.5} strokeLinecap="round" />
-          </g>
-        )}
-        {grief === 'scream' && (
-          <g>
-            <ellipse cy={-2.6} rx={1.4} ry={2.2} fill="#0A0610" />
-            <path d="M-0.9 -4.4h1.8M-0.9 -0.8h1.8" stroke="#C8C0B0" strokeWidth={0.4} strokeDasharray="0.4 0.3" />
-          </g>
-        )}
-        {grief === 'chatter' && (
-          <g className={STILL ? undefined : 'coc-chatter'}>
-            <path d="M-1.8 -3.4h3.6v1.2h-3.6Z" fill="#0A0610" />
-            <path d="M-1.4 -3.4v1.2M-0.4 -3.4v1.2M0.6 -3.4v1.2M1.4 -3.4v1.2" stroke="#E8E0D0" strokeWidth={0.4} />
-          </g>
-        )}
-        {grief === 'bowed' && <path d="M-1.2 -3.2q1.2 0.6 2.4 0" fill="none" stroke="#0A0610" strokeWidth={0.5} />}
+        <g transform="translate(0 -5.6) scale(0.72)">
+          <DeadFace eyes={grief === 'visor' ? 'visor' : grief === 'bowed' ? 'shut' : 'open'} mouth={grief === 'scream' ? 'scream' : grief === 'chatter' ? 'chatter' : 'shut'} hair="stiff" tears={grief !== 'visor'} />
+        </g>
       </g>
       <path d={ICE_COLLAR} fill={FROST_WHITE} opacity={0.9} />
       <path d="M-7 1.6Q0 0 7 1.6" stroke="#4A6A90" strokeWidth={0.6} opacity={0.6} />
@@ -684,29 +1111,24 @@ function Sinner({ x, y, grief }: { x: number; y: number; grief: Grief }) {
   )
 }
 
-// Mãos para fora do gelo, arranhando o ar: base, giro e tamanho.
+// Mãos para fora do gelo, arranhando o ar (as mesmas da isca, menores): base, giro e tamanho.
 const HANDS: [number, number, number, number][] = [[110, 276, -14, 1], [250, 280, 10, 0.9], [386, 274, -6, 1.1], [574, 282, 16, 0.9], [640, 270, -20, 0.8]]
-function Hand({ x, y, turn, k }: { x: number; y: number; turn: number; k: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${k})`}>
-      <path d="M-2 0L-1.6 -11Q0 -12.4 1.6 -11L2 0Z" fill={LIVID} stroke="#2A2030" strokeWidth={0.4} />
-      <path d="M-2.4 -11Q-3 -14 -1.6 -15.4Q0 -16 1.8 -15.2Q3 -13.6 2.4 -11Z" fill={LIVID} />
-      <path d="M-1.8 -15L-3.6 -19.2L-4.6 -18.6M-0.6 -15.6L-1 -20.6L-2 -21M0.6 -15.6L1.2 -20.4L0.4 -21.4M1.8 -15L3.4 -18.6L2.8 -19.8M2.4 -12.4L4.6 -13.4L5 -14.6" fill="none" stroke={LIVID} strokeWidth={0.9} strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M-1.6 -6Q0 -6.8 1.6 -6M-1.4 -9Q0 -9.6 1.4 -9" stroke={FROST_WHITE} strokeWidth={0.5} opacity={0.7} />
-      <path d="M-6 0.6Q0 -1.6 6 0.6" stroke={FROST_WHITE} strokeWidth={1.2} strokeLinecap="round" />
-    </g>
-  )
-}
 
 // Pernas para fora do gelo, de cabeça para baixo, com os pés roxos.
 const LEGS_OUT: Pt[] = [[132, 290], [312, 262], [450, 294], [544, 272]]
 function Legs({ at: [x, y] }: { at: Pt }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <path d="M-3 0L-4 -13L-6.4 -15M3 0L4.4 -12L7.4 -14" fill="none" stroke={LIVID} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M-6.4 -15l-2 -0.6M7.4 -14l2 -0.4" stroke={LIVID_DARK} strokeWidth={1.6} strokeLinecap="round" />
-      <path d="M-4.6 -9h1.6M3.4 -8h1.8" stroke={FROST_WHITE} strokeWidth={0.6} />
-      <path d="M-8 0.6Q0 -1.6 8 0.6" stroke={FROST_WHITE} strokeWidth={1.2} strokeLinecap="round" />
+      <path d="M-4.4 0L-4.6 -6Q-5 -9.6 -4.2 -13H-2Q-2.6 -9.6 -2.2 -6.4L-1.8 0Z" fill={LIVID} stroke={DEAD_INK} strokeWidth={0.3} />
+      <path d="M1.8 0L2.4 -5.6Q3 -9 4.4 -12L6.4 -11Q4.8 -8.4 4.4 -5.8L4.4 0Z" fill={LIVID} stroke={DEAD_INK} strokeWidth={0.3} />
+      <path d="M-4.2 -13Q-6.8 -13.4 -8 -14.8Q-6.6 -16.2 -3.4 -15.4Q-1.8 -14.6 -2 -13Z" fill={LIVID} stroke={DEAD_INK} strokeWidth={0.3} />
+      <path d="M4.4 -12Q6.4 -14.2 8.8 -14.8Q9.6 -13.4 8 -12.2Q7 -11 6.4 -11Z" fill={LIVID} stroke={DEAD_INK} strokeWidth={0.3} />
+      <path d="M-7.8 -14.8l-0.8 -0.2M-7.4 -15.4l-0.6 -0.6M-6.6 -15.8l-0.3 -0.7M8.8 -14.8l0.7 -0.4M9.3 -14l0.8 -0.1M9.4 -13.3l0.7 0.2" stroke="#14080E" strokeWidth={0.6} strokeLinecap="round" />
+      <path d="M-3.8 -6.4Q-3.2 -5.6 -2.4 -6.4M2.8 -5.4Q3.6 -4.8 4.2 -5.6M-3.6 -12.4Q-3 -11.6 -2.4 -12.4" fill="none" stroke={LIVID_DARK} strokeWidth={0.35} />
+      <path d={blob([-3.4, -14.6], 1.4, 0.7, 6500, 0.5)} fill="#2A1A34" opacity={0.7} />
+      <path d={blob([7.2, -13.4], 1.4, 0.7, 6501, 0.5)} fill="#2A1A34" opacity={0.7} />
+      <path d="M-4.5 -10v-2.4M4.8 -8.4l0.8 -2M2.6 -3v-2" stroke={FROST_WHITE} strokeWidth={0.5} strokeLinecap="round" opacity={0.8} />
+      <path d={ICE_COLLAR} transform="scale(0.9 0.8)" fill={FROST_WHITE} opacity={0.9} />
     </g>
   )
 }
@@ -769,7 +1191,7 @@ function NearIce({ awake, censored }: { awake: boolean; censored: boolean }) {
       {LEGS_OUT.map((at, k) => <Legs key={k} at={at} />)}
       {BONES.map(([x, y, turn], k) => <Bones key={k} x={x} y={y} turn={turn} />)}
       {NEAR_HEADS.map(([x, y, grief], k) => <Sinner key={k} x={x} y={y} grief={grief} />)}
-      {HANDS.map(([x, y, turn, k], j) => <Hand key={j} x={x} y={y} turn={turn} k={k} />)}
+      {HANDS.map(([x, y, turn, k], j) => <Reacher key={j} x={x} y={y} turn={turn} k={k * 0.62} censored={censored} />)}
       <Brothers />
       <Bocca censored={censored} />
       {awake && <path d="M150 262L200 266L230 263M430 266L470 270L500 268M40 284L90 280" fill="none" stroke="#FF3A1A" strokeWidth={0.9} opacity={0.5} />}
@@ -802,8 +1224,7 @@ function Floor({ awake, censored }: { awake: boolean; censored: boolean }) {
       <rect y={FLOOR} width={W} height={H - FLOOR} fill="url(#coc-floor)" />
       {JUDECCA.map(([x, y, turn, k], j) => (
         <g key={j} transform={`translate(${x} ${y}) rotate(${turn}) scale(${k})`} opacity={0.35}>
-          <path d={BODY} fill={awake ? '#4A0A0A' : '#1A2C48'} />
-          <path d={ARMS} fill="none" stroke={awake ? '#4A0A0A' : '#1A2C48'} strokeWidth={2} strokeLinecap="round" />
+          <Corpse pose={(j + 2) % POSES.length} lit={awake} wounded={false} censored={censored} />
         </g>
       ))}
       {!censored && <path d={blob([300, 322], 40, 5, 5900, 0.7)} fill={FROZEN_BLOOD} opacity={0.3} />}

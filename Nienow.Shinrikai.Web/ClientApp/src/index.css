@@ -2455,6 +2455,13 @@ details { margin-top: 0.75rem; }
 .abaddon-wake .abaddon-slab { animation: barrow-out 0.5s ease-in 0.15s forwards; }
 .abaddon-wake .abaddon-traitor { animation: abaddon-traitor 0.9s ease-in forwards; }
 @keyframes abaddon-traitor { to { translate: -20px 60px; rotate: -60deg; opacity: 0; } }
+/* Virgílio com Dante nas costas: um instante parado, a travessia até a pata dianteira (x 300 no chão) e a descida por ela. */
+.abaddon-wake .abaddon-poets { animation: abaddon-climbdown 2s ease-in-out forwards; }
+.abaddon-sleep .abaddon-poets { animation: abaddon-climbdown 1.6s ease-in-out reverse backwards; }
+@keyframes abaddon-climbdown { 0%, 10% { translate: 0 0; opacity: 1; } 55% { translate: 225px 44px; } 78% { translate: 240px 62px; opacity: 1; } 100% { translate: 250px 86px; opacity: 0; } }
+.abaddon-wake .abaddon-stride, .abaddon-sleep .abaddon-stride { transform-box: fill-box; transform-origin: 50% 100%; animation: abaddon-stride 0.24s ease-in-out 0.2s 4 alternate; }
+.abaddon-sleep .abaddon-stride { animation-delay: 0.6s; }
+@keyframes abaddon-stride { to { translate: 0 -1.4px; rotate: 4deg; } }
 .abaddon-ice.abaddon-wake { animation: barrow-out 0.6s ease-in 2.1s forwards; }
 .abaddon-ice.abaddon-sleep { animation: barrow-in 1.4s ease-out backwards; }
 @media (prefers-reduced-motion: reduce) { .abaddon-lair * { animation: none !important; } }
