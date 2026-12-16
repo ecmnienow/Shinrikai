@@ -2,6 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type
 import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, polar, pt, samples, STILL, wrap, type Pt } from './art'
 import { BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GAIT_PHASES, gaitPose, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
 import { Keihin } from './Keihin'
+import { Rampage } from './KeihinRampage'
 import { lerp, oval, ribLine, tube, turn, type Art } from './Skeleton'
 
 /**
@@ -2917,6 +2918,7 @@ function Scene({ s, n, drop, speed, background = true }: { s: number; n: number;
     <>
       <Defs />
       {background ? <Keihin s={s} speed={speed} /> : <g data-cyber-scene-placeholder="true" />}
+      {background && s < 4 && <Rampage s={s} speed={speed} />}
       <svg overflow="visible">
         {drop.n === n && n <= MOVING && n > drop.lo && <Pile key={`${drop.lo}-${n}`} pieces={PIECES.filter((p) => p.from > drop.lo && p.from <= n)} n={n} speed={speed} />}
         <Pile key="cyber-still-pile" pieces={still} n={n} />

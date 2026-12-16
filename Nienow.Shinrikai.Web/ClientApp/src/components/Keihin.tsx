@@ -5,12 +5,16 @@ import { Layer } from './Graveyard'
 /**
  * Zona industrial de Keihin (京浜工業地帯), na baía de Tóquio entre Kawasaki e Yokohama, à noite: o "kōjō yakei", a
  * paisagem das refinarias acesas que se visita de barco. Por ela o dragão cibernético caminha, saído da doca da
- * fábrica onde foi montado. Ao fundo, sob o céu alaranjado pela poluição, as torres de destilação com as plataformas
- * acesas, as chaminés listradas com a luz vermelha de aviação, as esferas de gás, a torre do flare com a chama e o
- * reflexo das luzes no canal; no meio, o cais com os tanques, a tubovia sobre cavaletes, os postes de sódio e as placas
+ * fábrica onde foi montado. Ao fundo, sob o céu alaranjado pela poluição, o casario da fábrica com as janelas acesas
+ * em andares, os galpões de telhado de serra, as caixas-d'água e as antenas, as torres de destilação com as plataformas
+ * acesas, as chaminés listradas com a luz vermelha de aviação, as esferas de gás, o guindaste de contêiner, a torre do
+ * flare com a chama e o reflexo das luzes no canal; mais longe, os prédios da outra margem, a ponte estaiada na névoa
+ * e um avião descendo para Haneda; no canal, um petroleiro passando devagar; no meio, o cais com os tanques, a tubovia
+ * sobre cavaletes com as válvulas, o contêiner, o caminhão-tanque com a placa 危, os tambores em paletes, os postes de sódio e as placas
  * 高圧ガス (gás de alta pressão), 火気厳禁 (proibido fogo) e 危険 (perigo); mais perto, a cerca de tela com 立入禁止
- * (entrada proibida) e o transformador; na frente, o concreto molhado com a faixa amarela, poças com o reflexo do neon,
- * porcas e parafusos soltos. Chove fino. A cada faixa de dano o alarme gira mais (giroflex nos tanques e o céu tingido de
+ * (entrada proibida), os cones de obra, a máquina de bebidas acesa e o transformador; na frente, o concreto molhado com
+ * a faixa amarela, a canaleta de drenagem, poças com o reflexo do neon e porcas soltas. Chove fino, respingando no chão
+ * e nas poças. A cada faixa de dano o alarme gira mais (giroflex nos tanques e o céu tingido de
  * vermelho), o flare cresce, o vapor escapa, o transformador solta faíscas e um cano rompido pega fogo; derrotado, o
  * alarme cala e só o vapor sobe. Calmo (calm, na isca), a fábrica só trabalha: luzes acesas, flare baixo, sem alarme.
  * As camadas correm em parallax (Layer).
@@ -32,28 +36,114 @@ const CHIMNEYS = [[92, 6, 120], [246, 7, 134], [368, 5, 106], [520, 6, 142], [64
 const SPHERES = [[196, 15], [228, 12], [466, 17], [500, 13]]
 const FLARE_X = 566
 const FLARE_TOP = 104
-// Casario baixo da fábrica na linha do horizonte, em degraus, com as pontas na mesma altura para emendar.
-const SKYLINE = (() => {
-  let x = 0
-  const steps: string[] = []
-  for (let k = 0; x < W; k++) {
-    const w = 14 + noise(k + 3000) * 26
-    steps.push(`H${num(Math.min(W, x))}V${num(HORIZON - 6 - noise(k + 3010) * 18)}`)
-    x += w
+// Guindaste de contêiner (pórtico) no cais do outro lado do canal, com a lança baixada sobre a água.
+const CRANE_X = 330
+// Prédios (x, largura, altura) lado a lado a partir de x0, com vão entre eles; a semente separa uma fileira da outra.
+type Block = [number, number, number]
+function blocks(seed: number, x0: number, width: [number, number], height: [number, number], gap: number) {
+  const out: Block[] = []
+  for (let k = 0, x = x0; x < W; k++) {
+    const w = width[0] + noise(k + seed) * width[1]
+    out.push([x, Math.min(w, W - x), height[0] + noise(k + seed + 10) * height[1]])
+    x += w + noise(k + seed + 20) * gap
   }
-  return `M0 ${HORIZON}V${HORIZON - 10}${steps.join('')}H${W}V${HORIZON}Z`
-})()
-// Luzes das estruturas: (x, y, branca?) espalhadas nas torres e chaminés, e as do casario.
-const LIGHTS: [number, number, boolean][] = [
-  ...TOWERS.flatMap(([x, w, h], k) => samples(Math.floor(h / 8)).slice(1, -1).map((u, j): [number, number, boolean] => [x + (noise(k * 31 + j) - 0.5) * w * 1.6, HORIZON - u * h, noise(k * 31 + j + 7) > 0.65])),
-  ...samples(70).map((u, k): [number, number, boolean] => [u * W, HORIZON - 3 - noise(k + 3100) * 14, noise(k + 3120) > 0.75]),
-]
+  return out
+}
+// Janelas acesas, uma trilha por tom (sódio, branco, fluorescente): cada andar tem a sua chance de estar aceso e um tom
+// só, então as janelas se agrupam em andares de escritório e galpões apagados, como num prédio de verdade.
+function windows(list: Block[], seed: number, pitch: number, lit: number) {
+  const d = ['', '', '']
+  list.forEach(([x, w, h], k) => {
+    for (let y = HORIZON - h + 2.5; y < HORIZON - 2; y += pitch) {
+      const floor = noise(k * 13 + y + seed)
+      for (let c = x + 1.8; c < x + w - 2.4; c += pitch * 0.85) {
+        if (noise(k * 97 + y * 11 + c + seed) < floor * lit) d[Math.floor(noise(k * 7 + y + seed + 5) * 2.99)] += `M${num(c)} ${num(y)}h${num(pitch * 0.45)}`
+      }
+    }
+  })
+  return d
+}
+// Casario baixo da fábrica na linha do horizonte e, mais longe na névoa, os prédios da outra margem.
+const HOUSES = blocks(3000, 0, [14, 26], [6, 18], 0)
+const DISTANT = blocks(3300, -4, [8, 16], [16, 30], 30)
+const HOUSE_WINDOWS = windows(HOUSES, 3200, 3, 0.75)
+const DISTANT_WINDOWS = windows(DISTANT, 3350, 2.6, 0.45)
+const WINDOW_TINTS = [SODIUM, '#D8E4F0', '#BFE8D0']
+// Luzes das estruturas: (x, y, branca?) espalhadas nas torres de destilação.
+const LIGHTS = TOWERS.flatMap(([x, w, h], k) => samples(Math.floor(h / 8)).slice(1, -1).map((u, j): [number, number, boolean] => [x + (noise(k * 31 + j) - 0.5) * w * 1.6, HORIZON - u * h, noise(k * 31 + j + 7) > 0.65]))
+// Reflexo no canal: as luzes das torres e uma por prédio do casario.
+const GLINTS = [...LIGHTS.map(([x]) => x), ...HOUSES.map(([x, w]) => x + w / 2)]
+
+// Casario: o bloco com a borda acesa pelo sódio de baixo, as janelas e, em cima, o que cada prédio tem: telhado de
+// serra com os vidros voltados para o norte (galpão), caixa-d'água sobre pernas, antena com a luz vermelha, ou as
+// condensadoras do ar-condicionado atrás da platibanda.
+function Houses() {
+  return (
+    <g>
+      {HOUSES.map(([x, w, h], k) => {
+        const top = HORIZON - h
+        const kind = noise(k + 3260)
+        const teeth = Math.floor(w / 5)
+        return (
+          <g key={k}>
+            <rect x={x} y={top} width={w + 0.3} height={h} fill={STRUCT} />
+            {kind < 0.24 && (
+              <>
+                <path d={`M${x} ${top}${samples(teeth).slice(1).map((u) => `L${num(x + u * teeth * 5 - 5)} ${top - 3}L${num(x + u * teeth * 5)} ${top}`).join('')}Z`} fill={STRUCT} />
+                <path d={samples(teeth).slice(0, -1).map((u) => `M${num(x + u * teeth * 5)} ${top - 2.6}V${top - 0.3}`).join('')} stroke="#BFD8E8" strokeWidth={0.6} opacity={0.35} />
+              </>
+            )}
+            {kind >= 0.24 && kind < 0.4 && (
+              <g fill={STRUCT} stroke={STRUCT}>
+                <path d={`M${x + w * 0.3} ${top}V${top - 3}M${x + w * 0.3 + 4} ${top}V${top - 3}`} strokeWidth={0.6} />
+                <rect x={x + w * 0.3 - 0.6} y={top - 7} width={5.2} height={4} rx={1.2} />
+                <path d={`M${x + w * 0.3 + 0.2} ${top - 6.6}H${x + w * 0.3 + 3.8}`} stroke={SODIUM} strokeWidth={0.4} opacity={0.25} />
+              </g>
+            )}
+            {kind >= 0.4 && kind < 0.52 && (
+              <>
+                <path d={`M${x + w * 0.7} ${top}V${top - 10}M${x + w * 0.7 - 2} ${top - 6}H${x + w * 0.7 + 2}M${x + w * 0.7 - 1.4} ${top - 8.4}H${x + w * 0.7 + 1.4}`} stroke={STRUCT} strokeWidth={0.6} />
+                <circle cx={x + w * 0.7} cy={top - 10.4} r={0.7} fill="#FF3030">
+                  {!STILL && <animate attributeName="opacity" values="1;0.15;1" dur={`${num(1.4 + noise(k + 3270) * 1.2)}s`} repeatCount="indefinite" />}
+                </circle>
+              </>
+            )}
+            {kind >= 0.52 && kind < 0.8 && [0.2, 0.42, 0.64].slice(0, 1 + Math.floor(w / 12)).map((u) => <rect key={u} x={num(x + u * w)} y={top - 1.6} width={2.6} height={1.6} fill={STRUCT} />)}
+            {kind >= 0.24 && <rect x={x} y={top - 0.8} width={w + 0.3} height={0.8} fill={STRUCT} />}
+            <path d={`M${x} ${top - (kind >= 0.24 ? 0.6 : 0)}H${x + w}`} stroke={SODIUM} strokeWidth={0.4} opacity={0.2} />
+          </g>
+        )
+      })}
+      {HOUSE_WINDOWS.map((d, k) => <path key={k} d={d} stroke={WINDOW_TINTS[k]} strokeWidth={1.1} opacity={0.7} />)}
+    </g>
+  )
+}
+
+// Prédios da outra margem, apagados pela névoa: só a silhueta, as janelas fracas e a luz de aviação nos mais altos.
+function Distant() {
+  return (
+    <g>
+      {DISTANT.map(([x, w, h], k) => (
+        <g key={k}>
+          <rect x={x} y={HORIZON - h} width={w} height={h} fill="#141A28" />
+          <path d={`M${x} ${HORIZON - h + 0.3}H${x + w}`} stroke="#2A3248" strokeWidth={0.6} />
+          {h > 40 && (
+            <circle cx={x + w / 2} cy={HORIZON - h - 1} r={0.8} fill="#FF3030">
+              {!STILL && <animate attributeName="opacity" values="1;0.1;1" dur="2.4s" begin={`${num(-noise(k + 3360) * 2)}s`} repeatCount="indefinite" />}
+            </circle>
+          )}
+        </g>
+      ))}
+      {DISTANT_WINDOWS.map((d, k) => <path key={k} d={d} stroke={WINDOW_TINTS[k]} strokeWidth={0.9} opacity={0.28} />)}
+    </g>
+  )
+}
 
 function FarLayer({ s, calm }: { s: number; calm?: boolean }) {
   const flare = calm || s === 4 ? 0.6 : 0.9 + Math.min(s, 3) * 0.35
   return (
     <g>
-      <path d={SKYLINE} fill={STRUCT} />
+      <Houses />
       {SPHERES.map(([x, r], k) => (
         <g key={k} fill={STRUCT}>
           <path d={`M${x - r * 0.7} ${HORIZON}L${x - r * 0.5} ${HORIZON - r - 6}M${x + r * 0.7} ${HORIZON}L${x + r * 0.5} ${HORIZON - r - 6}M${x} ${HORIZON}V${HORIZON - 8}`} stroke={STRUCT} strokeWidth={1.6} />
@@ -65,22 +155,55 @@ function FarLayer({ s, calm }: { s: number; calm?: boolean }) {
       {TOWERS.map(([x, w, h], k) => (
         <g key={k}>
           <path d={`M${x - w / 2} ${HORIZON}V${HORIZON - h + 4}Q${x} ${HORIZON - h - 3} ${x + w / 2} ${HORIZON - h + 4}V${HORIZON}Z`} fill={STRUCT} />
+          {/* Plataformas com o guarda-corpo, e o sódio de baixo recortando a borda direita e o topo. */}
           <path d={samples(Math.floor(h / 16)).slice(1, -1).map((u) => `M${num(x - w / 2 - 3)} ${num(HORIZON - u * h)}H${num(x + w / 2 + 3)}`).join('')} stroke="#3A2E28" strokeWidth={0.8} />
+          <path d={samples(Math.floor(h / 16)).slice(1, -1).map((u) => `M${num(x - w / 2 - 3)} ${num(HORIZON - u * h - 2)}H${num(x + w / 2 + 3)}`).join('')} stroke="#3A2E28" strokeWidth={0.6} strokeDasharray="0.4 1.4" />
           <path d={`M${x + w / 2 + 1.5} ${HORIZON}V${HORIZON - h + 8}`} stroke="#2A2420" strokeWidth={0.6} strokeDasharray="1 1.4" />
+          <path d={`M${x + w / 2 - 0.3} ${HORIZON - 8}V${HORIZON - h + 4}Q${x + w * 0.3} ${HORIZON - h - 1.6} ${x} ${HORIZON - h - 0.6}`} fill="none" stroke={SODIUM} strokeWidth={0.5} opacity={0.28} />
         </g>
       ))}
       {CHIMNEYS.map(([x, w, h], k) => (
         <g key={k}>
           <path d={`M${x - w / 2 - 1} ${HORIZON}L${x - w / 2} ${HORIZON - h}H${x + w / 2}L${x + w / 2 + 1} ${HORIZON}Z`} fill={STRUCT} />
-          {/* Faixas vermelhas e brancas do alto, mal acesas pelo sódio. */}
+          {/* Faixas vermelhas e brancas do alto, mal acesas pelo sódio, a plataforma de inspeção e a borda acesa. */}
           {[0, 1, 2].map((b) => <rect key={b} x={x - w / 2} y={HORIZON - h + 4 + b * 10} width={w} height={5} fill={b % 2 ? '#3A3A40' : '#4A1A1A'} opacity={0.8} />)}
+          <path d={`M${x - w / 2 - 2.5} ${HORIZON - h + 36}H${x + w / 2 + 2.5}`} stroke={STRUCT} strokeWidth={1.4} />
+          <path d={`M${x - w / 2 - 2.5} ${HORIZON - h + 34}H${x + w / 2 + 2.5}`} stroke="#2A2420" strokeWidth={0.5} strokeDasharray="0.4 1.2" />
+          <path d={`M${x + w / 2 + 0.6} ${HORIZON - 6}L${x + w / 2 - 0.2} ${HORIZON - h + 2}`} stroke={SODIUM} strokeWidth={0.5} opacity={0.22} />
           <circle cx={x} cy={HORIZON - h - 1.5} r={1.4} fill="#FF3030">
             {!STILL && <animate attributeName="opacity" values="1;0.15;1" dur={`${num(1.6 + noise(k + 3200) * 0.8)}s`} repeatCount="indefinite" />}
           </circle>
-          {/* Fumaça clara que o vento deita para trás. */}
-          <path d={blob([x + 26, HORIZON - h - 10], 30, 6, 3300 + k * 9, 0.4)} fill="#5A5048" opacity={0.18} />
+          {/* Fumaça que sai em baforadas e o vento deita para a direita, crescendo e sumindo. */}
+          {STILL ? (
+            <path d={blob([x + 26, HORIZON - h - 10], 30, 6, 3300 + k * 9, 0.4)} fill="#6A5E56" opacity={0.18} />
+          ) : (
+            [0, 1, 2].map((j) => (
+              <g key={j} opacity={0}>
+                <animate attributeName="opacity" values="0;0.9;0" dur="9s" begin={`${num(-j * 3 - k * 1.3)}s`} repeatCount="indefinite" />
+                <animateTransform attributeName="transform" type="translate" values={`${x} ${HORIZON - h - 3};${x + 46} ${HORIZON - h - 18}`} dur="9s" begin={`${num(-j * 3 - k * 1.3)}s`} repeatCount="indefinite" />
+                <g>
+                  <animateTransform attributeName="transform" type="scale" values="0.4;1.8" dur="9s" begin={`${num(-j * 3 - k * 1.3)}s`} repeatCount="indefinite" />
+                  <ellipse rx={10} ry={5.5} fill="url(#keihin-smoke)" />
+                </g>
+              </g>
+            ))
+          )}
         </g>
       ))}
+      {/* Pórtico do guindaste: pernas, viga, lança com o carro e o spreader pendurado, e os estais até o topo. */}
+      <g stroke={STRUCT} fill="none" strokeLinecap="square">
+        <path d={`M${CRANE_X - 10} ${HORIZON}V${HORIZON - 58}M${CRANE_X + 12} ${HORIZON}V${HORIZON - 58}M${CRANE_X - 12} ${HORIZON - 58}H${CRANE_X + 14}`} strokeWidth={1.6} />
+        <path d={`M${CRANE_X - 10} ${HORIZON - 24}L${CRANE_X + 12} ${HORIZON - 52}M${CRANE_X + 12} ${HORIZON - 24}L${CRANE_X - 10} ${HORIZON - 52}`} strokeWidth={0.7} />
+        <path d={`M${CRANE_X - 46} ${HORIZON - 63}H${CRANE_X + 30}`} strokeWidth={2.4} />
+        <path d={`M${CRANE_X} ${HORIZON - 58}L${CRANE_X + 3} ${HORIZON - 86}L${CRANE_X + 12} ${HORIZON - 58}M${CRANE_X + 3} ${HORIZON - 86}L${CRANE_X - 46} ${HORIZON - 63}M${CRANE_X + 3} ${HORIZON - 86}L${CRANE_X - 22} ${HORIZON - 63}M${CRANE_X + 3} ${HORIZON - 86}L${CRANE_X + 30} ${HORIZON - 63}`} strokeWidth={0.7} />
+        <path d={`M${CRANE_X - 31} ${HORIZON - 61}V${HORIZON - 42}M${CRANE_X - 27} ${HORIZON - 61}V${HORIZON - 42}`} strokeWidth={0.4} />
+        <rect x={CRANE_X - 33} y={HORIZON - 42} width={8} height={2.4} fill={STRUCT} strokeWidth={0.4} />
+        <rect x={CRANE_X - 33} y={HORIZON - 65} width={8} height={4} fill={STRUCT} strokeWidth={0.4} />
+      </g>
+      {[-42, -30, -14, 2, 18, 28].map((dx) => <circle key={dx} cx={CRANE_X + dx} cy={HORIZON - 63} r={0.6} fill={WHITE} opacity={0.8} />)}
+      <circle cx={CRANE_X + 3} cy={HORIZON - 87.5} r={1.3} fill="#FF3030">
+        {!STILL && <animate attributeName="opacity" values="1;0.15;1" dur="2.1s" repeatCount="indefinite" />}
+      </circle>
       {/* Torre do flare em treliça, com a chama no alto (maior quanto mais o alarme sobe). */}
       <g stroke={STRUCT} strokeWidth={1.4} fill="none">
         <path d={`M${FLARE_X - 9} ${HORIZON}L${FLARE_X - 2} ${FLARE_TOP}M${FLARE_X + 9} ${HORIZON}L${FLARE_X + 2} ${FLARE_TOP}`} />
@@ -96,13 +219,94 @@ function FarLayer({ s, calm }: { s: number; calm?: boolean }) {
       {LIGHTS.map(([x, y, white], k) => <circle key={k} cx={num(x)} cy={num(y)} r={white ? 0.7 : 0.9} fill={white ? WHITE : SODIUM} opacity={num(0.55 + noise(k + 3400) * 0.45)} />)}
       {/* Reflexo das luzes no canal, em riscos que tremem com a água. */}
       <g stroke={SODIUM} strokeLinecap="round" opacity={0.35}>
-        {LIGHTS.filter((_, k) => k % 3 === 0).map(([x], k) => (
+        {GLINTS.filter((_, k) => k % 2 === 0).map((x, k) => (
           <path key={k} d={`M${num(x)} ${HORIZON + 3 + noise(k + 3500) * 4}v${num(4 + noise(k + 3510) * 10)}`} strokeWidth={0.9} strokeDasharray="2 1.6">
             {!STILL && <animate attributeName="stroke-dashoffset" values="0;3.6" dur={`${num(0.8 + noise(k + 3520) * 0.8)}s`} repeatCount="indefinite" />}
           </path>
         ))}
       </g>
       <path d={`M${FLARE_X - 8} ${HORIZON + 4}h16l6 28h-28Z`} fill="#FF8A2A" opacity={0.12 * flare} />
+    </g>
+  )
+}
+
+// Ponte estaiada atravessando a baía ao longe, apagada pela névoa: os dois pilares, o tabuleiro com a fileira de sódio,
+// os estais em leque (os de cima vão mais longe) com as luzes brancas, e a luz de aviação no alto de cada pilar.
+const PYLONS = [96, 262]
+const DECK = HORIZON - 16
+const HAZE = '#1E2638'
+const STAYS = PYLONS.flatMap((x) => samples(7).slice(1).flatMap((u) => [-1, 1].map((side): [Pt, Pt] => [[x, HORIZON - 96 + (1 - u) * 24], [x + side * u * 76, DECK]])))
+function Bridge() {
+  return (
+    <g>
+      <path d={`M-20 ${DECK}H380`} stroke={HAZE} strokeWidth={2.4} />
+      <path d={STAYS.map(([a, b]) => `M${num(a[0])} ${num(a[1])}L${num(b[0])} ${num(b[1])}`).join('')} stroke={HAZE} strokeWidth={0.5} />
+      {PYLONS.map((x) => <path key={x} d={`M${x - 2.6} ${HORIZON}L${x - 1.4} ${HORIZON - 100}H${x + 1.4}L${x + 2.6} ${HORIZON}Z`} fill={HAZE} />)}
+      {samples(50).map((u) => <circle key={u} cx={num(-20 + u * 400)} cy={DECK - 1.6} r={0.5} fill={SODIUM} opacity={0.45} />)}
+      {STAYS.map(([a, b], k) => <circle key={k} cx={num((a[0] + b[0]) / 2)} cy={num((a[1] + b[1]) / 2)} r={0.4} fill={WHITE} opacity={0.4} />)}
+      {PYLONS.map((x, k) => (
+        <circle key={x} cx={x} cy={HORIZON - 101.5} r={1.1} fill="#FF3030">
+          {!STILL && <animate attributeName="opacity" values="1;0.15;1" dur="1.8s" begin={`${-k * 0.9}s`} repeatCount="indefinite" />}
+        </circle>
+      ))}
+    </g>
+  )
+}
+
+// Avião descendo para Haneda do outro lado da baía: cruza o céu a cada 70 s, com o farol de pouso, o estroboscópio
+// branco e a luz vermelha.
+function Plane() {
+  if (STILL) return null
+  return (
+    <g opacity={0}>
+      <animate attributeName="opacity" values="0;0.9;0.9;0;0" keyTimes="0;0.04;0.5;0.56;1" dur="70s" begin="-20s" repeatCount="indefinite" />
+      <animateTransform attributeName="transform" type="translate" values={`${W + 20} 34;-40 108;-40 108`} keyTimes="0;0.56;1" dur="70s" begin="-20s" repeatCount="indefinite" />
+      <ellipse cx={-7} cy={0.8} rx={6} ry={2.4} fill="url(#keihin-glint)" />
+      <path d="M-4.4 0.6H3.6L5 -0.8H4L3.4 0H-3.8Z" fill="#1E2432" />
+      <path d="M-0.6 0.4L1.6 1.8H2.4L1.2 0.4Z" fill="#1E2432" />
+      <circle cx={-4.6} cy={0.6} r={0.7} fill={WHITE} />
+      <circle cx={0.2} cy={-0.2} r={0.5} fill="#FF3030">
+        <animate attributeName="opacity" values="1;0.1;1" dur="1.4s" repeatCount="indefinite" />
+      </circle>
+      <circle cx={1.4} cy={1.6} r={0.6} fill={WHITE} opacity={0}>
+        <animate attributeName="opacity" values="0;1;0;0" keyTimes="0;0.04;0.1;1" dur="1.1s" repeatCount="indefinite" />
+      </circle>
+    </g>
+  )
+}
+
+// Petroleiro saindo devagar pelo canal, navegando por conta própria (alheio ao passo do dragão): casco com o vermelho da
+// linha d'água, a tubulação do convés com as luzes, o castelo de popa com as janelas acesas, a chaminé e os mastros.
+const SAIL = 240
+const PORTHOLES = samples(5).flatMap((u, j) => [-22, -18.4, -14.8].map((y, r): [number, number, boolean] => [86 + u * 13, y, noise(j * 7 + r + 3950) > 0.3]))
+function Tanker() {
+  return (
+    <g transform={`translate(300 ${HORIZON + 3})`}>
+      {!STILL && <animateTransform attributeName="transform" type="translate" values={`${W + 20} ${HORIZON + 3};-100 ${HORIZON + 3}`} dur={`${SAIL}s`} begin={`${-SAIL * 0.45}s`} repeatCount="indefinite" />}
+      <g transform="scale(0.75)">
+        <path d="M-2 -10L5 0H104L109 -11Z" fill="#0E121A" stroke="#05080C" strokeWidth={0.6} />
+        <path d="M5.5 -1H104" stroke="#5A1A14" strokeWidth={1.4} />
+        <path d="M8 -11.4H84M30 -11.4V-15H34M60 -11.4V-15H64" fill="none" stroke="#2A3240" strokeWidth={0.9} />
+        {samples(9).map((u) => <circle key={u} cx={num(10 + u * 72)} cy={-12.6} r={0.55} fill={SODIUM} opacity={0.8} />)}
+        <path d="M9 -10.6V-23" stroke="#1A2030" strokeWidth={0.8} />
+        <rect x={84} y={-26} width={18} height={15} fill="#161C26" stroke="#05080C" strokeWidth={0.6} />
+        <path d="M80 -24.4H104" stroke="#1A2030" strokeWidth={1.4} />
+        {PORTHOLES.map(([x, y, lit], k) => <rect key={k} x={num(x)} y={y} width={1.2} height={1} fill={lit ? (k % 4 ? SODIUM : WHITE) : '#05080C'} opacity={lit ? 0.85 : 1} />)}
+        <rect x={96} y={-33} width={6} height={7} fill="#1A2030" stroke="#05080C" strokeWidth={0.5} />
+        <rect x={96} y={-33} width={6} height={2} fill="#6A1A14" />
+        <path d="M90 -26V-35" stroke="#1A2030" strokeWidth={0.7} />
+        <circle cx={9} cy={-23.6} r={0.8} fill={WHITE} />
+        <circle cx={90} cy={-35.6} r={0.8} fill={WHITE} />
+        <circle cx={81} cy={-24.4} r={0.8} fill="#3AFF8A" />
+        {/* Reflexo das janelas e das luzes do convés na água. */}
+        <g stroke={SODIUM} strokeWidth={0.9} strokeDasharray="1.6 1.4" opacity={0.3}>
+          {[14, 40, 66, 88, 96].map((x) => (
+            <path key={x} d={`M${x} 1.5v${x > 80 ? 10 : 6}`}>
+              {!STILL && <animate attributeName="stroke-dashoffset" values="0;3" dur="0.9s" repeatCount="indefinite" />}
+            </path>
+          ))}
+        </g>
+      </g>
     </g>
   )
 }
@@ -119,6 +323,74 @@ const VENTING = [1, 2, 3, 4, 2]
 // Canos da tubovia (altura, grossura, cor), que sobem 30 px na ponte sobre a via.
 const PIPES: [number, number, string][] = [[234, 3.4, '#2A3546'], [239, 2.4, '#3A3030'], [244, 4.2, '#26303E']]
 const pipe = (y: number) => `M0 ${y}H372Q384 ${y - 30} 400 ${y - 30}H440Q456 ${y - 30} 468 ${y}H${W}`
+// Flanges nos trechos retos da tubovia e as válvulas de volante vermelho em cima do cano mais alto.
+const FLANGES = [30, 96, 162, 228, 294, 350, 500, 566, 632]
+const VALVES = [126, 548]
+// Contêiner e pilhas de tambores no cais (x da esquerda e as cores de cada fileira, de baixo para cima).
+const CONTAINER = 306
+// Caminhão-tanque (タンクローリー) parado sob a ponte de canos, de frente para a esquerda.
+const LORRY = 380
+
+/**
+ * Caminhão-tanque com a placa 危 (carga perigosa: preta com a letra amarela) sobre a cabine e na traseira do tanque, as
+ * luzes de posição âmbar ao longo do chassi e o reflexo do sódio no tanque.
+ */
+function Lorry() {
+  const plate = (x: number, y: number) => (
+    <g transform={`translate(${x} ${y})`}>
+      <rect width={4.6} height={3.6} fill="#111111" stroke="#05080C" strokeWidth={0.3} />
+      <text x={2.3} y={2.9} textAnchor="middle" fontSize={3.2} fontWeight={700} fill="#F2C230" fontFamily={JP}>危</text>
+    </g>
+  )
+  return (
+    <g transform={`translate(${LORRY} ${QUAY})`}>
+      <rect x={1} y={-6.4} width={43} height={2.2} fill="#141A22" />
+      <rect x={12} y={-17.5} width={31.5} height={11.5} rx={5.6} fill="#586270" stroke="#05080C" strokeWidth={0.6} />
+      <rect x={12} y={-17.5} width={31.5} height={11.5} rx={5.6} fill="url(#keihin-cylv)" />
+      <path d="M22 -17.4V-6.1M33 -17.4V-6.1" stroke="#2A323C" strokeWidth={0.5} />
+      <path d="M14 -18.6H41" stroke="#3A4450" strokeWidth={0.8} strokeDasharray="0.8 1.6" />
+      <path d="M15 -16.2H34" stroke={SODIUM} strokeWidth={0.5} opacity={0.4} />
+      <path d="M1 -5.8V-15L3.4 -18.4H11.4V-5.8Z" fill="#8E96A0" stroke="#05080C" strokeWidth={0.6} />
+      <path d="M2.2 -14.2L3.8 -16.8H8.6V-12.4H2.2Z" fill="#141C26" />
+      <path d="M2.6 -16.4L4.4 -16.4" stroke={WHITE} strokeWidth={0.4} opacity={0.4} />
+      {plate(4.4, -22.2)}
+      {plate(43.6, -15)}
+      {[6.5, 31, 38].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy={-2.6} r={2.6} fill="#0A0D11" stroke="#2A323C" strokeWidth={0.5} />
+          <circle cx={x} cy={-2.6} r={0.9} fill="#3A4450" />
+        </g>
+      ))}
+      {[15, 20.5, 26, 34.5, 41].map((x) => <circle key={x} cx={x} cy={-5.3} r={0.5} fill="#FFB030" />)}
+      <circle cx={1.4} cy={-7.4} r={0.6} fill="#FFE8B0" opacity={0.7} />
+    </g>
+  )
+}
+const STACKS: [number, number[][]][] = [[110, [[0, 2, 0], [1, 0]]], [578, [[2, 3, 2], [3]]]]
+
+// Tambores de 200 L em paletes, um palete por fileira; dim escurece os que estão longe da luz.
+const DRUM_PAINT = ['#1D4C96', '#B0241A', '#2A2F36', '#5E2A18']
+function DrumStack({ x, base, scale, rows, dim }: { x: number; base: number; scale: number; rows: number[][]; dim: number }) {
+  return (
+    <g transform={`translate(${x} ${base}) scale(${scale})`}>
+      {rows.map((row, r) => (
+        <g key={r} transform={`translate(0 ${-r * 20})`}>
+          <rect x={-0.5} y={-3} width={row.length * 13} height={3} fill="#4A3420" stroke="#05070A" strokeWidth={0.6} />
+          {row.map((c, k) => (
+            <g key={k} transform={`translate(${k * 13 + 6} -3)`}>
+              <rect x={-6} y={-17} width={12} height={17} fill={DRUM_PAINT[c]} stroke="#05070A" strokeWidth={0.6} />
+              <rect x={-6} y={-17} width={12} height={17} fill="url(#keihin-cyl)" />
+              <path d="M-6 -11.3H6M-6 -5.7H6" stroke="#05070A" strokeWidth={0.9} />
+              <path d="M-5 -11.9H2M-5 -6.3H2" stroke={SODIUM} strokeWidth={0.4} opacity={0.3} />
+              <ellipse cy={-17} rx={6} ry={1.2} fill={DRUM_PAINT[c]} stroke="#05070A" strokeWidth={0.6} />
+              <rect x={-6.4} y={-18.4} width={12.8} height={18.4} fill="#05070A" opacity={dim} />
+            </g>
+          ))}
+        </g>
+      ))}
+    </g>
+  )
+}
 
 function MidLayer({ s, calm }: { s: number; calm?: boolean }) {
   const alarm = !calm && s > 0 && s < 4
@@ -127,16 +399,40 @@ function MidLayer({ s, calm }: { s: number; calm?: boolean }) {
     <g>
       <rect y={QUAY} width={W} height={330 - QUAY} fill={MIDC} />
       <path d={`M0 ${QUAY}H${W}`} stroke="#2A3444" strokeWidth={0.8} />
-      {TANKS.map(([x, w, h], k) => (
-        <g key={k}>
-          <path d={`M${x - w / 2} ${QUAY}V${QUAY - h + 6}Q${x} ${QUAY - h - 6} ${x + w / 2} ${QUAY - h + 6}V${QUAY}Z`} fill="#141B27" stroke="#232D3C" strokeWidth={0.8} />
-          <path d={`M${x - w / 2} ${QUAY - h * 0.35}H${x + w / 2}M${x - w / 2} ${QUAY - h * 0.7}H${x + w / 2}`} stroke="#0A0E15" strokeWidth={0.8} />
-          {/* Escada em espiral em volta do tanque. */}
-          <path d={`M${x - w / 2 + 2} ${QUAY}L${x + w / 2 - 2} ${QUAY - h + 8}`} stroke="#3A4656" strokeWidth={1.2} strokeDasharray="2 1.2" />
-          <path d={`M${x - w / 2} ${QUAY - h + 6}Q${x} ${QUAY - h - 4} ${x + w * 0.1} ${QUAY - h - 4}`} fill="none" stroke={SODIUM} strokeWidth={0.7} opacity={0.4} />
-          <text x={x} y={QUAY - h * 0.48} textAnchor="middle" fontSize={8} fill="#3E4A5A" fontFamily={JP}>{['第一', '第二', '第三'][k]}</text>
-        </g>
-      ))}
+      {TANKS.map(([x, w, h], k) => {
+        const roof = `M${x - w / 2} ${QUAY - h + 6}Q${x} ${QUAY - h - 6} ${x + w / 2} ${QUAY - h + 6}`
+        return (
+          <g key={k}>
+            <path d={`${roof}V${QUAY}H${x - w / 2}Z`} fill="url(#keihin-tank)" stroke="#232D3C" strokeWidth={0.8} />
+            {/* Chapas do costado: anéis soldados na horizontal e as juntas na vertical, desencontradas. */}
+            <path d={`M${x - w / 2} ${QUAY - h * 0.35}H${x + w / 2}M${x - w / 2} ${QUAY - h * 0.7}H${x + w / 2}`} stroke="#0A0E15" strokeWidth={0.8} />
+            <path d={samples(6).slice(1, -1).map((u, j) => `M${num(x - w / 2 + u * w + (j % 2 ? 4 : 0))} ${num(QUAY - h * 0.35)}V${num(QUAY - h * 0.7)}M${num(x - w / 2 + u * w - (j % 2 ? 0 : 5))} ${QUAY}V${num(QUAY - h * 0.35)}`).join('')} stroke="#0A0E15" strokeWidth={0.5} opacity={0.7} />
+            {/* Guarda-corpo em volta do teto, a escada em espiral e o sódio batendo na borda. */}
+            <path d={roof} transform="translate(0 -2.4)" fill="none" stroke="#3A4656" strokeWidth={0.5} />
+            <path d={roof} transform="translate(0 -1.2)" fill="none" stroke="#3A4656" strokeWidth={1.2} strokeDasharray="0.4 2.6" />
+            <path d={`M${x - w / 2 + 2} ${QUAY}L${x + w / 2 - 2} ${QUAY - h + 8}`} stroke="#3A4656" strokeWidth={1.2} strokeDasharray="2 1.2" />
+            <path d={`M${x - w / 2} ${QUAY - h + 6}Q${x} ${QUAY - h - 4} ${x + w * 0.1} ${QUAY - h - 4}`} fill="none" stroke={SODIUM} strokeWidth={0.7} opacity={0.4} />
+            {/* Linha de espuma contra incêndio subindo pelo costado até a câmara no topo. */}
+            <path d={`M${x + w / 2 - 6} ${QUAY}V${QUAY - h + 4}`} stroke="#4A1812" strokeWidth={1.3} />
+            <rect x={x + w / 2 - 8.5} y={QUAY - h + 1} width={5} height={4} rx={0.8} fill="#5A1A14" stroke="#05080C" strokeWidth={0.5} />
+            {/* Número pintado no alto do costado, acima da tubovia. */}
+            <text x={x - w * 0.12} y={QUAY - h + 14} textAnchor="middle" fontSize={9} fontWeight={700} fill="#C8CCD4" opacity={0.42} fontFamily={JP}>{['第一', '第二', '第三'][k]}</text>
+            {/* Dique de contenção (防油堤) em volta da base. */}
+            <rect x={x - w / 2 - 8} y={QUAY - 5} width={w + 16} height={5} fill="#1A2230" stroke="#05080C" strokeWidth={0.6} />
+            <path d={`M${x - w / 2 - 8} ${QUAY - 4.6}H${x + w / 2 + 8}`} stroke={SODIUM} strokeWidth={0.5} opacity={0.25} />
+          </g>
+        )
+      })}
+      {/* Contêiner de 20 pés no cais, desbotado, com as ondas da chapa e as travas da porta. */}
+      <g transform={`translate(${CONTAINER} ${QUAY})`}>
+        <rect x={0} y={-17} width={40} height={17} fill="#1E3248" stroke="#05080C" strokeWidth={0.7} />
+        <rect x={0} y={-17} width={40} height={17} fill="url(#keihin-ribs)" />
+        <path d="M0 -16.4H40M0 -0.8H40" stroke="#05080C" strokeWidth={0.8} />
+        <path d="M33 -15V-2M36.5 -15V-2" stroke="#4A6078" strokeWidth={0.5} />
+        <path d="M1 -16.8H26" stroke={SODIUM} strokeWidth={0.5} opacity={0.3} />
+        <text x={16} y={-6.5} textAnchor="middle" fontSize={4.5} fontWeight={700} fill="#8AA0B8" opacity={0.55} fontFamily="sans-serif">KHNU 204</text>
+      </g>
+      {STACKS.map(([x, rows], k) => <DrumStack key={k} x={x} base={QUAY} scale={0.45} rows={rows} dim={0.45} />)}
       {/* Tubovia: três canos correndo o cais sobre cavaletes, com a ponte de canos subindo sobre a via. */}
       <g fill="none" strokeLinecap="round">
         {TRESTLES.map((x) => <path key={x} d={`M${num(x)} ${QUAY}V232M${num(x - 8)} ${QUAY}L${num(x)} 240L${num(x + 8)} ${QUAY}M${num(x - 6)} 232H${num(x + 6)}`} stroke={RAIL} strokeWidth={1.4} />)}
@@ -145,15 +441,27 @@ function MidLayer({ s, calm }: { s: number; calm?: boolean }) {
             <path d={pipe(y)} stroke="#05080C" strokeWidth={w + 1.2} />
             <path d={pipe(y)} stroke={color} strokeWidth={w} />
             <path d={`M0 ${num(y - w * 0.3)}H372`} stroke="#5A6A80" strokeWidth={0.4} opacity={0.5} />
+            <path d={FLANGES.map((x) => `M${x} ${num(y - w / 2 - 0.7)}V${num(y + w / 2 + 0.7)}`).join('')} stroke="#3A4A5E" strokeWidth={1.3} strokeLinecap="butt" />
           </g>
         ))}
         <path d="M376 262V214M464 262V214M376 214H464" stroke={RAIL} strokeWidth={1.6} />
+        {VALVES.map((x) => (
+          <g key={x}>
+            <path d={`M${x} 232V227`} stroke="#3A4A5E" strokeWidth={1.4} />
+            <ellipse cx={x} cy={226.6} rx={3.2} ry={1} stroke="#8A1E16" strokeWidth={0.9} />
+            <path d={`M${x - 3} 226.6H${x + 3}`} stroke="#8A1E16" strokeWidth={0.5} />
+          </g>
+        ))}
       </g>
+      <Lorry />
       {LAMPS.map((x) => (
         <g key={x}>
-          <path d={`M${x} ${QUAY}V208H${x + 10}`} fill="none" stroke={RAIL} strokeWidth={1.4} />
+          {/* Poste de braço curvo com a luminária de cabeça chata e a lente acesa por baixo. */}
+          <path d={`M${x} ${QUAY}V213Q${x} 205.4 ${x + 7} 205.4H${x + 9}`} fill="none" stroke={RAIL} strokeWidth={1.4} />
+          <path d={`M${x} ${QUAY}V${QUAY - 3}`} stroke={RAIL} strokeWidth={2.6} />
           <path d={`M${x + 4} 210L${x - 16} ${QUAY}H${x + 36}Z`} fill="url(#keihin-cone)" />
-          <rect x={x + 7} y={206.5} width={7} height={2.6} rx={1} fill="#FFD9A0" />
+          <path d={`M${x + 6.5} 204.2H${x + 15.5}L${x + 14.6} 206.8H${x + 7.2}Z`} fill="#2A3240" stroke="#05080C" strokeWidth={0.4} />
+          <rect x={x + 7.6} y={206.6} width={6.6} height={1.6} rx={0.8} fill="#FFD9A0" />
           <circle cx={x + 10} cy={208} r={10} fill="url(#keihin-lamp)" />
         </g>
       ))}
@@ -165,12 +473,14 @@ function MidLayer({ s, calm }: { s: number; calm?: boolean }) {
         </g>
       ))}
       {VENTS.slice(0, vents).map(([x, y], k) => (
-        <g key={k} fill="#B8BCC4">
-          {[0, 1, 2].map((j) => (
-            <circle key={j} cx={x} cy={y} r={4} opacity={STILL ? 0.2 : 0}>
-              {!STILL && <animate attributeName="cy" values={`${y};${y - 40}`} dur="3s" begin={`${-j - k * 0.4}s`} repeatCount="indefinite" />}
-              {!STILL && <animate attributeName="r" values="3;14" dur="3s" begin={`${-j - k * 0.4}s`} repeatCount="indefinite" />}
-              {!STILL && <animate attributeName="opacity" values="0;0.32;0" dur="3s" begin={`${-j - k * 0.4}s`} repeatCount="indefinite" />}
+        <g key={k} fill="url(#keihin-steam)">
+          {/* Vapor em tufos macios que sobem, abrem e o vento leva para a direita. */}
+          {[0, 1, 2, 3, 4].map((j) => (
+            <circle key={j} cx={x} cy={y} r={4} opacity={STILL ? 0.5 : 0}>
+              {!STILL && <animate attributeName="cy" values={`${y};${y - 44}`} dur="3s" begin={`${num(-j * 0.6 - k * 0.4)}s`} repeatCount="indefinite" />}
+              {!STILL && <animate attributeName="cx" values={`${x};${x + 10 + j * 2}`} dur="3s" begin={`${num(-j * 0.6 - k * 0.4)}s`} repeatCount="indefinite" />}
+              {!STILL && <animate attributeName="r" values="3;16" dur="3s" begin={`${num(-j * 0.6 - k * 0.4)}s`} repeatCount="indefinite" />}
+              {!STILL && <animate attributeName="opacity" values="0;0.75;0" keyTimes="0;0.25;1" dur="3s" begin={`${num(-j * 0.6 - k * 0.4)}s`} repeatCount="indefinite" />}
             </circle>
           ))}
         </g>
@@ -199,27 +509,88 @@ function MidLayer({ s, calm }: { s: number; calm?: boolean }) {
   )
 }
 
-// Perto: postes da cerca (de 34 em 34 px), a placa de entrada proibida e o transformador que solta faíscas.
+// Perto: postes da cerca (de 34 em 34 px), a placa de entrada proibida e o transformador que solta faíscas, os cones de
+// obra com a barra zebrada (コーンバー) e a máquina de bebidas (自動販売機) acesa junto à cerca.
 const POSTS = samples(20).slice(0, -1).map((u) => u * W + 6)
+const CONES = [270, 296, 322]
+const VENDING = 590
+const CANS = ['#C8281E', '#2A7AC8', '#F2C230', '#3A9A4A', '#E8E4D8', '#7A3A1E']
+
+// Cone de obra com as duas luvas refletivas e a base quadrada.
+function Cone({ x }: { x: number }) {
+  return (
+    <g transform={`translate(${x} 304)`}>
+      <path d="M-5 0H5V-1.2H-5Z" fill="#14181E" />
+      <path d="M-3.6 -1.2L-1 -14H1L3.6 -1.2Z" fill="#E0501A" stroke="#05080C" strokeWidth={0.5} />
+      <path d="M-2.6 -5.6H2.6M-1.8 -9.6H1.8" stroke="#E8ECEF" strokeWidth={1.3} opacity={0.85} />
+      <path d="M-1.4 -12.6L-3 -2" stroke="#FFFFFF" strokeWidth={0.4} opacity={0.3} />
+    </g>
+  )
+}
+
+/** Máquina de bebidas: vitrine branca acesa com as fileiras de latas, os botões e a boca de saída; a luz se espalha no chão. */
+function Vending() {
+  return (
+    <g transform={`translate(${VENDING} 304)`}>
+      <ellipse cx={9} cy={0.5} rx={30} ry={4.5} fill="url(#keihin-vend)" />
+      <circle cx={9} cy={-18} r={28} fill="url(#keihin-vend)" opacity={0.45} />
+      <rect x={0} y={-34} width={18} height={34} rx={1} fill="#C8CED6" stroke="#05080C" strokeWidth={0.7} />
+      <rect x={1.6} y={-32.2} width={14.8} height={15} fill="#EEF6FF" />
+      {[-30.6, -25.6, -20.6].map((y, r) => [0, 1, 2, 3, 4].map((k) => <rect key={`${r}${k}`} x={2.6 + k * 2.8} y={y} width={1.6} height={3} rx={0.4} fill={CANS[(k + r * 2) % CANS.length]} />))}
+      {[-26.8, -21.8, -16.8].map((y) => <path key={y} d={`M2.4 ${y}H15.6`} stroke="#3A4450" strokeWidth={0.4} />)}
+      <path d="M2.6 -16H15.4" stroke="#FF3A3A" strokeWidth={0.6} strokeDasharray="0.8 2" />
+      <rect x={11} y={-14.4} width={4.4} height={5.4} fill="#2A2F36" />
+      <rect x={2} y={-6} width={14} height={4} fill="#14181E" />
+      <rect x={1.6} y={-33.6} width={14.8} height={1.2} fill="#2A7AC8" />
+    </g>
+  )
+}
 function FenceLayer({ s, calm }: { s: number; calm?: boolean }) {
   const sparking = !calm && s >= 2 && s < 4
   return (
     <g>
+      {/* Tambores guardados do lado de dentro da cerca, vistos através da tela. */}
+      <DrumStack x={392} base={304} scale={0.8} rows={[[1, 0, 2]]} dim={0.5} />
       <rect y={272} width={W} height={32} fill="url(#keihin-mesh)" opacity={0.55} />
       <path d={`M0 272H${W}M0 289H${W}`} stroke="#2A3240" strokeWidth={1.2} />
       <path d={samples(68).map((u, k) => `${k ? 'L' : 'M'}${num(u * W)} ${k % 2 ? 266 : 270}`).join('')} fill="none" stroke="#3A4250" strokeWidth={0.6} />
-      {POSTS.map((x) => <path key={x} d={`M${num(x)} 304V266`} stroke="#222A36" strokeWidth={2.2} />)}
+      {POSTS.map((x) => (
+        <g key={x}>
+          <path d={`M${num(x)} 304V266`} stroke="#222A36" strokeWidth={2.2} />
+          <path d={`M${num(x + 0.6)} 302V267`} stroke={SODIUM} strokeWidth={0.4} opacity={0.15} />
+          <rect x={num(x - 1.6)} y={264.6} width={3.2} height={1.6} rx={0.6} fill="#2A323E" />
+        </g>
+      ))}
+      {/* Meio-fio de concreto entre a cerca e a pista, em blocos. */}
+      <rect y={301.5} width={W} height={4.5} fill="#262C34" />
+      <path d={`M0 301.9H${W}`} stroke="#4A5260" strokeWidth={0.7} />
+      <path d={samples(17).slice(1, -1).map((u) => `M${num(u * W)} 302V306`).join('')} stroke="#0A0D11" strokeWidth={0.5} />
       <g transform="translate(214 276)">
         <rect width={40} height={16} rx={1.5} fill="#E8E4D8" stroke="#05080C" strokeWidth={0.8} />
         <text x={20} y={11.5} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="#C8281E" fontFamily={JP}>立入禁止</text>
       </g>
+      {CONES.slice(1).map((x) => <rect key={x} x={x - 26} y={292.4} width={26} height={1.6} fill="url(#keihin-zebra)" stroke="#05080C" strokeWidth={0.3} />)}
+      {CONES.map((x) => <Cone key={x} x={x} />)}
+      <Vending />
+      {/* Subestação em gabinete (キュービクル) sobre a base de concreto: duas portas com venezianas e trinco, a placa
+          de alta tensão, a face lateral na sombra e as buchas de porcelana em cima, de onde saem as faíscas. */}
       <g transform="translate(500 270)">
-        <rect x={-12} y={0} width={24} height={34} fill="#1A222C" stroke="#05080C" />
-        <path d="M-8 4H8M-8 8H8M-8 12H8" stroke="#2E3846" strokeWidth={1} />
+        <rect x={-14} y={31} width={30} height={3.4} fill="#2E343C" stroke="#05080C" strokeWidth={0.5} />
+        <rect x={-12} y={0} width={24} height={31} fill="#2A323C" stroke="#05080C" />
+        <rect x={9} y={0.5} width={2.6} height={30} fill="#141A22" />
+        <path d="M-12 0.6H12" stroke={SODIUM} strokeWidth={0.5} opacity={0.3} />
+        <path d="M-0.5 1.5V30" stroke="#05080C" strokeWidth={0.6} />
+        <path d={[3, 4.6, 6.2, 7.8, 23.4, 25, 26.6].map((y) => `M-10 ${y}H-2.5M1.5 ${y}H7.5`).join('')} stroke="#141A22" strokeWidth={0.7} />
+        <rect x={-3} y={14} width={1} height={3} fill="#8A949E" />
+        <rect x={1} y={14} width={1} height={3} fill="#8A949E" />
+        <path d="M-7.4 18.6L-4.6 13.6L-1.8 18.6Z" fill="#F2C230" stroke="#05080C" strokeWidth={0.3} />
+        <path d="M-4.3 14.8L-5.2 16.6H-4.1L-4.9 18" fill="none" stroke="#05080C" strokeWidth={0.4} />
+        <rect x={1.6} y={10} width={6} height={2.4} fill="#E8E4D8" />
+        <text x={4.6} y={11.9} textAnchor="middle" fontSize={2} fontWeight={700} fill="#C8281E" fontFamily={JP}>高圧危険</text>
         <path d="M-6 0V-10M6 0V-10" stroke="#5A6470" strokeWidth={1.6} />
+        {[-6, 6].map((x) => [-2.6, -5, -7.4].map((y) => <ellipse key={`${x}${y}`} cx={x} cy={y} rx={2} ry={0.7} fill="#9AA0A8" stroke="#05080C" strokeWidth={0.25} />))}
         <circle cx={-6} cy={-11} r={1.6} fill="#8A949E" />
         <circle cx={6} cy={-11} r={1.6} fill="#8A949E" />
-        <path d="M-3 18l3 -4l3 4l-3 4Z" fill="#F2C230" />
         {sparking && !STILL && [0, 1, 2, 3, 4].map((k) => (
           <path key={k} d="M-1.6 0H0.6" stroke="#FFF1B0" strokeWidth={0.9} strokeLinecap="round" opacity={0}>
             <animateMotion path={`M6 -11Q${num(6 + (noise(k + 3600) - 0.5) * 30)} ${num(-30 - noise(k + 3610) * 10)} ${num(6 + (noise(k + 3600) - 0.5) * 60)} 30`} dur="0.9s" begin={`${num(-noise(k + 3620) * 2)}s`} rotate="auto" repeatCount="indefinite" />
@@ -236,6 +607,8 @@ function FenceLayer({ s, calm }: { s: number; calm?: boolean }) {
 const PUDDLES: [number, number, string][] = [[70, 34, '#3FF2FF'], [260, 26, '#FFB25A'], [410, 40, '#FF3B6A'], [590, 30, '#3FF2FF']]
 const NUTS = samples(16).slice(1).map((u, k): Pt => [u * W - 10 + noise(k + 3700) * 14, 314 + noise(k + 3710) * 12])
 const BARRIERS = [150, 498]
+// Manchas de óleo no concreto (x, y, raio).
+const STAINS = [[214, 318, 16], [452, 316, 12], [618, 320, 20]]
 function NearLayer() {
   return (
     <g>
@@ -243,6 +616,20 @@ function NearLayer() {
       <path d={`M0 313H${W}`} stroke="#C8A020" strokeWidth={2.2} strokeDasharray="22 12" opacity={0.6} />
       {/* Juntas de dilatação e manchas de óleo. */}
       <path d={samples(8).slice(0, -1).map((u) => `M${num(u * W + 40)} 307L${num(u * W + 34)} 330`).join('')} stroke="#05070A" strokeWidth={0.8} opacity={0.7} />
+      {STAINS.map(([x, y, r], k) => <path key={k} d={blob([x, y], r, r * 0.16, 3750 + k * 12, 0.5)} fill="#05070A" opacity={0.55} />)}
+      {/* Canaleta de drenagem com a grelha de aço, em placas, e a tampa de bueiro. */}
+      {samples(10).slice(0, -1).map((u) => (
+        <g key={u}>
+          <rect x={num(u * W + 2)} y={326.5} width={64} height={3} fill="#0A0D11" stroke="#2A323C" strokeWidth={0.5} />
+          <rect x={num(u * W + 2)} y={326.5} width={64} height={3} fill="url(#keihin-grate)" />
+        </g>
+      ))}
+      <g transform="translate(338 319)">
+        <ellipse rx={10} ry={2.6} fill="#1A1F26" stroke="#05070A" strokeWidth={0.6} />
+        <ellipse rx={7.5} ry={1.8} fill="none" stroke="#2E3640" strokeWidth={0.5} />
+        <path d="M-6 0H6M-4 -1.2L4 1.2M-4 1.2L4 -1.2" stroke="#2E3640" strokeWidth={0.4} />
+        <path d="M-8 -1.4A10 2.6 0 0 1 4 -2.5" fill="none" stroke={SODIUM} strokeWidth={0.4} opacity={0.3} />
+      </g>
       {PUDDLES.map(([x, rx, color], k) => (
         <g key={k}>
           <ellipse cx={x} cy={322} rx={rx} ry={3.6} fill="#0A1018" />
@@ -250,6 +637,17 @@ function NearLayer() {
             {!STILL && <animate attributeName="opacity" values="0.18;0.08;0.18" dur={`${2 + k * 0.5}s`} repeatCount="indefinite" />}
           </ellipse>
           <path d={`M${x - rx * 0.5} 322H${x + rx * 0.3}`} stroke={color} strokeWidth={0.6} opacity={0.5} />
+          {/* Anéis da chuva batendo na poça. */}
+          {!STILL && [0, 1, 2].map((j) => {
+            const [dur, begin] = [`${num(1.1 + noise(k * 5 + j + 3960) * 0.7)}s`, `${num(-noise(k * 5 + j + 3970) * 2)}s`]
+            return (
+              <ellipse key={j} cx={num(x + (noise(k * 5 + j + 3980) - 0.5) * rx * 1.2)} cy={322} rx={0.3} ry={0.1} fill="none" stroke="#9AB0C8" strokeWidth={0.3}>
+                <animate attributeName="rx" values="0.3;4" dur={dur} begin={begin} repeatCount="indefinite" />
+                <animate attributeName="ry" values="0.1;1" dur={dur} begin={begin} repeatCount="indefinite" />
+                <animate attributeName="opacity" values="0.7;0" dur={dur} begin={begin} repeatCount="indefinite" />
+              </ellipse>
+            )
+          })}
         </g>
       ))}
       {NUTS.map(([x, y], k) => (
@@ -269,8 +667,14 @@ function NearLayer() {
       ))}
       {BARRIERS.map((x) => (
         <g key={x} transform={`translate(${x} 306)`}>
+          {/* Cavalete de obra: a tábua zebrada, os pés em A com a sapata de borracha e o pisca no alto. */}
+          <path d="M-15 -13L-18.4 0M-15 -13L-11.6 0M15 -13L11.6 0M15 -13L18.4 0" stroke="#3A4250" strokeWidth={1.3} />
+          <path d="M-17 -4.4H-13M13 -4.4H17" stroke="#3A4250" strokeWidth={0.8} />
+          <path d="M-20 0H-10M10 0H20" stroke="#14171A" strokeWidth={1.6} strokeLinecap="round" />
           <rect x={-18} y={-12} width={36} height={6} fill="url(#keihin-zebra)" stroke="#05070A" strokeWidth={0.6} />
-          <path d="M-14 -6L-17 0M14 -6L17 0" stroke="#3A4250" strokeWidth={1.6} />
+          <path d="M-17.4 -11.4H17.4" stroke="#FFFFFF" strokeWidth={0.4} opacity={0.35} />
+          <path d="M-14 -12V-13.2" stroke="#3A4250" strokeWidth={0.8} />
+          <circle cx={-14} cy={-14} r={2.6} fill="url(#keihin-flareglow)" />
           <circle cx={-14} cy={-14} r={1.4} fill="#FF8A2A">
             {!STILL && <animate attributeName="opacity" values="1;0.2;1" dur="1s" repeatCount="indefinite" />}
           </circle>
@@ -282,6 +686,10 @@ function NearLayer() {
 
 // Chuva fina: riscos inclinados descendo em laço, cada um com o próprio atraso.
 const RAIN = Array.from({ length: 46 }, (_, k): [number, number, number] => [noise(k + 3800) * (W + 60), noise(k + 3810) * 330, 0.55 + noise(k + 3820) * 0.35])
+// Nuvens de fumaça (x, y, meia largura).
+const CLOUDS = [[80, 70, 110], [300, 50, 140], [520, 84, 120], [640, 40, 70]]
+// Respingos da chuva no concreto: piscam em pontos soltos do chão, cada um no seu ritmo.
+const SPLASHES = Array.from({ length: 18 }, (_, k): [number, number, number] => [noise(k + 3830) * W, 308 + noise(k + 3840) * 17, 0.7 + noise(k + 3850) * 0.8])
 
 export function Keihin({ s, speed, calm }: { s: number; speed: number; calm?: boolean }) {
   const alarm = !calm && s > 0 && s < 4
@@ -331,6 +739,57 @@ export function Keihin({ s, speed, calm }: { s: number; speed: number; calm?: bo
         <pattern id="keihin-mesh" patternUnits="userSpaceOnUse" width="6" height="6">
           <path d="M0 0L6 6M6 0L0 6" stroke="#3A4452" strokeWidth={0.5} />
         </pattern>
+        <linearGradient id="keihin-tank">
+          <stop offset="0" stopColor="#0C111A" />
+          <stop offset=".3" stopColor="#1E2836" />
+          <stop offset=".62" stopColor="#141B27" />
+          <stop offset="1" stopColor="#090D14" />
+        </linearGradient>
+        <linearGradient id="keihin-cyl">
+          <stop offset="0" stopColor="#000000" stopOpacity={0.55} />
+          <stop offset=".28" stopColor="#FFFFFF" stopOpacity={0.14} />
+          <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
+          <stop offset="1" stopColor="#000000" stopOpacity={0.6} />
+        </linearGradient>
+        <pattern id="keihin-ribs" patternUnits="userSpaceOnUse" width="2.4" height="17">
+          <rect width="1.2" height="17" fill="#000000" opacity={0.28} />
+        </pattern>
+        <pattern id="keihin-grate" patternUnits="userSpaceOnUse" width="1.8" height="3">
+          <rect width="0.7" height="3" fill="#3A4450" />
+        </pattern>
+        <linearGradient id="keihin-cloud" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1A1622" />
+          <stop offset=".6" stopColor="#3A2630" />
+          <stop offset="1" stopColor="#7A4630" />
+        </linearGradient>
+        <radialGradient id="keihin-steam">
+          <stop offset="0" stopColor="#C8CCD4" stopOpacity={0.55} />
+          <stop offset=".6" stopColor="#B8BCC4" stopOpacity={0.25} />
+          <stop offset="1" stopColor="#B8BCC4" stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id="keihin-smoke">
+          <stop offset="0" stopColor="#6A5E56" stopOpacity={0.35} />
+          <stop offset="1" stopColor="#6A5E56" stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id="keihin-glint">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.6} />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+        </radialGradient>
+        <linearGradient id="keihin-mist" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#7A6262" stopOpacity={0} />
+          <stop offset=".55" stopColor="#7A6262" stopOpacity={0.16} />
+          <stop offset="1" stopColor="#7A6262" stopOpacity={0} />
+        </linearGradient>
+        <linearGradient id="keihin-cylv" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#000000" stopOpacity={0.45} />
+          <stop offset=".25" stopColor="#FFFFFF" stopOpacity={0.18} />
+          <stop offset=".55" stopColor="#FFFFFF" stopOpacity={0} />
+          <stop offset="1" stopColor="#000000" stopOpacity={0.6} />
+        </linearGradient>
+        <radialGradient id="keihin-vend">
+          <stop offset="0" stopColor="#DFF0FF" stopOpacity={0.55} />
+          <stop offset="1" stopColor="#9FC8FF" stopOpacity={0} />
+        </radialGradient>
         <pattern id="keihin-zebra" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
           <rect width="8" height="8" fill="#E8B320" />
           <rect width="4" height="8" fill="#14171A" />
@@ -341,15 +800,35 @@ export function Keihin({ s, speed, calm }: { s: number; speed: number; calm?: bo
         <rect width={W} height={330} fill="url(#keihin-sky)" />
         {samples(14).map((u, k) => <circle key={k} cx={num(u * W)} cy={num(6 + noise(k + 3900) * 70)} r={num(0.4 + noise(k + 3920) * 0.5)} fill="#C8D0E0" opacity={num(0.15 + noise(k + 3940) * 0.3)} />)}
         <Layer speed={speed} factor={0.03}>
-          <g fill="url(#keihin-smog)">
-            {[[80, 70, 110], [300, 50, 140], [520, 84, 120], [640, 40, 70]].map(([x, y, rx], k) => <ellipse key={k} cx={x} cy={y} rx={rx} ry={rx * 0.14} />)}
-          </g>
+          {/* Nuvens baixas de fumaça, acesas por baixo pelo laranja da refinaria: cada uma, um bolo de tufos. */}
+          {CLOUDS.map(([x, y, rx], k) => (
+            <g key={k}>
+              <ellipse cx={x} cy={y} rx={rx} ry={rx * 0.16} fill="url(#keihin-smog)" />
+              {[-0.55, -0.2, 0.15, 0.5].map((dx, j) => (
+                <path key={j} d={blob([x + dx * rx, y + (j % 2 ? 1 : -1.5)], rx * (0.32 + noise(k * 4 + j + 4000) * 0.14), rx * 0.07 + 2, 4010 + k * 8 + j, 0.45)} fill="url(#keihin-cloud)" opacity={0.5} />
+              ))}
+            </g>
+          ))}
         </Layer>
+        <Plane />
+        <Layer speed={speed} factor={0.04}><Distant /><Bridge /></Layer>
         <rect y={HORIZON} width={W} height={QUAY - HORIZON} fill="url(#keihin-water)" />
         <Layer speed={speed} factor={0.08}><FarLayer s={s} calm={calm} /></Layer>
+        {/* Névoa baixa sobre o canal, entre a outra margem e o cais. */}
+        <rect y={206} width={W} height={34} fill="url(#keihin-mist)" />
+        <Tanker />
         <Layer speed={speed} factor={0.3}><MidLayer s={s} calm={calm} /></Layer>
         <Layer speed={speed} factor={0.6}><FenceLayer s={s} calm={calm} /></Layer>
         <Layer speed={speed} factor={1}><NearLayer /></Layer>
+        {!STILL && (
+          <g fill="none" stroke="#9AB0C8" strokeWidth={0.4} strokeLinecap="round">
+            {SPLASHES.map(([x, y, dur], k) => (
+              <path key={k} d={`M${num(x - 1.4)} ${num(y)}L${num(x - 0.4)} ${num(y - 1.4)}M${num(x + 1.4)} ${num(y)}L${num(x + 0.4)} ${num(y - 1.4)}`} opacity={0}>
+                <animate attributeName="opacity" values="0;0.7;0;0" keyTimes="0;0.06;0.2;1" dur={`${num(dur)}s`} begin={`${num(-noise(k + 3860) * 2)}s`} repeatCount="indefinite" />
+              </path>
+            ))}
+          </g>
+        )}
         {/* O alarme tinge tudo de vermelho, mais forte a cada faixa. */}
         {alarm && (
           <rect width={W} height={330} fill="#FF2020" opacity={0} style={{ mixBlendMode: 'screen' } as CSSProperties}>
