@@ -2935,8 +2935,10 @@ const lookOf = (n: number, drop: Drop, power: Power, steps: number): DragonLook 
   rest: power === 'off' || power === 'boot' || power === 'rise',
   legPose: (part) => {
     const step = power === 'rise' && part !== 'tail' ? riseOf(part, steps) : undefined
-    return step && STEP_POSE[part === 'front' || part === 'farFront' ? 'front' : 'hind'][step]
+    return step && STEP_POSE[kindOf(part)][step]
   },
+  // Deitada, a pata fica no giro da derrota até o seu primeiro tempo do levantar.
+  legTurn: (part) => ((power === 'rise' ? riseOf(part, steps) : power === 'stand' || power === 'on') ? 0 : REST_TURN[kindOf(part)]),
   skin: STEEL,
   far: STEEL_FAR,
   belly: STEEL,
@@ -3136,6 +3138,10 @@ type Step = 'lift' | 'set'
 const ORDER: BonePart[] = ['front', 'farFront', 'hind', 'farHind']
 const RISE = ORDER.flatMap((part, i): [BonePart, Step, number][] => [[part, 'lift', i * SETTLE_MS], [part, 'set', (i + 1) * SETTLE_MS]])
 const NEXT: Partial<Record<Power, [Power, number]>> = { boot: ['rise', 1200], rise: ['stand', (ORDER.length + 1) * SETTLE_MS], stand: ['on', 1400] }
+const kindOf = (part: BonePart) => (part === 'front' || part === 'farFront' ? 'front' : 'hind')
+// Giro da pata deitada no pivô dela (turn da Leg): o da derrota no index.css, que aqui fica de fora (ver
+// .cyber-lair:is(.cyber-off, .cyber-boot)). Erguida e pousada, as poses já estão no lugar, sem giro.
+const REST_TURN = { front: 80, hind: 8 }
 // Pose com o nó dos dedos em knuckle (no desenho do corpo baixo), o punho (ou jarrete) em knuckle + wrist, a raiz em
 // root e o cotovelo (ou joelho) resolvido entre os dois, dobrando para o mesmo lado de em pé.
 const footAt = ({ rest }: { rest: Pt[] }, knuckle: Pt, wrist: Pt = [rest[2][0] - rest[3][0], rest[2][1] - rest[3][1]], root = rest[0]): Pt[] => {
@@ -3144,20 +3150,19 @@ const footAt = ({ rest }: { rest: Pt[] }, knuckle: Pt, wrist: Pt = [rest[2][0] -
   return [root, ik(root, at, dist(rest[0], rest[1]), dist(rest[1], rest[2]), bend), at, knuckle, add(knuckle, [rest[4][0] - rest[3][0], rest[4][1] - rest[3][1]])]
 }
 const hock = (deg: number) => polar(dist(HIND_LIMB.rest[2], HIND_LIMB.rest[3]), deg)
-// Erguida, o pé fica uns 25 acima do chão: a da frente sobre onde vai pousar, girada 30° à frente (--lift-r) e com o
-// ombro 12 acima (a escápula desliza), senão o cotovelo, ao passar da frente para trás do ombro, furaria o chão; a de
-// trás sob o quadril, com o jarrete à frente. Pousada, o nó dos dedos fica onde fica em pé, 54 acima no desenho do corpo
-// baixo: a da frente com a mão como em pé, a de trás com o metatarso de pé e o joelho à frente, para não furar o chão.
-// Medidas num modelo da pata (o settle dos ossos com o giro): nenhum dos dois tempos passa o pé pelo chão, e daí ao
-// levantar o pé fica no chão.
+// Erguida, o pé sai do chão sem subir ao peito: a da frente com o nó dos dedos 14 acima do apoio, pouco à frente de onde
+// vai pousar, e o ombro 12 acima (a escápula desliza), senão o cotovelo, ao passar da frente para trás do ombro, furaria o
+// chão; a de trás 22 acima, sob o quadril, com o jarrete à frente. Pousada, o nó dos dedos fica onde fica em pé, 54 acima
+// no desenho do corpo baixo: a da frente com a mão como em pé, a de trás com o metatarso de pé e o joelho à frente, para
+// não furar o chão. Medidas num modelo do settle da pata inteira (com o giro de quem sai deitada): nenhum dos dois tempos
+// passa o pé ou o cotovelo pelo chão, e daí ao levantar o pé fica no chão.
 const STEP_POSE: Record<'front' | 'hind', Record<Step, Pt[]>> = {
-  front: { lift: footAt(FRONT_LIMB, [340, 212], undefined, [368, 176]), set: footAt(FRONT_LIMB, [343, 240]) },
+  front: { lift: footAt(FRONT_LIMB, [334, 226], undefined, [368, 176]), set: footAt(FRONT_LIMB, [343, 240]) },
   hind: { lift: footAt(HIND_LIMB, [496, 217], hock(-130)), set: footAt(HIND_LIMB, [496, 239], hock(-95)) },
 }
 // O tempo de cada pata depois dos primeiros n passos.
 const riseOf = (part: BonePart, n: number) => RISE.slice(0, n).filter(([p]) => p === part).pop()?.[1]
 // Os ossos andam no relógio SMIL, a partir do begin do settle marcado no render (o mais recente dentro da peça).
-const SYNCED = ['cyber-lift', 'cyber-set', 'cyber-stand']
 const settleBegin = (el: Element) => Math.max(...[...el.querySelectorAll(`[dur="${SETTLE_MS / 1000}s"]:not([repeatCount])`)].map((a) => parseFloat(a.getAttribute('begin') ?? '')).filter((b) => !isNaN(b)))
 
 /**
@@ -3204,14 +3209,14 @@ export function CyberDragon(props: { hp: number; max: number; event: DragonEvent
     const ts = RISE.map(([, , at], k) => setTimeout(() => setSteps(k + 1), at))
     return () => ts.forEach(clearTimeout)
   }, [power])
-  // O CSS (o giro de cada pata ao se apoiar, a subida do corpo) só começa depois de aplicado o DOM pesado do dragão, ~150 ms
+  // O CSS da subida do corpo só começa depois de aplicado o DOM pesado do dragão, ~150 ms
   // depois do settle dos ossos no Firefox, e o pé furava o chão ou flutuava. Antes de pintar e a cada quadro do movimento,
   // cada animação vai para o tempo dos ossos da peça que ela move.
   useLayoutEffect(() => {
     const svg = lair.current?.querySelector<SVGSVGElement>(':scope > svg.dragon:last-child')
     if (svg == null) return
     const moves = (lair.current?.getAnimations({ subtree: true }) ?? [])
-      .filter((a) => a instanceof CSSAnimation && SYNCED.includes(a.animationName) && Number(a.currentTime) < SETTLE_MS)
+      .filter((a) => a instanceof CSSAnimation && a.animationName === 'cyber-stand' && Number(a.currentTime) < SETTLE_MS)
       .map((a) => ({ a, begin: settleBegin((a.effect as KeyframeEffect).target!) }))
       .filter(({ begin }) => isFinite(begin))
     let live = true
@@ -3225,11 +3230,11 @@ export function CyberDragon(props: { hp: number; max: number; event: DragonEvent
     return () => {
       live = false
     }
-  }, [power, steps])
+  }, [power])
   const look = useMemo(() => lookOf(n, drop, power, steps), [n, drop, power, steps])
   // Apoiando as patas e levantando, segue ligando: as animações do arranque (cyber-boot) não recomeçam.
   return (
-    <div ref={lair} className={`bone-lair cyber-lair ${power === 'rise' || power === 'stand' ? `cyber-boot cyber-${power}` : `cyber-${power}`}${power === 'rise' ? ORDER.map((part) => riseOf(part, steps) && ` cyber-${riseOf(part, steps)}-${part}`).join('') : ''}${n >= SLUMP ? ' cyber-drained' : ''}`}>
+    <div ref={lair} className={`bone-lair cyber-lair ${power === 'rise' || power === 'stand' ? `cyber-boot cyber-${power}` : `cyber-${power}`}${n >= SLUMP ? ' cyber-drained' : ''}`}>
       {power !== 'on' && <Dock booting={power !== 'off'} />}
       <Dragon {...props} look={look} />
     </div>

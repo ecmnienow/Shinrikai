@@ -1169,6 +1169,7 @@ const sweepOf = (rest: Pt[], from: Pt[], to: Pt[]) => {
   // Giro de cada osso sem saltar de volta (−180 a 180) entre um trecho e o seguinte.
   const turns = [0, 1, 2, 3].map((k) => poses.map((j) => wrap(angleOf(j[k], j[k + 1]) - angleOf(rest[k], rest[k + 1]))).reduce<number[]>((ts, t, i) => [...ts, i ? ts[i - 1] + wrap(t - ts[i - 1]) : t], []))
   return {
+    eased: es,
     times: us.map((u) => (1.2 * u * (1 - u) ** 2 + 0.6 * u * u * (1 - u) + u ** 3).toFixed(3)).join(';'),
     moves: (k: number): BoneMove[] => poses.map((j, i) => ({ shift: `${num(j[k][0] - rest[k][0])} ${num(j[k][1] - rest[k][1])}`, turn: `${num(turns[k][i])} ${pt(rest[k])}` })),
   }
@@ -1314,20 +1315,24 @@ function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra }:
  * e o volume. phase desloca o passo no ciclo, para as patas se alternarem. As do lado de lá são as mesmas,
  * deslocadas (dx, dy), na cor da sombra e sem escamas. A pata solta (loose), caída no chão, tem escamas mas não se
  * funde ao corpo no alto. Só de ossos (bones), cada osso da pata leva os dele, sem pele. Com pose, fica parada nela (as
- * juntas, da raiz ao fim dos dedos).
+ * juntas, da raiz ao fim dos dedos). turn gira a pata inteira no pivô (origin) dentro das poses, no mesmo settle dos
+ * ossos: girada pelo CSS, num relógio que não é o do SMIL (o Firefox gira no compositor), a pata saía de passo com os
+ * ossos e as partes dela apareciam em lugares diferentes.
  */
-function Leg({ limb, kind, phase, s, fill, fields, rot, shin, loose, bones, pose, dx = 0, dy = 0 }: { limb: Limb; kind: 'front' | 'hind'; phase: number; s: number; fill: string; fields?: Field[]; rot?: ReactNode; shin?: (k: number) => ReactNode; loose?: boolean; bones?: (k: number, poses?: Pt[][]) => ReactNode; pose?: Pt[]; dx?: number; dy?: number }) {
-  const poses = posesOf(limb, phase, s, pose)
+function Leg({ limb, kind, phase, s, fill, fields, rot, shin, loose, bones, pose, turn = 0, dx = 0, dy = 0 }: { limb: Limb; kind: 'front' | 'hind'; phase: number; s: number; fill: string; fields?: Field[]; rot?: ReactNode; shin?: (k: number) => ReactNode; loose?: boolean; bones?: (k: number, poses?: Pt[][]) => ReactNode; pose?: Pt[]; turn?: number; dx?: number; dy?: number }) {
+  const poses = posesOf(limb, phase, s, pose).map((j) => (turn ? j.map((p) => rotatePoint(p, limb.origin, turn)) : j))
   const def = useDef()
   const dur = `${CYCLE[s]}s`
   const moves = (k: number) => poses.map((j) => boneMove(limb.rest, j, k))
   const arc = useSettle(poses, sigOf(poses.map(String)), 'walk')
+  const spin = useSettle([turn], `${turn}`, 'walk')
   const swept = arc && sweepOf(limb.rest, arc.from, arc.to)
-  const sweep = (k: number, girdle = false): Sweep | undefined => arc && swept && { at: arc.at, times: swept.times, moves: swept.moves(k).map(({ shift, turn }) => ({ shift, turn: girdle ? `0 ${pt(limb.rest[0])}` : turn })) }
+  const girdleTurn = (deg: number) => `${num(deg)} ${pt(limb.rest[0])}`
+  const sweep = (k: number, girdle = false): Sweep | undefined => arc && swept && { at: arc.at, times: swept.times, moves: swept.moves(k).map(({ shift, turn: bone }, i) => ({ shift, turn: girdle ? girdleTurn(spin ? spin.from + (spin.to - spin.from) * swept.eased[i] : turn) : bone })) }
   // Só de ossos, a cintura (bones(-1): escápula ou bacia) vem antes do primeiro osso e só acompanha o corpo subindo e
-  // descendo, sem girar com o passo.
+  // descendo, sem girar com o passo; gira só com a pata inteira (turn).
   if (bones) {
-    const girdle = moves(0).map(({ shift }) => ({ shift, turn: `0 ${pt(limb.rest[0])}` }))
+    const girdle = moves(0).map(({ shift }) => ({ shift, turn: girdleTurn(turn) }))
     return (
       <g className={`dragon-leg ${kind} ${loose ? 'loose' : fields ? 'near' : 'far'}`} style={{ transformOrigin: `${limb.origin[0] + dx}px ${limb.origin[1] + dy}px` }}>
         <g transform={`translate(${dx} ${dy})`}>
@@ -1741,6 +1746,8 @@ export type DragonLook = {
   rest?: boolean
   /** Pose fixa de uma pata (juntas da raiz ao fim dos dedos), por cima da postura; sem ela, a da postura. */
   legPose?: (part: BonePart) => Pt[] | undefined
+  /** Giro da pata inteira no pivô dela, que o settle leva junto com os ossos (ver Leg). */
+  legTurn?: (part: BonePart) => number
   /**
    * Emplumado: penas no lugar das escamas (no corpo, no pescoço, na cabeça, nos ombros, nas coxas e na cauda), sem
    * chifres, espinhos nem placas, e a asa coberta de penas (as formas plumes, coverts e quills, que a camada wing pinta
@@ -2196,8 +2203,8 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
 
         {/* Andar em sequência lateral: trás de cá, frente de cá, trás de lá, frente de lá, a um quarto de ciclo. */}
         <HipBalance s={s} active={hipBalanceActive} feet>
-        <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.farFront} s={s} fill={far} dx={24} dy={-3} bones={bones('farFront')} pose={look.legPose?.('farFront') ?? frontPose} />
-        {kept('farHind') && <g className="dragon-glide" style={tilt}><Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.farHind} s={s} fill={far} dx={s === 4 ? 14 : 32} dy={-4} bones={bones('farHind')} pose={look.legPose?.('farHind') ?? (look.rest ? RESTING.hind : crawling ? TUCKED : undefined)} /></g>}
+        <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.farFront} s={s} fill={far} dx={24} dy={-3} bones={bones('farFront')} turn={look.legTurn?.('farFront')} pose={look.legPose?.('farFront') ?? frontPose} />
+        {kept('farHind') && <g className="dragon-glide" style={tilt}><Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.farHind} s={s} fill={far} dx={s === 4 ? 14 : 32} dy={-4} bones={bones('farHind')} turn={look.legTurn?.('farHind')} pose={look.legPose?.('farHind') ?? (look.rest ? RESTING.hind : crawling ? TUCKED : undefined)} /></g>}
         </HipBalance>
 
         <g className="dragon-glide" style={tilt}>
@@ -2268,9 +2275,9 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
 
         <HipBalance s={s} active={hipBalanceActive} feet>
         <g className="dragon-glide" style={tilt}>
-          {kept('hind') ? <Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.hind} s={s} fill={skin} fields={hindCoat} rot={look.limb?.('hind', s)} shin={shins('hind')} bones={bones('hind')} pose={look.legPose?.('hind') ?? (look.rest ? RESTING.hind : crawling ? TUCKED : undefined)} /> : nearStump}
+          {kept('hind') ? <Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.hind} s={s} fill={skin} fields={hindCoat} rot={look.limb?.('hind', s)} shin={shins('hind')} bones={bones('hind')} turn={look.legTurn?.('hind')} pose={look.legPose?.('hind') ?? (look.rest ? RESTING.hind : crawling ? TUCKED : undefined)} /> : nearStump}
         </g>
-        <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.front} s={s} fill={skin} fields={frontCoat} rot={look.limb?.('front', s)} shin={shins('front')} bones={bones('front')} pose={look.legPose?.('front') ?? frontPose} />
+        <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.front} s={s} fill={skin} fields={frontCoat} rot={look.limb?.('front', s)} shin={shins('front')} bones={bones('front')} turn={look.legTurn?.('front')} pose={look.legPose?.('front') ?? frontPose} />
         </HipBalance>
         {bare && nearWing}
         {kept('tail') && !bare && (

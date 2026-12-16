@@ -350,13 +350,16 @@ details { margin-top: 0.75rem; }
 @property --rest-s { syntax: '*'; inherits: false; }
 .cyber-lair .dragon.dead > g, .cyber-lair .dragon.dead :is(.dragon-leg, .dragon-head, .dragon-skull, .dragon-wing) { animation: none; }
 .cyber-lair > .dragon:last-child > g { --rest-t: 0 54px; }
-.cyber-lair .dragon-leg.front { --rest-r: 80deg; --lift-r: 30deg; --cal: 0.52s; --cal-r: 3deg; --cal-b: 0.6deg; }
-.cyber-lair .dragon-leg.hind { --rest-r: 8deg; --lift-r: 0deg; --cal: 0.4s; --cal-r: -5deg; --cal-b: -1deg; }
+/* As patas deitadas, erguidas e pousadas giram nos ossos (legTurn do CyberDragon), no relógio deles: o giro da derrota
+   fica de fora até ele estar de pé. */
+.cyber-lair:is(.cyber-off, .cyber-boot) .dragon.dead .dragon-leg { rotate: 0deg; }
+.cyber-lair .dragon-leg.front { --cal: 0.52s; --cal-r: 3deg; --cal-b: 0.6deg; }
+.cyber-lair .dragon-leg.hind { --cal: 0.4s; --cal-r: -5deg; --cal-b: -1deg; }
 .cyber-lair .dragon-head { --rest-r: -48deg; --cal: 0.76s; --cal-r: 3deg; --cal-b: -1.5deg; }
 .cyber-lair .dragon-skull { --rest-r: 40deg; --cal: 0.86s; --cal-r: 3deg; --cal-b: -1.5deg; }
 .cyber-lair .dragon-wing { --rest-r: 26deg; --rest-s: 0.7 0.5; --cal: 0.64s; --cal-r: 3deg; --cal-b: -1.5deg; }
 .cyber-boot:not(.cyber-stand) .dragon.dead :is(.dragon-leg, .dragon-head, .dragon-skull, .dragon-wing) { animation: cyber-calibrate 0.32s ease-in-out var(--cal) both; }
-@keyframes cyber-calibrate { 0%, 100% { rotate: var(--rest-r); } 30% { rotate: calc(var(--rest-r) + var(--cal-r)); } 65% { rotate: calc(var(--rest-r) + var(--cal-b)); } }
+@keyframes cyber-calibrate { 0%, 100% { rotate: var(--rest-r, 0deg); } 30% { rotate: calc(var(--rest-r, 0deg) + var(--cal-r)); } 65% { rotate: calc(var(--rest-r, 0deg) + var(--cal-b)); } }
 .cyber-gauge { transform-box: fill-box; transform-origin: center; rotate: -118deg; }
 .cyber-boot .cyber-gauge { animation: cyber-pressure 0.9s cubic-bezier(0.3, 0, 0.4, 1) 0.1s both; }
 @keyframes cyber-pressure { 0% { rotate: -118deg; } 50% { rotate: 92deg; } 64% { rotate: 76deg; } 78% { rotate: 85deg; } 90% { rotate: 80.5deg; } 100% { rotate: 81.6deg; } }
@@ -365,25 +368,6 @@ details { margin-top: 0.75rem; }
      patas esticam. */
   animation: cyber-stand 0.8s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
-/* Apoiando (cyber-rise), cada pata, no seu momento, ergue o pé (cyber-lift-<parte>: a da frente desgira até --lift-r) e
-   o pousa (cyber-set-<parte>: desgira até a vertical), cada tempo no mesmo settle em que os ossos a levam às poses
-   STEP_POSE do CyberDragon, sob o corpo ainda baixo; de pé, as quatro já estão na vertical e só o corpo sobe. */
-.cyber-lair.cyber-lift-front .dragon.dead .dragon-leg.front.near,
-.cyber-lair.cyber-lift-farFront .dragon.dead .dragon-leg.front.far,
-.cyber-lair.cyber-lift-hind .dragon.dead .dragon-leg.hind.near,
-.cyber-lair.cyber-lift-farHind .dragon.dead .dragon-leg.hind.far {
-  rotate: var(--lift-r);
-  animation: cyber-lift 0.8s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-.cyber-lair.cyber-set-front .dragon.dead .dragon-leg.front.near,
-.cyber-lair.cyber-set-farFront .dragon.dead .dragon-leg.front.far,
-.cyber-lair.cyber-set-hind .dragon.dead .dragon-leg.hind.near,
-.cyber-lair.cyber-set-farHind .dragon.dead .dragon-leg.hind.far {
-  rotate: 0deg;
-  animation: cyber-set 0.8s cubic-bezier(0.4, 0, 0.2, 1) both;
-}
-@keyframes cyber-lift { from { rotate: var(--rest-r); } }
-@keyframes cyber-set { from { rotate: var(--lift-r); } }
 /* O Firefox dispara a transição de translate do .dragon-glide quando o dead sai, e transição vence animação: o corpo
    subia devagar com a pata já esticada. Ao levantar, só o cyber-stand leva o corpo; a de rotate (a cabeça caída) e a
    de translate da derrota ficam. */
