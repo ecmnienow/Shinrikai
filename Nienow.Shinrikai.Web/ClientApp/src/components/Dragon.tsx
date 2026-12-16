@@ -285,7 +285,7 @@ const TORSO_SCALES = scaleField(328, 142, 552, 256, 9, (x, y) => (x < 350 ? 75 :
 const NECK_SCALES = scaleField(250, 84, 384, 240, 7, (_, y) => 28 + clamp((y - 100) / 120) * 30, 2)
 const HEAD_SCALES = scaleField(136, 62, 298, 144, 4.5, (_, y) => (y > 116 ? 12 : -4), 3)
 // Revestimento de cada parte: escamas ou, na aparência emplumada (plumage), penas maiores no mesmo sentido.
-const SCALES = { torso: TORSO_SCALES, neck: NECK_SCALES, head: HEAD_SCALES }
+export const SCALES = { torso: TORSO_SCALES, neck: NECK_SCALES, head: HEAD_SCALES }
 export const PLUMES = {
   torso: scaleField(328, 142, 552, 256, 12, (x, y) => (x < 350 ? 75 : clamp((y - 165) / 80) * 55), 1, true),
   neck: scaleField(250, 84, 384, 240, 9, (_, y) => 28 + clamp((y - 100) / 120) * 30, 2, true),
@@ -1749,6 +1749,8 @@ export type DragonLook = {
   plumage?: (s: number) => ReactNode
   /** Tom do brilho dos degradês de volume, no lugar do quente das escamas. */
   light?: string
+  /** Faixa cuja pose, batida e caimento as asas seguem, no lugar da faixa de vida (as do serafim seguem abertas até o fim). */
+  wingBand?: (s: number) => number
 }
 export const DRAGON: DragonLook = {
   name: 'Dragão',
@@ -2022,7 +2024,8 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const drops = (part: DragonPart) => !STILL && (late === 0 ? look.detach?.[part] === s : late === 1 && hindLost(part) && (look.detach?.[part] ?? 5) > s)
   // Somado ao transform do grupo, para não apagar a inclinação de quem se arrasta (crawl).
   const bob = pace > 0 && <animateTransform key={s} attributeName="transform" type="translate" additive="sum" values={samples(GAIT_FRAMES).map((p) => `0 ${num(bobOf(p, s))}`).join(';')} dur={`${CYCLE[s]}s`} begin={clock.run('walk', CYCLE[s])} repeatCount="indefinite" />
-  const wingBalanceActive = pace > 0 && !STILL && !look.rest && late === 0 && s < 3
+  const ws = look.wingBand?.(s) ?? s
+  const wingBalanceActive = pace > 0 && !STILL && !look.rest && late === 0 && ws < 3
   const hipBalanceActive = pace > 0 && !STILL && !look.rest && late === 0 && s < 3 && !crawling
   const { bare, bone } = look
   const bones = (part: BonePart) => bone && ((k: number, poses?: Pt[][]) => bone(part, k, s, poses))
@@ -2046,7 +2049,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const nearWing = kept('wing') && (
     <g className="dragon-glide" style={tilt}>
       {bob}
-      <g className="dragon-wing" style={{ transform: `rotate(${WING_DROOP[s]}deg)`, transformOrigin: `${SHOULDER[0]}px ${SHOULDER[1]}px` }}>
+      <g className="dragon-wing" style={{ transform: `rotate(${WING_DROOP[ws]}deg)`, transformOrigin: `${SHOULDER[0]}px ${SHOULDER[1]}px` }}>
         <WingCounterRoll s={s} active={wingBalanceActive}>
           <Wing s={s} look={look} />
         </WingCounterRoll>
@@ -2061,8 +2064,8 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
     <svg ref={svg} className={`dragon ${s === 4 || look.rest ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" overflow="visible" role="img" aria-label={`${look.name} com ${hp} de ${max} pontos de vida`}>
       <defs>
         {look.defs}
-        <WingShapes s={s} torn={wingRot} still={look.rest} plumage={plumed} mechanical={look.mechanicalWing} />
-        {look.detach && <WingShapes s={s} torn={Math.max(1, wingRot)} limp plumage={plumed} mechanical={look.mechanicalWing} />}
+        <WingShapes s={ws} torn={wingRot} still={look.rest} plumage={plumed} mechanical={look.mechanicalWing} />
+        {look.detach && <WingShapes s={ws} torn={Math.max(1, wingRot)} limp plumage={plumed} mechanical={look.mechanicalWing} />}
         {/* Mesmo degradê, em coordenadas absolutas, no corpo, pescoço e cauda: as emendas não aparecem. */}
         <linearGradient id={def.id('dragon-body-form')} gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="258">
           <stop offset="0" stopColor={light} stopOpacity={0.36} />
@@ -2181,7 +2184,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
           <g className="dragon-glide" style={tilt}>
             {bob}
             {/* A asa do lado de lá nasce um pouco atrás e mais alta, mais erguida, e aparece por trás da outra. */}
-            <g className="dragon-wing" style={{ transform: `rotate(${FAR_DROOP[s]}deg)`, transformOrigin: `${FAR_WING_PIVOT[0]}px ${FAR_WING_PIVOT[1]}px` }}>
+            <g className="dragon-wing" style={{ transform: `rotate(${FAR_DROOP[ws]}deg)`, transformOrigin: `${FAR_WING_PIVOT[0]}px ${FAR_WING_PIVOT[1]}px` }}>
               <g transform={`translate(${pt(FAR_WING_OFFSET)})`}>
                 <WingCounterRoll s={s} active={wingBalanceActive}>
                   <Wing s={s} look={look} far />

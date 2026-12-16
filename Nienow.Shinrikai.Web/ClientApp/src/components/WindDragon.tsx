@@ -124,10 +124,10 @@ const BRISTLES = 'M240 112q-8 0 -14 3M239 114q-8 2 -13 6M241 110q-7 -2 -12 -1'
  * liga os lábios. Escondem a fresta entre os lábios e o fundo aceso da boca; ao abrir no sopro, a borda de baixo vai com
  * a mandíbula e as duas esticam (a membrana mais, por ser a mais próxima da frente).
  */
-type Fold = { a: Pt; co: Pt; b: Pt; c: Pt; ci: Pt; d: Pt; cl: Pt; cr: Pt }
-const CHEEK_FOLD: Fold = { a: [254, 107], co: [272, 103], b: [292, 102], c: [252, 124], ci: [272, 130], d: [292, 121], cl: [260, 116], cr: [298, 112] }
+export type Fold = { a: Pt; co: Pt; b: Pt; c: Pt; ci: Pt; d: Pt; cl: Pt; cr: Pt }
+export const CHEEK_FOLD: Fold = { a: [254, 107], co: [272, 103], b: [292, 102], c: [252, 124], ci: [272, 130], d: [292, 121], cl: [260, 116], cr: [298, 112] }
 // A membrana fica na fresta entre os lábios (de cima em y 116, a mandíbula em y 120): fechada, só um fio vermelho.
-const WEB_FOLD: Fold = { a: [234, 115.6], co: [248, 116.2], b: [262, 115.6], c: [234, 119.6], ci: [248, 120.6], d: [262, 120.4], cl: [244, 117.6], cr: [266, 118] }
+export const WEB_FOLD: Fold = { a: [234, 115.6], co: [248, 116.2], b: [262, 115.6], c: [234, 119.6], ci: [248, 120.6], d: [262, 120.4], cl: [244, 117.6], cr: [266, 118] }
 const FLESH = ['#B8463F', '#AE4540', '#9A4542', '#7E4846', '#6E4A48']
 const mix = (p: Pt, q: Pt, f: number): Pt => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]
 const bez = (p: Pt, c: Pt, q: Pt, t: number) => mix(mix(p, c, t), mix(c, q, t), t)
@@ -147,7 +147,7 @@ function foldShapes({ a, co, b, c, ci, d, cl, cr }: Fold) {
 }
 
 // Caminho da dobra f que acompanha a boca: fechado como está, aberto com a borda de baixo levada pela mandíbula.
-const morph = (f: Fold, jaw: JawMotion) => {
+export const morph = (f: Fold, jaw: JawMotion) => {
   const [shut, wide] = [foldShapes(f), foldShapes(opened(f, jaw))]
   return (key: keyof typeof shut, props: SVGProps<SVGPathElement>) => <path d={shut[key]} {...props}>{jaw.sync('d', shut[key], wide[key])}</path>
 }

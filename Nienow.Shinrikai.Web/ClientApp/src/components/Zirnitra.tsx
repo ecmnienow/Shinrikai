@@ -41,7 +41,7 @@ const tone = (n: number) => (n === 0 ? 'o' : 'v')
  * Fendas no couro, cada uma de a até b: uma linha quebrada que desvia para os lados ao acaso (seed), com um galho
  * saindo do meio para um dos lados.
  */
-const cracks = (list: [Pt, Pt, number][]) => list.map(([[ax, ay], [bx, by], seed]) => {
+export const cracks = (list: [Pt, Pt, number][]) => list.map(([[ax, ay], [bx, by], seed]) => {
   const [len, n] = [Math.hypot(bx - ax, by - ay), 7]
   const [nx, ny] = [(ay - by) / len, (bx - ax) / len]
   const pts = samples(n).map((u, k): Pt => {
