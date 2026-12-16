@@ -689,6 +689,7 @@ function Ground({ n }: { n: number }) {
 const lookOf = (n: number): DragonLook => ({
   ...DRAGON,
   name: 'Zirnitra',
+  step: { lift: 10, push: 0.4, reach: 1.4 },
   skin: SKIN,
   far: ['#16131A', '#151218', '#141116', '#131013', '#100E10'],
   belly: ['#5A2420', '#55231F', '#4D2421', '#432422', '#382220'],

@@ -2400,6 +2400,7 @@ function Nostril({ n }: { n: number }) {
 const lookOf = (n: number): DragonLook => ({
   ...DRAGON,
   name: 'Abadom',
+  step: { lift: 10, push: 0.4, reach: 1.4 },
   skin: five(SKIN(n)),
   far: five(FAR(n)),
   belly: five(BELLY(n)),

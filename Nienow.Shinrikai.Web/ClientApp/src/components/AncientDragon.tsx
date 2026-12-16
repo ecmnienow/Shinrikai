@@ -756,6 +756,8 @@ const lookOf = (n: number): DragonLook => {
   const base: DragonLook = {
     ...DRAGON,
     name: 'Dragão ancestral',
+    // Enorme e de pedra: passada mais curta e baixa, e os dedos, pesados, levam mais tempo para deitar.
+    step: { lift: 9, push: 0.3, reach: 1.3, toe: { settle: 1.6 } },
     skin: SKIN,
     far: FAR,
     belly: ['#B9A27A', '#B39E79', '#A19177', '#8C8172', '#706A62'],

@@ -872,6 +872,8 @@ const STUMP = (
 
 const LOOK: DragonLook = {
   name: 'Dracolich',
+  // Carne podre e tendões frouxos: passos curtos e rasteiros, os dedos pendem mais e caem no chão quase sem freio.
+  step: { lift: 8, push: 0.2, reach: 1.2, toe: { flex: 1.5, settle: 0.4 } },
   skin: ['#565C48', '#525744', '#4D5042', '#46473E', '#3C3C37'],
   far: ['#2C3027', '#2A2D26', '#282A24', '#242522', '#20201E'],
   belly: ['#7E7862', '#7A745F', '#736E5D', '#6A6659', '#5F5C54'],

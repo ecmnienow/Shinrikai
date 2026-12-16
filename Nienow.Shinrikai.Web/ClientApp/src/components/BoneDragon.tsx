@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { add, angleOf, at, DefsScope, frame, noise, num, polar, pt, samples, STILL, useScope, type Pt } from './art'
 import { Horn, LOWER_HORNS, Mandible, Skull, SkullGradients } from './Dracolich'
-import { claw, Dragon, fingerAt, FOLDED, wingThumb, FRONT_LIMB, HEAD_FIT, HIND_LIMB, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, wingJoints, OPEN, type BonePart, type DragonEvent, type DragonLook, type WingPose } from './Dragon'
+import { claw, Dragon, fingerAt, FOLDED, wingThumb, FRONT_LIMB, GAIT_PHASES, HEAD_FIT, HIND_LIMB, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, wingJoints, OPEN, ToeTurn, type BonePart, type DragonEvent, type DragonLook, type WingPose } from './Dragon'
 import { Graveyard } from './Graveyard'
 import { BoneGradients, FAR_RIBS, GASTRALIA, lerp, long, NECK_VERTEBRAE, Ossa, oval, pair, PELVIS, RIBS, SCAPULA, STERNUM, tube, turn, vertebra, VERTEBRAE, type Art } from './Skeleton'
 
@@ -9,7 +9,7 @@ import { BoneGradients, FAR_RIBS, GASTRALIA, lerp, long, NECK_VERTEBRAE, Ossa, o
  * Osso solto: slot diz em que parte do Dragon ele vai (e, com isso, em que sistema está desenhado) e from, a faixa em
  * que ele cai (4: só na derrota).
  */
-type Piece = { slot: string; draw: (s: number) => ReactNode; c: Pt; axis: number; w: number; from: number }
+type Piece = { slot: string; draw: (s: number, walking?: boolean) => ReactNode; c: Pt; axis: number; w: number; from: number }
 const ossa = (slot: string, art: Art, from = 4, far = false, fill?: string): Piece => ({ slot, draw: () => <Ossa art={art} far={far} fill={fill} />, c: art.c, axis: art.axis, w: art.w, from })
 // Os três últimos de uma fileira de n caem um por faixa, do último (a 75%) ao antepenúltimo (a 25%); late atrasa uma faixa.
 const fall = (i: number, n: number, late = 0) => Math.min(4, n - i + late)
@@ -54,7 +54,8 @@ const TAIL: Piece[] = TAIL_LEN.flatMap((len, k) => {
 // Pata: no punho (ou jarrete) o bloco do carpo (ou tarso) e, atrás, o calcanhar; o metatarso em feixe; os dedos de
 // falanges com nós, a primeira descendo do nó erguido e as duas da ponta deitadas no chão até as garras; e a espora na
 // ponta do calcanhar.
-const legOf = ({ rest: r, digits, claws, spur }: typeof FRONT_LIMB, part: BonePart): Piece[] => {
+const legOf = (limb: typeof FRONT_LIMB, part: Exclude<BonePart, 'tail'>): Piece[] => {
+  const { rest: r, digits, claws, spur } = limb
   const far = part.startsWith('far')
   const hind = part.endsWith('ind')
   const toes = part === 'farFront' ? 3 : 4
@@ -74,6 +75,7 @@ const legOf = ({ rest: r, digits, claws, spur }: typeof FRONT_LIMB, part: BonePa
     ossa(`${part}2`, nailOf(spur, -1), 4, far, 'url(#dragon-claw)'),
     ...[-2.8, 0, 2.8].map((k) => ossa(`${part}2`, long(o(lerp(r[2], r[3], 0.18), k), o(r[3], k * 0.6), 3.6), 4, far)),
     ...[-2.6, 2.6].map((k) => ossa(`${part}2`, block(o(ankle, k), hind ? 3.6 : 3.2), 4, far)),
+    // Cada dedo gira na própria base (ToeTurn), com as três falanges e a garra.
     ...digits.flatMap(([base, tip], i) => {
       const a: Pt = [lerp(base, tip, 0.38)[0], tip[1] - 0.8]
       const b = lerp(a, tip, 0.5)
@@ -82,7 +84,7 @@ const legOf = ({ rest: r, digits, claws, spur }: typeof FRONT_LIMB, part: BonePa
         ossa(`${part}3`, long(a, b, 3.5), toes, far),
         ossa(`${part}3`, long(b, tip, 3), toes, far),
         ossa(`${part}3`, nailOf(claws[i]), toes, far, 'url(#dragon-claw)'),
-      ]
+      ].map((p): Piece => ({ ...p, draw: (s, walking) => <ToeTurn limb={limb} toe={i} phase={GAIT_PHASES[part]} s={s} walking={Boolean(walking)}>{p.draw(s)}</ToeTurn> }))
     }),
   ]
 }
@@ -117,8 +119,8 @@ const WINGS_OPEN = [...wingOf('farWing', true, OPEN), ...wingOf('wing', false, O
 const RISING = PIECES.map((p) => WINGS_OPEN[WINGS.indexOf(p)] ?? p)
 // Ossos no corpo agora, para os que caem partirem de onde estão (ver placed). upTo: até que faixa ainda vão no corpo.
 const LIVE = new Map<Piece, SVGGElement>()
-const draw = (slot: string, s: number, upTo = s) => PIECES.filter((p) => p.slot === slot && p.from > upTo).map((p, i) => (
-  <g key={i} ref={(el) => (el ? LIVE.set(p, el) : LIVE.delete(p))}>{p.draw(s)}</g>
+const draw = (slot: string, s: number, upTo = s, walking = false) => PIECES.filter((p) => p.slot === slot && p.from > upTo).map((p, i) => (
+  <g key={i} ref={(el) => (el ? LIVE.set(p, el) : LIVE.delete(p))}>{p.draw(s, walking)}</g>
 ))
 
 // Onde fica, no desenho todo, o sistema de cada parte: cabeça (o mesmo HEAD_FIT do Dragon), vértebras da cauda em pé e
@@ -459,6 +461,9 @@ const FAR = ['#8F876F', '#8A826B', '#827B66', '#79735F', '#6E6856']
 
 const LOOK: DragonLook = {
   name: 'Dragão de ossos',
+  // Sem carne para carregar, ossos leves: passada longa e pé alto. Sem tendão nem almofada, os dedos dobram pouco e
+  // caem secos no chão.
+  step: { lift: 12, push: 0.3, reach: 1.5, toe: { flex: 0.7, settle: 0.5 } },
   skin: SKIN,
   far: FAR,
   belly: SKIN,
@@ -478,7 +483,7 @@ const LOOK: DragonLook = {
   // A cabeça caída no chão (slump) segue inteira na derrota, sem desmontar com o resto.
   head: (s) => draw('head', s, Math.min(s, 3)),
   jaw: (s) => draw('jaw', s, Math.min(s, 3)),
-  bone: (part, k, s) => draw(`${part}${k}`, s),
+  bone: (part, k, s, poses) => draw(`${part}${k}`, s, s, (poses?.length ?? 0) > 1),
   // Num svg interno, não num g: o CSS da derrota desce todo g filho direto do desenho.
   ground: (s, _, late) => s === 4 && <svg overflow="visible"><Collapse late={late} /></svg>,
 }

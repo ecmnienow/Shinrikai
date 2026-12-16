@@ -4,7 +4,8 @@ import { Barrow, type BarrowEntry } from './Barrow'
 import { DRAGON, Dragon, type DragonEvent, type DragonLook } from './Dragon'
 import { Geatland } from './Geatland'
 
-const LOOK: DragonLook = { ...DRAGON, scene: (s, speed) => <Geatland s={s} speed={speed} /> }
+// Bicho pesado de tesouro: passada longa e o pé bem erguido do chão, que ele recua antes de levantar.
+const LOOK: DragonLook = { ...DRAGON, step: { lift: 11, push: 0.4, reach: 1.4 }, scene: (s, speed) => <Geatland s={s} speed={speed} /> }
 const ASLEEP: DragonLook = { ...DRAGON, scene: (s, speed) => <Geatland s={s} speed={speed} calm /> }
 
 /**

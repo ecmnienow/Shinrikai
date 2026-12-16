@@ -916,6 +916,8 @@ const lookOf = (s: number, mode: Mode): DragonLook => {
   const c = mode === 'stone' ? STONE : LIVE
   return {
     name: 'Dragão do vento',
+    // Pernas de ave: passada longa e alta, e o tendão flexor fecha os dedos mais e mais depressa ao erguer o pé.
+    step: { lift: 13, push: 0.5, reach: 1.6, toe: { flex: 1.5, lag: 0.5 } },
     skin: c.skin,
     far: c.far,
     belly: c.belly,

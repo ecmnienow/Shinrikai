@@ -1,6 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, polar, pt, samples, STILL, wrap, type Pt } from './art'
-import { AMPLITUDE, BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GaitContext, GAIT_PHASES, GAIT_SWING, gaitPose, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
+import { AMPLITUDE, BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GaitContext, GAIT_PHASES, gaitPose, toeAngles, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
 import { BARREL, Keihin, LASER_LOOP, SHOTS, timeline, TURRET, type Shot } from './Keihin'
 import { Rampage } from './KeihinRampage'
 import { lerp, oval, ribLine, tube, turn, type Art } from './Skeleton'
@@ -32,10 +32,10 @@ const FRAME_FROM = 12
 const MOVING = 14
 // Da vida cheia até a metade (degrau 10) anda sempre na passada da faixa 1 no dobro do ritmo, sem afrouxar a cada faixa.
 const BRISK = 10
-// A passada é STRIDE vezes a do Dragon e o ciclo cresce junto, para o chão seguir na velocidade da vida 13 (0,8 s com
-// a passada normal) sem passinhos de pinguim.
+// A passada é STRIDE vezes a do Dragon (o Dragon alonga o ciclo junto), para o chão seguir na velocidade da vida 13
+// (0,8 s com a passada normal) sem passinhos de pinguim.
 const STRIDE = 1.8
-const BRISK_GAIT = { band: 1, cycle: (GAIT_CYCLE[1] / 2) * STRIDE }
+const BRISK_GAIT = { band: 1, cycle: GAIT_CYCLE[1] / 2 }
 // Faixa cuja passada (amplitude) as patas usam no degrau n.
 const bandOf = (n: number) => (n <= BRISK ? BRISK_GAIT.band : Math.min(4, Math.floor(n / 5)))
 // A pressão das patas da frente se perde no primeiro degrau sem passada: é a falha que o faz parar.
@@ -2218,44 +2218,10 @@ const sole = (a: Pt, tip: Pt): Plate => {
 }
 
 /**
- * Dedos sub-atuados, como os de uma ave e os das garras robóticas adaptativas: um tendão só, que passa atrás do punho,
- * os dobra quando a pata se recolhe no passo, e cada dedo o segue pela própria mola e pelo próprio amortecedor, no dorso
- * dele. O mais longo, mais pesado, dobra mais tarde e, de mola mais dura, menos. No fim do passo o tendão afrouxa e as
- * molas estendem os dedos para receber o chão; a pata pousa sobre o nó e cada amortecedor baixa o seu dedo no tempo
- * dele, sem deixá-lo bater (como o músculo da canela freia a ponta do pé humano), o mais longo primeiro.
+ * Dedos sub-atuados, como os das garras robóticas adaptativas (o motor, toeAngles, é o do Dragon): o tendão que dobra os
+ * três e, no dorso de cada dedo, a mola e o amortecedor dele, à vista (ToeDamper).
  */
-// Do dedo mais curto ao mais longo: atraso da dobra (fração do passo), dobra e extensão (graus, na amplitude cheia) e
-// quanto o amortecedor leva para deitar o dedo (fração do apoio).
-const TOE_SPRINGS = [
-  { lag: 0, flex: 16, extend: 9, settle: 0.06 },
-  { lag: 0.1, flex: 15, extend: 7, settle: 0.045 },
-  { lag: 0.2, flex: 12, extend: 5, settle: 0.03 },
-]
-const TOE_FRAMES = 48
-// Rampa suave de 0 a 1 enquanto v vai de 0 a 1.
-const ramp = (v: number) => {
-  const t = Math.min(1, Math.max(0, v))
-  return t * t * (3 - 2 * t)
-}
-type ToeDrive = { limb: Limb; claw: number[]; phase: number; toe: number; n: number; motion?: DrawMotion }
-// Ângulo do dedo sobre a base (graus; + ergue a ponta) no instante p da passada, na amplitude a, com o nó subindo lift.
-const toeAngle = ({ limb, claw: [x, y, size], toe }: ToeDrive, p: number, a: number, lift: number) => {
-  const { lag, flex, extend, settle } = TOE_SPRINGS[toe]
-  if (p >= GAIT_SWING) {
-    // Amortecimento crítico: o dedo deita sem passar do chão.
-    const x = (p - GAIT_SWING) / (1 - GAIT_SWING) / settle
-    return extend * a * (1 + x) * Math.exp(-x)
-  }
-  // A dobra segue a subida do nó (sin², a do stride), mas a mola cede antes de a ponta da garra (nib), girada com o
-  // dedo e com o pé (que pende 10° no passo), descer a menos de um terço do que o nó subiu: o dedo pende, sem raspar.
-  const u = p / GAIT_SWING
-  const w = Math.sin(Math.PI * u) ** 2 * a
-  const nib: Pt = [x - size * 1.2, y + size * 0.5]
-  const scrapes = (deg: number) => rotateAround(rotateAround(nib, limb.digits[toe][0], deg), limb.rest[3], -10 * w)[1] > nib[1] + (lift * w * 2) / 3
-  let deg = extend * a * ramp((u - 0.55) / 0.45) - flex * w * ramp((u - lag) / 0.35)
-  while (deg < 0 && scrapes(deg)) deg += 0.25
-  return deg
-}
+type ToeDrive = { limb: Limb; phase: number; toe: number; n: number; motion?: DrawMotion }
 // Ângulos do dedo ao longo do ciclo, no relógio das patas; nada com a pata parada, deitada ou sem força.
 function useToe(drive: ToeDrive) {
   const clock = useContext(ClockContext)
@@ -2263,7 +2229,7 @@ function useToe(drive: ToeDrive) {
   const { phase, n, motion } = drive
   if (!motion?.enabled || STILL || (motion.poses?.length ?? 0) < 2) return undefined
   const a = AMPLITUDE[bandOf(n)]
-  return { dur: `${cycle}s`, begin: clock.run('walk', cycle), angles: samples(TOE_FRAMES).map((p) => toeAngle(drive, (p + phase) % 1, a, step.lift)) }
+  return { dur: `${cycle}s`, begin: clock.run('walk', cycle), angles: toeAngles(drive.limb, drive.toe, phase, a, step) }
 }
 const turning = (values: string[], { dur, begin }: { dur: string; begin: string }, type: 'rotate' | 'translate') => (
   <animateTransform key={`${type}${dur}`} attributeName="transform" type={type} values={values.join(';')} dur={dur} begin={begin} repeatCount="indefinite" />
@@ -2381,7 +2347,7 @@ const limbOf = (limb: Limb, part0: LimbSlot): Piece[] => {
       const a: Pt = [lerp(base, tip, 0.45)[0], tip[1] - 1]
       const deg = angleOf(base, a)
       const [pin, lug] = [go(base, deg, -3, 3), go(lerp(base, a, 0.7), deg, 0, 2.4)]
-      const drive = { limb, claw: claws[i], phase, toe: i }
+      const drive = { limb, phase, toe: i }
       const plates = [slab(base, a, 2.8, 2.3, 0.3), slab(a, tip, 2.3, 1.6, 0.3), sole(a, tip), disc(a, 2), nail(claws[i])].map((art): Piece => ({
         ...frameOf(3, art, toes),
         draw: (n, motion) => <Toe base={base} drive={{ ...drive, n, motion }}><Metal art={art} kind="frame" far={far} /></Toe>,

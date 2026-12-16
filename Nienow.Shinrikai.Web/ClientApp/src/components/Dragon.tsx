@@ -709,8 +709,9 @@ const groundSpeed = (s: number, cycle: number, reach: number) => (2 * REACH * re
  * punho, então a pata dobra sozinha quando o peso cai sobre ela.
  */
 // Passo (look.step muda): quanto o nó dos dedos sobe no meio dele, na amplitude cheia; que fração do alcance ele
-// recua, para o pé pousar mais perto e sair mais atrás; e quantas vezes REACH ele alcança (a passada e o chão juntos).
-export type Step = { lift: number; push: number; reach: number }
+// recua, para o pé pousar mais perto e sair mais atrás; quantas vezes REACH ele alcança (a passada e o chão juntos); e
+// toe, quantas vezes a dobra, o atraso e o tempo de deitar de cada dedo (TOE_SPRINGS) o dragão usa.
+export type Step = { lift: number; push: number; reach: number; toe?: { flex?: number; lag?: number; settle?: number } }
 const STEP: Step = { lift: 7, push: 0, reach: 1 }
 const stride = (rest: Pt[], p: number, bob: number, pitch: number, a: number, { lift, push, reach }: Step) => {
   const swing = p < GAIT_SWING
@@ -738,6 +739,71 @@ const posesOf = (limb: Limb, phase: number, s: number, pose: Pt[] | undefined, s
   if (pose) return [pose]
   if (STILL) return [limb.rest]
   return samples(GAIT_FRAMES).map((p) => gaitPose(limb.rest, phase, p, s, step))
+}
+
+/**
+ * Dedos: um tendão flexor só, que passa atrás do punho (ou do jarrete), os dobra quando a pata se recolhe no passo, como
+ * nas aves, e cada dedo o segue pela própria mola e pelo próprio amortecedor (na carne, o tendão e a almofada; no dragão
+ * cibernético, um cilindro no dorso de cada dedo). O mais longo, mais pesado, dobra mais tarde e, de mola mais dura,
+ * menos. No fim do passo o tendão afrouxa e as molas estendem os dedos para receber o chão; a pata pousa sobre o nó e
+ * cada dedo deita no tempo dele, sem bater (como o músculo da canela freia a ponta do pé humano), o mais longo primeiro.
+ */
+// Do dedo mais curto ao mais longo: atraso da dobra (fração do passo), dobra e extensão (graus, na amplitude cheia) e
+// quanto o amortecedor leva para deitar o dedo (fração do apoio).
+const TOE_SPRINGS = [
+  { lag: 0, flex: 16, extend: 9, settle: 0.06 },
+  { lag: 0.1, flex: 15, extend: 7, settle: 0.045 },
+  { lag: 0.2, flex: 12, extend: 5, settle: 0.03 },
+]
+const TOE_FRAMES = 48
+// Rampa suave de 0 a 1 enquanto v vai de 0 a 1.
+const ramp = (v: number) => {
+  const t = clamp(v)
+  return t * t * (3 - 2 * t)
+}
+// Ângulo do dedo sobre a base (graus; + ergue a ponta) no instante p da passada, na amplitude a, no passo do dragão.
+const toeAngle = (limb: Limb, toe: number, p: number, a: number, { lift, toe: k }: Step) => {
+  const { extend, ...spring } = TOE_SPRINGS[toe]
+  const [lag, flex, settle] = [spring.lag * (k?.lag ?? 1), spring.flex * (k?.flex ?? 1), spring.settle * (k?.settle ?? 1)]
+  if (p >= GAIT_SWING) {
+    // Amortecimento crítico: o dedo deita sem passar do chão.
+    const x = (p - GAIT_SWING) / (1 - GAIT_SWING) / settle
+    return extend * a * (1 + x) * Math.exp(-x)
+  }
+  // A dobra segue a subida do nó (sin², a do stride), mas a mola cede antes de a ponta da garra (nib), girada com o
+  // dedo e com o pé (que pende 10° no passo), descer a menos de um terço do que o nó subiu: o dedo pende, sem raspar.
+  // Num passo baixo, em que nem o dedo reto livra o chão, ela ergue a ponta.
+  const u = p / GAIT_SWING
+  const w = Math.sin(Math.PI * u) ** 2 * a
+  const [x, y, size] = limb.claws[toe]
+  const nib: Pt = [x - size * 1.2, y + size * 0.5]
+  const scrapes = (deg: number) => rotatePoint(rotatePoint(nib, limb.digits[toe][0], deg), limb.rest[3], -10 * w)[1] > nib[1] + (lift * w * 2) / 3
+  let deg = extend * a * ramp((u - 0.55) / 0.45) - flex * w * ramp((u - lag) / 0.35)
+  while (scrapes(deg) && deg < 45) deg += 0.25
+  return deg
+}
+// Ângulos do dedo toe nos quadros do ciclo (o último repete o primeiro), na fase da pata.
+export const toeAngles = (limb: Limb, toe: number, phase: number, a: number, step: Step) =>
+  samples(TOE_FRAMES).map((p) => toeAngle(limb, toe, (p + phase) % 1, a, step))
+// Peso na almofada sob o nó no instante p: nenhum no passo; no apoio, sobe ao pousar, chega ao pico a 15% e cede.
+const padLoad = (p: number) => {
+  if (p < GAIT_SWING) return 0
+  const x = (p - GAIT_SWING) / (1 - GAIT_SWING) / 0.15
+  return x * Math.exp(1 - x)
+}
+// Leque dos dedos (graus, da base): os de trás, mais longe, sobem um pouco, para os três aparecerem.
+const TOE_FAN = [8, 4, 0]
+/** Dedo toe da pata, aberto no leque e girando na base no relógio das patas enquanto ela anda, na faixa s. */
+export function ToeTurn({ limb, toe, phase, s, walking, children }: { limb: Limb; toe: number; phase: number; s: number; walking: boolean; children: ReactNode }) {
+  const clock = useContext(ClockContext)
+  const { cycle, step } = useContext(GaitContext)
+  const turn = (deg: number) => `${num(deg + TOE_FAN[toe])} ${pt(limb.digits[toe][0])}`
+  return (
+    <g transform={`rotate(${turn(0)})`}>
+      {walking && !STILL && <animateTransform key={cycle} attributeName="transform" type="rotate" values={toeAngles(limb, toe, phase, AMPLITUDE[s], step).map(turn).join(';')} dur={`${cycle}s`} begin={clock.run('walk', cycle)} repeatCount="indefinite" />}
+      {children}
+    </g>
+  )
 }
 
 /**
@@ -1344,6 +1410,7 @@ function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra }:
  */
 function Leg({ limb, kind, phase, s, fill, fields, rot, shin, loose, bones, pose, turn = 0, dx = 0, dy = 0 }: { limb: Limb; kind: 'front' | 'hind'; phase: number; s: number; fill: string; fields?: Field[]; rot?: ReactNode; shin?: (k: number) => ReactNode; loose?: boolean; bones?: (k: number, poses?: Pt[][]) => ReactNode; pose?: Pt[]; turn?: number; dx?: number; dy?: number }) {
   const { cycle, step } = useContext(GaitContext)
+  const clock = useContext(ClockContext)
   const poses = posesOf(limb, phase, s, pose, step).map((j) => (turn ? j.map((p) => rotatePoint(p, limb.origin, turn)) : j))
   const def = useDef()
   const dur = `${cycle}s`
@@ -1367,6 +1434,8 @@ function Leg({ limb, kind, phase, s, fill, fields, rot, shin, loose, bones, pose
     )
   }
   const skin = poses.map((j) => skinOf(limb, j))
+  // Andando, o início do laço no relógio das patas, para os dedos e a almofada.
+  const walk = poses.length > 1 ? clock.run('walk', cycle) : undefined
   const clip = def.id(`dragon-${kind}-leg-${loose ? 'loose' : fields ? 'near' : 'far'}`)
   const xs = limb.rest.map(([x]) => x)
   const box = { x: Math.min(...xs) - 40, y: 150, width: Math.max(...xs) - Math.min(...xs) + 80, height: 170 }
@@ -1379,17 +1448,25 @@ function Leg({ limb, kind, phase, s, fill, fields, rot, shin, loose, bones, pose
           <path d={claw(limb.spur, -1)} fill="url(#dragon-claw)" stroke="#3A2A22" strokeWidth={0.6} />
         </Bone>
         <Bone moves={moves(3)} dur={dur}>
-          {/* Almofada carnuda sob o nó erguido, apoiada no chão atrás dos dedos. */}
-          <ellipse cx={limb.rest[3][0] - limb.half[3] * 0.4} cy={limb.rest[3][1] + limb.half[3] * 0.75} rx={limb.half[3] * 0.95} ry={limb.half[3] * 0.6} fill={fill} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.65} />
-          {/* Do dedo de trás para o da frente: os de trás mais na sombra. */}
-          {limb.digits.map((d) => digit(d, kind === 'hind' ? 3 : 1.5)).map((toe, i) => (
-            <g key={i}>
-              <path d={toe.outline} fill={fill} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.65} />
-              <path d={toe.outline} fill="#1A0605" opacity={0.3 - i * 0.12} />
-              <path d={toe.rings} fill="none" stroke={EDGE} strokeWidth={0.6} opacity={0.5} />
+          {/* Almofada carnuda sob o nó erguido, apoiada no chão atrás dos dedos: achata com o peso ao pousar e volta. */}
+          <g transform={`translate(${num(limb.rest[3][0] - limb.half[3] * 0.4)} ${num(limb.rest[3][1] + limb.half[3] * 1.35)})`}>
+            <g>
+              {walk && <animateTransform key={dur} attributeName="transform" type="scale" values={samples(TOE_FRAMES).map((p) => padLoad((p + phase) % 1) * AMPLITUDE[s]).map((l) => `${num(1 + 0.08 * l)} ${num(1 - 0.2 * l)}`).join(';')} dur={dur} begin={walk} repeatCount="indefinite" />}
+              <ellipse cy={-limb.half[3] * 0.6} rx={limb.half[3] * 0.95} ry={limb.half[3] * 0.6} fill={fill} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.65} />
             </g>
-          ))}
-          <path d={limb.claws.map((c) => claw(c)).join('')} fill="url(#dragon-claw)" stroke="#3A2A22" strokeWidth={0.6} />
+          </g>
+          {/* Do dedo de trás para o da frente: os de trás mais na sombra; cada um gira na base, com a garra dele. */}
+          {limb.digits.map((d, i) => {
+            const toe = digit(d, kind === 'hind' ? 3 : 1.5)
+            return (
+              <ToeTurn key={i} limb={limb} toe={i} phase={phase} s={s} walking={Boolean(walk)}>
+                <path d={toe.outline} fill={fill} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.65} />
+                <path d={toe.outline} fill="#1A0605" opacity={0.3 - i * 0.12} />
+                <path d={toe.rings} fill="none" stroke={EDGE} strokeWidth={0.6} opacity={0.5} />
+                <path d={claw(limb.claws[i])} fill="url(#dragon-claw)" stroke="#3A2A22" strokeWidth={0.6} />
+              </ToeTurn>
+            )
+          })}
         </Bone>
         <Morph frames={skin} dur={dur} fill={fill} stroke={EDGE} strokeWidth={0.9} strokeOpacity={0.65} />
         <g clipPath={`url(#${clip})`}>
@@ -2032,8 +2109,10 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   }, [rising])
   const crawling = (look.crawl !== undefined && s >= look.crawl && s < 4) || late > 0
   const gaitStopped = STILL || look.rest || late > 0 || (look.stopAtCrawl === true && crawling)
-  const { band, cycle } = look.gait ?? { band: s, cycle: CYCLE[s] }
+  // A passada mais longa (step.reach) alonga o ciclo junto, para o chão seguir na mesma velocidade.
   const step = look.step ?? STEP
+  const { band, cycle: beat } = look.gait ?? { band: s, cycle: CYCLE[s] }
+  const cycle = beat * step.reach
   const pace = gaitStopped ? 0 : groundSpeed(band, cycle, step.reach)
   const dash = pace > 0 ? Number(num(24 / pace)) : 0
   const dashBegin = clock.run('dash', dash)
