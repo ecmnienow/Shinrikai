@@ -700,7 +700,7 @@ const RESTING = { front: fk(FRONT_LIMB.rest, FRONT_LIMB.dead), hind: fk(HIND_LIM
 // As quatro fases espaçadas em 0,25 não se sobrepõem, evitando tirar simultaneamente as duas patas do mesmo lado.
 const REACH = 13
 // Velocidade do chão (px/s): o pé apoiado corre para trás com ele, durante toda a janela de apoio.
-const groundSpeed = (s: number) => (2 * REACH * AMPLITUDE[s]) / ((1 - GAIT_SWING) * CYCLE[s])
+const groundSpeed = (s: number, cycle: number) => (2 * REACH * AMPLITUDE[s]) / ((1 - GAIT_SWING) * cycle)
 
 /**
  * Pose no instante p do ciclo (0 a 1). O dragão anda sem sair do lugar: quem corre é o chão. Apoiado, o pé fica preso
@@ -1059,6 +1059,8 @@ function Horn({ part, shade }: { part: { outline: string; rings: string }; shade
  */
 export type Clock = { now: number; run: (channel: string, dur: number, keepTime?: boolean) => string; phase: (channel: string, at?: number) => number; since: (mark: string, on: boolean) => number }
 export const ClockContext = createContext<Clock>({ now: 0, run: () => '0s', phase: () => 0, since: () => 0 })
+// Duração do ciclo de passos agora: o da faixa (GAIT_CYCLE) ou o da aparência (look.gait).
+export const GaitContext = createContext(CYCLE[0])
 function useClock(svg: RefObject<SVGSVGElement | null>): Clock {
   const cycles = useRef(new Map<string, { start: number; dur: number }>()).current
   const marks = useRef(new Map<string, number>()).current
@@ -1224,7 +1226,8 @@ function Vertebra({ moves, dur, children }: { moves: { at: string; squash: strin
  */
 function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra }: { s: number; fill: string; belly: string; blade: string; back?: boolean; bones?: (k: number) => ReactNode; pose?: number; plume?: ReactNode; vertebra?: (k: number, s: number) => ReactNode }) {
   const art = TAIL_ART[pose]
-  const dur = `${CYCLE[s]}s`
+  const cycle = useContext(GaitContext)
+  const dur = `${cycle}s`
   const clock = useContext(ClockContext)
   const tailId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const def = useDef()
@@ -1290,7 +1293,7 @@ function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra }:
         <Vertebra key={k} moves={art.moves[k]} dur={dur}>
           {plume === undefined && (
             <g opacity={art.spikes[k][0]}>
-              {art.spikes[k].length > 1 && <animate key={dur} attributeName="opacity" values={art.spikes[k].join(';')} dur={dur} begin={clock.run('walk', CYCLE[s])} repeatCount="indefinite" />}
+              {art.spikes[k].length > 1 && <animate key={dur} attributeName="opacity" values={art.spikes[k].join(';')} dur={dur} begin={clock.run('walk', cycle)} repeatCount="indefinite" />}
               <Ridge part={spike} />
             </g>
           )}
@@ -1322,7 +1325,7 @@ function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra }:
 function Leg({ limb, kind, phase, s, fill, fields, rot, shin, loose, bones, pose, turn = 0, dx = 0, dy = 0 }: { limb: Limb; kind: 'front' | 'hind'; phase: number; s: number; fill: string; fields?: Field[]; rot?: ReactNode; shin?: (k: number) => ReactNode; loose?: boolean; bones?: (k: number, poses?: Pt[][]) => ReactNode; pose?: Pt[]; turn?: number; dx?: number; dy?: number }) {
   const poses = posesOf(limb, phase, s, pose).map((j) => (turn ? j.map((p) => rotatePoint(p, limb.origin, turn)) : j))
   const def = useDef()
-  const dur = `${CYCLE[s]}s`
+  const dur = `${useContext(GaitContext)}s`
   const moves = (k: number) => poses.map((j) => boneMove(limb.rest, j, k))
   const arc = useSettle(poses, sigOf(poses.map(String)), 'walk')
   const spin = useSettle([turn], `${turn}`, 'walk')
@@ -1616,11 +1619,12 @@ function HipBalance({ s, active, feet, children }: { s: number; active: boolean;
   const phaseTimes = samples(GAIT_FRAMES)
   const angles = active ? phaseTimes.map((p) => String(num((feet ? -1 : 1) * hipBalanceAt(p, s)))) : ['0']
   const move = useSettle(angles, angles.join('|'), 'walk', active ? phaseTimes : undefined)
-  const begin = active ? clock.run('walk', CYCLE[s]) : undefined
+  const cycle = useContext(GaitContext)
+  const begin = active ? clock.run('walk', cycle) : undefined
   const transformOf = (angle: string) => `${angle} ${HIP_BALANCE_PIVOT[0]} ${HIP_BALANCE_PIVOT[1]}`
   return (
     <g transform={`rotate(${angles[0]} ${HIP_BALANCE_PIVOT[0]} ${HIP_BALANCE_PIVOT[1]})`} className="dragon-hip-balance">
-      {begin && <animateTransform key={`hip-balance-${s}`} attributeName="transform" type="rotate" values={angles.map(transformOf).join(';')} keyTimes={phaseTimes.map((p) => p.toFixed(4)).join(';')} dur={`${CYCLE[s]}s`} begin={begin} repeatCount="indefinite" />}
+      {begin && <animateTransform key={`hip-balance-${s}-${cycle}`} attributeName="transform" type="rotate" values={angles.map(transformOf).join(';')} keyTimes={phaseTimes.map((p) => p.toFixed(4)).join(';')} dur={`${cycle}s`} begin={begin} repeatCount="indefinite" />}
       {move && <animateTransform key={`hip-balance-settle-${move.at}`} attributeName="transform" type="rotate" values={`${transformOf(move.from)};${transformOf(move.to)}`} begin={`${move.at.toFixed(3)}s`} dur={`${SETTLE}s`} calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1" />}
       {children}
     </g>
@@ -1633,13 +1637,14 @@ function WingCounterRoll({ s, active, children }: { s: number; active: boolean; 
   const phaseTimes = samples(GAIT_FRAMES)
   const angles = active ? phaseTimes.map((p) => String(num(wingCounterRoll(p, s)))) : ['0']
   const move = useSettle(angles, angles.join('|'), 'walk', active ? phaseTimes : undefined)
-  const begin = active ? clock.run('walk', CYCLE[s]) : undefined
+  const cycle = useContext(GaitContext)
+  const begin = active ? clock.run('walk', cycle) : undefined
   const transformOf = (angle: string) => `${angle} ${SHOULDER[0]} ${SHOULDER[1]}`
   const cycleValues = angles.map(transformOf).join(';')
   const cycleTimes = phaseTimes.map((p) => p.toFixed(4)).join(';')
   return (
     <g transform={`rotate(${angles[0]} ${SHOULDER[0]} ${SHOULDER[1]})`} className="dragon-wing-balance">
-      {begin && <animateTransform key={`wing-balance-${s}`} attributeName="transform" type="rotate" values={cycleValues} keyTimes={cycleTimes} dur={`${CYCLE[s]}s`} begin={begin} repeatCount="indefinite" />}
+      {begin && <animateTransform key={`wing-balance-${s}-${cycle}`} attributeName="transform" type="rotate" values={cycleValues} keyTimes={cycleTimes} dur={`${cycle}s`} begin={begin} repeatCount="indefinite" />}
       {move && <animateTransform key={`wing-balance-settle-${move.at}`} attributeName="transform" type="rotate" values={`${transformOf(move.from)};${transformOf(move.to)}`} begin={`${move.at.toFixed(3)}s`} dur={`${SETTLE}s`} calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1" />}
       {children}
     </g>
@@ -1712,6 +1717,8 @@ export type DragonLook = {
   tornFrom: number
   rotWings?: boolean
   detach?: Partial<Record<DragonPart, number>>
+  /** Passada no lugar da da faixa: a faixa cujo passo (amplitude e balanço) ela usa e a duração do ciclo. */
+  gait?: { band: number; cycle: number }
   crawl?: number
   /** Congela a passada assim que a aparência entra na postura baixa (crawl). */
   stopAtCrawl?: boolean
@@ -1989,10 +1996,11 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   }, [rising])
   const crawling = (look.crawl !== undefined && s >= look.crawl && s < 4) || late > 0
   const gaitStopped = STILL || look.rest || late > 0 || (look.stopAtCrawl === true && crawling)
-  const pace = gaitStopped ? 0 : groundSpeed(s)
+  const { band, cycle } = look.gait ?? { band: s, cycle: CYCLE[s] }
+  const pace = gaitStopped ? 0 : groundSpeed(band, cycle)
   const dash = pace > 0 ? Number(num(24 / pace)) : 0
   const dashBegin = clock.run('dash', dash)
-  const motion = { '--amp': gaitStopped ? 0 : AMPLITUDE[s], '--cycle': `${CYCLE[s]}s` } as CSSProperties
+  const motion = { '--amp': gaitStopped ? 0 : AMPLITUDE[band], '--cycle': `${cycle}s` } as CSSProperties
   const fire = STILL || look.rest ? 0 : FIRE_EVERY[s]
   const fireBegin = fire > 0 ? clock.run('fire', fire, true) : undefined
   // O golpe e o ataque são animações CSS: reiniciadas aqui, sem remontar o corpo (o que cortaria as transições).
@@ -2012,7 +2020,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
       if (was && was !== dur && a.currentTime !== null) a.currentTime = ((Number(a.currentTime) % was) / was) * dur
       spans.set(a, dur)
     })
-  }, [s])
+  }, [s, cycle])
   const extra = look.extraStage !== undefined && max > 0 && hp / max <= look.extraStage
   const jaw: JawMotion = {
     open: ([x, y], f = 1) => {
@@ -2030,7 +2038,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const kept = (part: DragonPart) => !fell(part)
   const drops = (part: DragonPart) => !STILL && (late === 0 ? look.detach?.[part] === s : late === 1 && hindLost(part) && (look.detach?.[part] ?? 5) > s)
   // Somado ao transform do grupo, para não apagar a inclinação de quem se arrasta (crawl).
-  const bob = pace > 0 && <animateTransform key={s} attributeName="transform" type="translate" additive="sum" values={samples(GAIT_FRAMES).map((p) => `0 ${num(bobOf(p, s))}`).join(';')} dur={`${CYCLE[s]}s`} begin={clock.run('walk', CYCLE[s])} repeatCount="indefinite" />
+  const bob = pace > 0 && <animateTransform key={`${band}-${cycle}`} attributeName="transform" type="translate" additive="sum" values={samples(GAIT_FRAMES).map((p) => `0 ${num(bobOf(p, band))}`).join(';')} dur={`${cycle}s`} begin={clock.run('walk', cycle)} repeatCount="indefinite" />
   const ws = look.wingBand?.(s) ?? s
   const wingBalanceActive = pace > 0 && !STILL && !look.rest && late === 0 && ws < 3
   const hipBalanceActive = pace > 0 && !STILL && !look.rest && late === 0 && s < 3 && !crawling
@@ -2039,7 +2047,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const shins = (kind: 'front' | 'hind') => look.shin && ((k: number) => look.shin?.(kind, k, s))
   // Inclinações e o encaixe do pescoço em CSS (.dragon-glide), para passarem de uma faixa a outra sem salto.
   const tilt = { rotate: `${crawling ? CRAWL_TILT : 0}deg`, transformOrigin: `${CRAWL_PIVOT[0]}px ${CRAWL_PIVOT[1]}px` } as CSSProperties
-  const tailPose = look.rest ? 4 : crawling ? 5 + Number(late === 2) : s
+  const tailPose = look.rest ? 4 : crawling ? 5 + Number(late === 2) : band
   const [rx, ry] = crawling ? spin(NECK_ROOT, CRAWL_TILT, CRAWL_PIVOT) : NECK_ROOT
   const [hx, hy] = spin(NECK_ROOT, HEAD_TILT[s], HEAD_ORIGIN)
   const neckShift = { translate: s < 4 ? `${num(rx - hx)}px ${num(ry - hy)}px` : '0px 0px' } as CSSProperties
@@ -2057,7 +2065,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
     <g className="dragon-glide" style={tilt}>
       {bob}
       <g className="dragon-wing" style={{ transform: `rotate(${WING_DROOP[ws]}deg)`, transformOrigin: `${SHOULDER[0]}px ${SHOULDER[1]}px` }}>
-        <WingCounterRoll s={s} active={wingBalanceActive}>
+        <WingCounterRoll s={band} active={wingBalanceActive}>
           <Wing s={s} look={look} />
         </WingCounterRoll>
       </g>
@@ -2067,6 +2075,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const head = <g transform={HEAD_FIT}><DragonHead s={s} look={look} fire={fire} fireBegin={fireBegin} jaw={jaw} /></g>
   return (
     <ClockContext.Provider value={clock}>
+    <GaitContext.Provider value={cycle}>
     <DefsScope.Provider value={scope}>
     <svg ref={svg} className={`dragon ${s === 4 || look.rest ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" overflow="visible" role="img" aria-label={`${look.name} com ${hp} de ${max} pontos de vida`}>
       <defs>
@@ -2168,7 +2177,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
       <path d="M50 310 L650 310" stroke="currentColor" strokeWidth={1.2} opacity={0.2} />
       {/* O chão corre para trás na velocidade dos pés apoiados: é ele que anda, não o dragão. */}
       <path d="M50 311 L650 311" stroke="currentColor" strokeWidth={1.6} strokeDasharray="1.2 7 2.4 13.4" strokeDashoffset={num(-24 * clock.phase('dash'))} opacity={0.25}>
-        {dash > 0 && <animate key={s} attributeName="stroke-dashoffset" from="0" to="-24" dur={`${dash}s`} begin={dashBegin} repeatCount="indefinite" />}
+        {dash > 0 && <animate key={dash} attributeName="stroke-dashoffset" from="0" to="-24" dur={`${dash}s`} begin={dashBegin} repeatCount="indefinite" />}
       </path>
 
       {/* Partes soltas, caídas no chão atrás do corpo; fora do grupo do evento, para caírem uma vez (quando a faixa muda)
@@ -2186,14 +2195,14 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
 
       {/* Tudo 24 px para a esquerda, para a cauda longa caber. */}
       {!(bare && s === 4) && <g ref={body} className="dragon-glide" transform="translate(-24 0)" style={{ rotate: `${late === 2 ? SLUMP_TILT : 0}deg`, transformOrigin: `${SLUMP_PIVOT[0] - 24}px ${SLUMP_PIVOT[1]}px` }}>
-        <HipBalance s={s} active={hipBalanceActive}>
+        <HipBalance s={band} active={hipBalanceActive}>
         {kept('farWing') && (
           <g className="dragon-glide" style={tilt}>
             {bob}
             {/* A asa do lado de lá nasce um pouco atrás e mais alta, mais erguida, e aparece por trás da outra. */}
             <g className="dragon-wing" style={{ transform: `rotate(${FAR_DROOP[ws]}deg)`, transformOrigin: `${FAR_WING_PIVOT[0]}px ${FAR_WING_PIVOT[1]}px` }}>
               <g transform={`translate(${pt(FAR_WING_OFFSET)})`}>
-                <WingCounterRoll s={s} active={wingBalanceActive}>
+                <WingCounterRoll s={band} active={wingBalanceActive}>
                   <Wing s={s} look={look} far />
                 </WingCounterRoll>
               </g>
@@ -2202,9 +2211,9 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         )}
 
         {/* Andar em sequência lateral: trás de cá, frente de cá, trás de lá, frente de lá, a um quarto de ciclo. */}
-        <HipBalance s={s} active={hipBalanceActive} feet>
-        <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.farFront} s={s} fill={far} dx={24} dy={-3} bones={bones('farFront')} turn={look.legTurn?.('farFront')} pose={look.legPose?.('farFront') ?? frontPose} />
-        {kept('farHind') && <g className="dragon-glide" style={tilt}><Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.farHind} s={s} fill={far} dx={s === 4 ? 14 : 32} dy={-4} bones={bones('farHind')} turn={look.legTurn?.('farHind')} pose={look.legPose?.('farHind') ?? (look.rest ? RESTING.hind : crawling ? TUCKED : undefined)} /></g>}
+        <HipBalance s={band} active={hipBalanceActive} feet>
+        <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.farFront} s={band} fill={far} dx={24} dy={-3} bones={bones('farFront')} turn={look.legTurn?.('farFront')} pose={look.legPose?.('farFront') ?? frontPose} />
+        {kept('farHind') && <g className="dragon-glide" style={tilt}><Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.farHind} s={band} fill={far} dx={s === 4 ? 14 : 32} dy={-4} bones={bones('farHind')} turn={look.legTurn?.('farHind')} pose={look.legPose?.('farHind') ?? (look.rest ? RESTING.hind : crawling ? TUCKED : undefined)} /></g>}
         </HipBalance>
 
         <g className="dragon-glide" style={tilt}>
@@ -2273,11 +2282,11 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
           </g>
         </g>
 
-        <HipBalance s={s} active={hipBalanceActive} feet>
+        <HipBalance s={band} active={hipBalanceActive} feet>
         <g className="dragon-glide" style={tilt}>
-          {kept('hind') ? <Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.hind} s={s} fill={skin} fields={hindCoat} rot={look.limb?.('hind', s)} shin={shins('hind')} bones={bones('hind')} turn={look.legTurn?.('hind')} pose={look.legPose?.('hind') ?? (look.rest ? RESTING.hind : crawling ? TUCKED : undefined)} /> : nearStump}
+          {kept('hind') ? <Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.hind} s={band} fill={skin} fields={hindCoat} rot={look.limb?.('hind', s)} shin={shins('hind')} bones={bones('hind')} turn={look.legTurn?.('hind')} pose={look.legPose?.('hind') ?? (look.rest ? RESTING.hind : crawling ? TUCKED : undefined)} /> : nearStump}
         </g>
-        <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.front} s={s} fill={skin} fields={frontCoat} rot={look.limb?.('front', s)} shin={shins('front')} bones={bones('front')} turn={look.legTurn?.('front')} pose={look.legPose?.('front') ?? frontPose} />
+        <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.front} s={band} fill={skin} fields={frontCoat} rot={look.limb?.('front', s)} shin={shins('front')} bones={bones('front')} turn={look.legTurn?.('front')} pose={look.legPose?.('front') ?? frontPose} />
         </HipBalance>
         {bare && nearWing}
         {kept('tail') && !bare && (
@@ -2307,6 +2316,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
       {look.ground?.(s, extra, prior)}
     </svg>
     </DefsScope.Provider>
+    </GaitContext.Provider>
     </ClockContext.Provider>
   )
 }

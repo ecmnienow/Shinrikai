@@ -1,6 +1,6 @@
 import { useContext, useRef, type ReactNode } from 'react'
 import { blob, noise, num, samples, STILL, type Pt } from './art'
-import { ClockContext, FRONT_LIMB, GAIT_CYCLE, GAIT_SWING, HIND_LIMB } from './Dragon'
+import { ClockContext, FRONT_LIMB, GAIT_SWING, GaitContext, HIND_LIMB } from './Dragon'
 
 /**
  * O dragão cibernético pisoteando Keihin enquanto passa: os tambores de 200 L largados no cais (um palete com dois de
@@ -308,13 +308,13 @@ function Pallet({ ride, h }: { ride: Ride; h: number }) {
 }
 
 /**
- * Destruição em Keihin, atrás do corpo (no cenário): s é a faixa do Dragon e speed, a velocidade do chão (0 parado).
+ * Destruição em Keihin, atrás do corpo (no cenário): speed é a velocidade do chão (0 parado).
  * Num svg interno, recortado no quadro do cenário, para o que entra e sai pelas bordas não aparecer fora dele.
  */
-export function Rampage({ s, speed }: { s: number; speed: number }) {
+export function Rampage({ speed }: { speed: number }) {
   const clock = useContext(ClockContext)
   const live = speed > 0 && !STILL
-  const cycle = GAIT_CYCLE[s]
+  const cycle = useContext(GaitContext)
   const walk = live ? parseFloat(clock.run('walk', cycle)) : 0
   // O pé pousa à frente do repouso a metade do que o chão corre durante o apoio.
   const reach = (speed * (1 - GAIT_SWING) * cycle) / 2

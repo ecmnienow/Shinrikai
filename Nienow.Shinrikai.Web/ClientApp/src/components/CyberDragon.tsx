@@ -1,6 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, polar, pt, samples, STILL, wrap, type Pt } from './art'
-import { BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GAIT_PHASES, gaitPose, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
+import { BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GaitContext, GAIT_PHASES, gaitPose, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
 import { BARREL, Keihin, LASER_LOOP, SHOTS, timeline, TURRET, type Shot } from './Keihin'
 import { Rampage } from './KeihinRampage'
 import { lerp, oval, ribLine, tube, turn, type Art } from './Skeleton'
@@ -30,6 +30,9 @@ const STEPS = 20
 const FRAME_FROM = 12
 // Último degrau com passada: ao entrar na postura baixa (25% de vida), o chão e o corpo param.
 const MOVING = 14
+// Da vida cheia até a metade (degrau 10) anda sempre na passada da faixa 1 no dobro do ritmo, sem afrouxar a cada faixa.
+const BRISK = 10
+const BRISK_GAIT = { band: 1, cycle: GAIT_CYCLE[1] / 2 }
 // A pressão das patas da frente se perde no primeiro degrau sem passada: é a falha que o faz parar.
 const PRESSURE_LOSS = MOVING + 1
 const PINNED = 17
@@ -2056,7 +2059,7 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
   limb: Limb; phase: number; bone: number; aAlong: number; bAlong: number; aSide: number; bSide: number; radius: number; n: number; motion?: DrawMotion; far: boolean
 }) {
   const clock = useContext(ClockContext)
-  const stage = Math.min(4, Math.floor(n / 5))
+  const stage = n <= BRISK ? BRISK_GAIT.band : Math.min(4, Math.floor(n / 5))
   const active = Boolean(motion?.enabled && !STILL && n < 17 && stage < 4)
   const staticPose = !motion
     ? limb.rest
@@ -2078,8 +2081,9 @@ function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius,
   const barrelLength = Math.min(...samples(GAIT_FRAMES).map((p) => dist(a, rodEnd(gaitPose(limb.rest, phase, p, 0))))) - 1.9 - PISTON_ROD_MIN_VISIBLE
   const artFrames = poses.map((joints) => hydraulicPistonParts(a, rodEnd(joints), scaledRadius, barrelLength))
   // Registrar o ciclo antes de amostrar a fase futura, como Morph/Bone fazem para manter o relógio comum.
-  const dur = `${GAIT_CYCLE[stage]}s`
-  const begin = moving ? clock.run('walk', GAIT_CYCLE[stage]) : undefined
+  const cycle = useContext(GaitContext)
+  const dur = `${cycle}s`
+  const begin = moving ? clock.run('walk', cycle) : undefined
   const signature = `${moving ? 'walk' : 'pose'}:${stage}:${motion?.resting ? 'rest' : 'live'}:${n >= 19 && limb === FRONT_LIMB ? 'slump' : 'normal'}:${STILL ? 'still' : 'animated'}:${poses.length}:${poses[0].join()}`
   const last = useRef<{ signature: string; frames: HydraulicPistonParts[]; settle?: PistonSettle }>(undefined)
   const previous = last.current
@@ -2979,7 +2983,7 @@ function Scene({ s, n, drop, speed, background = true }: { s: number; n: number;
     <>
       <Defs />
       {background ? <Keihin s={s} speed={speed} armed={s < 3} /> : <g data-cyber-scene-placeholder="true" />}
-      {background && s < 4 && <Rampage s={s} speed={speed} />}
+      {background && s < 4 && <Rampage speed={speed} />}
       <svg overflow="visible">
         {drop.n === n && n <= MOVING && n > drop.lo && <Pile key={`${drop.lo}-${n}`} pieces={PIECES.filter((p) => p.from > drop.lo && p.from <= n)} n={n} speed={speed} />}
         <Pile key="cyber-still-pile" pieces={still} n={n} />
@@ -3016,6 +3020,7 @@ const lookOf = (n: number, drop: Drop, power: Power, steps: number): DragonLook 
   mechanicalWing: true,
   tongue: false,
   // A postura baixa começa aos 25% de vida e, nesta aparência, também encerra a marcha.
+  gait: n <= BRISK ? BRISK_GAIT : undefined,
   crawl: 3,
   stopAtCrawl: true,
   pinned: 0.15,
