@@ -2648,3 +2648,15 @@ details { margin-top: 0.75rem; }
 @media (prefers-reduced-motion: reduce) {
   .purg-ember { animation: none; }
 }
+/* Abadom: a lança da guerra no céu puxada para fora no degrau dela; a posição final (fora) vale também sem movimento. */
+.abaddon-pull { opacity: 0; animation: abaddon-pull 1.3s ease-in backwards; }
+@keyframes abaddon-pull { 0% { opacity: 1; translate: 0 0; } 40% { opacity: 1; translate: 0 -6px; } 100% { opacity: 0; translate: 0 -26px; } }
+@media (prefers-reduced-motion: reduce) {
+  .abaddon-pull { animation: none; }
+}
+/* Abadom: a fumaça do poço subindo dos respiros da nuca e se abrindo no ar. */
+.abaddon-fume { transform-box: fill-box; transform-origin: center; opacity: 0; animation: abaddon-fume 3.3s ease-out infinite; }
+@keyframes abaddon-fume { 15% { opacity: 0.9; } 100% { opacity: 0; translate: 6px -26px; scale: 2.4; } }
+@media (prefers-reduced-motion: reduce) {
+  .abaddon-fume { animation: none; }
+}

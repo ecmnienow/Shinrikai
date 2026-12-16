@@ -290,6 +290,12 @@ const Defs = ({ n }: { n: number }) => (
       <stop offset=".5" stopColor={FROST} stopOpacity={0.12} />
       <stop offset="1" stopColor={FROST} stopOpacity={0.4} />
     </linearGradient>
+    {/* Madeira das lanças: clara em cima, escura embaixo. */}
+    <linearGradient id="abaddon-shaft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stopColor="#A8885A" />
+      <stop offset=".5" stopColor="#6A5034" />
+      <stop offset="1" stopColor="#2A1C10" />
+    </linearGradient>
     <linearGradient id="abaddon-veins" gradientUnits="userSpaceOnUse" x1="340" y1="20" x2="560" y2="180">
       <stop offset="0" stopColor={HELL} stopOpacity={0.9} />
       <stop offset="1" stopColor="#7A0A06" stopOpacity={0.6} />
@@ -696,11 +702,14 @@ function Head({ n, s, jaw }: { n: number; s: number; jaw: JawMotion }) {
       <Fissure d={HEAD_FIRE} n={n} w={0.8} />
       <Light list={HEAD_LIGHT} n={n} w={0.8} />
       <Bloody n={n} />
+      <SnoutScar n={n} />
+      <Nostril n={n} />
       <Fangs n={n} />
       <Sevens n={n} />
       {/* O Dragon pinga sangue atrás do olho da faixa 2 em diante; aqui a pele cobre o pingo (o sangue dele é o de Bloody). */}
       {s >= 2 && <path d="M262 92 Q265.6 104 260 110 Q254 104 262 92Z" fill={SKIN(n)} />}
       <Crest n={n} />
+      <Brow n={n} />
       <Eye n={n} />
       <Stitches n={n} />
       <Dew n={n} />
@@ -862,8 +871,10 @@ function Neck({ n }: { n: number }) {
   return (
     <g>
       {scalesOf(n) > 0 && <rect x={240} y={70} width={160} height={180} fill="url(#abaddon-scales)" clipPath="url(#dragon-neck-clip)" opacity={scalesOf(n)} />}
+      <Furnace n={n} />
       <Fissure d={NECK_FIRE} n={n} />
       <Light list={NECK_LIGHT} n={n} />
+      <Vents n={n} />
       <Names n={n} />
       <Pins n={n} />
       {n >= LURE_STEPS && n < WASHED_LEGS && (
@@ -879,6 +890,7 @@ function Neck({ n }: { n: number }) {
           <Plume f={feather(base, deg, len, 3.8, 0.8)} fill={k % 2 ? '#FFFFFF' : SKIN(n)} />
         </Flutter>
       ))}
+      <Glints list={NECK_GLINTS} n={n} />
       <Trophies n={n} />
     </g>
   )
@@ -1092,6 +1104,8 @@ function Torso({ n }: { n: number }) {
       )}
       <Fissure d={TORSO_FIRE} n={n} />
       <Brand n={n} />
+      <Lily n={n} />
+      <Pods n={n} />
       <Light list={TORSO_LIGHT} n={n} />
       {n >= LURE_STEPS && n < WASHED_FACE && (
         <g>
@@ -1101,7 +1115,9 @@ function Torso({ n }: { n: number }) {
       <Ash spots={TORSO_ASH} n={n} seed={7920} />
       <Soot spots={TORSO_ASH} n={n} seed={7930} />
       <Thaw chunks={BACK_ICE} n={n} seed={7940} />
+      <Spears n={n} />
       <Seraph n={n} />
+      <Glints list={TORSO_GLINTS} n={n} />
       <Burden n={n} />
     </g>
   )
@@ -1147,6 +1163,7 @@ function Shin({ kind, k, n }: { kind: 'front' | 'hind'; k: number; n: number }) 
       {SHIN_FIRE[kind][k] && <Fissure d={SHIN_FIRE[kind][k]} n={n} w={0.8} />}
       {n >= LURE_STEPS && n < WASHED_LEGS && SHIN_BLOOD[kind][k].map(([c, rx, ry], j) => <path key={j} d={blob(c, rx, ry, 8060 + k * 9 + j, 0.8)} fill={BLOOD} opacity={0.7} />)}
       {n === WASHED_LEGS && SHIN_BLOOD[kind][k].map(([c, rx, ry], j) => <path key={j} className="abaddon-wash" d={blob(c, rx, ry, 8060 + k * 9 + j, 0.8)} fill={BLOOD} />)}
+      {k === 2 && <Spats kind={kind} n={n} />}
       {k === 1 && <Thaw chunks={SHIN_ICE[kind]} n={n} seed={kind === 'hind' ? 8070 : 8076} crust />}
       {/* Saindo do córrego da burella, as canelas ainda molhadas, escorrendo. */}
       {k === 1 && n >= WASHED_LEGS && n < WASHED_LEGS + 2 && <path d={kind === 'hind' ? 'M478 254Q486 262 498 266' : 'M368 254Q366 266 362 276'} fill="none" stroke="#C8DCF0" strokeWidth={0.8} strokeLinecap="round" opacity={0.6} />}
@@ -1205,6 +1222,7 @@ function Vertebra({ k, n }: { k: number; n: number }) {
       {n >= LURE_STEPS && n < PATH.fire && TAIL_SPIKES.filter(([j]) => j === k).map(([, u, h, out], j) => (
         <path key={j} className={out === n ? 'abaddon-snap' : undefined} d={spike(TAIL_LEN[k] * u, -TAIL_HALF[k] * 0.9, out <= n ? h * 0.35 : h)} fill="url(#abaddon-horn)" stroke="#050304" strokeWidth={0.5} />
       ))}
+      <Rag k={k} n={n} />
       <Fissure d={TAIL_FIRE[k]} n={n} w={0.5 + TAIL_HALF[k] / 40} />
       <Light list={TAIL_LIGHT[k] ?? []} n={n} w={0.8} />
       <Ash spots={TAIL_ASH[k] ?? []} n={n} seed={8180 + k} />
@@ -1284,6 +1302,7 @@ function Wing({ id, far, n }: { id: string; far: boolean; n: number }) {
         <use href={`#${id}-coverts`} fill={far ? '#B4B2BC' : SKIN(n)} stroke="#8A8478" strokeWidth={0.5} strokeOpacity={0.7} />
         <use href={`#${id}-quills`} fill="none" stroke={GOLD} strokeWidth={0.6} strokeLinecap="round" opacity={far ? 0.4 : 0.8} />
         {n === PATH.fire && <use href={`#${id}-plumes`} fill="#1A1412" opacity={0.28} />}
+        {!far && <WingDrops id={id} n={n} />}
         {n >= MORNING && <use className="abaddon-pulse" href={`#${id}-plumes`} fill="none" stroke={GOLD_LIGHT} strokeWidth={1.4} opacity={0.5} />}
       </g>
     )
@@ -1305,6 +1324,7 @@ function Wing({ id, far, n }: { id: string; far: boolean; n: number }) {
       {/* Recém-solto do gelo, a borda da asa ainda tem cristais, que derretem no degrau seguinte. */}
       {n < LURE_STEPS + 2 && <use href={`#${id}-membrane`} fill="none" stroke={FROST} strokeWidth={2} strokeDasharray="1.2 3" opacity={n === LURE_STEPS ? 0.55 : 0.25} clipPath={clip} />}
       <Holes id={id} n={n} />
+      <Capillaries id={id} n={n} />
       {ash > 0 && <use href={`#${id}-membrane`} fill={ASH} fillRule="evenodd" opacity={ash * 0.45} />}
       <g opacity={far ? 0.5 : 1}>
         {hot && <use className="abaddon-pulse" href={`#${id}-veins`} fill="none" stroke="url(#abaddon-veins)" strokeWidth={2.4} opacity={0.4} clipPath={clip} />}
@@ -1998,6 +2018,381 @@ function Trail({ n, speed }: { n: number; speed: number }) {
         </Layer>
       </g>
     </svg>
+  )
+}
+
+/* --- Lanças da guerra no céu, ovos do enxame, cicatrizes, sobrancelha, pés e o ouro do fim --- */
+
+/*
+ * As lanças da guerra no céu (Ap 12:7-9): três hastes partidas da hoste de Miguel, cravadas no dorso desde a queda.
+ * Cada uma sai num degrau (puxada para cima, sumindo) e deixa a ferida aberta, que vira crosta e cicatriz com o resto
+ * da pele até o fogo levar a casca; no Eunoé o lugar dela volta como um veio de ouro.
+ */
+const SPEARS: { at: Pt; deg: number; len: number; out: number; seed: number }[] = [
+  { at: [400, 198], deg: -40, len: 56, out: PATH.burella + 1, seed: 9600 },
+  { at: [452, 190], deg: -58, len: 46, out: PATH.gate, seed: 9610 },
+  { at: [540, 182], deg: -28, len: 40, out: ENVY, seed: 9620 },
+]
+// Haste partida ao longo de x a partir da ferida: a ponta quebrada em lascas, os veios da madeira e as fibras soltas.
+const shaft = (len: number) => `M0 -1.8L${len} -1.5L${len + 3.4} -3.2L${len + 1.2} -0.4L${len + 4.6} 0.6L${len + 1.4} 1.2L${len + 2.6} 2.6L${len - 1} 1.8L0 2Z`
+const splinters = (len: number) => `M${len} -1.2l5 -2.6M${len + 0.6} 0.4l5.4 0.2M${len} 1.4l3.8 2.4M${len + 1.6} -0.8l2.6 -3.4`
+const grain = (len: number) => `M3 -0.6H${num(len * 0.7)}M8 0.6H${len - 2}M${num(len * 0.3)} 1.2H${num(len * 0.8)}M${num(len * 0.15)} -1.1H${num(len * 0.45)}`
+// Nós da madeira ao longo da haste (fração do comprimento).
+const KNOTS = [0.22, 0.68]
+
+function Spear({ at, deg, len, out, n }: { at: Pt; deg: number; len: number; out: number; n: number }) {
+  if (n > out) return null
+  const frozen = n < LURE_STEPS
+  const mark = len * 0.55
+  return (
+    <g className={n === out ? 'abaddon-pull' : undefined}>
+      <g transform={`translate(${pt(at)}) rotate(${deg})`}>
+        <path d={shaft(len)} fill="#000000" opacity={0.35} transform="translate(1.2 1.6)" />
+        <path d={shaft(len)} fill="url(#abaddon-shaft)" stroke="#1A1008" strokeWidth={0.5} />
+        <path d={grain(len)} fill="none" stroke="#3A2A18" strokeWidth={0.4} />
+        {KNOTS.map((u) => <ellipse key={u} cx={num(len * u)} cy={0.2} rx={1.6} ry={0.9} fill="#3A2A18" stroke="#6A5236" strokeWidth={0.3} />)}
+        <path d={`M2 -1.2H${len - 2}`} stroke="#C8A878" strokeWidth={0.5} opacity={0.6} />
+        <path d={splinters(len)} stroke="#8A6A40" strokeWidth={0.6} strokeLinecap="round" />
+        {/* A cruz da hoste, entalhada na haste, com o ouro gasto. */}
+        <path d={`M${num(mark)} -1.6v3.4M${num(mark - 1.4)} -0.2h2.8`} stroke="#4A3414" strokeWidth={1} />
+        <path d={`M${num(mark)} -1.6v3.4M${num(mark - 1.4)} -0.2h2.8`} stroke={GOLD} strokeWidth={0.5} />
+        {frozen && <path d={`M4 -2H${len - 4}M6 2.2H${len - 8}`} stroke={FROST} strokeWidth={0.9} strokeDasharray="3 2" opacity={0.8} />}
+        {frozen && <path d={`M${num(len * 0.4)} 2l-0.6 4M${num(len * 0.6)} 1.8l0.2 3`} stroke={FROST} strokeWidth={0.7} strokeLinecap="round" />}
+      </g>
+    </g>
+  )
+}
+
+function Wound({ at: [x, y], seed, n, out }: { at: Pt; seed: number; n: number; out: number }) {
+  const censored = useContext(Censored)
+  if (n >= PATH.fire && n < EUNOE) return null
+  if (n >= EUNOE) {
+    const seam = `M${x - 7} ${y + 1}q4 -3 7 -1t7 0`
+    return (
+      <g fill="none" strokeLinecap="round">
+        <path d={seam} stroke={GOLD} strokeWidth={1.6} />
+        <path d={seam} stroke={GOLD_LIGHT} strokeWidth={0.5} />
+        <path d={`M${x - 2} ${y - 1}l-2 -4M${x + 3} ${y}l3 -3`} stroke={GOLD} strokeWidth={0.7} />
+      </g>
+    )
+  }
+  // Fora a lança, a ferida sangra três degraus e fecha em cicatriz com a pele.
+  if (n >= out + 3) {
+    return (
+      <g>
+        <path d={blob([x, y], 6, 2.2, seed, 0.5)} fill="#4A3A38" />
+        <path d={`M${x - 5} ${y - 0.6}q5 -1.6 10 0`} fill="none" stroke="#8A7A76" strokeWidth={0.6} opacity={0.7} />
+        <path d={`M${x - 3} ${y - 2}v3.4M${x} ${y - 2.4}v4M${x + 3} ${y - 2}v3.4`} stroke="#2A1E1C" strokeWidth={0.4} opacity={0.6} />
+      </g>
+    )
+  }
+  const open = n >= out
+  return (
+    <g>
+      <path d={blob([x, y], 9, 5.6, seed + 3, 0.5)} fill={n < LURE_STEPS ? '#5A6A80' : censored ? '#2A1E20' : BLOOD} opacity={0.7} />
+      <path d={blob([x, y], 6.4, 3.6, seed, 0.6)} fill="#14060A" />
+      {open && !censored && <path d={blob([x, y + 0.4], 4, 1.8, seed + 6, 0.5)} fill={GORE} opacity={0.8} />}
+      {open && n < out + 2 && !censored && <Drip at={[x + 1, y + 3]} len={10} seed={seed + 8} live={n < STEPS} />}
+    </g>
+  )
+}
+
+function Spears({ n }: { n: number }) {
+  return (
+    <g>
+      {SPEARS.map((s) => <Wound key={s.seed} at={s.at} seed={s.seed} n={n} out={s.out} />)}
+      {SPEARS.map((s) => <Spear key={s.seed} {...s} n={n} />)}
+    </g>
+  )
+}
+
+/*
+ * As ootecas do enxame (Ap 9:3): os gafanhotos dele saem do próprio couro, de vagens de ovos grudadas no flanco, com
+ * as veias inchadas em volta e os furos de onde já saíram. Geladas na isca; a água da praia as lava.
+ */
+const PODS = Array.from({ length: 9 }, (_, k): [Pt, number, number] => [[486 + (k % 3) * 11 + noise(k + 9640) * 5, 212 + Math.floor(k / 3) * 9 + noise(k + 9645) * 4], -30 + noise(k + 9650) * 60, 3.4 + noise(k + 9655) * 1.4])
+const POD_VEINS = Array.from({ length: 8 }, (_, k) => {
+  const a = (k / 8) * 2 * Math.PI + noise(k + 9660)
+  const [c, s] = [Math.cos(a), Math.sin(a)]
+  return `M${num(498 + c * 16)} ${num(222 + s * 12)}q${num(c * 6 + s * 3)} ${num(s * 6 - c * 3)} ${num(c * 12)} ${num(s * 10)}`
+}).join('')
+
+function Pods({ n }: { n: number }) {
+  if (n >= WASHED_FACE + 1) return null
+  const frozen = n < LURE_STEPS
+  return (
+    <g className={n === WASHED_FACE ? 'abaddon-wash' : undefined}>
+      <path d={blob([498, 222], 22, 15, 9670, 0.4)} fill={frozen ? '#3A4250' : '#2A0C0C'} opacity={0.55} />
+      <path d={POD_VEINS} fill="none" stroke={frozen ? '#6A7A90' : '#5A0A0A'} strokeWidth={1} strokeLinecap="round" />
+      <path d={POD_VEINS} fill="none" stroke={frozen ? FROST : HELL} strokeWidth={0.3} opacity={0.5} />
+      {PODS.map(([[x, y], deg, len], k) => (
+        <g key={k} transform={`translate(${num(x)} ${num(y)}) rotate(${num(deg)})`}>
+          <ellipse rx={len} ry={len * 0.42} fill={frozen ? '#8A98AC' : '#7A5A2E'} stroke="#1A0C04" strokeWidth={0.4} />
+          <path d={`M${num(-len * 0.7)} -0.4Q0 ${num(-len * 0.4)} ${num(len * 0.7)} -0.4`} fill="none" stroke={frozen ? '#FFFFFF' : '#C8A060'} strokeWidth={0.4} opacity={0.8} />
+          {k % 3 === 1 && <ellipse cx={num(len * 0.5)} rx={0.9} ry={0.6} fill="#0A0404" />}
+          {!frozen && k % 2 === 0 && <circle className="abaddon-pulse" cx={num(-len * 0.2)} cy={0.4} r={0.5} fill={HELL} style={vars({ animationDelay: `${-k * 0.3}s` })} />}
+        </g>
+      ))}
+    </g>
+  )
+}
+
+// Cicatriz do focinho, do golpe da espada de Miguel na queda: geada, brasa, carne, cicatriz e, no Eunoé, ouro.
+const SNOUT_SCAR = 'M168 93Q177 98 186 102Q193 105 198 110'
+const SNOUT_STITCH = samples(6).slice(1, -1).map((u) => {
+  const [x, y] = [168 + u * 30, 93 + u * 16]
+  return `M${num(x - 1.4)} ${num(y + 2)}l2.8 -4`
+}).join('')
+
+function SnoutScar({ n }: { n: number }) {
+  const heat = heatOf(n)
+  if (heat === 'none') return null
+  const line = (stroke: string, w: number, o = 1) => <path d={SNOUT_SCAR} fill="none" stroke={stroke} strokeWidth={w} strokeLinecap="round" opacity={o} />
+  return (
+    <g>
+      {heat === 'frost' && <>{line('#0A0A10', 2.2)}{line(FROST, 0.6, 0.8)}</>}
+      {heat === 'hot' && <>{line('#14060A', 2.6)}<path className="abaddon-pulse" d={SNOUT_SCAR} fill="none" stroke={HELL} strokeWidth={1} strokeLinecap="round" /></>}
+      {heat === 'cool' && <>{line('#2A0A0A', 2.4)}{line('#7A2A20', 0.8)}</>}
+      {heat === 'scar' && <>{line('#3A3030', 2)}{line('#8A7E7A', 0.6, 0.7)}<path d={SNOUT_STITCH} stroke="#1A1414" strokeWidth={0.4} opacity={0.5} /></>}
+      {heat === 'gold' && <>{line(GOLD, 1.4)}{line(GOLD_LIGHT, 0.4)}</>}
+    </g>
+  )
+}
+
+/*
+ * A arcada da sobrancelha do caído, de osso negro, com os espinhos curtos virados para trás e o vinco fundo de cima;
+ * o fogo a leva com a casca e no lugar ficam as plumas da sobrancelha do serafim (ver Crest).
+ */
+const BROW = 'M212 84Q222 74 236 73Q248 73 254 79Q244 77 234 78Q222 80 214 86Z'
+const BROW_SPIKES = [[224, 76, -150], [234, 74, -165], [244, 74.6, 178], [251, 77, 160]].map(([x, y, deg]) => {
+  const d = polar(5, deg)
+  return `M${num(x - 1.4)} ${num(y)}L${num(x + d[0])} ${num(y + d[1] - 1.6)}L${num(x + 1.4)} ${num(y + 0.4)}Z`
+}).join('')
+
+function Brow({ n }: { n: number }) {
+  if (n >= PATH.fire) return null
+  return (
+    <g>
+      <path d={BROW} fill="#000000" opacity={0.35} transform="translate(0.6 1.4)" />
+      <path d={BROW} fill="url(#abaddon-horn)" stroke="#050304" strokeWidth={0.4} />
+      <path d={BROW_SPIKES} fill="url(#abaddon-horn)" stroke="#050304" strokeWidth={0.3} />
+      <path d="M216 81Q226 75 238 75" fill="none" stroke="#7A6A70" strokeWidth={0.5} opacity={0.6} />
+      <path d="M220 82Q230 78 242 78" fill="none" stroke="#000000" strokeWidth={0.8} opacity={0.5} />
+      {n < LURE_STEPS && <path d="M214 84Q226 74 248 76" fill="none" stroke={FROST} strokeWidth={1} strokeDasharray="2 1.4" opacity={0.8} />}
+      {n >= LURE_STEPS && n < WASHED_FACE && <path d="M226 80.6q1 3 0 5M238 78.6q1.2 3.4 0.4 6" fill="none" stroke={BLOOD} strokeWidth={0.8} strokeLinecap="round" opacity={0.8} />}
+    </g>
+  )
+}
+
+/*
+ * Metatarso (k 2): no abismo, escudos córneos negros como os de ave de rapina, cada um com a borda clara; emplumado,
+ * calças de penas brancas sobre o pé, e no Eunoé a ponta delas em ouro.
+ */
+const SCUTES: Record<'front' | 'hind', Pt[]> = {
+  front: samples(5).map((u): Pt => [356 - u * 6, 282 + u * 12]),
+  hind: samples(5).map((u): Pt => [506 - u * 2, 276 + u * 14]),
+}
+const SPATS: Record<'front' | 'hind', [Pt, number, number][]> = {
+  front: [[[358, 280], 100, 14], [[354, 284], 112, 12], [[352, 288], 124, 10]],
+  hind: [[[508, 274], 96, 15], [[505, 279], 108, 13], [[503, 284], 120, 11]],
+}
+
+function Spats({ kind, n }: { kind: 'front' | 'hind'; n: number }) {
+  if (n < PATH.fire) {
+    return (
+      <g>
+        {SCUTES[kind].map(([x, y], j) => (
+          <g key={j}>
+            <path d={`M${num(x - 3.4)} ${num(y + 1.6)}Q${num(x)} ${num(y - 2.4)} ${num(x + 3.4)} ${num(y + 1.6)}Q${num(x)} ${num(y + 0.4)} ${num(x - 3.4)} ${num(y + 1.6)}Z`} fill="#0E0A0C" />
+            <path d={`M${num(x - 2.8)} ${num(y + 0.8)}Q${num(x)} ${num(y - 1.8)} ${num(x + 2.8)} ${num(y + 0.8)}`} fill="none" stroke="#6A5A60" strokeWidth={0.35} />
+          </g>
+        ))}
+        {n < LURE_STEPS && <path d={SCUTES[kind].map(([x, y]) => `M${num(x - 2)} ${num(y)}h4`).join('')} stroke={FROST} strokeWidth={0.6} opacity={0.8} />}
+      </g>
+    )
+  }
+  return (
+    <g>
+      {SPATS[kind].map(([p, deg, len], j) => (
+        <Plume key={j} f={feather(p, deg, len, 3, 0.4)} fill={j % 2 ? '#FFFFFF' : SKIN(n)} shaft={n >= EUNOE ? GOLD : '#C8C0B8'} />
+      ))}
+    </g>
+  )
+}
+
+/*
+ * No Eunoé a chave do abismo, que o fogo levou com a casca, volta no mesmo lugar como o lírio de Gabriel (Lc 1:26-38),
+ * de ouro: três pétalas, os estames e a haste com duas folhas; brilha mais na glória.
+ */
+const LILY = 'M0 0Q-6 -6 -4 -14Q-1 -10 0 -6Q1 -10 4 -14Q6 -6 0 0ZM0 -2Q-2 -10 0 -18Q2 -10 0 -2Z'
+
+function Lily({ n }: { n: number }) {
+  if (n < EUNOE) return null
+  return (
+    <g transform="translate(404 214) rotate(8)" className={n === EUNOE ? 'abaddon-open' : undefined}>
+      {n >= GLORY && <circle cy={-8} r={14} fill="url(#abaddon-glow)" opacity={0.6} />}
+      <path d="M0 0V14M0 8Q-6 6 -8 10Q-4 12 0 10M0 11Q5 9 8 12Q4 14 0 13" fill="none" stroke={GOLD} strokeWidth={0.8} strokeLinecap="round" />
+      <path d={LILY} fill="url(#abaddon-gold)" stroke="#8A5A14" strokeWidth={0.4} />
+      <path d="M0 -3l-1.6 -5M0 -3l1.6 -5M0 -3V-9" stroke="#8A5A14" strokeWidth={0.35} />
+      {[[-1.6, -8], [1.6, -8], [0, -9.4]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r={0.5} fill={GOLD_LIGHT} />)}
+    </g>
+  )
+}
+
+/*
+ * As escamas brancas pegando a luz depois do Eunoé: lampejos de quatro pontas acendendo e apagando no corpo e no
+ * pescoço, mais na glória.
+ */
+const TORSO_GLINTS = Array.from({ length: 12 }, (_, k): Pt => [340 + noise(k + 9700) * 200, 160 + noise(k + 9705) * 80])
+const NECK_GLINTS = Array.from({ length: 6 }, (_, k): Pt => [278 + noise(k + 9710) * 70, 118 + noise(k + 9715) * 70])
+const glint = ([x, y]: Pt, r: number) => `M${num(x - r)} ${num(y)}Q${num(x)} ${num(y)} ${num(x)} ${num(y - r)}Q${num(x)} ${num(y)} ${num(x + r)} ${num(y)}Q${num(x)} ${num(y)} ${num(x)} ${num(y + r)}Q${num(x)} ${num(y)} ${num(x - r)} ${num(y)}Z`
+
+function Glints({ list, n }: { list: Pt[]; n: number }) {
+  if (n < EUNOE || STILL) return null
+  const shown = n >= GLORY ? list : list.filter((_, k) => k % 2 === 0)
+  return (
+    <g>
+      {shown.map((p, k) => <path key={k} className="abaddon-twinkle" d={glint(p, 2.4 + (k % 3) * 0.6)} fill="#FFFFFF" style={vars({ animationDelay: `${num(-noise(k + 9720) * 1.8)}s` })} />)}
+    </g>
+  )
+}
+
+/*
+ * A fumaça do poço do abismo (Ap 9:2) saindo pelos respiros da nuca: rolos escuros subindo, com a brasa no fundo de
+ * cada respiro, que esfria na subida; a praia fecha os respiros.
+ */
+const VENTS = samples(5).slice(1, -1).map((t) => rim(curveOf(NECK, 0), 0.3 + t * 0.5, -1)[0])
+
+function Vents({ n }: { n: number }) {
+  if (n < LURE_STEPS || n >= SEALED) return null
+  const hot = heatOf(n) === 'hot'
+  return (
+    <g>
+      {VENTS.map(([x, y], k) => (
+        <g key={k}>
+          <ellipse cx={num(x)} cy={num(y)} rx={3.4} ry={1.6} fill="#0A0406" />
+          <ellipse className={hot ? 'abaddon-pulse' : undefined} cx={num(x)} cy={num(y + 0.2)} rx={2} ry={0.8} fill={hot ? HELL : '#5A2A20'} />
+          <path d={`M${num(x - 3.6)} ${num(y + 0.4)}Q${num(x)} ${num(y - 1.8)} ${num(x + 3.6)} ${num(y + 0.4)}`} fill="none" stroke="#4A3A3E" strokeWidth={0.5} />
+          {!STILL && [0, 1, 2].map((j) => (
+            <circle key={j} className="abaddon-fume" cx={num(x)} cy={num(y - 2)} r={4 + j} fill="url(#abaddon-smoke)" style={vars({ animationDelay: `${num(-(k * 0.7 + j * 1.1))}s` })} />
+          ))}
+        </g>
+      ))}
+    </g>
+  )
+}
+
+/*
+ * A fornalha da garganta: no abismo o fogo de dentro aparece pela pele fina do papo, com as veias em volta, e pulsa
+ * com a respiração; esfria em brasa e apaga na praia. No Eunoé a garganta acende de novo, em ouro, para o Sanctus.
+ */
+const CROP = 'M262 128Q276 140 288 158Q296 172 300 186Q290 178 280 164Q268 148 262 128Z'
+const CROP_VEINS = 'M266 134q6 4 8 12M272 142q5 2 6 10M280 154q4 3 4 10M286 164q3 4 2 10M270 138q-2 6 2 12M276 150q-3 4 0 9'
+
+function Furnace({ n }: { n: number }) {
+  const heat = heatOf(n)
+  const gold = n >= EUNOE
+  if (!gold && heat !== 'hot' && heat !== 'cool') return null
+  const [glow, vein] = gold ? [GOLD_LIGHT, GOLD] : heat === 'hot' ? [HELL, '#5A0A0A'] : ['#8A2A18', '#3A1010']
+  return (
+    <g>
+      <path className="abaddon-pulse" d={CROP} fill={glow} opacity={gold ? 0.35 : heat === 'hot' ? 0.45 : 0.25} />
+      <path d={CROP} fill="none" stroke={glow} strokeWidth={3} opacity={0.15} />
+      <path d={CROP_VEINS} fill="none" stroke={vein} strokeWidth={0.9} strokeLinecap="round" opacity={0.8} />
+      {heat === 'hot' && <path d={CROP_VEINS} fill="none" stroke="#FFB080" strokeWidth={0.3} strokeLinecap="round" opacity={0.6} />}
+    </g>
+  )
+}
+
+/*
+ * Trapos dos mantos dos traidores do Cocito presos nos espinhos da cauda, arrastados desde o gelo: rasgados, com a
+ * geada na isca, e caindo junto com os espinhos que ele perde na burella.
+ */
+const RAGS: Record<number, [number, number]> = { 1: [0.46, 14], 2: [0.52, 11], 3: [0.44, 9] }
+const rag = (x: number, y: number, len: number) => `M${num(x - 2)} ${num(y)}L${num(x + 2.4)} ${num(y)}L${num(x + 3)} ${num(y + len * 0.6)}L${num(x + 1.6)} ${num(y + len * 0.5)}L${num(x + 1.2)} ${num(y + len)}L${num(x - 0.4)} ${num(y + len * 0.7)}L${num(x - 1.4)} ${num(y + len * 0.85)}L${num(x - 2.2)} ${num(y + len * 0.4)}Z`
+
+function Rag({ k, n }: { k: number; n: number }) {
+  const at = RAGS[k]
+  const out = TAIL_SPIKES.find(([j]) => j === k)?.[3] ?? 0
+  if (!at || n > out) return null
+  const [x, y] = [TAIL_LEN[k] * at[0], -TAIL_HALF[k] * 0.85]
+  return (
+    <g className={n === out ? 'abaddon-erase' : undefined}>
+      <path d={rag(x, y, at[1])} fill="#3A3438" stroke="#14100E" strokeWidth={0.4} />
+      <path d={`M${num(x - 0.6)} ${num(y + 1)}l0.2 ${num(at[1] * 0.5)}M${num(x + 1.2)} ${num(y + 1)}l0.4 ${num(at[1] * 0.4)}`} stroke="#5A5258" strokeWidth={0.35} />
+      {n < LURE_STEPS && <path d={`M${num(x - 2)} ${num(y + 0.6)}h4.4`} stroke={FROST} strokeWidth={0.8} />}
+    </g>
+  )
+}
+
+/*
+ * Os capilares da membrana entre as nervuras, finos e ramificados (na caixa da asa, de 0 a 100): em sangue aceso no
+ * abismo, escuros ao esfriar e, nas cornijas, enchendo de luz junto com as nervuras até o fogo.
+ */
+const CAPILLARIES = Array.from({ length: 34 }, (_, k) => {
+  const [x, y] = [8 + noise(k + 8400) * 84, 8 + noise(k + 8405) * 84]
+  const a = noise(k + 8410) * 2 * Math.PI
+  const [dx, dy] = [Math.cos(a) * 7, Math.sin(a) * 7]
+  return `M${num(x)} ${num(y)}q${num(dx * 0.5 - dy * 0.3)} ${num(dy * 0.5 + dx * 0.3)} ${num(dx)} ${num(dy)}l${num(dx * 0.4 + dy * 0.3)} ${num(dy * 0.4 - dx * 0.3)}m${num(-dx * 0.4 - dy * 0.3)} ${num(-dy * 0.4 + dx * 0.3)}l${num(dx * 0.4 - dy * 0.3)} ${num(dy * 0.4 + dx * 0.3)}`
+}).join('')
+
+function Capillaries({ id, n }: { id: string; n: number }) {
+  if (n < LURE_STEPS || n >= PATH.fire) return null
+  const lit = n >= PATH.terraces
+  return (
+    <>
+      <defs>
+        <pattern id={`${id}-capillaries`} patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width={1} height={1}>
+          <path transform="scale(.01)" d={CAPILLARIES} fill="none" stroke={n < SEALED ? HELL : lit ? GOLD_LIGHT : '#4A1410'} strokeWidth={0.18} strokeLinecap="round" />
+        </pattern>
+      </defs>
+      <use href={`#${id}-membrane`} fill={`url(#${id}-capillaries)`} fillRule="evenodd" opacity={lit ? (n - PATH.terraces + 1) / 7 : 0.7} />
+    </>
+  )
+}
+
+// Gotas do Lete e do Eunoé presas nas penas da asa depois do banho (na caixa da asa), com o brilho de ouro na borda.
+const WING_DROPS = Array.from({ length: 16 }, (_, k): Pt => [10 + noise(k + 8440) * 80, 30 + noise(k + 8445) * 60])
+
+function WingDrops({ id, n }: { id: string; n: number }) {
+  if (n < LETHE || n >= GLORY) return null
+  return (
+    <>
+      <defs>
+        <pattern id={`${id}-drops`} patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width={1} height={1}>
+          {WING_DROPS.map(([x, y], k) => (
+            <g key={k} transform="scale(.01)">
+              <ellipse cx={x} cy={y} rx={0.7} ry={0.9} fill="#E8F4FF" stroke={GOLD} strokeWidth={0.12} />
+              <circle cx={x - 0.2} cy={y - 0.3} r={0.2} fill="#FFFFFF" />
+            </g>
+          ))}
+        </pattern>
+      </defs>
+      <use href={`#${id}-plumes`} fill={`url(#${id}-drops)`} />
+    </>
+  )
+}
+
+/*
+ * A narina: aberta e de borda córnea no abismo, com a brasa no fundo e a fuligem em volta, gelada na isca; esfria com
+ * a casca, e no serafim fica uma fenda clara de onde sai o hálito de luz (ver Breath).
+ */
+const NOSTRIL = 'M147 98Q151 94.6 156 96.4Q154 100 149 100.4Z'
+
+function Nostril({ n }: { n: number }) {
+  const heat = heatOf(n)
+  if (n >= PATH.fire) {
+    return <path d="M148 98.6Q152 96.4 155.4 97.4" fill="none" stroke={n >= EUNOE ? GOLD : '#8A8486'} strokeWidth={0.8} strokeLinecap="round" />
+  }
+  return (
+    <g>
+      {heat !== 'frost' && <path d={blob([152, 98], 6, 3.4, 9740, 0.5)} fill="#0A0606" opacity={0.35} />}
+      <path d={NOSTRIL} fill="#060304" stroke="#3A2E32" strokeWidth={0.6} />
+      {heat === 'hot' && <path className="abaddon-pulse" d={blob([151.6, 98.2], 2, 1, 9745, 0.4)} fill={HELL} />}
+      {heat === 'cool' && <path d={blob([151.6, 98.2], 1.6, 0.8, 9745, 0.4)} fill="#6A1A10" />}
+      {heat === 'frost' && <path d="M147.4 98.4Q151 95.6 155.6 96.8M149 100.6l-0.4 2.4M153 99.6l0.2 2" fill="none" stroke={FROST} strokeWidth={0.6} strokeLinecap="round" />}
+      <path d="M147.6 97.4Q151.4 94.8 155.8 96" fill="none" stroke="#7A6A70" strokeWidth={0.4} opacity={0.7} />
+    </g>
   )
 }
 
