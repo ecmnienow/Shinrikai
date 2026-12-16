@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { blob, noise, num, pt, samples, STILL, type Pt } from './art'
+import { blob, noise, num, pt, samples, STILL, useDef, type Pt } from './art'
 import { Layer } from './Graveyard'
 
 /**
@@ -220,9 +220,10 @@ const PEBBLES = Array.from({ length: 40 }, (_, k): [Pt, number] => [[noise(k + 2
 const CRACKED = 'M20 318l14 4l10 -3l18 5M120 324l20 -4l12 3M260 316l16 5l14 -2M400 322l12 -3l20 4l8 -2M540 318l18 4l12 -4M620 326l16 -3'
 
 function Ground() {
+  const def = useDef()
   return (
     <g>
-      <path d={`M0 300H${W}V330H0Z`} fill="url(#teo-earth)" />
+      <path d={`M0 300H${W}V330H0Z`} fill={def.url('teo-earth')} />
       {PEBBLES.map(([[x, y], r], k) => <ellipse key={k} cx={num(x)} cy={num(y)} rx={num(r * 1.4)} ry={num(r)} fill={k % 3 ? '#8A7660' : '#B09A7A'} />)}
       <path d={CRACKED} fill="none" stroke="#5A4A3A" strokeWidth={0.7} opacity={0.6} />
     </g>
@@ -231,6 +232,7 @@ function Ground() {
 
 // Redemoinho de poeira: um funil de voltas de poeira que gira (o traço corre) e anda pelo campo.
 function Devil({ k }: { k: number }) {
+  const def = useDef()
   const x = 120 + k * 260
   const turns = samples(9).map((u) => {
     const r = 4 + u * 26
@@ -239,7 +241,7 @@ function Devil({ k }: { k: number }) {
   }).join('')
   return (
     <g className="teo-devil" style={vars({ '--i': k })}>
-      <path d={`M${x - 4} 300L${x - 30} 190H${x + 30}L${x + 4} 300Z`} fill="url(#teo-devil)" />
+      <path d={`M${x - 4} 300L${x - 30} 190H${x + 30}L${x + 4} 300Z`} fill={def.url('teo-devil')} />
       <path className="teo-spin" d={turns} fill="none" stroke="#D8C6A2" strokeWidth={1.4} strokeDasharray="14 10" opacity={0.6} />
       <ellipse cx={x} cy={302} rx={20} ry={4} fill="#C8B490" opacity={0.5} />
     </g>
@@ -248,6 +250,7 @@ function Devil({ k }: { k: number }) {
 
 /** Cenário de fundo do dragão do vento; s é a faixa de dano e speed, a velocidade do chão. */
 export function Teotihuacan({ s, speed, calm = false, plinth = false }: { s: number; speed: number; calm?: boolean; plinth?: boolean }) {
+  const def = useDef()
   const mood = calm ? 0 : s
   const [top, mid, low] = SKY[mood]
   const wind = calm ? 0 : s
@@ -255,38 +258,38 @@ export function Teotihuacan({ s, speed, calm = false, plinth = false }: { s: num
   return (
     <svg overflow="hidden" className={`teo ${calm || s === 4 ? 'teo-calm' : ''}`} style={style}>
       <defs>
-        <linearGradient id="teo-sky" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={def.id('teo-sky')} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={top} />
           <stop offset=".62" stopColor={mid} />
           <stop offset="1" stopColor={low} />
         </linearGradient>
-        <radialGradient id="teo-sun">
+        <radialGradient id={def.id('teo-sun')}>
           <stop offset="0" stopColor="#FFF4D0" />
           <stop offset=".3" stopColor="#FFD890" stopOpacity={0.8} />
           <stop offset="1" stopColor="#FFB060" stopOpacity={0} />
         </radialGradient>
-        <radialGradient id="teo-cloud">
+        <radialGradient id={def.id('teo-cloud')}>
           <stop offset=".3" stopColor={mood >= 3 ? '#3A4250' : '#F4E6D8'} stopOpacity={0.9} />
           <stop offset="1" stopColor={mood >= 3 ? '#3A4250' : '#F4E6D8'} stopOpacity={0} />
         </radialGradient>
-        <linearGradient id="teo-earth" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={def.id('teo-earth')} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#9A8268" />
           <stop offset="1" stopColor="#6A5644" />
         </linearGradient>
-        <linearGradient id="teo-devil" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={def.id('teo-devil')} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#CDBFA4" stopOpacity={0} />
           <stop offset=".6" stopColor="#CDBFA4" stopOpacity={0.35} />
           <stop offset="1" stopColor="#B8A07C" stopOpacity={0.6} />
         </linearGradient>
       </defs>
-      <rect width={W} height={330} fill="url(#teo-sky)" />
-      <circle cx={560} cy={170} r={mood >= 3 ? 30 : 46} fill="url(#teo-sun)" opacity={[1, 0.9, 0.5, 0.15, 0.25][mood]} />
+      <rect width={W} height={330} fill={def.url('teo-sky')} />
+      <circle cx={560} cy={170} r={mood >= 3 ? 30 : 46} fill={def.url('teo-sun')} opacity={[1, 0.9, 0.5, 0.15, 0.25][mood]} />
       {/* Nuvens compridas, puxadas pelo vento: duas cópias emendadas que correm uma largura. */}
       <g className="teo-drift">
         {[0, W].map((dx) => (
           <g key={dx} transform={`translate(${dx} 0)`}>
             {samples(CLOUDS[mood] - 1).map((u, k) => (
-              <ellipse key={k} cx={num(u * W + noise(k + 2600) * 40)} cy={num(40 + noise(k + 2610) * 110)} rx={num(60 + noise(k + 2620) * 70)} ry={num(7 + noise(k + 2630) * 9)} fill="url(#teo-cloud)" opacity={0.7} />
+              <ellipse key={k} cx={num(u * W + noise(k + 2600) * 40)} cy={num(40 + noise(k + 2610) * 110)} rx={num(60 + noise(k + 2620) * 70)} ry={num(7 + noise(k + 2630) * 9)} fill={def.url('teo-cloud')} opacity={0.7} />
             ))}
           </g>
         ))}

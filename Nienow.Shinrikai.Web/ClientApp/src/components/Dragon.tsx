@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type SVGProps } from 'react'
-import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, pathOf, polar, pt, samples, STILL, wrap, type Pt, type Shape } from './art'
+import { add, angleOf, at, curveOf, DefsScope, dist, frame, ik, noise, num, pathOf, polar, pt, samples, scoped, STILL, useDef, useScope, wrap, type Pt, type Shape } from './art'
 
 /** Evento da última correção: golpe do aluno (acertos) ou ataque do dragão (erros). */
 /**
@@ -933,11 +933,12 @@ const digit = ([base, tip]: Pt[], flesh = 0) => {
 
 // Parte do corpo: cor, escamas recortadas pela silhueta e o degradê de volume por cima. edge, quando a parte encosta
 // em outra, traça só a borda que fica à vista (o resto da silhueta fica sem contorno, sem emenda aparente).
-function Hide({ d, clip, fill, field, edge, form = 'url(#dragon-body-form)' }: { d: string; clip: string; fill: string; field: Field; edge?: string; form?: string }) {
+function Hide({ d, clip, fill, field, edge, form }: { d: string; clip: string; fill: string; field: Field; edge?: string; form?: string }) {
+  const def = useDef()
   return (
     <>
       <path d={d} fill={fill} stroke={edge ? undefined : EDGE} strokeWidth={0.9} strokeOpacity={0.65} />
-      <Grain clip={clip} field={field} form={form} />
+      <Grain clip={clip} field={field} form={form ?? def.url('dragon-body-form')} />
       {edge && <path d={edge} fill="none" stroke={EDGE} strokeWidth={0.9} strokeOpacity={0.65} />}
     </>
   )
@@ -984,6 +985,7 @@ const lipOf = ([a, c, b]: Pt[], w: number) => {
 }
 
 function Wounds({ s }: { s: number }) {
+  const def = useDef()
   const open = GASHES.map((g, k) => ({ g, w: GASH_W[s][k] })).filter(({ w }) => w > 0)
   // A 75% ainda são só as três garradas, riscadas.
   const cuts = s === 1 ? GASHES.slice(0, 3).map(([a, c, b]) => `M${pt(a)}Q${pt(c)} ${pt(b)}`).join('') : ''
@@ -992,7 +994,7 @@ function Wounds({ s }: { s: number }) {
       {cuts && <path d={cuts} fill="none" stroke="#2E0807" strokeWidth={3.6} />}
       {cuts && <path d={cuts} fill="none" stroke="#B3332A" strokeWidth={1.5} />}
       {/* Só a ferida escancarada chega ao osso. */}
-      <clipPath id="dragon-gash"><path d={open.filter(({ w }) => w >= 5).map(({ g, w }) => lipOf(g, w * 0.7).lens).join('')} /></clipPath>
+      <clipPath id={def.id('dragon-gash')}><path d={open.filter(({ w }) => w >= 5).map(({ g, w }) => lipOf(g, w * 0.7).lens).join('')} /></clipPath>
       {open.map(({ g, w }, k) => (
         <g key={k}>
           <path d={lipOf(g, w + 0.9).lens} fill="#2E0807" />
@@ -1000,7 +1002,7 @@ function Wounds({ s }: { s: number }) {
           <path d={lipOf(g, w * 0.8).lens} fill="#3A0705" />
         </g>
       ))}
-      <g clipPath="url(#dragon-gash)" fill="none">
+      <g clipPath={def.url('dragon-gash')} fill="none">
         {s >= 3 && (
           <>
             <path d={RIBS} stroke="#1A0303" strokeWidth={5.4} opacity={0.6} />
@@ -1224,6 +1226,7 @@ function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra }:
   const dur = `${CYCLE[s]}s`
   const clock = useContext(ClockContext)
   const tailId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const def = useDef()
   const frontClipId = `dragon-tail-front-${tailId}`
   const backClipId = `dragon-tail-back-${tailId}`
   if (bones) {
@@ -1249,10 +1252,10 @@ function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra }:
       </>
     )
   }
-  const clip = `dragon-tail-${back ? 'back' : 'front'}`
+  const clip = def.id(`dragon-tail-${back ? 'back' : 'front'}`)
   return (
-    <g clipPath={back ? undefined : 'url(#dragon-tail-cover)'}>
-      {!back && <clipPath id="dragon-tail-cover"><Morph frames={art.cover} dur={dur} /></clipPath>}
+    <g clipPath={back ? undefined : def.url('dragon-tail-cover')}>
+      {!back && <clipPath id={def.id('dragon-tail-cover')}><Morph frames={art.cover} dur={dur} /></clipPath>}
       <clipPath id={clip}><Morph frames={art.skin} dur={dur} /></clipPath>
       <Morph frames={art.skin} dur={dur} fill={fill} stroke={EDGE} strokeWidth={0.9} strokeOpacity={0.65} />
       <g clipPath={`url(#${clip})`}>
@@ -1272,7 +1275,7 @@ function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra }:
             <Morph frames={art.downSeams} dur={dur} fill="none" stroke="#4A2614" strokeWidth={0.9} opacity={0.6} />
           </>
         )}
-        <rect width="680" height="330" fill="url(#dragon-body-form)" />
+        <rect width="680" height="330" fill={def.url('dragon-body-form')} />
         {/* A penugem do ventre fica sobre o volume da cauda, clara como a do tronco. */}
         {plume !== undefined && (
           <g clipPath={`url(#${clip}-belly)`}>
@@ -1315,6 +1318,7 @@ function Tail({ s, fill, belly, blade, back, bones, pose = s, plume, vertebra }:
  */
 function Leg({ limb, kind, phase, s, fill, fields, rot, shin, loose, bones, pose, dx = 0, dy = 0 }: { limb: Limb; kind: 'front' | 'hind'; phase: number; s: number; fill: string; fields?: Field[]; rot?: ReactNode; shin?: (k: number) => ReactNode; loose?: boolean; bones?: (k: number, poses?: Pt[][]) => ReactNode; pose?: Pt[]; dx?: number; dy?: number }) {
   const poses = posesOf(limb, phase, s, pose)
+  const def = useDef()
   const dur = `${CYCLE[s]}s`
   const moves = (k: number) => poses.map((j) => boneMove(limb.rest, j, k))
   const arc = useSettle(poses, sigOf(poses.map(String)), 'walk')
@@ -1334,7 +1338,7 @@ function Leg({ limb, kind, phase, s, fill, fields, rot, shin, loose, bones, pose
     )
   }
   const skin = poses.map((j) => skinOf(limb, j))
-  const clip = `dragon-${kind}-leg-${loose ? 'loose' : fields ? 'near' : 'far'}`
+  const clip = def.id(`dragon-${kind}-leg-${loose ? 'loose' : fields ? 'near' : 'far'}`)
   const xs = limb.rest.map(([x]) => x)
   const box = { x: Math.min(...xs) - 40, y: 150, width: Math.max(...xs) - Math.min(...xs) + 80, height: 170 }
   return (
@@ -1365,11 +1369,11 @@ function Leg({ limb, kind, phase, s, fill, fields, rot, shin, loose, bones, pose
               <path d={field.light} fill={field.lit ?? '#F7B49C'} opacity={0.14} />
               <path d={field.rims} fill="none" stroke="#1A0605" strokeWidth={0.65} opacity={0.5} />
               <path d={field.glints} fill="none" stroke={field.sheen ?? '#FFC9B2'} strokeWidth={0.5} opacity={field.glow ?? 0.28} />
-              {k === 0 && <ellipse cx={lerp(limb.rest[0], limb.rest[1], 0.3)[0]} cy={lerp(limb.rest[0], limb.rest[1], 0.3)[1]} rx={limb.half[0]} ry={limb.half[0] * 1.2} fill="url(#dragon-muscle)" />}
+              {k === 0 && <ellipse cx={lerp(limb.rest[0], limb.rest[1], 0.3)[0]} cy={lerp(limb.rest[0], limb.rest[1], 0.3)[1]} rx={limb.half[0]} ry={limb.half[0] * 1.2} fill={def.url('dragon-muscle')} />}
             </Bone>
           ))}
-          <rect {...box} fill="url(#dragon-limb)" />
-          <rect {...box} fill={fields ? 'url(#dragon-near-limb)' : 'url(#dragon-leg-shade)'} />
+          <rect {...box} fill={def.url('dragon-limb')} />
+          <rect {...box} fill={fields ? def.url('dragon-near-limb') : 'url(#dragon-leg-shade)'} />
           {rot && <Bone moves={moves(0)} dur={dur}>{rot}</Bone>}
           {shin && [1, 2].map((k) => <Bone key={k} moves={moves(k)} dur={dur}>{shin(k)}</Bone>)}
         </g>
@@ -1388,7 +1392,7 @@ function WingShapes({ s, torn, limp, still, plumage, mechanical }: { s: number; 
   // Repouso mecânico, crawl final e derrota usam a pose recolhida; STILL global apenas congela a pose corrente inicial.
   const frames = limp || s >= 3 || still ? [WEAK_WING[torn]] : STILL || WING_EVERY[s] === 0 ? [all[0]] : all
   const timing = { dur: `${WING_EVERY[s]}s`, times: WING_TIMES, channel: 'wing' }
-  const id = limp ? 'dragon-limp-wing' : 'dragon-wing'
+  const id = useDef().id(limp ? 'dragon-limp-wing' : 'dragon-wing')
   return (
     <>
       {(['membrane', 'veins', 'bones', 'knuckles', 'joints', 'shine', 'thumb', ...(plumage ? ['plumes', 'coverts', 'quills'] as const : []), ...(mechanical ? ['feed'] as const : [])] as const).map((key) => (
@@ -1564,7 +1568,8 @@ function WingShoulderPivot() {
 function Wing({ s, look, far, limp }: { s: number; look: DragonLook; far?: boolean; limp?: boolean }) {
   const membrane = (far ? look.farMembrane : look.membrane)[s]
   const bone = (far ? look.far : look.skin)[s]
-  const id = limp ? 'dragon-limp-wing' : 'dragon-wing'
+  const def = useDef()
+  const id = def.id(limp ? 'dragon-limp-wing' : 'dragon-wing')
   // Só de ossos, sem a membrana e sem o tom dela por cima dos ossos. data-wing marca o sistema da asa para quem a
   // desmonta (ver BoneDragon).
   return (
@@ -1575,7 +1580,7 @@ function Wing({ s, look, far, limp }: { s: number; look: DragonLook; far?: boole
       {!look.bare && (
         <>
           <use href={`#${id}-membrane`} fill={membrane} fillRule="evenodd" stroke={EDGE} strokeWidth={0.9} strokeOpacity={0.7} />
-          <use href={`#${id}-membrane`} fill="url(#dragon-membrane)" fillRule="evenodd" />
+          <use href={`#${id}-membrane`} fill={def.url('dragon-membrane')} fillRule="evenodd" />
           {!look.plumage && <use href={`#${id}-veins`} fill="none" stroke="#E7A080" strokeWidth={0.6} opacity={0.3} clipPath={`url(#${id}-clip)`} />}
         </>
       )}
@@ -1584,7 +1589,7 @@ function Wing({ s, look, far, limp }: { s: number; look: DragonLook; far?: boole
       {/* Só de ossos, um contorno largo engrossa os ossos e as juntas dos dedos aparecem. */}
       {look.bare && <use href={`#${id}-bones`} fill="none" stroke={EDGE} strokeWidth={3.4} strokeLinejoin="round" />}
       <use href={`#${id}-bones`} fill={bone} stroke={look.bare ? bone : EDGE} strokeWidth={look.bare ? 1.8 : 0.8} strokeOpacity={look.bare ? 1 : 0.8} strokeLinejoin="round" />
-      {!look.bare && <use href={`#${id}-bones`} fill="url(#dragon-membrane)" />}
+      {!look.bare && <use href={`#${id}-bones`} fill={def.url('dragon-membrane')} />}
       <use href={`#${id}-knuckles`} fill={bone} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.8} />
       {look.bare && <use href={`#${id}-joints`} fill={bone} stroke={EDGE} strokeWidth={0.7} />}
       {look.mechanicalWing && !limp && <WingBelts s={s} far={!!far} still={look.rest} />}
@@ -1641,6 +1646,7 @@ function WingCounterRoll({ s, active, children }: { s: number; active: boolean; 
  * tremor roda sem parar, mas só aparece enquanto a labareda está visível.
  */
 function Breath({ period, begin }: { period: number; begin: string }) {
+  const def = useDef()
   const dur = `${period}s`
   return (
     <g transform="translate(166 121)" opacity={0}>
@@ -1648,7 +1654,7 @@ function Breath({ period, begin }: { period: number; begin: string }) {
       <g>
         <animateTransform attributeName="transform" type="scale" values="0.05;0.05;1;1.1;0.75;0.75" keyTimes={beats(period, [1.15, 1.45, 2.2, 2.55])} dur={dur} begin={begin} repeatCount="indefinite" />
         {FLAME.map((frames, k) => (
-          <path key={k} d={frames[0]} fill={`url(#dragon-fire-${k})`}>
+          <path key={k} d={frames[0]} fill={def.url(`dragon-fire-${k}`)}>
             <animate attributeName="d" values={[...frames, frames[0]].join(';')} dur={`${0.32 + k * 0.05}s`} repeatCount="indefinite" />
           </path>
         ))}
@@ -1707,6 +1713,8 @@ export type DragonLook = {
   pinned?: number
   slump?: number
   extraStage?: number
+  /** Defs da aparência no começo das do Dragon, com o prefixo dele (useDef): antes de qualquer uso e criadas uma vez só. */
+  defs?: ReactNode
   scene?: (s: number, speed: number, late: number) => ReactNode
   stump?: ReactNode
   torso?: (s: number, extra: boolean, late: number) => ReactNode
@@ -1811,6 +1819,36 @@ export const stageOf = (hp: number, max: number) => {
   return ratio > 0 ? 3 : 4
 }
 
+// Degradês que a DragonHead usa com as cores da aparência (luz, músculo, olho e brasa): nas defs do Dragon e nas de
+// quem a desenha fora dele.
+export function HeadDefs({ look }: { look: DragonLook }) {
+  const def = useDef()
+  const light = look.light ?? '#FFC2A6'
+  return (
+    <>
+      <linearGradient id={def.id('dragon-head-form')} gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="142">
+        <stop offset="0" stopColor={light} stopOpacity={0.4} />
+        <stop offset=".4" stopColor={light} stopOpacity={0} />
+        <stop offset="1" stopColor="#1A0605" stopOpacity={0.45} />
+      </linearGradient>
+      <radialGradient id={def.id('dragon-muscle')}>
+        <stop offset="0" stopColor={light} stopOpacity={0.28} />
+        <stop offset="1" stopColor={light} stopOpacity={0} />
+      </radialGradient>
+      <radialGradient id={def.id('dragon-eye')} cx="38%" cy="35%" r="70%">
+        <stop offset="0" stopColor={look.eye[0]} />
+        <stop offset=".35" stopColor={look.eye[1]} />
+        <stop offset="1" stopColor={look.eye[2]} />
+      </radialGradient>
+      <radialGradient id={def.id('dragon-ember')}>
+        <stop offset="0" stopColor={look.ember[0]} />
+        <stop offset=".45" stopColor={look.ember[1]} stopOpacity={0.8} />
+        <stop offset="1" stopColor={look.ember[2]} stopOpacity={0} />
+      </radialGradient>
+    </>
+  )
+}
+
 /**
  * Cabeça do dragão, sem o encaixe no pescoço (HEAD_FIT): crânio, mandíbula que abre na baforada (a cada fire segundos,
  * de fireBegin), olho, narina com fumaça e brasa, chifres e o que a aparência põe nela. asleep fecha o olho com a
@@ -1818,6 +1856,7 @@ export const stageOf = (hp: number, max: number) => {
  */
 export function DragonHead({ s, look = DRAGON, fire = 0, fireBegin, jaw, asleep }: { s: number; look?: DragonLook; fire?: number; fireBegin?: string; jaw?: JawMotion; asleep?: boolean }) {
   const { bare } = look
+  const def = useDef()
   const plumed = look.plumage !== undefined
   const coat = plumed ? PLUMES : SCALES
   const [skin, far, belly] = [look.skin[s], look.far[s], look.belly[s]]
@@ -1827,10 +1866,10 @@ export function DragonHead({ s, look = DRAGON, fire = 0, fireBegin, jaw, asleep 
         <>
           {!plumed && <Horn part={FAR_HORN} shade />}
           <path d={MOUTH} fill="url(#dragon-mouth)" />
-          <Hide d={UPPER_PATH} clip="dragon-head-clip" fill={skin} field={coat.head} form="url(#dragon-head-form)" />
+          <Hide d={UPPER_PATH} clip="dragon-head-clip" fill={skin} field={coat.head} form={def.url('dragon-head-form')} />
           <g clipPath="url(#dragon-head-clip)">
             <ellipse cx="234" cy="87" rx="16" ry="9" fill="url(#dragon-occlusion)" />
-            <ellipse cx="272" cy="106" rx="16" ry="12" fill="url(#dragon-muscle)" opacity={0.6} />
+            <ellipse cx="272" cy="106" rx="16" ry="12" fill={def.url('dragon-muscle')} opacity={0.6} />
           </g>
         </>
       )}
@@ -1839,7 +1878,7 @@ export function DragonHead({ s, look = DRAGON, fire = 0, fireBegin, jaw, asleep 
         {fire > 0 && <animateTransform key={s} attributeName="transform" type="rotate" values={[0, 0, JAW_OPEN, JAW_OPEN, 0, 0].map((a) => `${a} ${pt(HINGE)}`).join(';')} keyTimes={beats(fire, [1, 1.25, 2.3, 2.6])} dur={`${fire}s`} begin={fireBegin} repeatCount="indefinite" />}
         {!bare && (
           <>
-            <Hide d={JAW_PATH} clip="dragon-jaw-clip" fill={skin} field={coat.head} form="url(#dragon-head-form)" />
+            <Hide d={JAW_PATH} clip="dragon-jaw-clip" fill={skin} field={coat.head} form={def.url('dragon-head-form')} />
             {!plumed && <Plates part={CHIN_PLATES} fill={belly} />}
             {!plumed && <Ridge part={JAW_RIDGE} />}
             <path d={LOWER_FANGS} fill="url(#dragon-tooth)" stroke="#5A3B2C" strokeWidth={0.5} />
@@ -1855,12 +1894,12 @@ export function DragonHead({ s, look = DRAGON, fire = 0, fireBegin, jaw, asleep 
 
           <path d="M145.5 97.5 Q150 94.5 155 97 Q150.5 99 145.5 97.5Z" fill="#120605" />
           <path d="M145 95.8 Q150 92.6 156 95.4" fill="none" stroke="#FFC9B2" strokeWidth={0.6} opacity={0.5} />
-          {s < 4 && <ellipse className="dragon-ember" cx="150" cy="97.3" rx="3.2" ry="1.7" fill="url(#dragon-ember)" />}
+          {s < 4 && <ellipse className="dragon-ember" cx="150" cy="97.3" rx="3.2" ry="1.7" fill={def.url('dragon-ember')} />}
 
           <path d="M220 88 Q229 80.5 244 83.5 Q240 90.5 222 90Z" fill="#160807" />
           {s < 4 && (
             <g>
-              <ellipse cx="233" cy="86.2" rx="5.6" ry="4.2" fill="url(#dragon-eye)" />
+              <ellipse cx="233" cy="86.2" rx="5.6" ry="4.2" fill={def.url('dragon-eye')} />
               <ellipse cx="234" cy="86.2" rx="1.2" ry="3.9" fill="#120704" />
               <circle cx="231" cy="84.4" r="1" fill="#FFF4D7" />
               {s === 3 && <path d="M220 88 Q229 80.5 244 83.5 Q236 88 220 88Z" fill={skin} />}
@@ -1899,6 +1938,8 @@ export function DragonHead({ s, look = DRAGON, fire = 0, fireBegin, jaw, asleep 
  */
 export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: number; event: DragonEvent | null; look?: DragonLook }) {
   const s = stageOf(hp, max)
+  const scope = useScope()
+  const def = scoped(scope)
   const plumed = look.plumage !== undefined
   const coat = plumed ? PLUMES : SCALES
   const [frontCoat, hindCoat] = plumed ? [FRONT_PLUMES, HIND_PLUMES] : [FRONT_FIELDS, HIND_FIELDS]
@@ -2016,23 +2057,21 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const head = <g transform={HEAD_FIT}><DragonHead s={s} look={look} fire={fire} fireBegin={fireBegin} jaw={jaw} /></g>
   return (
     <ClockContext.Provider value={clock}>
+    <DefsScope.Provider value={scope}>
     <svg ref={svg} className={`dragon ${s === 4 || look.rest ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" overflow="visible" role="img" aria-label={`${look.name} com ${hp} de ${max} pontos de vida`}>
       <defs>
+        {look.defs}
         <WingShapes s={s} torn={wingRot} still={look.rest} plumage={plumed} mechanical={look.mechanicalWing} />
         {look.detach && <WingShapes s={s} torn={Math.max(1, wingRot)} limp plumage={plumed} mechanical={look.mechanicalWing} />}
         {/* Mesmo degradê, em coordenadas absolutas, no corpo, pescoço e cauda: as emendas não aparecem. */}
-        <linearGradient id="dragon-body-form" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="258">
+        <linearGradient id={def.id('dragon-body-form')} gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="258">
           <stop offset="0" stopColor={light} stopOpacity={0.36} />
           <stop offset=".3" stopColor={light} stopOpacity={0} />
           <stop offset=".7" stopColor="#1A0605" stopOpacity={0.08} />
           <stop offset="1" stopColor="#1A0605" stopOpacity={0.5} />
         </linearGradient>
-        <linearGradient id="dragon-head-form" gradientUnits="userSpaceOnUse" x1="0" y1="62" x2="0" y2="142">
-          <stop offset="0" stopColor={light} stopOpacity={0.4} />
-          <stop offset=".4" stopColor={light} stopOpacity={0} />
-          <stop offset="1" stopColor="#1A0605" stopOpacity={0.45} />
-        </linearGradient>
-        <linearGradient id="dragon-limb" x1="0" y1="0" x2="1" y2="0">
+        <HeadDefs look={look} />
+        <linearGradient id={def.id('dragon-limb')} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor={light} stopOpacity={0.22} />
           <stop offset=".45" stopColor={light} stopOpacity={0} />
           <stop offset="1" stopColor="#1A0605" stopOpacity={0.4} />
@@ -2053,7 +2092,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         <mask id="dragon-leg-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="330">
           <rect width="680" height="330" fill="url(#dragon-leg-ramp)" />
         </mask>
-        <linearGradient id="dragon-near-limb" gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="0" y2="310">
+        <linearGradient id={def.id('dragon-near-limb')} gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="0" y2="310">
           <stop offset="0" stopColor={light} stopOpacity={0.3} />
           <stop offset=".3" stopColor={light} stopOpacity={0} />
           <stop offset=".65" stopColor="#1A0605" stopOpacity={0.15} />
@@ -2064,7 +2103,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
           <stop offset=".5" stopColor="#FFE2B8" stopOpacity={0} />
           <stop offset="1" stopColor="#2A1206" stopOpacity={0.45} />
         </linearGradient>
-        <linearGradient id="dragon-membrane" gradientUnits="userSpaceOnUse" x1="340" y1="40" x2="560" y2="190">
+        <linearGradient id={def.id('dragon-membrane')} gradientUnits="userSpaceOnUse" x1="340" y1="40" x2="560" y2="190">
           <stop offset="0" stopColor={look.light ?? '#F0A27E'} stopOpacity={0.5} />
           <stop offset=".45" stopColor={look.light ?? '#F0A27E'} stopOpacity={0} />
           <stop offset="1" stopColor="#120403" stopOpacity={0.55} />
@@ -2083,19 +2122,10 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
           <stop offset="0" stopColor="#FFF6E4" />
           <stop offset="1" stopColor="#CDB894" />
         </linearGradient>
-        <radialGradient id="dragon-eye" cx="38%" cy="35%" r="70%">
-          <stop offset="0" stopColor={look.eye[0]} />
-          <stop offset=".35" stopColor={look.eye[1]} />
-          <stop offset="1" stopColor={look.eye[2]} />
-        </radialGradient>
         <radialGradient id="dragon-mouth" cx=".97" cy=".45" r=".35">
           <stop offset="0" stopColor="#FF9A40" />
           <stop offset=".45" stopColor="#8A2812" />
           <stop offset="1" stopColor="#2A0A08" />
-        </radialGradient>
-        <radialGradient id="dragon-muscle">
-          <stop offset="0" stopColor={light} stopOpacity={0.28} />
-          <stop offset="1" stopColor={light} stopOpacity={0} />
         </radialGradient>
         <radialGradient id="dragon-occlusion">
           <stop offset="0" stopColor="#120403" stopOpacity={0.45} />
@@ -2106,11 +2136,6 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
           <stop offset=".6" stopColor="#B4AAA0" stopOpacity={0.35} />
           <stop offset="1" stopColor="#B4AAA0" stopOpacity={0} />
         </radialGradient>
-        <radialGradient id="dragon-ember">
-          <stop offset="0" stopColor={look.ember[0]} />
-          <stop offset=".45" stopColor={look.ember[1]} stopOpacity={0.8} />
-          <stop offset="1" stopColor={look.ember[2]} stopOpacity={0} />
-        </radialGradient>
         <filter id="dragon-soft-shadow" x="-40%" y="-80%" width="180%" height="260%">
           <feGaussianBlur stdDeviation="5" />
         </filter>
@@ -2120,7 +2145,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         <clipPath id="dragon-jaw-clip"><path d={JAW_PATH} /></clipPath>
         {/* Fogo: claro na boca, esfriando e sumindo para a ponta; uma por camada, de fora para dentro. */}
         {look.fire.map(([a, b, c], k) => (
-          <linearGradient key={k} id={`dragon-fire-${k}`} x1="1" y1="0" x2="0" y2="0">
+          <linearGradient key={k} id={def.id(`dragon-fire-${k}`)} x1="1" y1="0" x2="0" y2="0">
             <stop offset="0" stopColor={a} />
             <stop offset=".45" stopColor={b} stopOpacity={0.9} />
             <stop offset="1" stopColor={c} stopOpacity={0} />
@@ -2179,7 +2204,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
             <>
               <Hide d={TORSO_PATH} clip="dragon-torso-clip" fill={skin} field={coat.torso} />
               <g clipPath="url(#dragon-torso-clip)">
-                <ellipse cx="420" cy="176" rx="40" ry="22" fill="url(#dragon-muscle)" />
+                <ellipse cx="420" cy="176" rx="40" ry="22" fill={def.url('dragon-muscle')} />
               </g>
               {!plumed && <Plates part={BELLY_PLATES} fill={belly} />}
               {plumed && (
@@ -2271,6 +2296,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
       )}
       {look.ground?.(s, extra, prior)}
     </svg>
+    </DefsScope.Provider>
     </ClockContext.Provider>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { add, at, frame, glide, noise, num, polar, pt, STILL, type Pt } from './art'
+import { add, at, DefsScope, frame, glide, noise, num, polar, pt, scoped, STILL, useDef, useScope, type Pt } from './art'
 import { stageOf, type DragonEvent, type StudyCard } from './Dragon'
 import { ImperialGarden } from './ImperialGarden'
 import { Face, FACES, type Expression, type FacePalette } from './Face'
@@ -238,11 +238,11 @@ const LEFT_SLEEVE_MOUTH = 'M396 149L391 157C387 180 388 207 393.6 230.8'
 const FOREARM = 'M363 188L364 186Q366 184 368 185L368 192Z'
 const FOREARM_RAISED = 'M350 199L361 135Q365 132 369 139L362 201Z'
 // Guizo dourado com borla, preso por dentro da bainha da manga e pendendo dela.
-const BELL = (
+const Bell = () => (
   <g>
     <path d="M336 248L338 260" stroke="#6B7A2E" strokeWidth={1.2} />
     <path d="M335 270L334 290M337 270L337 292M339 270L340 290M341 269L343 288" fill="none" stroke="#6B7A2E" strokeWidth={0.9} strokeLinecap="round" />
-    <circle cx="338" cy="265" r="5.2" fill="url(#tamamo-bell)" stroke="#8A5A1C" strokeWidth={0.5} />
+    <circle cx="338" cy="265" r="5.2" fill={useDef().url('tamamo-bell')} stroke="#8A5A1C" strokeWidth={0.5} />
     <path d="M333.6 265.6H342.4M338 265.6V269.4" stroke="#6A4410" strokeWidth={0.7} />
   </g>
 )
@@ -274,6 +274,7 @@ const ACROMION = 'M318.4 127.8Q320.4 125.6 323 126.4M386.6 122.4Q389.4 121.6 391
 const STERNUM = 'M353.6 125C353.2 132 352.6 138 351.4 144.6'
 const FIRELIT = 'M336 120C330 122 324 123 320 125C314 129 312.6 135 312.6 142'
 function Throat() {
+  const def = useDef()
   return (
     <g fill="none" stroke="#C99A8E" strokeLinecap="round">
       <path d={THROAT} strokeWidth={2.4} opacity={0.14} />
@@ -281,7 +282,7 @@ function Throat() {
       <path d={NECK_LIGHT} stroke="#FFFFFF" strokeWidth={0.6} opacity={0.35} />
       <path d={TRAPEZIUS} strokeWidth={0.7} opacity={0.3} />
       <path d={ACROMION} strokeWidth={0.6} opacity={0.5} />
-      <ellipse cx="353" cy="138" rx="22" ry="11" fill="url(#tamamo-blush)" stroke="none" />
+      <ellipse cx="353" cy="138" rx="22" ry="11" fill={def.url('tamamo-blush')} stroke="none" />
       <path d={STERNUM} strokeWidth={3} opacity={0.12} />
       <path d={FIRELIT} stroke="#FFC48A" strokeWidth={1.4} opacity={0.3}>
         {!STILL && <animate attributeName="opacity" values="0.3;0.18;0.34;0.22;0.3" dur="1.4s" repeatCount="indefinite" />}
@@ -312,11 +313,12 @@ const TEATS: Pt[] = [[336.6, 158.1], [365, 158.1]]
 const GLANDS = [18, 64, 112, 158, 206, 248, 292, 334]
 const PLEATS = Array.from({ length: 12 }, (_, i) => i * 30 + 9)
 function BustDetail() {
+  const def = useDef()
   return (
     <g>
       {TEATS.map(([x, y]) => (
         <g key={x}>
-          <ellipse cx={x - 3} cy={y - 10} rx="5" ry="2.2" fill="url(#tamamo-highlight)" opacity={0.45} />
+          <ellipse cx={x - 3} cy={y - 10} rx="5" ry="2.2" fill={def.url('tamamo-highlight')} opacity={0.45} />
           <path d={`M${num(x - 9)} ${num(y + 6)}Q${x} ${num(y + 11)} ${num(x + 9)} ${num(y + 6)}`} fill="none" stroke="#FFE2CC" strokeWidth={0.8} strokeLinecap="round" opacity={0.3} />
           {PLEATS.map((a) => {
             const r = 3 + 1.4 * noise(a + x)
@@ -443,10 +445,11 @@ function Ofuda({ card }: { card: StudyCard }) {
 
 // Pintura do hiōgi aberto: papel dourado, nuvens suyari-gasumi, o sol vermelho e as varetas.
 function FanArt() {
+  const def = useDef()
   return (
     <g>
-      <path d={FAN} fill="url(#tamamo-fan)" stroke="#8A5A2A" strokeWidth={0.7} />
-      <g clipPath="url(#tamamo-fan-clip)">
+      <path d={FAN} fill={def.url('tamamo-fan')} stroke="#8A5A2A" strokeWidth={0.7} />
+      <g clipPath={def.url('tamamo-fan-clip')}>
         <path d={FAN_CLOUDS} fill="none" stroke="#9FC2E0" strokeWidth={5} opacity={0.55} />
         <path d={FAN_CLOUDS} fill="none" stroke="#F2B8C6" strokeWidth={2} opacity={0.7} transform="translate(0 4)" />
         <circle cx={FAN_PIVOT[0] - 22} cy={FAN_PIVOT[1] - 24} r="6" fill="#C8243A" opacity={0.8} />
@@ -491,6 +494,8 @@ function Crack({ d }: { d: string }) {
  * sem colo à mostra nem gola puxada: só cora e pisca no mesmo ciclo.
  */
 export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; max: number; event: DragonEvent | null; censored?: boolean }) {
+  const scope = useScope()
+  const def = scoped(scope)
   const s = stageOf(hp, max)
   const f = max > 0 ? hp / max : 0
   const lure = hp > max * LURE
@@ -518,618 +523,620 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
   const ribbon = glide(RIBBON_FADE, f)
 
   return (
-    <svg className={`tamamo ${s === 4 ? 'dead' : ''} ${reveal ? 'reveal' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Tamamo-no-Mae com ${hp} de ${max} pontos de vida`}>
-      <defs>
-        <radialGradient id="tamamo-aura">
-          <stop offset="0" stopColor="#FFD98A" stopOpacity={0.55} />
-          <stop offset=".55" stopColor="#F2A93B" stopOpacity={0.16} />
-          <stop offset="1" stopColor="#F2A93B" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="tamamo-malice">
-          <stop offset="0" stopColor="#7A1F5C" stopOpacity={0.5} />
-          <stop offset=".6" stopColor="#4A1240" stopOpacity={0.18} />
-          <stop offset="1" stopColor="#4A1240" stopOpacity={0} />
-        </radialGradient>
-        {/* Gradiente da Aréola: rosa-pêssego suave que desaparece na pele clara */}
-        <radialGradient id="areola-realista" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#cf7674" stopOpacity="0.92" />
-          <stop offset="55%" stopColor="#e0948e" stopOpacity="0.82" />
-          <stop offset="82%" stopColor="#ebb2ac" stopOpacity="0.48" />
-          <stop offset="100%" stopColor="#f5ccc7" stopOpacity="0" />
-        </radialGradient>
-        {/* Gradiente do Mamilo: volume em tons de rosa queimado e malva */}
-        <radialGradient id="mamilo-realista" cx="42%" cy="38%" r="55%">
-          <stop offset="0%" stopColor="#e69793" />
-          <stop offset="55%" stopColor="#bd6463" />
-          <stop offset="100%" stopColor="#944345" />
-        </radialGradient>
-        {/* Cauda: dourado na raiz clareando até a ponta branca, no sentido da espinha (antes da rotação). */}
-        <linearGradient id="tamamo-tail" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#C26A14" />
-          <stop offset=".45" stopColor="#E99A2E" />
-          <stop offset=".78" stopColor="#F6C766" />
-          <stop offset=".91" stopColor="#FFF6E4" />
-          <stop offset="1" stopColor="#FFFFFF" />
-        </linearGradient>
-        <linearGradient id="tamamo-tail-side" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#5A3208" stopOpacity={0.22} />
-          <stop offset=".35" stopColor="#FFFFFF" stopOpacity={0.16} />
-          <stop offset="1" stopColor="#5A3208" stopOpacity={0.3} />
-        </linearGradient>
-        <linearGradient id="tamamo-cloth" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.22} />
-          <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#14060C" stopOpacity={0.38} />
-        </linearGradient>
-        <linearGradient id="tamamo-sleeve" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.2} />
-          <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#14060C" stopOpacity={0.35} />
-        </linearGradient>
-        <linearGradient id="tamamo-mo" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#8C8278" stopOpacity={0.35} />
-          <stop offset=".4" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#8C8278" stopOpacity={0.25} />
-        </linearGradient>
-        <radialGradient id="tamamo-contour">
-          <stop offset="0" stopColor="#A86A5E" stopOpacity={0.32} />
-          <stop offset="1" stopColor="#A86A5E" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="tamamo-bust" cy="0.3" r="0.6">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
-          <stop offset="0.35" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="0.55" stopColor="#A86A5E" stopOpacity={0} />
-          <stop offset="1" stopColor="#A86A5E" stopOpacity={0.36} />
-        </radialGradient>
-        <radialGradient id="tamamo-blush">
-          <stop offset="0" stopColor="#F07F92" stopOpacity={0.3} />
-          <stop offset="1" stopColor="#F07F92" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="tamamo-highlight">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.75} />
-          <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="tamamo-bell" cx=".35" cy=".3" r=".8">
-          <stop offset="0" stopColor="#FFF1B0" />
-          <stop offset=".45" stopColor="#E2B040" />
-          <stop offset="1" stopColor="#8A5A1C" />
-        </radialGradient>
-        <radialGradient id="tamamo-fan" gradientUnits="userSpaceOnUse" cx={FAN_PIVOT[0]} cy={FAN_PIVOT[1]} r="46">
-          <stop offset="0" stopColor="#8A5A2A" />
-          <stop offset=".22" stopColor="#E9D6A8" />
-          <stop offset=".62" stopColor="#F7EBCB" />
-          <stop offset=".86" stopColor="#E6BC55" />
-          <stop offset="1" stopColor="#C7902A" />
-        </radialGradient>
-        <linearGradient id="tamamo-flame-0" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#E0582A" stopOpacity={0.7} />
-          <stop offset=".4" stopColor="#E86A2A" stopOpacity={0.9} />
-          <stop offset="1" stopColor="#F7A040" stopOpacity={0} />
-        </linearGradient>
-        <linearGradient id="tamamo-flame-1" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#FFC94D" />
-          <stop offset=".6" stopColor="#FFD877" stopOpacity={0.75} />
-          <stop offset="1" stopColor="#FFE9A8" stopOpacity={0} />
-        </linearGradient>
-        <linearGradient id="tamamo-flame-2" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="1" stopColor="#FFF6D8" stopOpacity={0} />
-        </linearGradient>
-        <radialGradient id="tamamo-flame-glow">
-          <stop offset="0" stopColor="#FF9A2A" stopOpacity={0.45} />
-          <stop offset="1" stopColor="#FF9A2A" stopOpacity={0} />
-        </radialGradient>
-        <linearGradient id="tamamo-blast" x1="1" y1="0" x2="0" y2="0">
-          <stop offset="0" stopColor="#FFF1B0" stopOpacity={0.95} />
-          <stop offset=".45" stopColor="#FF9A2A" stopOpacity={0.6} />
-          <stop offset="1" stopColor="#E0582A" stopOpacity={0} />
-        </linearGradient>
-        <linearGradient id="tamamo-rock" x1="0" y1="0" x2=".6" y2="1">
-          <stop offset="0" stopColor="#8A847D" />
-          <stop offset=".5" stopColor="#5E5953" />
-          <stop offset="1" stopColor="#36322E" />
-        </linearGradient>
-        <radialGradient id="tamamo-miasma">
-          <stop offset="0" stopColor="#8E5AA8" stopOpacity={0.45} />
-          <stop offset="1" stopColor="#8E5AA8" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="tamamo-puff">
-          <stop offset="0" stopColor="#FFF3D6" stopOpacity={0.95} />
-          <stop offset=".6" stopColor="#C9A6D8" stopOpacity={0.5} />
-          <stop offset="1" stopColor="#C9A6D8" stopOpacity={0} />
-        </radialGradient>
-        <filter id="tamamo-soft-shadow" x="-40%" y="-80%" width="180%" height="260%">
-          <feGaussianBlur stdDeviation="5" />
-        </filter>
-        <linearGradient id="tamamo-hair-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0D0B12" />
-          <stop offset=".55" stopColor="#1B1624" />
-          <stop offset="1" stopColor="#2F233B" />
-        </linearGradient>
-        <linearGradient id="tamamo-ear-inner" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#F5C6B8" />
-          <stop offset="1" stopColor="#FFF6E5" />
-        </linearGradient>
-        {/* Brocado shippō: círculos entrelaçados. */}
-        <pattern id="tamamo-brocade" width="14" height="14" patternUnits="userSpaceOnUse">
-          <g fill="none" stroke="#FFE29A" strokeWidth={0.45} opacity={0.16}>
-            <circle cx="7" cy="7" r="5.5" />
-            <circle r="5.5" />
-            <circle cx="14" cy="14" r="5.5" />
+    <DefsScope.Provider value={scope}>
+      <svg className={`tamamo ${s === 4 ? 'dead' : ''} ${reveal ? 'reveal' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Tamamo-no-Mae com ${hp} de ${max} pontos de vida`}>
+        <defs>
+          <radialGradient id={def.id('tamamo-aura')}>
+            <stop offset="0" stopColor="#FFD98A" stopOpacity={0.55} />
+            <stop offset=".55" stopColor="#F2A93B" stopOpacity={0.16} />
+            <stop offset="1" stopColor="#F2A93B" stopOpacity={0} />
+          </radialGradient>
+          <radialGradient id={def.id('tamamo-malice')}>
+            <stop offset="0" stopColor="#7A1F5C" stopOpacity={0.5} />
+            <stop offset=".6" stopColor="#4A1240" stopOpacity={0.18} />
+            <stop offset="1" stopColor="#4A1240" stopOpacity={0} />
+          </radialGradient>
+          {/* Gradiente da Aréola: rosa-pêssego suave que desaparece na pele clara */}
+          <radialGradient id={def.id('areola-realista')} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#cf7674" stopOpacity="0.92" />
+            <stop offset="55%" stopColor="#e0948e" stopOpacity="0.82" />
+            <stop offset="82%" stopColor="#ebb2ac" stopOpacity="0.48" />
+            <stop offset="100%" stopColor="#f5ccc7" stopOpacity="0" />
+          </radialGradient>
+          {/* Gradiente do Mamilo: volume em tons de rosa queimado e malva */}
+          <radialGradient id={def.id('mamilo-realista')} cx="42%" cy="38%" r="55%">
+            <stop offset="0%" stopColor="#e69793" />
+            <stop offset="55%" stopColor="#bd6463" />
+            <stop offset="100%" stopColor="#944345" />
+          </radialGradient>
+          {/* Cauda: dourado na raiz clareando até a ponta branca, no sentido da espinha (antes da rotação). */}
+          <linearGradient id={def.id('tamamo-tail')} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#C26A14" />
+            <stop offset=".45" stopColor="#E99A2E" />
+            <stop offset=".78" stopColor="#F6C766" />
+            <stop offset=".91" stopColor="#FFF6E4" />
+            <stop offset="1" stopColor="#FFFFFF" />
+          </linearGradient>
+          <linearGradient id={def.id('tamamo-tail-side')} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#5A3208" stopOpacity={0.22} />
+            <stop offset=".35" stopColor="#FFFFFF" stopOpacity={0.16} />
+            <stop offset="1" stopColor="#5A3208" stopOpacity={0.3} />
+          </linearGradient>
+          <linearGradient id={def.id('tamamo-cloth')} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.22} />
+            <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#14060C" stopOpacity={0.38} />
+          </linearGradient>
+          <linearGradient id={def.id('tamamo-sleeve')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.2} />
+            <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#14060C" stopOpacity={0.35} />
+          </linearGradient>
+          <linearGradient id={def.id('tamamo-mo')} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#8C8278" stopOpacity={0.35} />
+            <stop offset=".4" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#8C8278" stopOpacity={0.25} />
+          </linearGradient>
+          <radialGradient id={def.id('tamamo-contour')}>
+            <stop offset="0" stopColor="#A86A5E" stopOpacity={0.32} />
+            <stop offset="1" stopColor="#A86A5E" stopOpacity={0} />
+          </radialGradient>
+          <radialGradient id={def.id('tamamo-bust')} cy="0.3" r="0.6">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
+            <stop offset="0.35" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="0.55" stopColor="#A86A5E" stopOpacity={0} />
+            <stop offset="1" stopColor="#A86A5E" stopOpacity={0.36} />
+          </radialGradient>
+          <radialGradient id={def.id('tamamo-blush')}>
+            <stop offset="0" stopColor="#F07F92" stopOpacity={0.3} />
+            <stop offset="1" stopColor="#F07F92" stopOpacity={0} />
+          </radialGradient>
+          <radialGradient id={def.id('tamamo-highlight')}>
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.75} />
+            <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          </radialGradient>
+          <radialGradient id={def.id('tamamo-bell')} cx=".35" cy=".3" r=".8">
+            <stop offset="0" stopColor="#FFF1B0" />
+            <stop offset=".45" stopColor="#E2B040" />
+            <stop offset="1" stopColor="#8A5A1C" />
+          </radialGradient>
+          <radialGradient id={def.id('tamamo-fan')} gradientUnits="userSpaceOnUse" cx={FAN_PIVOT[0]} cy={FAN_PIVOT[1]} r="46">
+            <stop offset="0" stopColor="#8A5A2A" />
+            <stop offset=".22" stopColor="#E9D6A8" />
+            <stop offset=".62" stopColor="#F7EBCB" />
+            <stop offset=".86" stopColor="#E6BC55" />
+            <stop offset="1" stopColor="#C7902A" />
+          </radialGradient>
+          <linearGradient id={def.id('tamamo-flame-0')} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#E0582A" stopOpacity={0.7} />
+            <stop offset=".4" stopColor="#E86A2A" stopOpacity={0.9} />
+            <stop offset="1" stopColor="#F7A040" stopOpacity={0} />
+          </linearGradient>
+          <linearGradient id={def.id('tamamo-flame-1')} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#FFC94D" />
+            <stop offset=".6" stopColor="#FFD877" stopOpacity={0.75} />
+            <stop offset="1" stopColor="#FFE9A8" stopOpacity={0} />
+          </linearGradient>
+          <linearGradient id={def.id('tamamo-flame-2')} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#FFFFFF" />
+            <stop offset="1" stopColor="#FFF6D8" stopOpacity={0} />
+          </linearGradient>
+          <radialGradient id={def.id('tamamo-flame-glow')}>
+            <stop offset="0" stopColor="#FF9A2A" stopOpacity={0.45} />
+            <stop offset="1" stopColor="#FF9A2A" stopOpacity={0} />
+          </radialGradient>
+          <linearGradient id={def.id('tamamo-blast')} x1="1" y1="0" x2="0" y2="0">
+            <stop offset="0" stopColor="#FFF1B0" stopOpacity={0.95} />
+            <stop offset=".45" stopColor="#FF9A2A" stopOpacity={0.6} />
+            <stop offset="1" stopColor="#E0582A" stopOpacity={0} />
+          </linearGradient>
+          <linearGradient id={def.id('tamamo-rock')} x1="0" y1="0" x2=".6" y2="1">
+            <stop offset="0" stopColor="#8A847D" />
+            <stop offset=".5" stopColor="#5E5953" />
+            <stop offset="1" stopColor="#36322E" />
+          </linearGradient>
+          <radialGradient id={def.id('tamamo-miasma')}>
+            <stop offset="0" stopColor="#8E5AA8" stopOpacity={0.45} />
+            <stop offset="1" stopColor="#8E5AA8" stopOpacity={0} />
+          </radialGradient>
+          <radialGradient id={def.id('tamamo-puff')}>
+            <stop offset="0" stopColor="#FFF3D6" stopOpacity={0.95} />
+            <stop offset=".6" stopColor="#C9A6D8" stopOpacity={0.5} />
+            <stop offset="1" stopColor="#C9A6D8" stopOpacity={0} />
+          </radialGradient>
+          <filter id={def.id('tamamo-soft-shadow')} x="-40%" y="-80%" width="180%" height="260%">
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
+          <linearGradient id={def.id('tamamo-hair-grad')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#0D0B12" />
+            <stop offset=".55" stopColor="#1B1624" />
+            <stop offset="1" stopColor="#2F233B" />
+          </linearGradient>
+          <linearGradient id={def.id('tamamo-ear-inner')} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#F5C6B8" />
+            <stop offset="1" stopColor="#FFF6E5" />
+          </linearGradient>
+          {/* Brocado shippō: círculos entrelaçados. */}
+          <pattern id={def.id('tamamo-brocade')} width="14" height="14" patternUnits="userSpaceOnUse">
+            <g fill="none" stroke="#FFE29A" strokeWidth={0.45} opacity={0.16}>
+              <circle cx="7" cy="7" r="5.5" />
+              <circle r="5.5" />
+              <circle cx="14" cy="14" r="5.5" />
+            </g>
+          </pattern>
+          <filter id={def.id('tamamo-layer-shadow')} x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="1.2" dy="2.2" stdDeviation="1.8" floodColor="#180710" floodOpacity="0.38" />
+          </filter>
+          <filter id={def.id('tamamo-glow')} x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <clipPath id={def.id('tamamo-robe-clip')}><path d={ROBE} /></clipPath>
+          <clipPath id={def.id('tamamo-body-clip')}><path d={KARAGINU_BODY} /></clipPath>
+          <clipPath id={def.id('tamamo-sleeve-clip')}><path d={sleeve} /></clipPath>
+          <clipPath id={def.id('tamamo-swing-clip')}><path d={SWING_SLEEVE} /></clipPath>
+          {bare && (
+            <mask id={def.id('tamamo-arm-mask')} maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="330">
+              <rect width="680" height="330" fill="#FFFFFF" />
+              <g className="tamamo-sleeve-swing"><path d={SWING_SLEEVE} fill="#000000" /></g>
+            </mask>
+          )}
+          <clipPath id={def.id('tamamo-far-clip')}><path d={FAR_SLEEVE} /></clipPath>
+          <clipPath id={def.id('tamamo-face-clip')}><path d={FACE} /></clipPath>
+          <clipPath id={def.id('tamamo-neckline-clip')}><path d={BELOW_NECKLINE} /></clipPath>
+          <clipPath id={def.id('tamamo-fan-clip')}><path d={FAN} /></clipPath>
+          {SLATS.map(({ d }, k) => <clipPath key={d} id={def.id(`tamamo-slat-${k}`)}><path d={d} /></clipPath>)}
+          <clipPath id={def.id('tamamo-cuff-clip')}><path d={LEFT_SLEEVE} /></clipPath>
+          <clipPath id={def.id('tamamo-pile-clip')}><path d={PILE} /></clipPath>
+        </defs>
+
+        <ImperialGarden s={s} f={f} />
+        <circle cx="380" cy="150" r="190" fill={def.url('tamamo-aura')} opacity={glide(AURA, f)} />
+        <circle cx="320" cy="120" r="180" fill={def.url('tamamo-malice')} opacity={glide(MALICE, f)} />
+        {sky > 0 && (
+          <g opacity={sky}>
+            <path d={MOON} fill="#F3D27A" transform="translate(116 46) rotate(-30)" />
+            {STARS.map(([x, y], i) => (
+              <g key={x} transform={`translate(${x} ${y}) scale(${num(0.6 + noise(i + 70) * 0.6)})`}>
+                <path className="tamamo-star" d={STAR} fill="#E8C66A" style={{ animationDelay: `${num(-noise(i + 80) * 3)}s` }} />
+              </g>
+            ))}
           </g>
-        </pattern>
-        <filter id="tamamo-layer-shadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="1.2" dy="2.2" stdDeviation="1.8" floodColor="#180710" floodOpacity="0.38" />
-        </filter>
-        <filter id="tamamo-glow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="3" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-        <clipPath id="tamamo-robe-clip"><path d={ROBE} /></clipPath>
-        <clipPath id="tamamo-body-clip"><path d={KARAGINU_BODY} /></clipPath>
-        <clipPath id="tamamo-sleeve-clip"><path d={sleeve} /></clipPath>
-        <clipPath id="tamamo-swing-clip"><path d={SWING_SLEEVE} /></clipPath>
-        {bare && (
-          <mask id="tamamo-arm-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="330">
-            <rect width="680" height="330" fill="#FFFFFF" />
-            <g className="tamamo-sleeve-swing"><path d={SWING_SLEEVE} fill="#000000" /></g>
-          </mask>
         )}
-        <clipPath id="tamamo-far-clip"><path d={FAR_SLEEVE} /></clipPath>
-        <clipPath id="tamamo-face-clip"><path d={FACE} /></clipPath>
-        <clipPath id="tamamo-neckline-clip"><path d={BELOW_NECKLINE} /></clipPath>
-        <clipPath id="tamamo-fan-clip"><path d={FAN} /></clipPath>
-        {SLATS.map(({ d }, k) => <clipPath key={d} id={`tamamo-slat-${k}`}><path d={d} /></clipPath>)}
-        <clipPath id="tamamo-cuff-clip"><path d={LEFT_SLEEVE} /></clipPath>
-        <clipPath id="tamamo-pile-clip"><path d={PILE} /></clipPath>
-      </defs>
-
-      <ImperialGarden s={s} f={f} />
-      <circle cx="380" cy="150" r="190" fill="url(#tamamo-aura)" opacity={glide(AURA, f)} />
-      <circle cx="320" cy="120" r="180" fill="url(#tamamo-malice)" opacity={glide(MALICE, f)} />
-      {sky > 0 && (
-        <g opacity={sky}>
-          <path d={MOON} fill="#F3D27A" transform="translate(116 46) rotate(-30)" />
-          {STARS.map(([x, y], i) => (
-            <g key={x} transform={`translate(${x} ${y}) scale(${num(0.6 + noise(i + 70) * 0.6)})`}>
-              <path className="tamamo-star" d={STAR} fill="#E8C66A" style={{ animationDelay: `${num(-noise(i + 80) * 3)}s` }} />
-            </g>
-          ))}
-        </g>
-      )}
-      {shadow > 0 && (
-        <g opacity={shadow}>
-          <path d={FOX_SHADOW} fill="#3B1530" />
-          <path d={FOX_EYE} fill="#FFB52A" />
-        </g>
-      )}
-
-      <ellipse cx="400" cy="300" rx="150" ry="6" fill="#161313" opacity={0.28} filter="url(#tamamo-soft-shadow)" />
-
-      <g key={event?.id} className={event?.kind}>
-        <g className="tamamo-figure" style={{ filter: `saturate(${num(glide(SATURATION, f))})` }}>
-          <g className="tamamo-breathe">
-            {ribbon > 0 && (
-              <path className="tamamo-ribbon" d={RIBBON} fill="#7A5274" stroke={GOLD} strokeWidth={0.9} strokeLinejoin="round" opacity={num(ribbon)} />
-            )}
-            {tails.map((angle, i) => {
-              const tail = TAIL_SHAPES[i % TAIL_SHAPES.length]
-              // Raízes espalhadas pela lombar, não num ponto só.
-              const root = `${num(TAIL_ROOT[0] + (noise(i + 11) - 0.5) * 12)} ${num(TAIL_ROOT[1] + (noise(i + 13) - 0.5) * 10)}`
-              // Caudas alternadas mais escuras ficam para trás e dão profundidade ao leque.
-              return (
-                <g key={i} transform={`translate(${root}) rotate(${num(angle)}) scale(${num(0.9 + noise(i + 7) * 0.12)})`} style={{ filter: i % 2 ? 'brightness(0.86)' : undefined }}>
-                  <g className={reveal ? 'tamamo-unfurl' : undefined} style={{ animationDelay: `${0.35 + i * 0.08}s` }}>
-                  <g className="tamamo-tail" style={{ animationDelay: `${-i * 0.22}s` }}>
-                    <path d={tail.outline} fill="url(#tamamo-tail)" stroke="#7A4B14" strokeWidth={0.55} strokeOpacity={0.45} />
-                    <path d={tail.outline} fill="url(#tamamo-tail-side)" />
-                    <path d={tail.dark} fill="none" stroke="#8A5212" strokeWidth={0.6} strokeLinecap="round" opacity={0.32} />
-                    <path d={tail.light} fill="none" stroke="#FFFFFF" strokeWidth={0.75} strokeLinecap="round" opacity={0.48} />
-                  </g>
-                  </g>
-                </g>
-              )
-            })}
-
-            <path d={MO} fill="#F4F1EA" stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.4} />
-            <path d={MO} fill="url(#tamamo-mo)" />
-            <path d="M404 212L430 300M410 206L458 300M416 204L488 300M422 206L518 300M430 210L548 300" fill="none" stroke="#B7ADA2" strokeWidth={0.7} opacity={0.6} />
-            <path d={WAVES} fill="none" stroke="#7FA3C4" strokeWidth={0.7} opacity={0.6} />
-            <path d="M402 200C398 214 400 232 396 250M408 200C410 216 406 236 410 252" fill="none" stroke="#B8322B" strokeWidth={1.4} strokeLinecap="round" />
-
-            {!bare && (
-              <g>
-                <path d={FAR_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
-                <g clipPath="url(#tamamo-far-clip)">
-                  <rect x="380" y="130" width="54" height="130" fill="url(#tamamo-brocade)" />
-                  <path d={FAR_SLEEVE} fill="url(#tamamo-cloth)" />
-                  <Kasane d="M388 252C404 256 422 254 432 246" dx={0} dy={-2.6} />
-                </g>
-              </g>
-            )}
-
-            <path d={HAKAMA} fill="#B52A2A" stroke="#6E1414" strokeWidth={0.6} strokeOpacity={0.6} />
-            <path d="M276 296C286 292 296 292 304 294" fill="none" stroke="#6E1414" strokeWidth={0.7} opacity={0.5} />
-
-            <path d={NECK} fill={skin} stroke="#9C6B62" strokeWidth={0.5} strokeOpacity={0.45} />
-            <path d="M347.6 101C351 105 356 105 360 100L359.6 106C355 108.4 351 108.4 347.8 106Z" fill="#7A5248" opacity={0.18} />
-            <path d={ROBE} fill={UCHIKI} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.6} />
-            <g clipPath="url(#tamamo-robe-clip)">
-              <path d="M330 214C322 240 312 270 304 298M358 214C356 244 352 274 350 298M386 212C390 240 396 270 402 298" fill="none" stroke="#5E4E7E" strokeWidth={1} opacity={0.5} />
-              {LEAF_SPOTS.map(([x, y], i) => <path key={x} d={LEAF} fill={i % 2 ? '#F5EFE3' : '#6B7A2E'} opacity={0.65}transform={`translate(${x} ${y}) rotate(${num(noise(i + 90) * 360)})`} />)}
-              <Kasane d="M350 122C340 150 328 190 316 230C308 256 300 280 292 302" dx={2.6} dy={0} />
-              <Kasane d="M272 299.5H436" dx={0} dy={-2.6} />
-              <rect x="270" y="110" width="170" height="192" fill="url(#tamamo-cloth)" />
-            </g>
-
-            <g filter="url(#tamamo-layer-shadow)">
-              <path d={KARAGINU_BODY} fill={KARAGINU} />
-              <g clipPath="url(#tamamo-body-clip)">
-                <rect x="300" y="110" width="116" height="104" fill="url(#tamamo-brocade)" />
-                {KARAHANA_SPOTS.map(([x, y], i) => <path key={x} d={KARAHANA} fill={GOLD} opacity={0.82} transform={`translate(${x} ${y}) scale(${num(0.78 + (i % 3) * 0.14)}) rotate(${i * 15})`} />)}
-                <Kasane d="M342 118L352 134" dx={-2.4} dy={0.4} />
-                <Kasane d="M366 118L352 134" dx={2.4} dy={0.4} />
-                <rect x="300" y="110" width="116" height="104" fill="url(#tamamo-cloth)" />
-              </g>
-            </g>
-            <path d={bare ? 'M304 204C330 212 380 214 413 206' : 'M313 140C309 160 306 182 304 204C330 212 380 214 413 206'} fill="none" stroke={GOLD} strokeWidth={1.4} />
-            {bare && (
-              <g>
-                {/* Ombros e colo à mostra, com as camadas da gola caídas em faixas logo abaixo. */}
-                <path d={DECOLLETE} fill={skin} />
-                <path d={SHOULDERS} fill="none" stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.35} />
-                <Throat />
-                <ellipse cx="322" cy="133" rx="6" ry="3" fill="url(#tamamo-highlight)" opacity={0.6} />
-                <ellipse cx="390" cy="130" rx="6" ry="3" fill="url(#tamamo-highlight)" opacity={0.5} />
-                {/* Seios redondos e do mesmo tamanho, um círculo cada: o degradê dá a luz no alto, que se funde ao colo, e a
-                    sombra nos lados e embaixo. A gola, desenhada por cima, esconde a metade de baixo até escorregar. */}
-               {/*  <g className="tamamo-jiggle">
-                  <circle cx="336.6" cy="155.5" r="13" fill="url(#tamamo-bust)" />
-                  <circle cx="365" cy="155.5" r="13" fill="url(#tamamo-bust)" />
-                  <ellipse cx="350.8" cy="156" rx="2.2" ry="5" fill="url(#tamamo-contour)" />
-                  <path d="M345 145.5A13 13 0 0 1 349.4 153.2M356.6 145.5A13 13 0 0 0 352.2 153.2M350.6 153Q351.2 158 350.2 162.4M349.6 155.5A13 13 0 0 1 323.6 155.5M378 155.5A13 13 0 0 1 352 155.5" fill="none" stroke="#C99A8E" strokeWidth={0.5} strokeLinecap="round" opacity={0.6} />
-                </g> */}
-                <g className="tamamo-jiggle">
-                  <circle cx="336.6" cy="155.5" r="13" fill="url(#tamamo-bust)" />
-                  <circle cx="365" cy="155.5" r="13" fill="url(#tamamo-bust)" />
-                  <ellipse cx="350.8" cy="156" rx="2.2" ry="5" fill="url(#tamamo-contour)" />
-                  <path d="M345 145.5A13 13 0 0 1 349.4 153.2M356.6 145.5A13 13 0 0 0 352.2 153.2M350.6 153Q351.2 158 350.2 162.4M349.6 155.5A13 13 0 0 1 323.6 155.5M378 155.5A13 13 0 0 1 352 155.5" fill="none" stroke="#C99A8E" strokeWidth={0.8} strokeLinecap="round" opacity={0.9} />
-                  <BustDetail />
-                  {/* Mamilo e Aréola Esquerdos */}
-                  <g id="mamilo-esquerdo">
-                    <ellipse cx="336.6" cy="158.1" rx="6.2" ry="5.8" fill="url(#areola-realista)" />
-                    {/* Sombra ajustada para um tom malva-rosado */}
-                    <circle cx="336.7" cy="158.5" r="2.5" fill="#873c3f" opacity="0.30" />
-                    <circle cx="336.6" cy="158.1" r="2.3" fill="url(#mamilo-realista)" />
-                    {/* Reflexo de luz rosado claro */}
-                    <circle cx="336.0" cy="157.5" r="0.6" fill="#fad7d4" opacity="0.65" />
-                  </g>
-                  {/* Mamilo e Aréola Direitos */}
-                  <g id="mamilo-direito">
-                    <ellipse cx="365" cy="158.1" rx="6.2" ry="5.8" fill="url(#areola-realista)" />
-                    <circle cx="365.1" cy="158.5" r="2.5" fill="#873c3f" opacity="0.30" />
-                    <circle cx="365" cy="158.1" r="2.3" fill="url(#mamilo-realista)" />
-                    <circle cx="364.4" cy="157.5" r="0.6" fill="#fad7d4" opacity="0.65" />
-                  </g>
-                </g>
-                {/* A gola puxada pela mão esquerda gira e desce; a pele e os seios aparecem por baixo. */}
-                <g clipPath="url(#tamamo-neckline-clip)">
-                  <g className="tamamo-collar">
-                    <Kasane d={NECKLINE} dx={0} dy={2.6} />
-                    <path d={NECKLINE} fill="none" stroke={GOLD} strokeWidth={1.2} transform="translate(0 15.6)" />
-                  </g>
-                </g>
-                {/* Clavículas logo abaixo da base do pescoço, seguindo a linha dos ombros. */}
-                <path d="M349.6 122.6Q341 120.6 330 124.6M357.4 122.4Q367 119.6 380 121.6" fill="none" stroke="#C99A8E" strokeWidth={0.7} strokeLinecap="round" opacity={0.7} />
-                <path d="M351 121.6Q353.6 124 356.4 121.6" fill="none" stroke="#C99A8E" strokeWidth={0.6} opacity={0.6} />
-                <Collarbones />
-              </g>
-            )}
-
-            <path d={BACK_HAIR} fill="url(#tamamo-hair-grad)" />
-            <path d={HAIR_SHEEN} fill="none" stroke="#6E6478" strokeWidth={0.7} opacity={0.45} />
-            {/* Takenaga: papel branco amarrando o cabelo nas costas. */}
-            <path d="M386 184L409 180L411.5 192L388.5 196.5Z" fill="#F7F3EA" />
-            <path d="M387 190L410.5 186" stroke="#B8322B" strokeWidth={0.8} />
-
-            <g className={lure ? 'tamamo-head tamamo-shy' : 'tamamo-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
-              {!lure && (
-                <g transform={earTilt([352, 57])} className={reveal ? 'tamamo-pop' : undefined} style={{ transformOrigin: '352px 57px' }}>
-                  <path d={FAR_EAR} fill="#B9781F" stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
-                  <path d="M350.5 30L353 24L356 30.4Q353 29 350.5 30Z" fill={HAIR} />
-                </g>
-              )}
-
-              {/* Rosto moe padrão: na isca o ciclo de 24 s passa por susto, vergonha, sorriso de canto e piscadela; fora
-                  dela a expressão segue a faixa, e golpe e ataque mostram dor e grito. A partir de 50% os olhos viram os da
-                  raposa, dourados e de pupila em fenda. */}
-              <Face shape={FACES[0]} palette={face} expression={lure ? 'sultry' : MOOD[s]} slit={fox} id="tamamo-face" />
-              {/* Censurada, sem a gola escorregando, não há susto nem sorriso de canto: só a vergonha e a piscadela. */}
-              {lure && (
-                <g>
-                  {bare && <g className="face-gasp"><Face shape={FACES[0]} palette={face} expression="gasp" slit={fox} id="tamamo-gasp" /></g>}
-                  <g className="face-shy"><Face shape={FACES[0]} palette={face} expression="shy" slit={fox} id="tamamo-shy" /></g>
-                  {bare && <g className="face-smirk"><Face shape={FACES[0]} palette={face} expression="smirk" slit={fox} id="tamamo-smirk" /></g>}
-                  <g className="face-wink"><Face shape={FACES[0]} palette={face} expression="wink" slit={fox} id="tamamo-wink" /></g>
-                </g>
-              )}
-              {s < 4 && (
-                <g>
-                  <g className="face-react face-hurt"><Face shape={FACES[0]} palette={face} expression="pain" slit={fox} id="tamamo-hurt" /></g>
-                  <g className="face-react face-shout"><Face shape={FACES[0]} palette={face} expression="shout" slit={fox} id="tamamo-shout" /></g>
-                </g>
-              )}
-              <g clipPath="url(#tamamo-face-clip)">
-                {s >= 2 && (
-                  <path d="M352 66Q353.6 68.6 352 71.4Q350.4 68.6 352 66Z M354 88.6Q360 86.4 366 88Q360 88.8 355 90.4Z M355 92.4Q359.6 91.2 364 92Q360 92.8 356 94Z" fill="#C8243A" opacity={s === 3 ? 0.95 : 0.7} />
-                )}
-                {s === 3 && (
-                  <g>
-                    {/* Um caco do rosto caiu e mostra o pelo dourado por baixo; no canto da boca aparece a presa. */}
-                    <path d="M362 85L369 86.6L367.6 95L361.6 98L358.6 92Z" fill={FUR} />
-                    <path d="M361 90l4 2M360.6 94l5 1.4M362 98l5 .6M366 89.4l3 2.6" fill="none" stroke="#8A5212" strokeWidth={0.5} />
-                    <path d="M362 85L369 86.6L367.6 95L361.6 98L358.6 92Z" fill="none" stroke="#4A3A3A" strokeWidth={0.7} />
-                    <path d="M349.6 99.2l.8 2.8l1 -2.6Z" fill="#FFFFFF" stroke="#4A3A3A" strokeWidth={0.3} />
-                  </g>
-                )}
-              </g>
-
-              {CRACKS.filter(([below]) => !lure && f <= below).map(([, d]) => <Crack key={d} d={d} />)}
-
-              <path d={CAP} fill="url(#tamamo-hair-grad)" />
-              <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke="#6E6478" strokeWidth={0.7} opacity={0.45} />
-              {/* Brilho do cabelo: faixa clara em arco no alto da cabeça. */}
-              <path d="M341 62Q351 53.4 366 54.6Q374 56 378 62" fill="none" stroke="#9A92B8" strokeWidth={1.8} strokeLinecap="round" opacity={0.45} />
-              <path d={FAR_LOCK} fill="url(#tamamo-hair-grad)" />
-              <path d={SIDE_LOCK} fill="url(#tamamo-hair-grad)" />
-              <path d="M342 68C337.6 80 336.6 96 337 112M370 74C372 88 369 104 364 118" fill="none" stroke="#6E6478" strokeWidth={0.6} opacity={0.5} />
-              {s === 3 && <path d="M358 52C350 66 356 82 350 96C347 104 348 112 345 120" fill="none" stroke={HAIR} strokeWidth={1.2} strokeLinecap="round" />}
-              {s === 0 && (
-                <g>
-                  {/* Saishi dourado no alto da cabeça e higanbana atrás da orelha; caem no primeiro golpe que a faz perder caudas. */}
-                  <path d="M341 63Q350 52.6 364 52" fill="none" stroke={GOLD} strokeWidth={2.4} strokeLinecap="round" />
-                  <circle cx="347" cy="57.6" r="1.6" fill="#F3D27A" />
-                  <circle cx="355" cy="53.6" r="1.8" fill="#C8243A" />
-                  <circle cx="362" cy="52.4" r="1.4" fill="#F3D27A" />
-                  <g transform="translate(380 70)">
-                    <path d={LILY.stamens} fill="none" stroke="#C8243A" strokeWidth={0.5} strokeLinecap="round" />
-                    <path d={LILY.petals} fill="#C8243A" stroke="#7E0E1E" strokeWidth={0.3} />
-                    <circle r="1.4" fill="#7E0E1E" />
-                  </g>
-                </g>
-              )}
-              {!lure && (
-                <g transform={earTilt([370, 58])} className={reveal ? 'tamamo-pop' : undefined} style={{ transformOrigin: '370px 58px' }}>
-                  <path d={NEAR_EAR} fill={FUR} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
-                  <path d={NEAR_EAR_INNER} fill="url(#tamamo-ear-inner)" />
-                  <path d="M366 52q2-8 5-16M370 53q1-9 3-15M374 54q0-7 1.4-12" fill="none" stroke="#E2C9A0" strokeWidth={0.6} />
-                  <path d="M369.4 28L372 22L375 28.6Q372 27 369.4 28Z" fill={HAIR} />
-                </g>
-              )}
-            </g>
-
-            <path d={sleeve} fill={KARAGINU} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
-            <g clipPath="url(#tamamo-sleeve-clip)">
-              <rect x="292" y="124" width="84" height="134" fill="url(#tamamo-brocade)" />
-              {KARAHANA_SPOTS.slice(3).map(([x, y]) => <path key={x} d={KARAHANA} fill={GOLD} opacity={0.8} transform={`translate(${x} ${y})`} />)}
-              <path d="M330 150C328 182 322 214 314 244M350 156C350 188 348 218 346 250" fill="none" stroke="#4A0A14" strokeWidth={0.9} opacity={0.5} />
-              {/* Na isca isto é o kimono caído sobre o braço, fixo, atravessado pela gola. */}
-              {bare && <Kasane d={SLEEVE_TOP} dx={0} dy={2.6} />}
-              {bare && <path d={SLEEVE_TOP} fill="none" stroke={GOLD} strokeWidth={1.2} transform="translate(0 15.6)" />}
-              {!bare && <Kasane d={SLEEVE_MOUTH} dx={2.6} dy={0} />}
-              <rect x="292" y="124" width="84" height="134" fill="url(#tamamo-sleeve)" />
-            </g>
-            {bare && (
-              <g className="tamamo-sleeve-swing">
-                <g className="tamamo-dangle">{BELL}</g>
-                <path d={SWING_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
-                <g clipPath="url(#tamamo-swing-clip)">
-                  {KARAHANA_SPOTS.slice(3).map(([x, y]) => <path key={x} d={KARAHANA} fill={GOLD} opacity={0.8} transform={`translate(${x} ${y + 40})`} />)}
-                  <Kasane d={SWING_MOUTH} dx={-2.6} dy={0} />
-                  <rect x="292" y="176" width="86" height="96" fill="url(#tamamo-sleeve)" />
-                </g>
-              </g>
-            )}
-
-            {/* Mecha da frente caindo sobre o ombro. */}
-            <g filter="url(#tamamo-layer-shadow)">
-              <path d={FRONT_LOCKS} fill="url(#tamamo-hair-grad)" />
-              <path d={FRONT_SHEEN} fill="none" stroke="#857A94" strokeWidth={0.65} opacity={0.65} />
-              <path d={STRAYS} fill="none" stroke={HAIR} strokeWidth={0.4} strokeLinecap="round" opacity={0.8} />
-            </g>
-            {bare && <path d={FOREARM} mask="url(#tamamo-arm-mask)" fill={skin} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.4} className="tamamo-forearm" style={{ '--rest': `path('${FOREARM}')`, '--up': `path('${FOREARM_RAISED}')` } as CSSProperties} />}
-            {!bare && BELL}
-            {bare && (
-              <g className="tamamo-collar tamamo-grip">
-                <path d={LEFT_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
-                <g clipPath="url(#tamamo-cuff-clip)">
-                  <Kasane d={LEFT_SLEEVE_MOUTH} dx={2.6} dy={0} />
-                  <path d={LEFT_SLEEVE} fill="url(#tamamo-cloth)" />
-                </g>
-                <g transform={LEFT_HAND}><Hand skin={skin} /></g>
-              </g>
-            )}
-            {s >= 2 && <path d="M368 108C362 124 352 136 348 152C346 162 348 172 344 184M372 110C368 128 362 142 360 158" fill="none" stroke={HAIR} strokeWidth={1.2} strokeLinecap="round" />}
-
-            <g transform={bare ? LURE_ARM : undefined}>
-            <g className={bare ? 'tamamo-raise' : undefined}>
-            <g className={open ? 'tamamo-fan tamamo-fanning' : 'tamamo-fan'}>
-              <g className={open ? undefined : 'tamamo-follow'} style={open ? undefined : ({ '--shut': CORDS_SHUT } as CSSProperties)}>
-              <g className={bare ? 'tamamo-hang' : undefined} transform={bare ? 'rotate(20)' : undefined}>
-              <g className="tamamo-cords">
-                {CORDS.map((d, k) => <path key={k} d={d} fill="none" stroke={KASANE[k]} strokeWidth={1.1} strokeLinecap="round" />)}
-                <g fill="#F2B8C6" stroke="#B85A72" strokeWidth={0.4}>
-                  {[[-3, 2], [2, 4], [-1, -2]].map(([dx, dy]) => <circle key={dx} cx={FAN_CORNER[0] + dx} cy={FAN_CORNER[1] + dy} r="2.2" />)}
-                </g>
-              </g>
-              </g>
-              </g>
-              {open ? <FanArt /> : SLATS.map(({ fold }, k) => (
-                <g key={fold} className="tamamo-slat" style={{ '--fold': `${fold}deg` } as CSSProperties}>
-                  <g clipPath={`url(#tamamo-slat-${k})`}><FanArt /></g>
-                </g>
-              ))}
-              <Hand skin={skin} />
-              {s === 3 && <path d="M284 148q-3.4 -.6 -5 2M283.4 151.6q-3.6 0 -4.6 3M284.4 155q-3 .8 -3.6 3.6" fill="none" stroke="#2A1E1A" strokeWidth={1} strokeLinecap="round" />}
-            </g>
-            </g>
-            </g>
+        {shadow > 0 && (
+          <g opacity={shadow}>
+            <path d={FOX_SHADOW} fill="#3B1530" />
+            <path d={FOX_EYE} fill="#FFB52A" />
           </g>
-        </g>
+        )}
 
-        {/* Ataques dela, que também a curam: o vento do leque com folhas (até 50%), a rajada de kitsunebi (≤50%) e o
-            miasma (≤25%); a aura pulsa em volta dela. */}
-        {event?.kind === 'attack' && (
-          <g>
-            <circle className="tamamo-heal" cx="370" cy="170" r="96" fill="url(#tamamo-aura)" />
-            <circle className="tamamo-heal tamamo-heal-ring" cx="370" cy="170" r="70" fill="none" stroke="#FFD98A" strokeWidth={2.4} />
-            {s < 2 && (
-              <g className="tamamo-gust">
-                <path d={GUST} fill="none" stroke="#F4EFE2" strokeWidth={2.2} strokeLinecap="round" strokeDasharray="46 26" opacity={0.75} />
-                {GUST_LEAVES.map(({ at: [x, y], dx, dy }, k) => (
-                  <g key={k} transform={`translate(${num(x)} ${num(y)})`}>
-                    <path className="tamamo-gust-leaf" d={LEAF} fill={k % 2 ? '#C8402A' : '#E28A2A'} transform="scale(1.8)" style={{ '--dx': `${num(dx)}px`, '--dy': `${num(dy)}px`, animationDelay: `${k * 0.06}s` } as CSSProperties} />
+        <ellipse cx="400" cy="300" rx="150" ry="6" fill="#161313" opacity={0.28} filter={def.url('tamamo-soft-shadow')} />
+
+        <g key={event?.id} className={event?.kind}>
+          <g className="tamamo-figure" style={{ filter: `saturate(${num(glide(SATURATION, f))})` }}>
+            <g className="tamamo-breathe">
+              {ribbon > 0 && (
+                <path className="tamamo-ribbon" d={RIBBON} fill="#7A5274" stroke={GOLD} strokeWidth={0.9} strokeLinejoin="round" opacity={num(ribbon)} />
+              )}
+              {tails.map((angle, i) => {
+                const tail = TAIL_SHAPES[i % TAIL_SHAPES.length]
+                // Raízes espalhadas pela lombar, não num ponto só.
+                const root = `${num(TAIL_ROOT[0] + (noise(i + 11) - 0.5) * 12)} ${num(TAIL_ROOT[1] + (noise(i + 13) - 0.5) * 10)}`
+                // Caudas alternadas mais escuras ficam para trás e dão profundidade ao leque.
+                return (
+                  <g key={i} transform={`translate(${root}) rotate(${num(angle)}) scale(${num(0.9 + noise(i + 7) * 0.12)})`} style={{ filter: i % 2 ? 'brightness(0.86)' : undefined }}>
+                    <g className={reveal ? 'tamamo-unfurl' : undefined} style={{ animationDelay: `${0.35 + i * 0.08}s` }}>
+                    <g className="tamamo-tail" style={{ animationDelay: `${-i * 0.22}s` }}>
+                      <path d={tail.outline} fill={def.url('tamamo-tail')} stroke="#7A4B14" strokeWidth={0.55} strokeOpacity={0.45} />
+                      <path d={tail.outline} fill={def.url('tamamo-tail-side')} />
+                      <path d={tail.dark} fill="none" stroke="#8A5212" strokeWidth={0.6} strokeLinecap="round" opacity={0.32} />
+                      <path d={tail.light} fill="none" stroke="#FFFFFF" strokeWidth={0.75} strokeLinecap="round" opacity={0.48} />
+                    </g>
+                    </g>
+                  </g>
+                )
+              })}
+
+              <path d={MO} fill="#F4F1EA" stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.4} />
+              <path d={MO} fill={def.url('tamamo-mo')} />
+              <path d="M404 212L430 300M410 206L458 300M416 204L488 300M422 206L518 300M430 210L548 300" fill="none" stroke="#B7ADA2" strokeWidth={0.7} opacity={0.6} />
+              <path d={WAVES} fill="none" stroke="#7FA3C4" strokeWidth={0.7} opacity={0.6} />
+              <path d="M402 200C398 214 400 232 396 250M408 200C410 216 406 236 410 252" fill="none" stroke="#B8322B" strokeWidth={1.4} strokeLinecap="round" />
+
+              {!bare && (
+                <g>
+                  <path d={FAR_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
+                  <g clipPath={def.url('tamamo-far-clip')}>
+                    <rect x="380" y="130" width="54" height="130" fill={def.url('tamamo-brocade')} />
+                    <path d={FAR_SLEEVE} fill={def.url('tamamo-cloth')} />
+                    <Kasane d="M388 252C404 256 422 254 432 246" dx={0} dy={-2.6} />
+                  </g>
+                </g>
+              )}
+
+              <path d={HAKAMA} fill="#B52A2A" stroke="#6E1414" strokeWidth={0.6} strokeOpacity={0.6} />
+              <path d="M276 296C286 292 296 292 304 294" fill="none" stroke="#6E1414" strokeWidth={0.7} opacity={0.5} />
+
+              <path d={NECK} fill={skin} stroke="#9C6B62" strokeWidth={0.5} strokeOpacity={0.45} />
+              <path d="M347.6 101C351 105 356 105 360 100L359.6 106C355 108.4 351 108.4 347.8 106Z" fill="#7A5248" opacity={0.18} />
+              <path d={ROBE} fill={UCHIKI} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.6} />
+              <g clipPath={def.url('tamamo-robe-clip')}>
+                <path d="M330 214C322 240 312 270 304 298M358 214C356 244 352 274 350 298M386 212C390 240 396 270 402 298" fill="none" stroke="#5E4E7E" strokeWidth={1} opacity={0.5} />
+                {LEAF_SPOTS.map(([x, y], i) => <path key={x} d={LEAF} fill={i % 2 ? '#F5EFE3' : '#6B7A2E'} opacity={0.65}transform={`translate(${x} ${y}) rotate(${num(noise(i + 90) * 360)})`} />)}
+                <Kasane d="M350 122C340 150 328 190 316 230C308 256 300 280 292 302" dx={2.6} dy={0} />
+                <Kasane d="M272 299.5H436" dx={0} dy={-2.6} />
+                <rect x="270" y="110" width="170" height="192" fill={def.url('tamamo-cloth')} />
+              </g>
+
+              <g filter={def.url('tamamo-layer-shadow')}>
+                <path d={KARAGINU_BODY} fill={KARAGINU} />
+                <g clipPath={def.url('tamamo-body-clip')}>
+                  <rect x="300" y="110" width="116" height="104" fill={def.url('tamamo-brocade')} />
+                  {KARAHANA_SPOTS.map(([x, y], i) => <path key={x} d={KARAHANA} fill={GOLD} opacity={0.82} transform={`translate(${x} ${y}) scale(${num(0.78 + (i % 3) * 0.14)}) rotate(${i * 15})`} />)}
+                  <Kasane d="M342 118L352 134" dx={-2.4} dy={0.4} />
+                  <Kasane d="M366 118L352 134" dx={2.4} dy={0.4} />
+                  <rect x="300" y="110" width="116" height="104" fill={def.url('tamamo-cloth')} />
+                </g>
+              </g>
+              <path d={bare ? 'M304 204C330 212 380 214 413 206' : 'M313 140C309 160 306 182 304 204C330 212 380 214 413 206'} fill="none" stroke={GOLD} strokeWidth={1.4} />
+              {bare && (
+                <g>
+                  {/* Ombros e colo à mostra, com as camadas da gola caídas em faixas logo abaixo. */}
+                  <path d={DECOLLETE} fill={skin} />
+                  <path d={SHOULDERS} fill="none" stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.35} />
+                  <Throat />
+                  <ellipse cx="322" cy="133" rx="6" ry="3" fill={def.url('tamamo-highlight')} opacity={0.6} />
+                  <ellipse cx="390" cy="130" rx="6" ry="3" fill={def.url('tamamo-highlight')} opacity={0.5} />
+                  {/* Seios redondos e do mesmo tamanho, um círculo cada: o degradê dá a luz no alto, que se funde ao colo, e a
+                      sombra nos lados e embaixo. A gola, desenhada por cima, esconde a metade de baixo até escorregar. */}
+                 {/*  <g className="tamamo-jiggle">
+                    <circle cx="336.6" cy="155.5" r="13" fill={def.url('tamamo-bust')} />
+                    <circle cx="365" cy="155.5" r="13" fill={def.url('tamamo-bust')} />
+                    <ellipse cx="350.8" cy="156" rx="2.2" ry="5" fill={def.url('tamamo-contour')} />
+                    <path d="M345 145.5A13 13 0 0 1 349.4 153.2M356.6 145.5A13 13 0 0 0 352.2 153.2M350.6 153Q351.2 158 350.2 162.4M349.6 155.5A13 13 0 0 1 323.6 155.5M378 155.5A13 13 0 0 1 352 155.5" fill="none" stroke="#C99A8E" strokeWidth={0.5} strokeLinecap="round" opacity={0.6} />
+                  </g> */}
+                  <g className="tamamo-jiggle">
+                    <circle cx="336.6" cy="155.5" r="13" fill={def.url('tamamo-bust')} />
+                    <circle cx="365" cy="155.5" r="13" fill={def.url('tamamo-bust')} />
+                    <ellipse cx="350.8" cy="156" rx="2.2" ry="5" fill={def.url('tamamo-contour')} />
+                    <path d="M345 145.5A13 13 0 0 1 349.4 153.2M356.6 145.5A13 13 0 0 0 352.2 153.2M350.6 153Q351.2 158 350.2 162.4M349.6 155.5A13 13 0 0 1 323.6 155.5M378 155.5A13 13 0 0 1 352 155.5" fill="none" stroke="#C99A8E" strokeWidth={0.8} strokeLinecap="round" opacity={0.9} />
+                    <BustDetail />
+                    {/* Mamilo e Aréola Esquerdos */}
+                    <g id="mamilo-esquerdo">
+                      <ellipse cx="336.6" cy="158.1" rx="6.2" ry="5.8" fill={def.url('areola-realista')} />
+                      {/* Sombra ajustada para um tom malva-rosado */}
+                      <circle cx="336.7" cy="158.5" r="2.5" fill="#873c3f" opacity="0.30" />
+                      <circle cx="336.6" cy="158.1" r="2.3" fill={def.url('mamilo-realista')} />
+                      {/* Reflexo de luz rosado claro */}
+                      <circle cx="336.0" cy="157.5" r="0.6" fill="#fad7d4" opacity="0.65" />
+                    </g>
+                    {/* Mamilo e Aréola Direitos */}
+                    <g id="mamilo-direito">
+                      <ellipse cx="365" cy="158.1" rx="6.2" ry="5.8" fill={def.url('areola-realista')} />
+                      <circle cx="365.1" cy="158.5" r="2.5" fill="#873c3f" opacity="0.30" />
+                      <circle cx="365" cy="158.1" r="2.3" fill={def.url('mamilo-realista')} />
+                      <circle cx="364.4" cy="157.5" r="0.6" fill="#fad7d4" opacity="0.65" />
+                    </g>
+                  </g>
+                  {/* A gola puxada pela mão esquerda gira e desce; a pele e os seios aparecem por baixo. */}
+                  <g clipPath={def.url('tamamo-neckline-clip')}>
+                    <g className="tamamo-collar">
+                      <Kasane d={NECKLINE} dx={0} dy={2.6} />
+                      <path d={NECKLINE} fill="none" stroke={GOLD} strokeWidth={1.2} transform="translate(0 15.6)" />
+                    </g>
+                  </g>
+                  {/* Clavículas logo abaixo da base do pescoço, seguindo a linha dos ombros. */}
+                  <path d="M349.6 122.6Q341 120.6 330 124.6M357.4 122.4Q367 119.6 380 121.6" fill="none" stroke="#C99A8E" strokeWidth={0.7} strokeLinecap="round" opacity={0.7} />
+                  <path d="M351 121.6Q353.6 124 356.4 121.6" fill="none" stroke="#C99A8E" strokeWidth={0.6} opacity={0.6} />
+                  <Collarbones />
+                </g>
+              )}
+
+              <path d={BACK_HAIR} fill={def.url('tamamo-hair-grad')} />
+              <path d={HAIR_SHEEN} fill="none" stroke="#6E6478" strokeWidth={0.7} opacity={0.45} />
+              {/* Takenaga: papel branco amarrando o cabelo nas costas. */}
+              <path d="M386 184L409 180L411.5 192L388.5 196.5Z" fill="#F7F3EA" />
+              <path d="M387 190L410.5 186" stroke="#B8322B" strokeWidth={0.8} />
+
+              <g className={lure ? 'tamamo-head tamamo-shy' : 'tamamo-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
+                {!lure && (
+                  <g transform={earTilt([352, 57])} className={reveal ? 'tamamo-pop' : undefined} style={{ transformOrigin: '352px 57px' }}>
+                    <path d={FAR_EAR} fill="#B9781F" stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
+                    <path d="M350.5 30L353 24L356 30.4Q353 29 350.5 30Z" fill={HAIR} />
+                  </g>
+                )}
+
+                {/* Rosto moe padrão: na isca o ciclo de 24 s passa por susto, vergonha, sorriso de canto e piscadela; fora
+                    dela a expressão segue a faixa, e golpe e ataque mostram dor e grito. A partir de 50% os olhos viram os da
+                    raposa, dourados e de pupila em fenda. */}
+                <Face shape={FACES[0]} palette={face} expression={lure ? 'sultry' : MOOD[s]} slit={fox} id="tamamo-face" />
+                {/* Censurada, sem a gola escorregando, não há susto nem sorriso de canto: só a vergonha e a piscadela. */}
+                {lure && (
+                  <g>
+                    {bare && <g className="face-gasp"><Face shape={FACES[0]} palette={face} expression="gasp" slit={fox} id="tamamo-gasp" /></g>}
+                    <g className="face-shy"><Face shape={FACES[0]} palette={face} expression="shy" slit={fox} id="tamamo-shy" /></g>
+                    {bare && <g className="face-smirk"><Face shape={FACES[0]} palette={face} expression="smirk" slit={fox} id="tamamo-smirk" /></g>}
+                    <g className="face-wink"><Face shape={FACES[0]} palette={face} expression="wink" slit={fox} id="tamamo-wink" /></g>
+                  </g>
+                )}
+                {s < 4 && (
+                  <g>
+                    <g className="face-react face-hurt"><Face shape={FACES[0]} palette={face} expression="pain" slit={fox} id="tamamo-hurt" /></g>
+                    <g className="face-react face-shout"><Face shape={FACES[0]} palette={face} expression="shout" slit={fox} id="tamamo-shout" /></g>
+                  </g>
+                )}
+                <g clipPath={def.url('tamamo-face-clip')}>
+                  {s >= 2 && (
+                    <path d="M352 66Q353.6 68.6 352 71.4Q350.4 68.6 352 66Z M354 88.6Q360 86.4 366 88Q360 88.8 355 90.4Z M355 92.4Q359.6 91.2 364 92Q360 92.8 356 94Z" fill="#C8243A" opacity={s === 3 ? 0.95 : 0.7} />
+                  )}
+                  {s === 3 && (
+                    <g>
+                      {/* Um caco do rosto caiu e mostra o pelo dourado por baixo; no canto da boca aparece a presa. */}
+                      <path d="M362 85L369 86.6L367.6 95L361.6 98L358.6 92Z" fill={FUR} />
+                      <path d="M361 90l4 2M360.6 94l5 1.4M362 98l5 .6M366 89.4l3 2.6" fill="none" stroke="#8A5212" strokeWidth={0.5} />
+                      <path d="M362 85L369 86.6L367.6 95L361.6 98L358.6 92Z" fill="none" stroke="#4A3A3A" strokeWidth={0.7} />
+                      <path d="M349.6 99.2l.8 2.8l1 -2.6Z" fill="#FFFFFF" stroke="#4A3A3A" strokeWidth={0.3} />
+                    </g>
+                  )}
+                </g>
+
+                {CRACKS.filter(([below]) => !lure && f <= below).map(([, d]) => <Crack key={d} d={d} />)}
+
+                <path d={CAP} fill={def.url('tamamo-hair-grad')} />
+                <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke="#6E6478" strokeWidth={0.7} opacity={0.45} />
+                {/* Brilho do cabelo: faixa clara em arco no alto da cabeça. */}
+                <path d="M341 62Q351 53.4 366 54.6Q374 56 378 62" fill="none" stroke="#9A92B8" strokeWidth={1.8} strokeLinecap="round" opacity={0.45} />
+                <path d={FAR_LOCK} fill={def.url('tamamo-hair-grad')} />
+                <path d={SIDE_LOCK} fill={def.url('tamamo-hair-grad')} />
+                <path d="M342 68C337.6 80 336.6 96 337 112M370 74C372 88 369 104 364 118" fill="none" stroke="#6E6478" strokeWidth={0.6} opacity={0.5} />
+                {s === 3 && <path d="M358 52C350 66 356 82 350 96C347 104 348 112 345 120" fill="none" stroke={HAIR} strokeWidth={1.2} strokeLinecap="round" />}
+                {s === 0 && (
+                  <g>
+                    {/* Saishi dourado no alto da cabeça e higanbana atrás da orelha; caem no primeiro golpe que a faz perder caudas. */}
+                    <path d="M341 63Q350 52.6 364 52" fill="none" stroke={GOLD} strokeWidth={2.4} strokeLinecap="round" />
+                    <circle cx="347" cy="57.6" r="1.6" fill="#F3D27A" />
+                    <circle cx="355" cy="53.6" r="1.8" fill="#C8243A" />
+                    <circle cx="362" cy="52.4" r="1.4" fill="#F3D27A" />
+                    <g transform="translate(380 70)">
+                      <path d={LILY.stamens} fill="none" stroke="#C8243A" strokeWidth={0.5} strokeLinecap="round" />
+                      <path d={LILY.petals} fill="#C8243A" stroke="#7E0E1E" strokeWidth={0.3} />
+                      <circle r="1.4" fill="#7E0E1E" />
+                    </g>
+                  </g>
+                )}
+                {!lure && (
+                  <g transform={earTilt([370, 58])} className={reveal ? 'tamamo-pop' : undefined} style={{ transformOrigin: '370px 58px' }}>
+                    <path d={NEAR_EAR} fill={FUR} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
+                    <path d={NEAR_EAR_INNER} fill={def.url('tamamo-ear-inner')} />
+                    <path d="M366 52q2-8 5-16M370 53q1-9 3-15M374 54q0-7 1.4-12" fill="none" stroke="#E2C9A0" strokeWidth={0.6} />
+                    <path d="M369.4 28L372 22L375 28.6Q372 27 369.4 28Z" fill={HAIR} />
+                  </g>
+                )}
+              </g>
+
+              <path d={sleeve} fill={KARAGINU} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
+              <g clipPath={def.url('tamamo-sleeve-clip')}>
+                <rect x="292" y="124" width="84" height="134" fill={def.url('tamamo-brocade')} />
+                {KARAHANA_SPOTS.slice(3).map(([x, y]) => <path key={x} d={KARAHANA} fill={GOLD} opacity={0.8} transform={`translate(${x} ${y})`} />)}
+                <path d="M330 150C328 182 322 214 314 244M350 156C350 188 348 218 346 250" fill="none" stroke="#4A0A14" strokeWidth={0.9} opacity={0.5} />
+                {/* Na isca isto é o kimono caído sobre o braço, fixo, atravessado pela gola. */}
+                {bare && <Kasane d={SLEEVE_TOP} dx={0} dy={2.6} />}
+                {bare && <path d={SLEEVE_TOP} fill="none" stroke={GOLD} strokeWidth={1.2} transform="translate(0 15.6)" />}
+                {!bare && <Kasane d={SLEEVE_MOUTH} dx={2.6} dy={0} />}
+                <rect x="292" y="124" width="84" height="134" fill={def.url('tamamo-sleeve')} />
+              </g>
+              {bare && (
+                <g className="tamamo-sleeve-swing">
+                  <g className="tamamo-dangle"><Bell /></g>
+                  <path d={SWING_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
+                  <g clipPath={def.url('tamamo-swing-clip')}>
+                    {KARAHANA_SPOTS.slice(3).map(([x, y]) => <path key={x} d={KARAHANA} fill={GOLD} opacity={0.8} transform={`translate(${x} ${y + 40})`} />)}
+                    <Kasane d={SWING_MOUTH} dx={-2.6} dy={0} />
+                    <rect x="292" y="176" width="86" height="96" fill={def.url('tamamo-sleeve')} />
+                  </g>
+                </g>
+              )}
+
+              {/* Mecha da frente caindo sobre o ombro. */}
+              <g filter={def.url('tamamo-layer-shadow')}>
+                <path d={FRONT_LOCKS} fill={def.url('tamamo-hair-grad')} />
+                <path d={FRONT_SHEEN} fill="none" stroke="#857A94" strokeWidth={0.65} opacity={0.65} />
+                <path d={STRAYS} fill="none" stroke={HAIR} strokeWidth={0.4} strokeLinecap="round" opacity={0.8} />
+              </g>
+              {bare && <path d={FOREARM} mask={def.url('tamamo-arm-mask')} fill={skin} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.4} className="tamamo-forearm" style={{ '--rest': `path('${FOREARM}')`, '--up': `path('${FOREARM_RAISED}')` } as CSSProperties} />}
+              {!bare && <Bell />}
+              {bare && (
+                <g className="tamamo-collar tamamo-grip">
+                  <path d={LEFT_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
+                  <g clipPath={def.url('tamamo-cuff-clip')}>
+                    <Kasane d={LEFT_SLEEVE_MOUTH} dx={2.6} dy={0} />
+                    <path d={LEFT_SLEEVE} fill={def.url('tamamo-cloth')} />
+                  </g>
+                  <g transform={LEFT_HAND}><Hand skin={skin} /></g>
+                </g>
+              )}
+              {s >= 2 && <path d="M368 108C362 124 352 136 348 152C346 162 348 172 344 184M372 110C368 128 362 142 360 158" fill="none" stroke={HAIR} strokeWidth={1.2} strokeLinecap="round" />}
+
+              <g transform={bare ? LURE_ARM : undefined}>
+              <g className={bare ? 'tamamo-raise' : undefined}>
+              <g className={open ? 'tamamo-fan tamamo-fanning' : 'tamamo-fan'}>
+                <g className={open ? undefined : 'tamamo-follow'} style={open ? undefined : ({ '--shut': CORDS_SHUT } as CSSProperties)}>
+                <g className={bare ? 'tamamo-hang' : undefined} transform={bare ? 'rotate(20)' : undefined}>
+                <g className="tamamo-cords">
+                  {CORDS.map((d, k) => <path key={k} d={d} fill="none" stroke={KASANE[k]} strokeWidth={1.1} strokeLinecap="round" />)}
+                  <g fill="#F2B8C6" stroke="#B85A72" strokeWidth={0.4}>
+                    {[[-3, 2], [2, 4], [-1, -2]].map(([dx, dy]) => <circle key={dx} cx={FAN_CORNER[0] + dx} cy={FAN_CORNER[1] + dy} r="2.2" />)}
+                  </g>
+                </g>
+                </g>
+                </g>
+                {open ? <FanArt /> : SLATS.map(({ fold }, k) => (
+                  <g key={fold} className="tamamo-slat" style={{ '--fold': `${fold}deg` } as CSSProperties}>
+                    <g clipPath={def.url(`tamamo-slat-${k}`)}><FanArt /></g>
                   </g>
                 ))}
+                <Hand skin={skin} />
+                {s === 3 && <path d="M284 148q-3.4 -.6 -5 2M283.4 151.6q-3.6 0 -4.6 3M284.4 155q-3 .8 -3.6 3.6" fill="none" stroke="#2A1E1A" strokeWidth={1} strokeLinecap="round" />}
               </g>
-            )}
-            {s === 2 && (
-              <g className="tamamo-blast">
-                <path d="M250 136L92 92Q64 144 92 196L250 160Z" fill="url(#tamamo-blast)" />
-                {[[160, 128], [118, 150], [170, 168]].map(([x, y]) => <path key={x} d={FLAME} transform={`translate(${x} ${y}) rotate(-90) scale(.5)`} fill="url(#tamamo-flame-1)" />)}
               </g>
-            )}
-            {s === 3 && MIASMA_PUFFS.map(([x, y, r], k) => (
-              <ellipse key={x} className="tamamo-miasma-puff" cx={x} cy={y} rx={r} ry={r * 0.7} fill="url(#tamamo-miasma)" style={{ animationDelay: `${k * 0.12}s` }} />
-            ))}
-            {(event.wrong ?? []).slice(0, WISPS).map((card, k) => (
-              <g key={k} transform={`translate(214 ${96 + k * 44})`}>
-                <g className="tamamo-wisp" style={{ animationDelay: `${k * WISP_GAP}s` }}>
-                  <g transform="translate(-30 4) scale(.7)">
-                    <circle cy="-4" r="22" fill="url(#tamamo-flame-glow)" />
-                    <path d={FLAME} fill="url(#tamamo-flame-0)" />
-                    <path d={FLAME} fill="url(#tamamo-flame-1)" transform="translate(0 4) scale(.65)" />
-                  </g>
-                  <g transform="translate(20 0)"><Gloss card={card} size={16} /></g>
+              </g>
+            </g>
+          </g>
+
+          {/* Ataques dela, que também a curam: o vento do leque com folhas (até 50%), a rajada de kitsunebi (≤50%) e o
+              miasma (≤25%); a aura pulsa em volta dela. */}
+          {event?.kind === 'attack' && (
+            <g>
+              <circle className="tamamo-heal" cx="370" cy="170" r="96" fill={def.url('tamamo-aura')} />
+              <circle className="tamamo-heal tamamo-heal-ring" cx="370" cy="170" r="70" fill="none" stroke="#FFD98A" strokeWidth={2.4} />
+              {s < 2 && (
+                <g className="tamamo-gust">
+                  <path d={GUST} fill="none" stroke="#F4EFE2" strokeWidth={2.2} strokeLinecap="round" strokeDasharray="46 26" opacity={0.75} />
+                  {GUST_LEAVES.map(({ at: [x, y], dx, dy }, k) => (
+                    <g key={k} transform={`translate(${num(x)} ${num(y)})`}>
+                      <path className="tamamo-gust-leaf" d={LEAF} fill={k % 2 ? '#C8402A' : '#E28A2A'} transform="scale(1.8)" style={{ '--dx': `${num(dx)}px`, '--dy': `${num(dy)}px`, animationDelay: `${k * 0.06}s` } as CSSProperties} />
+                    </g>
+                  ))}
                 </g>
+              )}
+              {s === 2 && (
+                <g className="tamamo-blast">
+                  <path d="M250 136L92 92Q64 144 92 196L250 160Z" fill={def.url('tamamo-blast')} />
+                  {[[160, 128], [118, 150], [170, 168]].map(([x, y]) => <path key={x} d={FLAME} transform={`translate(${x} ${y}) rotate(-90) scale(.5)`} fill={def.url('tamamo-flame-1')} />)}
+                </g>
+              )}
+              {s === 3 && MIASMA_PUFFS.map(([x, y, r], k) => (
+                <ellipse key={x} className="tamamo-miasma-puff" cx={x} cy={y} rx={r} ry={r * 0.7} fill={def.url('tamamo-miasma')} style={{ animationDelay: `${k * 0.12}s` }} />
+              ))}
+              {(event.wrong ?? []).slice(0, WISPS).map((card, k) => (
+                <g key={k} transform={`translate(214 ${96 + k * 44})`}>
+                  <g className="tamamo-wisp" style={{ animationDelay: `${k * WISP_GAP}s` }}>
+                    <g transform="translate(-30 4) scale(.7)">
+                      <circle cy="-4" r="22" fill={def.url('tamamo-flame-glow')} />
+                      <path d={FLAME} fill={def.url('tamamo-flame-0')} />
+                      <path d={FLAME} fill={def.url('tamamo-flame-1')} transform="translate(0 4) scale(.65)" />
+                    </g>
+                    <g transform="translate(20 0)"><Gloss card={card} size={16} /></g>
+                  </g>
+                </g>
+              ))}
+            </g>
+          )}
+          {/* Golpes do aluno, conforme a lenda: ofuda (os das palavras voam para o palácio; sem itens, voam em branco) e,
+              a partir de 25%, as flechas dos caçadores de Nasu. */}
+          {event?.kind === 'hit' && s < 3 && fresh === 0 && THROWS.map(([x, y], k) => (
+            <g key={x} transform={`translate(${x} ${y})`}>
+              <g className="tamamo-throw" style={{ animationDelay: `${k * 0.08}s` }}>
+                <rect x="-3.5" y="-12" width="7" height="24" fill="#F4EFE2" stroke="#B9B0A0" strokeWidth={0.4} />
+                <rect x="-1.6" y="7" width="3.2" height="3" fill="#C8243A" />
               </g>
+            </g>
+          ))}
+          {event?.kind === 'hit' && s === 3 && ARROW_HITS.map(([x, y], k) => (
+            <g key={x} transform={`translate(${x} ${y}) rotate(${-8 + k * 6})`}>
+              <path className="tamamo-arrow" d={ARROW} fill="none" stroke="#8C6C4C" strokeWidth={1.4} strokeLinecap="round" style={{ animationDelay: `${k * 0.12}s` }} />
+            </g>
+          ))}
+          <g className="tamamo-sparks" transform="translate(356 176)">
+            {SPARKS.map(([dx, dy], k) => (
+              <path key={k} d="M0 -5Q2 0 0 5Q-2 0 0 -5Z" fill={k % 2 ? '#F3CF7E' : '#FFFFFF'} style={{ '--dx': `${dx * 1.6}px`, '--dy': `${dy * 1.6}px` } as CSSProperties} />
             ))}
+          </g>
+        </g>
+
+        {s < 4 && stuck.map(({ card, n }) => {
+          const [x, y, a] = SLOTS[n % SLOTS.length]
+          const [sx, sy] = SHOW[n % SHOW.length]
+          const flying = n >= first
+          return (
+            <g key={n} transform={`translate(${x} ${y})`}>
+              <g
+                className={flying ? 'tamamo-ofuda tamamo-flying' : 'tamamo-ofuda'}
+                style={{ '--fx': `${sx - x}px`, '--fy': `${sy - y}px`, '--delay': `${num((n - first) * FLIGHT_GAP)}s` } as CSSProperties}
+              >
+                <g transform={`rotate(${a})`}><Ofuda card={card} /></g>
+              </g>
+            </g>
+          )
+        })}
+        {announce && (
+          <g key={`label-${phase}`} transform={`translate(${pt(LABELS[phase].at)})`}>
+            <g className="tamamo-label"><Gloss card={LABELS[phase]} size={20} /></g>
           </g>
         )}
-        {/* Golpes do aluno, conforme a lenda: ofuda (os das palavras voam para o palácio; sem itens, voam em branco) e,
-            a partir de 25%, as flechas dos caçadores de Nasu. */}
-        {event?.kind === 'hit' && s < 3 && fresh === 0 && THROWS.map(([x, y], k) => (
-          <g key={x} transform={`translate(${x} ${y})`}>
-            <g className="tamamo-throw" style={{ animationDelay: `${k * 0.08}s` }}>
-              <rect x="-3.5" y="-12" width="7" height="24" fill="#F4EFE2" stroke="#B9B0A0" strokeWidth={0.4} />
-              <rect x="-1.6" y="7" width="3.2" height="3" fill="#C8243A" />
+        {reveal && <ellipse className="tamamo-flash" cx="370" cy="160" rx="200" ry="150" fill={def.url('tamamo-puff')} />}
+
+        {s >= 1 && (
+          <g transform="translate(236 297) rotate(-8)">
+            <path d="M-10 0Q0 -6 14 -4" fill="none" stroke={GOLD} strokeWidth={2.4} strokeLinecap="round" />
+            <circle cx="2" cy="-4.6" r="1.6" fill="#C8243A" />
+            <g transform="translate(26 -3) rotate(70) scale(.8)">
+              <path d={LILY.stamens} fill="none" stroke="#C8243A" strokeWidth={0.5} strokeLinecap="round" />
+              <path d={LILY.petals} fill="#C8243A" />
+            </g>
+          </g>
+        )}
+
+        {FLAME_SPOTS.slice(0, lure ? 0 : Math.ceil((FLAME_SPOTS.length * f) / LURE)).map(([x, y], i) => (
+          <g key={x} transform={`translate(${x} ${y})`} filter={def.url('tamamo-glow')} className={reveal ? 'tamamo-ignite' : undefined} style={{ animationDelay: `${num(0.9 + i * 0.15)}s` }}>
+            <g className="tamamo-flame" style={{ animationDelay: `${-i * 0.6}s` }}>
+              <circle cy="-4" r="26" fill={def.url('tamamo-flame-glow')} />
+              <g className="tamamo-flicker" style={{ animationDelay: `${-i * 0.3}s` }}>
+                <path d={FLAME} fill={def.url('tamamo-flame-0')} />
+                <path d={FLAME} fill={def.url('tamamo-flame-1')} transform="translate(0 4) scale(.65)" />
+                <path d={FLAME} fill={def.url('tamamo-flame-2')} transform="translate(0 7) scale(.35)" />
+              </g>
             </g>
           </g>
         ))}
-        {event?.kind === 'hit' && s === 3 && ARROW_HITS.map(([x, y], k) => (
-          <g key={x} transform={`translate(${x} ${y}) rotate(${-8 + k * 6})`}>
-            <path className="tamamo-arrow" d={ARROW} fill="none" stroke="#8C6C4C" strokeWidth={1.4} strokeLinecap="round" style={{ animationDelay: `${k * 0.12}s` }} />
-          </g>
-        ))}
-        <g className="tamamo-sparks" transform="translate(356 176)">
-          {SPARKS.map(([dx, dy], k) => (
-            <path key={k} d="M0 -5Q2 0 0 5Q-2 0 0 -5Z" fill={k % 2 ? '#F3CF7E' : '#FFFFFF'} style={{ '--dx': `${dx * 1.6}px`, '--dy': `${dy * 1.6}px` } as CSSProperties} />
-          ))}
-        </g>
-      </g>
 
-      {s < 4 && stuck.map(({ card, n }) => {
-        const [x, y, a] = SLOTS[n % SLOTS.length]
-        const [sx, sy] = SHOW[n % SHOW.length]
-        const flying = n >= first
-        return (
-          <g key={n} transform={`translate(${x} ${y})`}>
-            <g
-              className={flying ? 'tamamo-ofuda tamamo-flying' : 'tamamo-ofuda'}
-              style={{ '--fx': `${sx - x}px`, '--fy': `${sy - y}px`, '--delay': `${num((n - first) * FLIGHT_GAP)}s` } as CSSProperties}
-            >
-              <g transform={`rotate(${a})`}><Ofuda card={card} /></g>
+        {s === 4 && (
+          <g>
+            <g className="tamamo-stone">
+              <path d={PILE} fill={UCHIKI} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
+              <g clipPath={def.url('tamamo-pile-clip')}>
+                <Kasane d="M258 299C264 290 280 284 300 280C320 275 340 274 356 276" dx={0.6} dy={2.6} />
+                <path d="M470 276C496 280 520 288 548 294L560 300H470Z" fill="#F4F1EA" />
+                <path d={WAVES} fill="none" stroke="#7FA3C4" strokeWidth={0.7} opacity={0.6} transform="translate(30 4)" />
+              </g>
+              <g transform="translate(470 296) rotate(78) scale(.75)">
+                <path d={TAIL_SHAPES[2].outline} fill={def.url('tamamo-tail')} stroke="#8A5A1C" strokeWidth={0.5} strokeOpacity={0.4} />
+                <path d={TAIL_SHAPES[2].outline} fill={def.url('tamamo-tail-side')} />
+                <path d={TAIL_SHAPES[2].light} fill="none" stroke="#FFFFFF" strokeWidth={0.7} opacity={0.4} />
+              </g>
+              {/* O leque fechado, caído com os cordões. */}
+              <g transform="translate(236 296) rotate(-6)">
+                <path d="M0 0L46 -5L47 -1L1 3Z" fill="#E6BC55" stroke="#8A5A2A" strokeWidth={0.6} />
+                <path d="M0 1C-10 2 -18 0 -26 3M0 2C-8 4 -16 4 -22 6" fill="none" stroke="#C8243A" strokeWidth={1} strokeLinecap="round" />
+              </g>
+
+              <path d={STONE_LEFT} fill={def.url('tamamo-rock')} stroke="#2A2622" strokeWidth={0.8} />
+              <path d={STONE_RIGHT} fill={def.url('tamamo-rock')} stroke="#2A2622" strokeWidth={0.8} />
+              {/* Facetas da rocha vulcânica: arestas escuras e quinas claras. */}
+              <path d="M326 262L340 256L346 268M338 284L352 278L360 290M352 232L364 228L370 240M412 266L426 258L432 270M430 286L446 280L452 292M410 226L424 224L432 236M446 246L456 252" fill="none" stroke="#2A2622" strokeWidth={0.8} opacity={0.6} />
+              <path d="M330 248Q340 232 356 224M346 226Q360 214 376 212M400 210Q416 210 428 220M440 230Q452 238 458 250" fill="none" stroke="#B5AEA6" strokeWidth={1.2} strokeLinecap="round" opacity={0.55} />
+              {/* A fenda brilha com o veneno que ainda escapa dela. */}
+              <path d="M386 214L382 232L390 248L384 264L392 282L386 300" fill="none" stroke="#B57AD0" strokeWidth={1.4} opacity={0.6} />
+
+              <path d={`M${pt(ROPE[0])}C${pt(ROPE[1])} ${pt(ROPE[2])} ${pt(ROPE[3])}`} fill="none" stroke="#C9B27A" strokeWidth={7} strokeLinecap="round" />
+              <path d={ROPE_TWISTS} fill="none" stroke="#8A7440" strokeWidth={1} />
+              {SHIDE.map(([x, y]) => <path key={x} d={`M${num(x)} ${num(y + 3)}l4 6l-4 4l4 6l-4 4l4 6`} fill="none" stroke="#FFFFFF" strokeWidth={2.6} strokeLinejoin="bevel" />)}
+
+              <ellipse cx="352" cy="288" rx="46" ry="12" fill={def.url('tamamo-miasma')} />
+              <ellipse cx="438" cy="284" rx="52" ry="14" fill={def.url('tamamo-miasma')} />
+              <ellipse cx="396" cy="196" rx="30" ry="18" fill={def.url('tamamo-miasma')} />
+            </g>
+            <ellipse className="tamamo-poof" cx="380" cy="190" rx="110" ry="90" fill={def.url('tamamo-puff')} />
+            {/* A flecha final dos caçadores, que a derruba antes de ela virar pedra. */}
+            <g transform="translate(392 176) rotate(-12)">
+              <path className="tamamo-final-arrow" d={ARROW} fill="none" stroke="#8C6C4C" strokeWidth={2} strokeLinecap="round" transform="scale(1.6)" />
             </g>
           </g>
-        )
-      })}
-      {announce && (
-        <g key={`label-${phase}`} transform={`translate(${pt(LABELS[phase].at)})`}>
-          <g className="tamamo-label"><Gloss card={LABELS[phase]} size={20} /></g>
-        </g>
-      )}
-      {reveal && <ellipse className="tamamo-flash" cx="370" cy="160" rx="200" ry="150" fill="url(#tamamo-puff)" />}
-
-      {s >= 1 && (
-        <g transform="translate(236 297) rotate(-8)">
-          <path d="M-10 0Q0 -6 14 -4" fill="none" stroke={GOLD} strokeWidth={2.4} strokeLinecap="round" />
-          <circle cx="2" cy="-4.6" r="1.6" fill="#C8243A" />
-          <g transform="translate(26 -3) rotate(70) scale(.8)">
-            <path d={LILY.stamens} fill="none" stroke="#C8243A" strokeWidth={0.5} strokeLinecap="round" />
-            <path d={LILY.petals} fill="#C8243A" />
-          </g>
-        </g>
-      )}
-
-      {FLAME_SPOTS.slice(0, lure ? 0 : Math.ceil((FLAME_SPOTS.length * f) / LURE)).map(([x, y], i) => (
-        <g key={x} transform={`translate(${x} ${y})`} filter="url(#tamamo-glow)" className={reveal ? 'tamamo-ignite' : undefined} style={{ animationDelay: `${num(0.9 + i * 0.15)}s` }}>
-          <g className="tamamo-flame" style={{ animationDelay: `${-i * 0.6}s` }}>
-            <circle cy="-4" r="26" fill="url(#tamamo-flame-glow)" />
-            <g className="tamamo-flicker" style={{ animationDelay: `${-i * 0.3}s` }}>
-              <path d={FLAME} fill="url(#tamamo-flame-0)" />
-              <path d={FLAME} fill="url(#tamamo-flame-1)" transform="translate(0 4) scale(.65)" />
-              <path d={FLAME} fill="url(#tamamo-flame-2)" transform="translate(0 7) scale(.35)" />
-            </g>
-          </g>
-        </g>
-      ))}
-
-      {s === 4 && (
-        <g>
-          <g className="tamamo-stone">
-            <path d={PILE} fill={UCHIKI} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
-            <g clipPath="url(#tamamo-pile-clip)">
-              <Kasane d="M258 299C264 290 280 284 300 280C320 275 340 274 356 276" dx={0.6} dy={2.6} />
-              <path d="M470 276C496 280 520 288 548 294L560 300H470Z" fill="#F4F1EA" />
-              <path d={WAVES} fill="none" stroke="#7FA3C4" strokeWidth={0.7} opacity={0.6} transform="translate(30 4)" />
-            </g>
-            <g transform="translate(470 296) rotate(78) scale(.75)">
-              <path d={TAIL_SHAPES[2].outline} fill="url(#tamamo-tail)" stroke="#8A5A1C" strokeWidth={0.5} strokeOpacity={0.4} />
-              <path d={TAIL_SHAPES[2].outline} fill="url(#tamamo-tail-side)" />
-              <path d={TAIL_SHAPES[2].light} fill="none" stroke="#FFFFFF" strokeWidth={0.7} opacity={0.4} />
-            </g>
-            {/* O leque fechado, caído com os cordões. */}
-            <g transform="translate(236 296) rotate(-6)">
-              <path d="M0 0L46 -5L47 -1L1 3Z" fill="#E6BC55" stroke="#8A5A2A" strokeWidth={0.6} />
-              <path d="M0 1C-10 2 -18 0 -26 3M0 2C-8 4 -16 4 -22 6" fill="none" stroke="#C8243A" strokeWidth={1} strokeLinecap="round" />
-            </g>
-
-            <path d={STONE_LEFT} fill="url(#tamamo-rock)" stroke="#2A2622" strokeWidth={0.8} />
-            <path d={STONE_RIGHT} fill="url(#tamamo-rock)" stroke="#2A2622" strokeWidth={0.8} />
-            {/* Facetas da rocha vulcânica: arestas escuras e quinas claras. */}
-            <path d="M326 262L340 256L346 268M338 284L352 278L360 290M352 232L364 228L370 240M412 266L426 258L432 270M430 286L446 280L452 292M410 226L424 224L432 236M446 246L456 252" fill="none" stroke="#2A2622" strokeWidth={0.8} opacity={0.6} />
-            <path d="M330 248Q340 232 356 224M346 226Q360 214 376 212M400 210Q416 210 428 220M440 230Q452 238 458 250" fill="none" stroke="#B5AEA6" strokeWidth={1.2} strokeLinecap="round" opacity={0.55} />
-            {/* A fenda brilha com o veneno que ainda escapa dela. */}
-            <path d="M386 214L382 232L390 248L384 264L392 282L386 300" fill="none" stroke="#B57AD0" strokeWidth={1.4} opacity={0.6} />
-
-            <path d={`M${pt(ROPE[0])}C${pt(ROPE[1])} ${pt(ROPE[2])} ${pt(ROPE[3])}`} fill="none" stroke="#C9B27A" strokeWidth={7} strokeLinecap="round" />
-            <path d={ROPE_TWISTS} fill="none" stroke="#8A7440" strokeWidth={1} />
-            {SHIDE.map(([x, y]) => <path key={x} d={`M${num(x)} ${num(y + 3)}l4 6l-4 4l4 6l-4 4l4 6`} fill="none" stroke="#FFFFFF" strokeWidth={2.6} strokeLinejoin="bevel" />)}
-
-            <ellipse cx="352" cy="288" rx="46" ry="12" fill="url(#tamamo-miasma)" />
-            <ellipse cx="438" cy="284" rx="52" ry="14" fill="url(#tamamo-miasma)" />
-            <ellipse cx="396" cy="196" rx="30" ry="18" fill="url(#tamamo-miasma)" />
-          </g>
-          <ellipse className="tamamo-poof" cx="380" cy="190" rx="110" ry="90" fill="url(#tamamo-puff)" />
-          {/* A flecha final dos caçadores, que a derruba antes de ela virar pedra. */}
-          <g transform="translate(392 176) rotate(-12)">
-            <path className="tamamo-final-arrow" d={ARROW} fill="none" stroke="#8C6C4C" strokeWidth={2} strokeLinecap="round" transform="scale(1.6)" />
-          </g>
-        </g>
-      )}
-    </svg>
+        )}
+      </svg>
+    </DefsScope.Provider>
   )
 }

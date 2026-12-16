@@ -373,7 +373,7 @@ const NECK_PATINA: [Pt, number, number][] = [[[330, 160], 8, 4], [[300, 128], 6,
 const TORSO_PEEL: [Pt, number, number][] = [[[420, 186], 13, 7], [[488, 210], 10, 7], [[364, 212], 9, 8], [[526, 196], 6, 9]]
 const NECK_PEEL: [Pt, number, number][] = [[[322, 166], 8, 5], [[296, 132], 5, 4]]
 
-// Degradês das peças (todos aqui: o tronco é desenhado sempre e uma vez só).
+// Degradês das peças, no começo das defs do Dragon (DragonLook.defs): as asas, desenhadas antes do tronco, já os usam.
 const Defs = () => (
   <defs>
     <linearGradient id="zirnitra-horn" x1="0" y1="0" x2="1" y2="1">
@@ -438,7 +438,6 @@ function Torso({ n }: { n: number }) {
   const glow = glowOf(n)
   return (
     <g>
-      <Defs />
       {glow > 0 && (
         <g clipPath="url(#dragon-torso-clip)" opacity={glow}>
           <ellipse className="zirnitra-pulse" cx={372} cy={214} rx={44} ry={30} fill="url(#zirnitra-core)" />
@@ -708,6 +707,7 @@ const lookOf = (n: number): DragonLook => ({
     eye: [BRONZE_LIGHT, BRONZE, BRONZE_DARK],
     light: '#F4DCA4',
   }),
+  defs: <Defs />,
   scene: (s, speed) => <Rethra s={s} speed={speed} calm={n === 0} />,
   head: (s) => <Head n={n} s={s} />,
   jaw: () => <Jaw n={n} />,

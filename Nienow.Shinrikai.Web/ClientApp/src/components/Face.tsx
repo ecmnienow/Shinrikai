@@ -1,4 +1,4 @@
-import { shade, type Pt } from './art'
+import { shade, useDef, type Pt } from './art'
 
 /**
  * Rosto feminino em três quartos, virado para a esquerda, na estética moe dos animes atuais: crânio grande, olhos
@@ -228,7 +228,8 @@ function Lips({ m, mouth, c }: { m: Pt; mouth: Mouth; c: FacePalette }) {
 }
 
 // slit: pupila em fenda, os olhos da raposa.
-export function Face({ shape: p, palette: c, expression = 'calm', eyes, slit = false, id }: { shape: FaceShape; palette: FacePalette; expression?: Expression; eyes?: Eyes; slit?: boolean; id: string }) {
+export function Face({ shape: p, palette: c, expression = 'calm', eyes, slit = false, id: name }: { shape: FaceShape; palette: FacePalette; expression?: Expression; eyes?: Eyes; slit?: boolean; id: string }) {
+  const id = useDef().id(name)
   const mood = { ...CALM, ...MOODS[expression] }
   const q = { ...p, lidCut: p.lidCut + mood.lid }
   const look = eyes ?? mood.eyes

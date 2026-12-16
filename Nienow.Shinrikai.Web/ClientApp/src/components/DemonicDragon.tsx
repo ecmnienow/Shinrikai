@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { noise } from './art'
+import { noise, useScope } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { TRACE } from './demonicDragonTrace'
 import { wingPose } from './demonicDragonWing'
@@ -63,8 +63,7 @@ const EMBERS = Array.from({ length: 44 }, (_, i) =>
 
 // Camadas na ordem da referência: asas atrás, o corpo escuro, as escamas claras, plastrão, ombreiras de lâminas, garganta, chifres (com os gomos e o filete de brilho), garras,
 // cabelo e por cima a lava das frestas e da boca.
-const BODY = `${DEFS}
-${wing('near', TRACE.backL)}
+const BODY = `${wing('near', TRACE.backL)}
 ${wing('far', TRACE.backR)}
 ${layer(TRACE.body, 'url(#dd-skinD)')}
 ${layer(TRACE.gray, 'url(#dd-skin)')}
@@ -105,6 +104,8 @@ const FOREGROUND = `<g class="dd-front-smoke">${SMOKE}</g><g fill="#4a4d56" opac
  */
 export function DemonicDragon({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
   const s = stageOf(hp, max)
+  // O recorte das asas muda de pose a cada quadro, também nas miniaturas: um id por instância, ou ele pega a pose de outra.
+  const scope = useScope()
   const body = useRef<SVGGElement>(null)
   useEffect(() => {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -126,9 +127,10 @@ export function DemonicDragon({ hp, max, event }: { hp: number; max: number; eve
   }, [s, event?.id])
   return (
     <svg className={`demon s${s}`} viewBox="0 0 680 640" role="img" aria-label={`Dragão demoníaco com ${hp} de ${max} pontos de vida`}>
-      <g dangerouslySetInnerHTML={{ __html: SCENE }} />
+      {/* As defs antes do cenário e fora do grupo do golpe: recriadas depois de quem as usa, o WebKit deixa o fundo sem tinta. */}
+      <g dangerouslySetInnerHTML={{ __html: DEFS + SCENE }} />
       <g key={`${s}-${event?.id}`} className={event?.kind}>
-        <g ref={body} className="dd-body" dangerouslySetInnerHTML={{ __html: BODY }} />
+        <g ref={body} className="dd-body" dangerouslySetInnerHTML={{ __html: BODY.replace(/dd-clip-/g, `${scope}dd-clip-`) }} />
       </g>
       <g dangerouslySetInnerHTML={{ __html: FOREGROUND }} />
     </svg>

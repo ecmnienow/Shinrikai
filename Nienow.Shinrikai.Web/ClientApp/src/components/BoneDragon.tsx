@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { add, angleOf, at, frame, noise, num, polar, pt, samples, STILL, type Pt } from './art'
-import { Horn, LOWER_HORNS, Mandible, Skull } from './Dracolich'
+import { add, angleOf, at, DefsScope, frame, noise, num, polar, pt, samples, STILL, useScope, type Pt } from './art'
+import { Horn, LOWER_HORNS, Mandible, Skull, SkullGradients } from './Dracolich'
 import { claw, Dragon, fingerAt, FOLDED, wingThumb, FRONT_LIMB, HEAD_FIT, HIND_LIMB, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, wingJoints, OPEN, type BonePart, type DragonEvent, type DragonLook, type WingPose } from './Dragon'
 import { Graveyard } from './Graveyard'
 import { BoneGradients, FAR_RIBS, GASTRALIA, lerp, long, NECK_VERTEBRAE, Ossa, oval, pair, PELVIS, RIBS, SCAPULA, STERNUM, tube, turn, vertebra, VERTEBRAE, type Art } from './Skeleton'
@@ -423,29 +423,34 @@ const LURE = 0.875
 const DIVE = 0.7
 const RISE_MS = 1800 + DIVE * 1000
 function Lair({ hp, max, entry }: { hp: number; max: number; entry: Entry }) {
+  // Fora do Dragon: o crânio e a mandíbula da ossada pintam com degradês só desta toca (ver SkullGradients).
+  const scope = useScope()
   return (
-    <svg className="dragon" viewBox="0 0 680 330" role="img" aria-label={`Dragão de ossos com ${hp} de ${max} pontos de vida`}>
-      <Defs />
-      {/* As garras e a espora, que no corpo o Dragon pinta com o degradê dele. */}
-      <defs>
-        <linearGradient id="dragon-claw" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#F7EBD8" />
-          <stop offset=".55" stopColor="#BFAE96" />
-          <stop offset="1" stopColor="#4A3E35" />
-        </linearGradient>
-      </defs>
-      <Graveyard speed={0} />
-      <path d="M50 310 L650 310" stroke="currentColor" strokeWidth={1.2} opacity={0.2} />
-      <Pile key={entry} pieces={entry === 'rise' ? RISING : PIECES} s={entry === 'rise' ? 0 : 4} mode={entry} />
-      {/* Pairando sobre a ossada; ao sair da isca mergulha nela (CSS), e um clarão marca a entrada. */}
-      <g key={`spirit-${entry}`} className={entry === 'rise' ? 'spirit-dive' : undefined}>
-        <g>
-          {!STILL && <animateTransform attributeName="transform" type="translate" values="0 0;0 -7;0 0" dur="3.2s" repeatCount="indefinite" />}
-          <Soul />
+    <DefsScope.Provider value={scope}>
+      <svg className="dragon" viewBox="0 0 680 330" role="img" aria-label={`Dragão de ossos com ${hp} de ${max} pontos de vida`}>
+        <Defs />
+        {/* As garras e a espora, que no corpo o Dragon pinta com o degradê dele. */}
+        <defs>
+          <linearGradient id="dragon-claw" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#F7EBD8" />
+            <stop offset=".55" stopColor="#BFAE96" />
+            <stop offset="1" stopColor="#4A3E35" />
+          </linearGradient>
+          <SkullGradients />
+        </defs>
+        <Graveyard speed={0} />
+        <path d="M50 310 L650 310" stroke="currentColor" strokeWidth={1.2} opacity={0.2} />
+        <Pile key={entry} pieces={entry === 'rise' ? RISING : PIECES} s={entry === 'rise' ? 0 : 4} mode={entry} />
+        {/* Pairando sobre a ossada; ao sair da isca mergulha nela (CSS), e um clarão marca a entrada. */}
+        <g key={`spirit-${entry}`} className={entry === 'rise' ? 'spirit-dive' : undefined}>
+          <g>
+            {!STILL && <animateTransform attributeName="transform" type="translate" values="0 0;0 -7;0 0" dur="3.2s" repeatCount="indefinite" />}
+            <Soul />
+          </g>
         </g>
-      </g>
-      {entry === 'rise' && <circle className="spirit-flash" cx={SOUL_TAIL[0]} cy={GROUND - 8} r={40} fill="url(#bone-dragon-core)" />}
-    </svg>
+        {entry === 'rise' && <circle className="spirit-flash" cx={SOUL_TAIL[0]} cy={GROUND - 8} r={40} fill="url(#bone-dragon-core)" />}
+      </svg>
+    </DefsScope.Provider>
   )
 }
 
@@ -466,6 +471,7 @@ const LOOK: DragonLook = {
   bare: true,
   pinned: 0.17,
   slump: 0.085,
+  defs: <SkullGradients />,
   scene: (s, speed, late) => <Scene s={s} speed={speed} late={late} />,
   torso: (s) => <>{draw('back', s)}<Core s={s} />{draw('torso', s)}</>,
   neck: (s) => draw('neck', s),

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type SVGProps } from 'react'
-import { add, blob, Censored, noise, num, pt, samples, STILL, type Pt } from './art'
+import { add, blob, Censored, noise, num, pt, samples, STILL, useDef, type Pt } from './art'
 import { CRAWL_PIVOT, CRAWL_TILT, Dragon, FRONT_LIMB, HIND_LIMB, SLUMP_PIVOT, SLUMP_TILT, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
 import { Carrion, Crow, Flying, Nastrond, Shroud, Surface, WATERLINE } from './Nastrond'
 import { BoneGradients, FAR_RIBS, GASTRALIA, long, NECK_VERTEBRAE, Ossa, PELVIS, RIBS, STERNUM, VERTEBRAE, type Art } from './Skeleton'
@@ -39,8 +39,9 @@ const fibers = ([cx, cy]: Pt, r: number, angle: number, seed: number) => {
 }
 
 /** Carne viva à mostra: músculo com as fibras no sentido angle, manchas de podridão e a borda escura da pele rasgada. */
-function Flesh({ id, c, rx, ry, angle, seed, rot = 0 }: { id: string; c: Pt; rx: number; ry: number; angle: number; seed: number; rot?: number }) {
+function Flesh({ id: name, c, rx, ry, angle, seed, rot = 0 }: { id: string; c: Pt; rx: number; ry: number; angle: number; seed: number; rot?: number }) {
   const censored = useContext(Censored)
+  const id = useDef().id(name)
   if (censored) return null
   const d = blob(c, rx, ry, seed, 0.4, rot)
   return (
@@ -60,7 +61,8 @@ function Flesh({ id, c, rx, ry, angle, seed, rot = 0 }: { id: string; c: Pt; rx:
  * Buraco podre: em volta, um anel de músculo com as fibras à mostra; no meio, o fundo escuro com os ossos dentro e o
  * lábio de cima fazendo sombra (depth), o que dá a profundidade.
  */
-function Hole({ id, c, rx, ry, seed, angle = 70, rot = 0, depth = 0.5, children }: { id: string; c: Pt; rx: number; ry: number; seed: number; angle?: number; rot?: number; depth?: number; children: ReactNode }) {
+function Hole({ id: name, c, rx, ry, seed, angle = 70, rot = 0, depth = 0.5, children }: { id: string; c: Pt; rx: number; ry: number; seed: number; angle?: number; rot?: number; depth?: number; children: ReactNode }) {
+  const id = useDef().id(name)
   const cavity = blob(c, rx, ry, seed, 0.3, rot)
   return (
     <g>
@@ -494,6 +496,7 @@ const MOUTH_BLOOD: [Pt, number, number][] = [[[270, 115], 16, 0], [[208, 120], 1
 // Tira de carne podre pendurada em at, com as fibras ao comprido e a ponta esfiapada, esverdeada, balançando.
 function Shred({ at, len, w, seed, s }: { at: Pt; len: number; w: number; seed: number; s: number }) {
   const censored = useContext(Censored)
+  const def = useDef()
   if (censored) return null
   const j = (k: number) => (noise(seed + k) - 0.5) * w
   const b = j(8) * 1.6
@@ -503,7 +506,7 @@ function Shred({ at, len, w, seed, s }: { at: Pt; len: number; w: number; seed: 
     <g transform={`translate(${pt(at)})`}>
       <g>
         {!STILL && s < 4 && <animateTransform attributeName="transform" type="rotate" values={`${-turn};${turn};${-turn}`} dur={`${3 + noise(seed + 5) * 2}s`} repeatCount="indefinite" />}
-        <path d={d} fill="url(#dracolich-shred)" stroke="#140A06" strokeWidth={0.6} />
+        <path d={d} fill={def.url('dracolich-shred')} stroke="#140A06" strokeWidth={0.6} />
         <path d={`M${num(-w * 0.5)} 1Q${num(-w * 0.4 + j(6))} ${num(len * 0.5)} ${num(-w * 0.25)} ${num(len * 0.9)}M${num(w * 0.1)} 1Q${num(j(7))} ${num(len * 0.5)} ${num(w * 0.05)} ${num(len * 0.8)}M${num(w * 0.6)} 1Q${num(w * 0.5)} ${num(len * 0.4)} ${num(w * 0.3)} ${num(len * 0.85)}`} fill="none" stroke={FIBER} strokeWidth={0.5} opacity={0.85} />
         <path d={`M${num(-w * 0.2)} 1L${num(-w * 0.1)} ${num(len * 0.6)}`} stroke="#8A5A44" strokeWidth={0.5} opacity={0.5} />
         <ellipse cx={b * 0.8} cy={len * 0.85} rx={w * 0.6} ry={len * 0.14} fill={ROT} opacity={0.7} />
@@ -522,7 +525,7 @@ function Opening({ d }: { d: string }) {
   )
 }
 
-const Teeth = ({ d }: { d: string }) => <path d={d} fill="url(#dracolich-tooth)" stroke={BONE_EDGE} strokeWidth={0.5} />
+const Teeth = ({ d }: { d: string }) => <path d={d} fill={useDef().url('dracolich-tooth')} stroke={BONE_EDGE} strokeWidth={0.5} />
 
 // Músculos da mordida, ainda presos no crânio até 75% e soltos dali em diante: o temporal, do alto do crânio atrás da
 // órbita até o processo da mandíbula, e o masseter, do arco da bochecha até a quina dela. Apodrecem no lugar, com
@@ -558,21 +561,22 @@ function fanShapes({ a, b, co, c, d, ci, cl, cr }: FanPts, holes: [Pt, number, n
 
 /** Músculo podre preso no osso; com a boca aberta, a inserção vai com a mandíbula e o resto estica atrás dela. */
 function Muscle({ id, pts, holes, n, jaw }: { id: string; pts: FanPts; holes: RotHole[]; n: number; jaw: JawMotion }) {
+  const def = useDef()
   const open = { ...pts, c: jaw.open(pts.c), d: jaw.open(pts.d), ci: jaw.open(pts.ci), cl: jaw.open(pts.cl, 0.5), cr: jaw.open(pts.cr, 0.5) }
   const [shut, wide] = [fanShapes(pts, holes, n), fanShapes(open, holes.map(([h, r, f]): [Pt, number] => [jaw.open(h, f), r]), n)]
   const path = (key: keyof typeof shut, props: SVGProps<SVGPathElement> = {}) => <path d={shut[key]} {...props}>{jaw.sync('d', shut[key], wide[key])}</path>
   return (
     <g>
-      <clipPath id={`dracolich-${id}`}>{path('outline')}</clipPath>
+      <clipPath id={def.id(`dracolich-${id}`)}>{path('outline')}</clipPath>
       {path('outline', { fill: '#4E2A1E', stroke: '#1A0D08', strokeWidth: 0.8 })}
-      <g clipPath={`url(#dracolich-${id})`} fill="none">
+      <g clipPath={def.url(`dracolich-${id}`)} fill="none">
         {path('fiber', { stroke: '#3A1712', strokeWidth: 0.8, opacity: 0.85 })}
         {path('fiber', { stroke: '#A8584A', strokeWidth: 0.45, opacity: 0.6, transform: 'translate(-0.7 -0.5)' })}
         {path('belly', { fill: '#C9806A', opacity: 0.22 })}
         {path('band', { fill: '#D9C6AA', opacity: 0.9 })}
         {path('tendons', { stroke: '#A99778', strokeWidth: 0.4 })}
         {path('ring', { fill: ROT, opacity: 0.8 })}
-        {path('bone', { fill: 'url(#dracolich-bone)', stroke: '#1A0D08', strokeWidth: 0.5 })}
+        {path('bone', { fill: def.url('dracolich-bone'), stroke: '#1A0D08', strokeWidth: 0.5 })}
         {path('outline', { stroke: '#000', strokeWidth: 4, opacity: 0.3, transform: 'translate(0 1.4)' })}
       </g>
     </g>
@@ -591,39 +595,51 @@ function Chewing({ s, jaw }: { s: number; jaw: JawMotion }) {
 }
 
 /**
+ * Degradês do crânio, da mandíbula e dos farrapos, uma vez só no começo das defs (DragonLook.defs e a toca do dragão de
+ * ossos), e não no Skull: ele é copiado quando os ossos caem ou sobem, e o WebKit prende a mandíbula, que vem antes dele
+ * no desenho, à cópia que sai, deixando-a sem tinta.
+ */
+export function SkullGradients() {
+  const def = useDef()
+  return (
+    <>
+      <linearGradient id={def.id('dracolich-bone')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#DDD3B3" />
+        <stop offset=".45" stopColor="#C4B994" />
+        <stop offset="1" stopColor={BONE_SHADE} />
+      </linearGradient>
+      <linearGradient id={def.id('dracolich-tooth')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#C9BC96" />
+        <stop offset=".5" stopColor="#ECE4CC" />
+        <stop offset="1" stopColor="#B2A47E" />
+      </linearGradient>
+      <linearGradient id={def.id('dracolich-shred')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#4E2A1E" />
+        <stop offset=".55" stopColor="#3A2418" />
+        <stop offset="1" stopColor="#2C2A18" />
+      </linearGradient>
+      <radialGradient id={def.id('dracolich-glow')}>
+        <stop offset="0" stopColor="#B8FF9E" stopOpacity={0.95} />
+        <stop offset=".4" stopColor="#4FD86A" stopOpacity={0.55} />
+        <stop offset="1" stopColor="#1B5E27" stopOpacity={0} />
+      </radialGradient>
+    </>
+  )
+}
+
+/**
  * Crânio à mostra (também o do dragão de ossos): o osso com as aberturas, os poros, as costuras e as rachaduras, os
  * dentes de cima, a crista, o chifre de baixo do lado de lá e o olho aceso no fundo da órbita até a derrota.
  */
 export function Skull({ s }: { s: number }) {
   const lit = s < 4
+  const def = useDef()
   return (
     <g>
-      <defs>
-        <linearGradient id="dracolich-bone" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#DDD3B3" />
-          <stop offset=".45" stopColor="#C4B994" />
-          <stop offset="1" stopColor={BONE_SHADE} />
-        </linearGradient>
-        <linearGradient id="dracolich-tooth" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#C9BC96" />
-          <stop offset=".5" stopColor="#ECE4CC" />
-          <stop offset="1" stopColor="#B2A47E" />
-        </linearGradient>
-        <linearGradient id="dracolich-shred" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#4E2A1E" />
-          <stop offset=".55" stopColor="#3A2418" />
-          <stop offset="1" stopColor="#2C2A18" />
-        </linearGradient>
-        <radialGradient id="dracolich-glow">
-          <stop offset="0" stopColor="#B8FF9E" stopOpacity={0.95} />
-          <stop offset=".4" stopColor="#4FD86A" stopOpacity={0.55} />
-          <stop offset="1" stopColor="#1B5E27" stopOpacity={0} />
-        </radialGradient>
-      </defs>
       <Horn spine={LOWER_HORNS[0][0]} width={LOWER_HORNS[0][1]} shade />
-      <path d={CREST_SPIKES} fill="url(#dracolich-bone)" stroke={BONE_EDGE} strokeWidth={0.7} />
+      <path d={CREST_SPIKES} fill={def.url('dracolich-bone')} stroke={BONE_EDGE} strokeWidth={0.7} />
       <Teeth d={UPPER_TEETH} />
-      <path d={SKULL} fill="url(#dracolich-bone)" stroke={BONE_EDGE} strokeWidth={0.9} />
+      <path d={SKULL} fill={def.url('dracolich-bone')} stroke={BONE_EDGE} strokeWidth={0.9} />
       {[[196, 86, 9, 3], [270, 90, 7, 5], [168, 104, 8, 3], [250, 76, 8, 3], [214, 108, 10, 2.5], [278, 104, 5, 4]].map(([x, y, rx, ry], k) => <path key={k} d={blob([x, y], rx, ry, 300 + k * 7, 0.5)} fill={k % 2 ? '#5A6A3A' : '#6B5A40'} opacity={0.4} />)}
       <g fill="none" strokeLinecap="round">
         {/* Brilho no alto do focinho, linhas do gancho da ponta, sobrancelha pesada e arco da bochecha. */}
@@ -643,7 +659,7 @@ export function Skull({ s }: { s: number }) {
       {PORES.map(([x, y], k) => <circle key={k} cx={num(x)} cy={num(y)} r={0.35 + noise(k + 800) * 0.35} fill="#3A3022" opacity={0.5} />)}
       {OPENINGS.map((d, k) => <Opening key={k} d={d} />)}
       <Opening d={ORBIT_PATH} />
-      {lit && <circle cx={ORBIT[0]} cy={ORBIT[1] + 1} r={s === 3 ? 8 : 12} fill="url(#dracolich-glow)" />}
+      {lit && <circle cx={ORBIT[0]} cy={ORBIT[1] + 1} r={s === 3 ? 8 : 12} fill={def.url('dracolich-glow')} />}
       {lit && <ellipse cx={ORBIT[0]} cy={ORBIT[1] + 1} rx={2.8} ry={2.2} fill="#EAFFD8" />}
       {CRACKS.slice(0, Math.max(0, s - 1)).map((d, k) => <path key={k} d={d} fill="none" stroke="#1E170F" strokeWidth={0.9} strokeLinejoin="round" />)}
     </g>
@@ -672,11 +688,12 @@ function Head({ s, jaw }: { s: number; jaw: JawMotion }) {
 // Mandíbula (gira junto ao abrir a boca): o osso grosso à mostra, com o sulco, a abertura de trás e os dentes de
 // baixo (os degradês vêm com o Skull), e tiras de carne penduradas.
 export function Mandible() {
+  const def = useDef()
   return (
     <g>
       <Teeth d={LOWER_TEETH} />
-      <path d="M280 123C290 123 299 126 310 133C299 133 290 132 282 130ZM274 130C283 132 291 136 300 144C289 142 282 138 275 136Z" fill="url(#dracolich-bone)" stroke={BONE_EDGE} strokeWidth={0.8} />
-      <path d={MANDIBLE} fill="url(#dracolich-bone)" stroke={BONE_EDGE} strokeWidth={0.9} />
+      <path d="M280 123C290 123 299 126 310 133C299 133 290 132 282 130ZM274 130C283 132 291 136 300 144C289 142 282 138 275 136Z" fill={def.url('dracolich-bone')} stroke={BONE_EDGE} strokeWidth={0.8} />
+      <path d={MANDIBLE} fill={def.url('dracolich-bone')} stroke={BONE_EDGE} strokeWidth={0.9} />
       <path d="M168 128C200 131 240 131 270 127" fill="none" stroke="#2A2218" strokeWidth={0.9} opacity={0.6} />
       <path d="M156 122C153 124 154 127 158 128M196 127L199 131L197 134M236 126L239 130M262 128L259 132L262 134" fill="none" stroke="#2A2218" strokeWidth={0.55} opacity={0.6} />
       <path d="M160 122C196 125 236 125 270 122" fill="none" stroke="#F2EAD6" strokeWidth={0.8} opacity={0.45} />
@@ -869,6 +886,7 @@ const LOOK: DragonLook = {
   crawl: CRAWL,
   slump: 0.125,
   extraStage: 0.625,
+  defs: <SkullGradients />,
   scene: (s, speed) => <Nastrond s={s} speed={speed} />,
   stump: STUMP,
   torso: (s, extra, late) => <Torso s={s} extra={extra} late={late} />,

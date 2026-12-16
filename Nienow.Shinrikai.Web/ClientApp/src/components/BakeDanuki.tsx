@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { angleOf, capsule, curveOf, ellipse, fringe, furStrokes, ik, num, pathOf, pt, STILL, type Pt, type Shape } from './art'
+import { angleOf, capsule, curveOf, DefsScope, ellipse, fringe, furStrokes, ik, num, pathOf, pt, scoped, STILL, useDef, useScope, type Pt, type Shape } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Shojoji } from './Shojoji'
 
@@ -155,12 +155,13 @@ type KettleEntry = 'still' | 'wake' | 'sleep'
  * bake-danuki (o fogareiro se apaga depois); curado de volta (sleep), ela volta ao fogo dentro da nuvem.
  */
 function Kettle({ entry, event }: { entry: KettleEntry; event: DragonEvent | null }) {
+  const def = useDef()
   return (
     <g className={`bake-kettle ${entry}`}>
       <g className="bake-brazier">
-        <ellipse cx="338" cy="301" rx="56" ry="5" fill="#161313" opacity={0.35} filter="url(#bake-soft-shadow)" />
-        <ellipse cx="338" cy="262" rx="70" ry="30" fill="url(#bake-ember-glow)" className="bake-coal" />
-        <path d={BRAZIER} fill="url(#bake-clay)" stroke="#3A2416" strokeWidth={0.9} />
+        <ellipse cx="338" cy="301" rx="56" ry="5" fill="#161313" opacity={0.35} filter={def.url('bake-soft-shadow')} />
+        <ellipse cx="338" cy="262" rx="70" ry="30" fill={def.url('bake-ember-glow')} className="bake-coal" />
+        <path d={BRAZIER} fill={def.url('bake-clay')} stroke="#3A2416" strokeWidth={0.9} />
         <path d={BRAZIER_BANDS} stroke="#2A2420" strokeWidth={2.2} />
         <path d={BRAZIER_BANDS} stroke="#8A8A86" strokeWidth={0.5} opacity={0.6} transform="translate(0 -0.8)" />
         <path d="M327 282H349V296H327Z" fill="#2A140C" />
@@ -183,7 +184,7 @@ function Kettle({ entry, event }: { entry: KettleEntry; event: DragonEvent | nul
               <g className="bake-sprout" style={{ transformOrigin: '0% 50%' }}>
                 <g transform="translate(368 254) scale(.5) translate(-386 -262)">
                   <path d={TAIL_PATH} fill={FUR[0]} />
-                  <g clipPath="url(#bake-tail-clip)">
+                  <g clipPath={def.url('bake-tail-clip')}>
                     <path d="M418 240 C412 256 412 272 418 286 L430 288 C424 272 424 256 430 241Z M440 244 C434 258 434 276 442 293 L452 296 C446 280 446 262 452 250Z" fill={DARK} opacity={0.45} />
                     <path d={TAIL_TIP} fill={DARK} opacity={0.9} />
                   </g>
@@ -196,9 +197,9 @@ function Kettle({ entry, event }: { entry: KettleEntry; event: DragonEvent | nul
                 <path d={foot} fill={DARK} />
               </g>
             ))}
-            <path d={KETTLE_BELLY} fill="url(#bake-iron)" stroke="#0E0C0B" strokeWidth={0.8} />
-            <path d={KETTLE_DOME} fill="url(#bake-iron)" stroke="#0E0C0B" strokeWidth={0.8} />
-            <g clipPath="url(#bake-dome-clip)">
+            <path d={KETTLE_BELLY} fill={def.url('bake-iron')} stroke="#0E0C0B" strokeWidth={0.8} />
+            <path d={KETTLE_DOME} fill={def.url('bake-iron')} stroke="#0E0C0B" strokeWidth={0.8} />
+            <g clipPath={def.url('bake-dome-clip')}>
               {ARARE.map(([x, y], k) => (
                 <g key={k}>
                   <circle cx={num(x)} cy={y} r="1.3" fill="#3E3A36" />
@@ -219,7 +220,7 @@ function Kettle({ entry, event }: { entry: KettleEntry; event: DragonEvent | nul
             ))}
             <ellipse cx="338" cy="229" rx="16" ry="3.4" fill="#141110" />
             <g className="bake-lid">
-              <path d={KETTLE_LID} fill="url(#bake-iron)" stroke="#0E0C0B" strokeWidth={0.7} />
+              <path d={KETTLE_LID} fill={def.url('bake-iron')} stroke="#0E0C0B" strokeWidth={0.7} />
               <path d="M327 227C332 225 344 225 349 227" fill="none" stroke="#8A8480" strokeWidth={0.6} opacity={0.5} />
               <circle cx="338" cy="221" r="3.4" fill="#2A2624" stroke="#0E0C0B" strokeWidth={0.6} />
               <g transform="translate(339 220) rotate(24)">
@@ -234,7 +235,7 @@ function Kettle({ entry, event }: { entry: KettleEntry; event: DragonEvent | nul
                 <g transform="translate(310 246) scale(.48) translate(-350 -122)">
                   <path d={FAR_EAR} fill={SHADE[0]} stroke={DARK} strokeWidth={1.4} />
                   <path d={HEAD} fill={FUR[0]} stroke={EDGE} strokeWidth={0.8} />
-                  <g clipPath="url(#bake-head-clip)">
+                  <g clipPath={def.url('bake-head-clip')}>
                     <path d={BROW} fill={BELLY[0]} opacity={0.9} />
                     <path d={MUZZLE} fill={BELLY[0]} opacity={0.85} />
                     <path d={MASK} fill={DARK} />
@@ -255,7 +256,7 @@ function Kettle({ entry, event }: { entry: KettleEntry; event: DragonEvent | nul
         </g>
       </g>
       {entry !== 'still' && SMOKE_PUFFS.map(([x, y, r], i) => (
-        <circle key={i} className="bake-burst" cx={x + (entry === 'sleep' ? 54 : 0)} cy={y} r={r} fill="url(#bake-smoke)" style={{ '--i': i } as CSSProperties} />
+        <circle key={i} className="bake-burst" cx={x + (entry === 'sleep' ? 54 : 0)} cy={y} r={r} fill={def.url('bake-smoke')} style={{ '--i': i } as CSSProperties} />
       ))}
     </g>
   )
@@ -374,6 +375,8 @@ const ARRIVE_MS = 1650
 const HIDE_MS = 1200
 
 export function BakeDanuki({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
+  const scope = useScope()
+  const def = scoped(scope)
   const s = stageOf(hp, max)
   const lure = max > 0 && hp / max > LURE
   const reveal = useTurnOn(!lure, REVEAL_MS)
@@ -414,11 +417,11 @@ export function BakeDanuki({ hp, max, event }: { hp: number; max: number; event:
         {joint(1, (
           <>
             <path d={SHIN} fill={foot} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.6} />
-            <path d={SHIN} fill="url(#bake-limb)" />
+            <path d={SHIN} fill={def.url('bake-limb')} />
             {joint(2, (
               <>
                 <path d={FOOT} fill={foot} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.6} />
-                <path d={FOOT} fill="url(#bake-limb)" />
+                <path d={FOOT} fill={def.url('bake-limb')} />
                 <path d={TOES} fill="none" stroke="#000000" strokeWidth={0.8} strokeLinecap="round" opacity={0.5} />
               </>
             ))}
@@ -427,10 +430,10 @@ export function BakeDanuki({ hp, max, event }: { hp: number; max: number; event:
         <path d={THIGH_FRINGE.band} fill={fill} />
         <path d={THIGH_FRINGE.wisps} fill="none" stroke={fill} strokeWidth={0.7} strokeLinecap="round" />
         <path d={THIGH_PATH} fill={fill} />
-        <g clipPath="url(#bake-thigh-clip)">
+        <g clipPath={def.url('bake-thigh-clip')}>
           <path d={THIGH_FUR.dark} fill="none" stroke={DARK} strokeWidth={0.6} opacity={0.4} />
           <path d={THIGH_FUR.light} fill="none" stroke="#E8D9BC" strokeWidth={0.6} opacity={0.25} />
-          <rect x="326" y="234" width="64" height="56" fill="url(#bake-haunch)" />
+          <rect x="326" y="234" width="64" height="56" fill={def.url('bake-haunch')} />
         </g>
         <path d="M330 256 C338 240 356 234 374 238" fill="none" stroke={DARK} strokeWidth={1.1} strokeLinecap="round" opacity={0.3} />
       </>
@@ -438,11 +441,11 @@ export function BakeDanuki({ hp, max, event }: { hp: number; max: number; event:
   }
   const hat = (
     <>
-      <path d={s < 2 ? HAT : HAT_TORN} fill="url(#bake-hat)" stroke="#6E5530" strokeWidth={1} />
-      <path d={s < 2 ? HAT : HAT_TORN} fill="none" stroke="#6E4E24" strokeWidth={7} opacity={0.3} clipPath="url(#bake-hat-clip)" />
-      <path d={HAT_WEAVE} fill="none" stroke="#7A5E32" strokeWidth={0.7} opacity={0.55} clipPath="url(#bake-hat-clip)" />
-      <path d={s < 2 ? HAT : HAT_TORN} fill="url(#bake-hat-shade)" />
-      <circle r="6" fill="url(#bake-hat)" stroke="#6E5530" strokeWidth={0.8} />
+      <path d={s < 2 ? HAT : HAT_TORN} fill={def.url('bake-hat')} stroke="#6E5530" strokeWidth={1} />
+      <path d={s < 2 ? HAT : HAT_TORN} fill="none" stroke="#6E4E24" strokeWidth={7} opacity={0.3} clipPath={def.url('bake-hat-clip')} />
+      <path d={HAT_WEAVE} fill="none" stroke="#7A5E32" strokeWidth={0.7} opacity={0.55} clipPath={def.url('bake-hat-clip')} />
+      <path d={s < 2 ? HAT : HAT_TORN} fill={def.url('bake-hat-shade')} />
+      <circle r="6" fill={def.url('bake-hat')} stroke="#6E5530" strokeWidth={0.8} />
       {s >= 1 && <path d="M-30 30 l8 6 l-3 7 l9 4" fill="none" stroke="#5A4426" strokeWidth={1.2} />}
     </>
   )
@@ -450,9 +453,9 @@ export function BakeDanuki({ hp, max, event }: { hp: number; max: number; event:
   const bottle = (
     <>
       <path d={BOTTLE} fill="#E0D0B0" stroke="#5E4530" strokeWidth={0.9} />
-      <g clipPath="url(#bake-bottle-clip)">
+      <g clipPath={def.url('bake-bottle-clip')}>
         <path d="M396 236 H446 V258 Q432 264 420 258 Q408 252 396 260Z" fill="#5B3A24" />
-        <rect x="396" y="236" width="52" height="62" fill="url(#bake-bottle)" />
+        <rect x="396" y="236" width="52" height="62" fill={def.url('bake-bottle')} />
       </g>
       <g transform="translate(420 278)">
         {face(<text y="5" fontSize="15" textAnchor="middle" fill="#3A2A1C" fontFamily="serif">酒</text>)}
@@ -462,277 +465,279 @@ export function BakeDanuki({ hp, max, event }: { hp: number; max: number; event:
   )
 
   return (
-    <svg ref={svg} className={`bake ${s === 4 ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" role="img"
-      aria-label={lure ? `Chaleira esquentando no fogareiro do templo, com ${hp} de ${max} pontos de vida` : `Bake-danuki com ${hp} de ${max} pontos de vida`}>
-      <defs>
-        <radialGradient id="bake-body-form" cx=".38" cy=".35" r=".75">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.22} />
-          <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#1A120D" stopOpacity={0.45} />
-        </radialGradient>
-        <radialGradient id="bake-belly-form" cx=".3" cy=".4" r=".8">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
-          <stop offset=".6" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#3B2A1C" stopOpacity={0.3} />
-        </radialGradient>
-        <radialGradient id="bake-head-form" cx=".35" cy=".3" r=".8">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.25} />
-          <stop offset=".55" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#1A120D" stopOpacity={0.4} />
-        </radialGradient>
-        <radialGradient id="bake-iris" cx=".4" cy=".35" r=".7">
-          <stop offset="0" stopColor="#E0A85A" />
-          <stop offset=".6" stopColor="#8A5420" />
-          <stop offset="1" stopColor="#3A2210" />
-        </radialGradient>
-        <linearGradient id="bake-bottle" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
-          <stop offset=".4" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#2A1C10" stopOpacity={0.35} />
-        </linearGradient>
-        <radialGradient id="bake-hat" cx=".4" cy=".4" r=".7">
-          <stop offset="0" stopColor="#E3C887" />
-          <stop offset="1" stopColor="#A9874A" />
-        </radialGradient>
-        <linearGradient id="bake-hat-shade" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.3} />
-          <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#3B2A14" stopOpacity={0.4} />
-        </linearGradient>
-        <linearGradient id="bake-limb" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.16} />
-          <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#000000" stopOpacity={0.3} />
-        </linearGradient>
-        <radialGradient id="bake-haunch" cx=".4" cy=".3" r=".7">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.18} />
-          <stop offset=".6" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#1A120D" stopOpacity={0.3} />
-        </radialGradient>
-        <radialGradient id="bake-smoke">
-          <stop offset="0" stopColor="#F2EEE8" stopOpacity={0.95} />
-          <stop offset=".6" stopColor="#D8D2CA" stopOpacity={0.6} />
-          <stop offset="1" stopColor="#D8D2CA" stopOpacity={0} />
-        </radialGradient>
-        <filter id="bake-soft-shadow" x="-40%" y="-80%" width="180%" height="260%">
-          <feGaussianBlur stdDeviation="5" />
-        </filter>
-        <clipPath id="bake-torso-clip"><path d={TORSO_PATH} /></clipPath>
-        <clipPath id="bake-tail-clip"><path d={TAIL_PATH} /></clipPath>
-        <clipPath id="bake-thigh-clip"><path d={THIGH_PATH} /></clipPath>
-        <clipPath id="bake-head-clip"><path d={HEAD} /></clipPath>
-        <clipPath id="bake-bottle-clip"><path d={BOTTLE} /></clipPath>
-        <clipPath id="bake-hat-clip"><path d={s < 2 ? HAT : HAT_TORN} /></clipPath>
-        <clipPath id="bake-kintama-clip"><path d={KINTAMA_PATH} /></clipPath>
-        <clipPath id="bake-dome-clip"><path d={KETTLE_DOME} /></clipPath>
-        <radialGradient id="bake-kintama-form" cx=".42" cy=".3" r=".8">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.26} />
-          <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#1A120D" stopOpacity={0.5} />
-        </radialGradient>
-        <radialGradient id="bake-iron" cx=".35" cy=".25" r=".9">
-          <stop offset="0" stopColor="#6A6460" />
-          <stop offset=".45" stopColor="#2E2A28" />
-          <stop offset="1" stopColor="#121010" />
-        </radialGradient>
-        <linearGradient id="bake-clay" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#C89060" />
-          <stop offset=".45" stopColor="#9A6440" />
-          <stop offset="1" stopColor="#4A2C1A" />
-        </linearGradient>
-        <radialGradient id="bake-ember-glow">
-          <stop offset="0" stopColor="#FF9A3A" stopOpacity={0.45} />
-          <stop offset="1" stopColor="#FF9A3A" stopOpacity={0} />
-        </radialGradient>
-      </defs>
+    <DefsScope.Provider value={scope}>
+      <svg ref={svg} className={`bake ${s === 4 ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" role="img"
+        aria-label={lure ? `Chaleira esquentando no fogareiro do templo, com ${hp} de ${max} pontos de vida` : `Bake-danuki com ${hp} de ${max} pontos de vida`}>
+        <defs>
+          <radialGradient id={def.id('bake-body-form')} cx=".38" cy=".35" r=".75">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.22} />
+            <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#1A120D" stopOpacity={0.45} />
+          </radialGradient>
+          <radialGradient id={def.id('bake-belly-form')} cx=".3" cy=".4" r=".8">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
+            <stop offset=".6" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#3B2A1C" stopOpacity={0.3} />
+          </radialGradient>
+          <radialGradient id={def.id('bake-head-form')} cx=".35" cy=".3" r=".8">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.25} />
+            <stop offset=".55" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#1A120D" stopOpacity={0.4} />
+          </radialGradient>
+          <radialGradient id={def.id('bake-iris')} cx=".4" cy=".35" r=".7">
+            <stop offset="0" stopColor="#E0A85A" />
+            <stop offset=".6" stopColor="#8A5420" />
+            <stop offset="1" stopColor="#3A2210" />
+          </radialGradient>
+          <linearGradient id={def.id('bake-bottle')} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
+            <stop offset=".4" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#2A1C10" stopOpacity={0.35} />
+          </linearGradient>
+          <radialGradient id={def.id('bake-hat')} cx=".4" cy=".4" r=".7">
+            <stop offset="0" stopColor="#E3C887" />
+            <stop offset="1" stopColor="#A9874A" />
+          </radialGradient>
+          <linearGradient id={def.id('bake-hat-shade')} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.3} />
+            <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#3B2A14" stopOpacity={0.4} />
+          </linearGradient>
+          <linearGradient id={def.id('bake-limb')} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.16} />
+            <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#000000" stopOpacity={0.3} />
+          </linearGradient>
+          <radialGradient id={def.id('bake-haunch')} cx=".4" cy=".3" r=".7">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.18} />
+            <stop offset=".6" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#1A120D" stopOpacity={0.3} />
+          </radialGradient>
+          <radialGradient id={def.id('bake-smoke')}>
+            <stop offset="0" stopColor="#F2EEE8" stopOpacity={0.95} />
+            <stop offset=".6" stopColor="#D8D2CA" stopOpacity={0.6} />
+            <stop offset="1" stopColor="#D8D2CA" stopOpacity={0} />
+          </radialGradient>
+          <filter id={def.id('bake-soft-shadow')} x="-40%" y="-80%" width="180%" height="260%">
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
+          <clipPath id={def.id('bake-torso-clip')}><path d={TORSO_PATH} /></clipPath>
+          <clipPath id={def.id('bake-tail-clip')}><path d={TAIL_PATH} /></clipPath>
+          <clipPath id={def.id('bake-thigh-clip')}><path d={THIGH_PATH} /></clipPath>
+          <clipPath id={def.id('bake-head-clip')}><path d={HEAD} /></clipPath>
+          <clipPath id={def.id('bake-bottle-clip')}><path d={BOTTLE} /></clipPath>
+          <clipPath id={def.id('bake-hat-clip')}><path d={s < 2 ? HAT : HAT_TORN} /></clipPath>
+          <clipPath id={def.id('bake-kintama-clip')}><path d={KINTAMA_PATH} /></clipPath>
+          <clipPath id={def.id('bake-dome-clip')}><path d={KETTLE_DOME} /></clipPath>
+          <radialGradient id={def.id('bake-kintama-form')} cx=".42" cy=".3" r=".8">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.26} />
+            <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#1A120D" stopOpacity={0.5} />
+          </radialGradient>
+          <radialGradient id={def.id('bake-iron')} cx=".35" cy=".25" r=".9">
+            <stop offset="0" stopColor="#6A6460" />
+            <stop offset=".45" stopColor="#2E2A28" />
+            <stop offset="1" stopColor="#121010" />
+          </radialGradient>
+          <linearGradient id={def.id('bake-clay')} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#C89060" />
+            <stop offset=".45" stopColor="#9A6440" />
+            <stop offset="1" stopColor="#4A2C1A" />
+          </linearGradient>
+          <radialGradient id={def.id('bake-ember-glow')}>
+            <stop offset="0" stopColor="#FF9A3A" stopOpacity={0.45} />
+            <stop offset="1" stopColor="#FF9A3A" stopOpacity={0} />
+          </radialGradient>
+        </defs>
 
-      <Shojoji s={s} lure={lure} event={event} />
-      {(lure || reveal) && <Kettle entry={reveal ? 'wake' : hide ? 'sleep' : 'still'} event={event} />}
+        <Shojoji s={s} lure={lure} event={event} />
+        {(lure || reveal) && <Kettle entry={reveal ? 'wake' : hide ? 'sleep' : 'still'} event={event} />}
 
-      {(!lure || hide) && <g className={reveal ? 'bake-arrive' : hide ? 'bake-leave' : undefined}>
-      <Track type="translate" value={`${num(still.x)} 0`} values={walking ? MOVE : undefined}>
-        <g transform="translate(340 0)">
-          {face(
-            <g transform="translate(-340 0)">
-              <ellipse cx={s === 4 ? 360 : 352} cy="300" rx={s === 4 ? 130 : 90} ry="6" fill="#161313" opacity={0.3} filter="url(#bake-soft-shadow)" />
-              {s === 4 && <g className="bake-roll" style={{ '--fx': '78px' } as CSSProperties}><g transform="translate(330 296) scale(1 .22)">{hat}</g></g>}
+        {(!lure || hide) && <g className={reveal ? 'bake-arrive' : hide ? 'bake-leave' : undefined}>
+        <Track type="translate" value={`${num(still.x)} 0`} values={walking ? MOVE : undefined}>
+          <g transform="translate(340 0)">
+            {face(
+              <g transform="translate(-340 0)">
+                <ellipse cx={s === 4 ? 360 : 352} cy="300" rx={s === 4 ? 130 : 90} ry="6" fill="#161313" opacity={0.3} filter={def.url('bake-soft-shadow')} />
+                {s === 4 && <g className="bake-roll" style={{ '--fx': '78px' } as CSSProperties}><g transform="translate(330 296) scale(1 .22)">{hat}</g></g>}
 
-              <g key={event?.id} className={event?.kind}>
-                <g className="bake-pose">
-                  <g className="bake-tail">
-                    <path d={TAIL_FRINGE.band} fill={fur} />
-                    <path d={TAIL_FRINGE.wisps} fill="none" stroke={fur} strokeWidth={0.8} strokeLinecap="round" />
-                    <path d={TAIL_PATH} fill={fur} />
-                    <g clipPath="url(#bake-tail-clip)">
-                      <path d={TAIL_FUR.dark} fill="none" stroke={DARK} strokeWidth={0.6} opacity={0.4} />
-                      <path d={TAIL_FUR.light} fill="none" stroke="#E8D9BC" strokeWidth={0.6} opacity={0.3} />
-                      <path d="M418 240 C412 256 412 272 418 286 L430 288 C424 272 424 256 430 241Z M440 244 C434 258 434 276 442 293 L452 296 C446 280 446 262 452 250Z" fill={DARK} opacity={0.45} />
-                      <path d={TAIL_TIP} fill={DARK} opacity={0.9} />
-                      <rect x="384" y="236" width="106" height="70" fill="url(#bake-hat-shade)" opacity={0.7} />
+                <g key={event?.id} className={event?.kind}>
+                  <g className="bake-pose">
+                    <g className="bake-tail">
+                      <path d={TAIL_FRINGE.band} fill={fur} />
+                      <path d={TAIL_FRINGE.wisps} fill="none" stroke={fur} strokeWidth={0.8} strokeLinecap="round" />
+                      <path d={TAIL_PATH} fill={fur} />
+                      <g clipPath={def.url('bake-tail-clip')}>
+                        <path d={TAIL_FUR.dark} fill="none" stroke={DARK} strokeWidth={0.6} opacity={0.4} />
+                        <path d={TAIL_FUR.light} fill="none" stroke="#E8D9BC" strokeWidth={0.6} opacity={0.3} />
+                        <path d="M418 240 C412 256 412 272 418 286 L430 288 C424 272 424 256 430 241Z M440 244 C434 258 434 276 442 293 L452 296 C446 280 446 262 452 250Z" fill={DARK} opacity={0.45} />
+                        <path d={TAIL_TIP} fill={DARK} opacity={0.9} />
+                        <rect x="384" y="236" width="106" height="70" fill={def.url('bake-hat-shade')} opacity={0.7} />
+                      </g>
                     </g>
-                  </g>
 
-                  {s < 4 && <g transform="translate(408 176) rotate(18)">{hat}</g>}
+                    {s < 4 && <g transform="translate(408 176) rotate(18)">{hat}</g>}
 
-                  <g transform={FAR_LEG}>{leg(1, shade, FAR_DARK)}</g>
-                  <g className="bake-far-arm">
-                    <path d={FAR_UPPER} fill={FAR_DARK} />
-                    <path d={FAR_FOREARM} fill={FAR_DARK} />
-                    {s < 4 && (
-                      <g className="bake-sway">
-                        <path d="M413 228 L420 237" stroke="#C3352B" strokeWidth={1.4} />
-                        {bottle}
-                        {s >= 2 && <path className="bake-drip" d="M425 283 q2 4 0 6 q-2 -2 0 -6Z" fill="#E8DFC8" />}
-                      </g>
-                    )}
-                    <circle cx={FAR_ARM_JOINTS[2][0]} cy={FAR_ARM_JOINTS[2][1]} r="6.5" fill={FAR_DARK} />
-                  </g>
-
-                  <g transform="translate(316 295) rotate(-15) scale(.8) translate(-306.5 -284.5)">
-                    <path d={SHEATH} fill={SCROTUM[s]} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.6} />
-                    <path d="M302 282.6l-1 -1.6M307 281.6l-0.6 -1.8M312 282l0.4 -1.8" stroke={SCROTUM[s]} strokeWidth={0.7} strokeLinecap="round" />
-                    <path d={SHEATH_TIP} fill="#C98A8E" />
-                  </g>
-                  <g className="bake-kintama">
-                    <path d={KINTAMA_PATH} transform="translate(7 -3)" fill={shade} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-                    <path d={KINTAMA_FRINGE.band} fill={SCROTUM[s]} />
-                    <path d={KINTAMA_FRINGE.wisps} fill="none" stroke={SCROTUM[s]} strokeWidth={0.6} strokeLinecap="round" />
-                    <path d={KINTAMA_PATH} fill={SCROTUM[s]} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.6} />
-                    <g clipPath="url(#bake-kintama-clip)">
-                      <path d={KINTAMA_SKIN} fill="#E4B8A4" opacity={0.5} />
-                      <path d={KINTAMA_FUR.dark} fill="none" stroke={DARK} strokeWidth={0.5} opacity={0.3} />
-                      <path d={KINTAMA_FUR.light} fill="none" stroke="#F0E2C8" strokeWidth={0.5} opacity={0.25} />
-                      <rect x="230" y="252" width="118" height="52" fill="url(#bake-kintama-form)" />
-                    </g>
-                    {s >= 1 && <path d="M246 280 l8 6 M252 275 l8 6 M290 288 l-5 8" fill="none" stroke="#6E1A15" strokeWidth={1.2} strokeLinecap="round" />}
-                    {s >= 2 && <path d="M262 291 Q264 297 261 300 Q259 296 262 291Z" fill={BLOOD} />}
-                  </g>
-
-                  <g className="bake-bob">
-                    <path d={TORSO_PATH} fill={fur} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-                    <g clipPath="url(#bake-torso-clip)">
-                      <path d={SHOULDER} fill={DARK} opacity={0.75} />
-                      <path d={TORSO_FUR.dark} fill="none" stroke={DARK} strokeWidth={0.6} opacity={0.4} />
-                      <path d={TORSO_FUR.light} fill="none" stroke="#E8D9BC" strokeWidth={0.6} opacity={0.3} />
-                      <g className="bake-belly">
-                        <path d={BELLY_PATH} fill={BELLY[s]} />
-                        <path d={BELLY_PATH} fill="url(#bake-belly-form)" />
-                      </g>
-                      <rect x="250" y="130" width="165" height="165" fill="url(#bake-body-form)" />
-                    </g>
-                    <path d={BACK_FRINGE.band} fill={fur} />
-                    <path d={BACK_FRINGE.wisps} fill="none" stroke={fur} strokeWidth={0.7} strokeLinecap="round" />
-                    <path d={CHEST_FRINGE.band} fill={BELLY[s]} />
-                    <path d={BELLY_FRINGE.band} fill={BELLY[s]} />
-                    <path d={BELLY_FRINGE.wisps} fill="none" stroke={BELLY[s]} strokeWidth={0.6} strokeLinecap="round" />
-                    <path d="M306 146 Q330 162 374 150" fill="none" stroke="#C3352B" strokeWidth={1.6} />
-
-                    {s >= 1 && <path d="M270 240 Q278 250 282 264 M279 238 Q287 248 291 261 M288 238 Q295 247 298 258" fill="none" stroke="#6E1A15" strokeWidth={1.4} strokeLinecap="round" />}
-                    {s >= 2 && <path d="M282 264 Q284 272 281 277 Q279 271 282 264Z M298 258 Q300 265 297 269 Q295 264 298 258Z" fill={BLOOD} />}
-                    {s >= 3 && <ellipse cx="304" cy="222" rx="12" ry="9" fill="#4A2A3A" opacity={0.35} />}
-
-                    <g className="bake-head" style={{ transform: s === 3 ? 'rotate(-8deg)' : undefined }}>
-                      <g className="bake-ear" style={{ rotate: s >= 3 ? '28deg' : '0deg', transformOrigin: '312px 92px' }}>
-                        <path d={FAR_EAR} fill={shade} stroke={DARK} strokeWidth={1.4} />
-                      </g>
-                      <path d={HEAD} fill={fur} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-                      <g clipPath="url(#bake-head-clip)">
-                        <path d={HEAD_FUR.dark} fill="none" stroke={DARK} strokeWidth={0.5} opacity={0.35} />
-                        <path d={HEAD_FUR.light} fill="none" stroke="#E8D9BC" strokeWidth={0.5} opacity={0.35} />
-                        <path d={BROW} fill={BELLY[s]} opacity={0.9} />
-                        <path d={MUZZLE} fill={BELLY[s]} opacity={0.85} />
-                        <path d={BRIDGE} fill={DARK} opacity={0.55} />
-                        <path d={MASK} fill={DARK} />
-                        <path d={MASK} fill="none" stroke={DARK} strokeWidth={4} strokeLinejoin="round" opacity={0.35} />
-                        <rect x="254" y="76" width="104" height="76" fill="url(#bake-head-form)" />
-                      </g>
-                      <path d={CHEEK.band} fill={BELLY[s]} />
-                      <path d={CHEEK.wisps} fill="none" stroke={BELLY[s]} strokeWidth={0.8} strokeLinecap="round" />
-                      <path d={CHEEK.band} fill="url(#bake-head-form)" />
-                      <g className="bake-ear" style={{ rotate: s >= 3 ? '30deg' : '0deg', transformOrigin: '336px 90px' }}>
-                        <path d={EAR} fill={fur} stroke={DARK} strokeWidth={1.6} />
-                        <path d={EAR_INNER} fill={BELLY[s]} opacity={0.8} />
-                        {s >= 2 && <path d="M336 72 l4 3 l-3 2Z" fill={BLOOD} />}
-                      </g>
-
-                      {s < 3 && (
-                        <g>
-                          <ellipse cx="292" cy="110" rx="4.6" ry="4" fill="url(#bake-iris)" />
-                          <circle cx="291.5" cy="110" r="2" fill="#0D0907" />
-                          <circle cx="290.4" cy="108.6" r="0.9" fill="#FFFFFF" />
-                        </g>
-                      )}
-                      {s === 3 && (
-                        <g>
-                          <path d="M287.4 110.4 Q292 111.4 296.6 112.6 Q292 115.6 287.4 110.4Z" fill="url(#bake-iris)" />
-                          <path d="M286.6 110 Q292 110.6 297.4 113" fill="none" stroke="#0D0907" strokeWidth={1.2} strokeLinecap="round" />
-                        </g>
-                      )}
-                      {s === 4 && <path d="M288 107 l8 7 M296 107 l-8 7" stroke="#0D0907" strokeWidth={1.3} strokeLinecap="round" />}
-
-                      <path d="M253 111 Q257 107 262 110 Q263.5 115 259 118 Q254 118.5 253 114Z" fill="#120D0B" />
-                      <path d="M254.5 110.4 Q256.5 109 258.5 110" fill="none" stroke="#FFFFFF" strokeWidth={0.7} opacity={0.4} />
-                      <path d={s >= 3 ? 'M260 119 Q264 125 272 127 Q279 128 285 131' : 'M260 119 Q264 125 272 127 Q280 129 286 125'} fill="none" stroke="#1A120D" strokeWidth={1.1} strokeLinecap="round" />
-                      <path d="M270 119 Q256 115 242 115 M271 122 Q258 125 245 130 M272 124 Q262 131 252 138" fill="none" stroke="#E4D8C4" strokeWidth={0.45} opacity={0.8} />
-                      {s >= 2 && <path d="M306 124 Q309 131 306 138 Q303 131 306 124Z" fill={BLOOD} />}
-                      {s === 4 && <path d="M266 126 Q264 134 269 136 Q273 133 271 127Z" fill="#C9828C" stroke="#8F5960" strokeWidth={0.5} />}
-
+                    <g transform={FAR_LEG}>{leg(1, shade, FAR_DARK)}</g>
+                    <g className="bake-far-arm">
+                      <path d={FAR_UPPER} fill={FAR_DARK} />
+                      <path d={FAR_FOREARM} fill={FAR_DARK} />
                       {s < 4 && (
-                        <g transform="translate(318 82)">
-                          <g className="bake-wilt" style={{ rotate: `${s >= 2 ? -70 : -22}deg` }}>
-                          <g className="bake-leaf">
-                            <path d={LEAF_PATH} fill={LEAF[s]} stroke="#2F4A1E" strokeWidth={0.7} />
-                            <path d={LEAF_VEINS} fill="none" stroke="#2F4A1E" strokeWidth={0.6} opacity={0.6} />
-                          </g>
-                          </g>
+                        <g className="bake-sway">
+                          <path d="M413 228 L420 237" stroke="#C3352B" strokeWidth={1.4} />
+                          {bottle}
+                          {s >= 2 && <path className="bake-drip" d="M425 283 q2 4 0 6 q-2 -2 0 -6Z" fill="#E8DFC8" />}
                         </g>
                       )}
+                      <circle cx={FAR_ARM_JOINTS[2][0]} cy={FAR_ARM_JOINTS[2][1]} r="6.5" fill={FAR_DARK} />
                     </g>
-                  </g>
 
-                  {leg(0, fur, DARK)}
+                    <g transform="translate(316 295) rotate(-15) scale(.8) translate(-306.5 -284.5)">
+                      <path d={SHEATH} fill={SCROTUM[s]} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.6} />
+                      <path d="M302 282.6l-1 -1.6M307 281.6l-0.6 -1.8M312 282l0.4 -1.8" stroke={SCROTUM[s]} strokeWidth={0.7} strokeLinecap="round" />
+                      <path d={SHEATH_TIP} fill="#C98A8E" />
+                    </g>
+                    <g className="bake-kintama">
+                      <path d={KINTAMA_PATH} transform="translate(7 -3)" fill={shade} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                      <path d={KINTAMA_FRINGE.band} fill={SCROTUM[s]} />
+                      <path d={KINTAMA_FRINGE.wisps} fill="none" stroke={SCROTUM[s]} strokeWidth={0.6} strokeLinecap="round" />
+                      <path d={KINTAMA_PATH} fill={SCROTUM[s]} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.6} />
+                      <g clipPath={def.url('bake-kintama-clip')}>
+                        <path d={KINTAMA_SKIN} fill="#E4B8A4" opacity={0.5} />
+                        <path d={KINTAMA_FUR.dark} fill="none" stroke={DARK} strokeWidth={0.5} opacity={0.3} />
+                        <path d={KINTAMA_FUR.light} fill="none" stroke="#F0E2C8" strokeWidth={0.5} opacity={0.25} />
+                        <rect x="230" y="252" width="118" height="52" fill={def.url('bake-kintama-form')} />
+                      </g>
+                      {s >= 1 && <path d="M246 280 l8 6 M252 275 l8 6 M290 288 l-5 8" fill="none" stroke="#6E1A15" strokeWidth={1.2} strokeLinecap="round" />}
+                      {s >= 2 && <path d="M262 291 Q264 297 261 300 Q259 296 262 291Z" fill={BLOOD} />}
+                    </g>
 
-                  <g className="bake-arm">
-                    <path d={UPPER_ARM} fill={DARK} stroke="#000000" strokeWidth={0.6} strokeOpacity={0.4} />
-                    <path d={UPPER_ARM} fill="url(#bake-limb)" />
-                    <path d="M300 166 Q293 182 291 196 M308 172 Q302 186 296 198" fill="none" stroke="#B9A58A" strokeWidth={0.6} opacity={0.35} />
-                    <g className="bake-elbow">
-                      <path d={FOREARM} fill={DARK} stroke="#000000" strokeWidth={0.6} strokeOpacity={0.4} />
-                      <path d={FOREARM} fill="url(#bake-limb)" />
-                      <g className="bake-paw">
-                        <path d={PAW} fill={DARK} stroke="#000000" strokeWidth={0.6} strokeOpacity={0.4} />
-                        <path d="M254 229 q-1 3 1 5.5 M258 234 q-1 3 1.5 5 M263 236 q0 3 2.5 4" fill="none" stroke="#000000" strokeWidth={0.8} strokeLinecap="round" opacity={0.6} />
+                    <g className="bake-bob">
+                      <path d={TORSO_PATH} fill={fur} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                      <g clipPath={def.url('bake-torso-clip')}>
+                        <path d={SHOULDER} fill={DARK} opacity={0.75} />
+                        <path d={TORSO_FUR.dark} fill="none" stroke={DARK} strokeWidth={0.6} opacity={0.4} />
+                        <path d={TORSO_FUR.light} fill="none" stroke="#E8D9BC" strokeWidth={0.6} opacity={0.3} />
+                        <g className="bake-belly">
+                          <path d={BELLY_PATH} fill={BELLY[s]} />
+                          <path d={BELLY_PATH} fill={def.url('bake-belly-form')} />
+                        </g>
+                        <rect x="250" y="130" width="165" height="165" fill={def.url('bake-body-form')} />
+                      </g>
+                      <path d={BACK_FRINGE.band} fill={fur} />
+                      <path d={BACK_FRINGE.wisps} fill="none" stroke={fur} strokeWidth={0.7} strokeLinecap="round" />
+                      <path d={CHEST_FRINGE.band} fill={BELLY[s]} />
+                      <path d={BELLY_FRINGE.band} fill={BELLY[s]} />
+                      <path d={BELLY_FRINGE.wisps} fill="none" stroke={BELLY[s]} strokeWidth={0.6} strokeLinecap="round" />
+                      <path d="M306 146 Q330 162 374 150" fill="none" stroke="#C3352B" strokeWidth={1.6} />
+
+                      {s >= 1 && <path d="M270 240 Q278 250 282 264 M279 238 Q287 248 291 261 M288 238 Q295 247 298 258" fill="none" stroke="#6E1A15" strokeWidth={1.4} strokeLinecap="round" />}
+                      {s >= 2 && <path d="M282 264 Q284 272 281 277 Q279 271 282 264Z M298 258 Q300 265 297 269 Q295 264 298 258Z" fill={BLOOD} />}
+                      {s >= 3 && <ellipse cx="304" cy="222" rx="12" ry="9" fill="#4A2A3A" opacity={0.35} />}
+
+                      <g className="bake-head" style={{ transform: s === 3 ? 'rotate(-8deg)' : undefined }}>
+                        <g className="bake-ear" style={{ rotate: s >= 3 ? '28deg' : '0deg', transformOrigin: '312px 92px' }}>
+                          <path d={FAR_EAR} fill={shade} stroke={DARK} strokeWidth={1.4} />
+                        </g>
+                        <path d={HEAD} fill={fur} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                        <g clipPath={def.url('bake-head-clip')}>
+                          <path d={HEAD_FUR.dark} fill="none" stroke={DARK} strokeWidth={0.5} opacity={0.35} />
+                          <path d={HEAD_FUR.light} fill="none" stroke="#E8D9BC" strokeWidth={0.5} opacity={0.35} />
+                          <path d={BROW} fill={BELLY[s]} opacity={0.9} />
+                          <path d={MUZZLE} fill={BELLY[s]} opacity={0.85} />
+                          <path d={BRIDGE} fill={DARK} opacity={0.55} />
+                          <path d={MASK} fill={DARK} />
+                          <path d={MASK} fill="none" stroke={DARK} strokeWidth={4} strokeLinejoin="round" opacity={0.35} />
+                          <rect x="254" y="76" width="104" height="76" fill={def.url('bake-head-form')} />
+                        </g>
+                        <path d={CHEEK.band} fill={BELLY[s]} />
+                        <path d={CHEEK.wisps} fill="none" stroke={BELLY[s]} strokeWidth={0.8} strokeLinecap="round" />
+                        <path d={CHEEK.band} fill={def.url('bake-head-form')} />
+                        <g className="bake-ear" style={{ rotate: s >= 3 ? '30deg' : '0deg', transformOrigin: '336px 90px' }}>
+                          <path d={EAR} fill={fur} stroke={DARK} strokeWidth={1.6} />
+                          <path d={EAR_INNER} fill={BELLY[s]} opacity={0.8} />
+                          {s >= 2 && <path d="M336 72 l4 3 l-3 2Z" fill={BLOOD} />}
+                        </g>
+
+                        {s < 3 && (
+                          <g>
+                            <ellipse cx="292" cy="110" rx="4.6" ry="4" fill={def.url('bake-iris')} />
+                            <circle cx="291.5" cy="110" r="2" fill="#0D0907" />
+                            <circle cx="290.4" cy="108.6" r="0.9" fill="#FFFFFF" />
+                          </g>
+                        )}
+                        {s === 3 && (
+                          <g>
+                            <path d="M287.4 110.4 Q292 111.4 296.6 112.6 Q292 115.6 287.4 110.4Z" fill={def.url('bake-iris')} />
+                            <path d="M286.6 110 Q292 110.6 297.4 113" fill="none" stroke="#0D0907" strokeWidth={1.2} strokeLinecap="round" />
+                          </g>
+                        )}
+                        {s === 4 && <path d="M288 107 l8 7 M296 107 l-8 7" stroke="#0D0907" strokeWidth={1.3} strokeLinecap="round" />}
+
+                        <path d="M253 111 Q257 107 262 110 Q263.5 115 259 118 Q254 118.5 253 114Z" fill="#120D0B" />
+                        <path d="M254.5 110.4 Q256.5 109 258.5 110" fill="none" stroke="#FFFFFF" strokeWidth={0.7} opacity={0.4} />
+                        <path d={s >= 3 ? 'M260 119 Q264 125 272 127 Q279 128 285 131' : 'M260 119 Q264 125 272 127 Q280 129 286 125'} fill="none" stroke="#1A120D" strokeWidth={1.1} strokeLinecap="round" />
+                        <path d="M270 119 Q256 115 242 115 M271 122 Q258 125 245 130 M272 124 Q262 131 252 138" fill="none" stroke="#E4D8C4" strokeWidth={0.45} opacity={0.8} />
+                        {s >= 2 && <path d="M306 124 Q309 131 306 138 Q303 131 306 124Z" fill={BLOOD} />}
+                        {s === 4 && <path d="M266 126 Q264 134 269 136 Q273 133 271 127Z" fill="#C9828C" stroke="#8F5960" strokeWidth={0.5} />}
+
+                        {s < 4 && (
+                          <g transform="translate(318 82)">
+                            <g className="bake-wilt" style={{ rotate: `${s >= 2 ? -70 : -22}deg` }}>
+                            <g className="bake-leaf">
+                              <path d={LEAF_PATH} fill={LEAF[s]} stroke="#2F4A1E" strokeWidth={0.7} />
+                              <path d={LEAF_VEINS} fill="none" stroke="#2F4A1E" strokeWidth={0.6} opacity={0.6} />
+                            </g>
+                            </g>
+                          </g>
+                        )}
                       </g>
                     </g>
-                  </g>
-                  {s < 4 && <path className="bake-pon" d="M244 210 q-7 10 0 20 M234 202 q-11 18 0 36" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />}
-                </g>
-              </g>
 
-              {s === 4 && (
-                <g>
-                  {[0, 1, 2].map((i) => (
-                    <path key={i} className="bake-last-pon" d="M250 196 q-14 28 0 56" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" style={{ '--i': i } as CSSProperties} />
-                  ))}
-                  <ellipse cx="116" cy="299" rx="22" ry="3" fill="#E8DFC8" opacity={0.6} />
-                  <g className="bake-roll" style={{ '--fx': '280px' } as CSSProperties}>
-                    <g transform="translate(140 276) rotate(-96) translate(-420 -266)">{bottle}</g>
-                  </g>
-                  <g className="bake-leaf-fall">
-                    <g transform="translate(500 296) rotate(80)">
-                      <path d={LEAF_PATH} fill={LEAF[4]} stroke="#2F4A1E" strokeWidth={0.7} />
+                    {leg(0, fur, DARK)}
+
+                    <g className="bake-arm">
+                      <path d={UPPER_ARM} fill={DARK} stroke="#000000" strokeWidth={0.6} strokeOpacity={0.4} />
+                      <path d={UPPER_ARM} fill={def.url('bake-limb')} />
+                      <path d="M300 166 Q293 182 291 196 M308 172 Q302 186 296 198" fill="none" stroke="#B9A58A" strokeWidth={0.6} opacity={0.35} />
+                      <g className="bake-elbow">
+                        <path d={FOREARM} fill={DARK} stroke="#000000" strokeWidth={0.6} strokeOpacity={0.4} />
+                        <path d={FOREARM} fill={def.url('bake-limb')} />
+                        <g className="bake-paw">
+                          <path d={PAW} fill={DARK} stroke="#000000" strokeWidth={0.6} strokeOpacity={0.4} />
+                          <path d="M254 229 q-1 3 1 5.5 M258 234 q-1 3 1.5 5 M263 236 q0 3 2.5 4" fill="none" stroke="#000000" strokeWidth={0.8} strokeLinecap="round" opacity={0.6} />
+                        </g>
+                      </g>
                     </g>
+                    {s < 4 && <path className="bake-pon" d="M244 210 q-7 10 0 20 M234 202 q-11 18 0 36" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" />}
                   </g>
-                  {[[318, 140, 34], [290, 170, 26], [352, 120, 28], [336, 196, 30], [300, 110, 22]].map(([x, y, r], i) => (
-                    <circle key={i} className="bake-poof" cx={x} cy={y} r={r} fill="url(#bake-smoke)" style={{ animationDelay: `${0.4 + i * 0.06}s` }} />
-                  ))}
                 </g>
-              )}
-            </g>,
-          )}
-        </g>
-      </Track>
-      </g>}
-    </svg>
+
+                {s === 4 && (
+                  <g>
+                    {[0, 1, 2].map((i) => (
+                      <path key={i} className="bake-last-pon" d="M250 196 q-14 28 0 56" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" style={{ '--i': i } as CSSProperties} />
+                    ))}
+                    <ellipse cx="116" cy="299" rx="22" ry="3" fill="#E8DFC8" opacity={0.6} />
+                    <g className="bake-roll" style={{ '--fx': '280px' } as CSSProperties}>
+                      <g transform="translate(140 276) rotate(-96) translate(-420 -266)">{bottle}</g>
+                    </g>
+                    <g className="bake-leaf-fall">
+                      <g transform="translate(500 296) rotate(80)">
+                        <path d={LEAF_PATH} fill={LEAF[4]} stroke="#2F4A1E" strokeWidth={0.7} />
+                      </g>
+                    </g>
+                    {[[318, 140, 34], [290, 170, 26], [352, 120, 28], [336, 196, 30], [300, 110, 22]].map(([x, y, r], i) => (
+                      <circle key={i} className="bake-poof" cx={x} cy={y} r={r} fill={def.url('bake-smoke')} style={{ animationDelay: `${0.4 + i * 0.06}s` }} />
+                    ))}
+                  </g>
+                )}
+              </g>,
+            )}
+          </g>
+        </Track>
+        </g>}
+      </svg>
+    </DefsScope.Provider>
   )
 }

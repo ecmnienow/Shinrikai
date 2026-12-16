@@ -1,5 +1,5 @@
 import { useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import { at, Censored, curveOf, frame, fringe, furStrokes, noise, num, pathOf, pt, STILL, type Pt, type Shape } from './art'
+import { at, Censored, curveOf, DefsScope, frame, fringe, furStrokes, noise, num, pathOf, pt, scoped, STILL, useDef, useScope, type Pt, type Shape } from './art'
 import { useTurnOn } from './BakeDanuki'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Face, FACES, type FacePalette } from './Face'
@@ -203,12 +203,13 @@ function Fur({ part, fill, form }: { part: { band: string; wisps: string }; fill
 
 // As patas do lado de lá são as mesmas, deslocadas (dx, dy) e na cor da sombra.
 function Leg({ kind, part, fill, dx = 0, dy = 0 }: { kind: 'front' | 'hind'; part: LegPart; fill: string; dx?: number; dy?: number }) {
+  const def = useDef()
   return (
     <g className={`kitsune-leg ${kind}`} style={{ transformOrigin: `${part.origin[0] + dx}px ${part.origin[1] + dy}px` }}>
       <g transform={dx || dy ? `translate(${dx} ${dy})` : undefined}>
         <path d={part.d} fill={fill} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-        <path d={part.d} fill="url(#kitsune-limb)" />
-        <path d={part.d} fill="url(#kitsune-stocking)" />
+        <path d={part.d} fill={def.url('kitsune-limb')} />
+        <path d={part.d} fill={def.url('kitsune-stocking')} />
         <path d={part.strands} fill="none" stroke="#FFFFFF" strokeWidth={0.6} opacity={0.4} />
         <path d={part.toes} fill="none" stroke="#5E5047" strokeWidth={0.8} strokeLinecap="round" opacity={0.7} />
       </g>
@@ -368,9 +369,10 @@ const GLANDS = [18, 64, 112, 158, 206, 248, 292, 334]
 // no decote: cintura com sombra, clavículas, seios com volume, prega de baixo, aréola e mamilo no ponto NIPPLE (o
 // mesmo que marca o kimono), o vale entre eles e o umbigo.
 function Teat({ at: [x, y], k }: { at: Pt; k: number }) {
+  const def = useDef()
   return (
     <g>
-      <ellipse cx={x} cy={y} rx="7.4" ry="7" fill="url(#nogi-areola)" />
+      <ellipse cx={x} cy={y} rx="7.4" ry="7" fill={def.url('nogi-areola')} />
       <ellipse cx={x} cy={y} rx="4.8" ry="4.6" fill="none" stroke={AREOLA[0]} strokeWidth={0.4} strokeDasharray="0.4 1.1" opacity={0.22} />
       {GLANDS.map((a) => {
         const r = 4.8 + 1.8 * noise(a + k * 7)
@@ -379,7 +381,7 @@ function Teat({ at: [x, y], k }: { at: Pt; k: number }) {
         return <circle key={a} cx={num(gx)} cy={num(gy)} r={num(0.26 + 0.14 * noise(a + 3))} fill={AREOLA[0]} opacity={0.45} />
       })}
       <circle cx={x + 0.4} cy={y + 0.5} r="2.2" fill="#873c3f" opacity={0.3} />
-      <circle cx={x} cy={y} r="2" fill="url(#nogi-nipple)" />
+      <circle cx={x} cy={y} r="2" fill={def.url('nogi-nipple')} />
       <path d={`M${num(x - 1.5)} ${num(y + 0.7)}Q${x} ${num(y + 1.7)} ${num(x + 1.5)} ${num(y + 0.7)}`} fill="none" stroke={TEAT[2]} strokeWidth={0.35} opacity={0.4} />
       <circle cx={x - 0.7} cy={y - 0.7} r="0.7" fill="#fad7d4" opacity={0.65} />
       <circle cx={x + 0.8} cy={y - 1} r="0.3" fill="#FFFFFF" opacity={0.8} />
@@ -391,17 +393,18 @@ function Teat({ at: [x, y], k }: { at: Pt; k: number }) {
 // por cima do tronco, a pele é contínua com o peito; o volume vem do mesmo degradê do decote (nogi-bust), da luz no alto,
 // da prega e da sombra macia embaixo.
 function BareBreast({ c, side, k, under = true }: { c: Pt; side: number; k: number; under?: boolean }) {
+  const def = useDef()
   const censored = useContext(Censored)
   return (
     <g>
       <Mound c={c} side={side}>
-        {under && <ellipse cx={c[0] + side * 2} cy={c[1] + 21} rx="15" ry="4.5" fill="url(#nogi-under)" />}
+        {under && <ellipse cx={c[0] + side * 2} cy={c[1] + 21} rx="15" ry="4.5" fill={def.url('nogi-under')} />}
         {/* O alto do seio some no peito (nogi-breast-top), como no decote: só a metade de baixo tem volume e contorno. */}
-        <g mask="url(#nogi-breast-top)">
+        <g mask={def.url('nogi-breast-top')}>
           <path d={breast(c, side)} fill={WOMAN_SKIN} />
-          <path d={breast(c, side)} fill="url(#nogi-bust)" />
+          <path d={breast(c, side)} fill={def.url('nogi-bust')} />
         </g>
-        <ellipse cx={c[0] - side * 4} cy={c[1] - 2} rx="7" ry="5" fill="url(#nogi-highlight)" opacity={0.3} />
+        <ellipse cx={c[0] - side * 4} cy={c[1] - 2} rx="7" ry="5" fill={def.url('nogi-highlight')} opacity={0.3} />
         <ellipse cx={c[0] + side * -9} cy={c[1] - 5} rx="1.4" ry="5" fill={GLOW} opacity={0.28} transform={`rotate(${side * 14} ${c[0] + side * -9} ${c[1] - 5})`} />
         <path d={crease(c, side)} fill="none" stroke="#A86A5E" strokeWidth={0.8} strokeLinecap="round" opacity={0.45} />
         {k === 0 && <circle cx={MOLE[0]} cy={MOLE[1]} r="0.6" fill="#5A3A34" opacity={0.75} />}
@@ -414,6 +417,7 @@ function BareBreast({ c, side, k, under = true }: { c: Pt; side: number; k: numb
 // Braço de lá, pendente na manga, com a mão no quadril: fica na frente do tronco (a manga sai do ombro) e atrás do seio,
 // cujo contorno é redesenhado por cima dela onde os dois se cruzam.
 function FarArm() {
+  const def = useDef()
   const [c, side] = BUST[1]
   return (
     <>
@@ -423,17 +427,17 @@ function FarArm() {
             sobe junto e aqui fica só a do braço. */}
         <g className="nogitsune-hip-hand">
           <path d={SLEEVE_BACK} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
-          <path d={SLEEVE_BACK} fill="url(#nogi-sleeve)" />
+          <path d={SLEEVE_BACK} fill={def.url('nogi-sleeve')} />
           <path d="M409 236C400 236 392 230 389 218" fill="none" stroke={VERMILION} strokeWidth={2.4} />
         </g>
         {['tuck', 'clutch'].map((gesture) => (
-          <g key={gesture} className={`nogitsune-${gesture}-arm`} clipPath={`url(#nogi-${gesture}-upper-clip)`}>
+          <g key={gesture} className={`nogitsune-${gesture}-arm`} clipPath={def.url(`nogi-${gesture}-upper-clip`)}>
             <path d={SLEEVE_BACK} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
-            <path d={SLEEVE_BACK} fill="url(#nogi-sleeve)" />
+            <path d={SLEEVE_BACK} fill={def.url('nogi-sleeve')} />
           </g>
         ))}
       </g>
-      <g clipPath="url(#nogi-sleeve-back-clip)">
+      <g clipPath={def.url('nogi-sleeve-back-clip')}>
         <g className="bust"><BreastEdge c={c} side={side} /></g>
       </g>
     </>
@@ -454,6 +458,7 @@ function Areola({ c, side, children }: { c: Pt; side: number; children: ReactNod
 const BreastEdge = ({ c, side }: { c: Pt; side: number }) => <Mound c={c} side={side}><path d={breast(c, side)} fill={WOMAN_SKIN} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} /></Mound>
 
 function HiddenTorso({ farArm }: { farArm: boolean }) {
+  const def = useDef()
   return (
     <g>
       <g className="bust">
@@ -463,9 +468,9 @@ function HiddenTorso({ farArm }: { farArm: boolean }) {
       <path d={TORSO_SIDES} fill="none" stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
       {/* A mesma sombra entra de novo na bacia (nogi-pelvis-clip), que fica por cima: as duas casam na emenda. A luz
           quente da lanterna bate do lado de cá e a do luar no alto dos ombros. */}
-      <g clipPath="url(#nogi-bare-torso-clip)">
+      <g clipPath={def.url('nogi-bare-torso-clip')}>
         <SkinShade d={BODY_EDGE} />
-        <rect x="330" y="112" width="34" height="96" fill="url(#nogi-warm)" />
+        <rect x="330" y="112" width="34" height="96" fill={def.url('nogi-warm')} />
         <ellipse cx="341" cy="123" rx="4" ry="1.6" fill={GLOW} opacity={0.3} />
         <ellipse cx="383" cy="123" rx="4" ry="1.6" fill={GLOW} opacity={0.3} />
       </g>
@@ -481,12 +486,13 @@ function HiddenTorso({ farArm }: { farArm: boolean }) {
 // Corpo inteiro sob o kimono: o tronco, a bacia embaixo das coxas (a borda dela some sob elas), as duas pernas e, por
 // cima, o púbis nu ou, censurada, o susoyoke.
 function HiddenBody({ atlas = false }: { atlas?: boolean }) {
+  const def = useDef()
   const censored = useContext(Censored)
   return (
     <g className="nogitsune-hidden-body">
       <HiddenTorso farArm={!atlas} />
       <path d={PELVIS} fill={WOMAN_SKIN} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
-      <g clipPath="url(#nogi-pelvis-clip)"><SkinShade d={BODY_EDGE} /></g>
+      <g clipPath={def.url('nogi-pelvis-clip')}><SkinShade d={BODY_EDGE} /></g>
       {/* Depois da bacia, que começa logo acima do umbigo e o cobria. */}
       <Belly bare />
       <FarLeg barefoot={atlas} />
@@ -494,14 +500,14 @@ function HiddenBody({ atlas = false }: { atlas?: boolean }) {
       {censored ? (
         <g>
           <path d={SUSOYOKE} fill="#F7F4F8" stroke="#BDB6CC" strokeWidth={0.5} />
-          <path d={SUSOYOKE} fill="url(#nogi-limb)" opacity={0.35} />
+          <path d={SUSOYOKE} fill={def.url('nogi-limb')} opacity={0.35} />
           <path d={SUSOYOKE_FOLDS} fill="none" stroke="#BDB6CC" strokeWidth={0.5} strokeLinecap="round" opacity={0.7} />
           <path d={SUSOYOKE_OVERLAP} fill="none" stroke="#A9A2BE" strokeWidth={0.6} />
           <path d={SUSOYOKE_HEM} fill="none" stroke={VERMILION} strokeWidth={2} />
         </g>
       ) : (
         <g>
-          <ellipse cx="362" cy="199" rx="9" ry="4.6" fill="url(#nogi-highlight)" opacity={0.35} />
+          <ellipse cx="362" cy="199" rx="9" ry="4.6" fill={def.url('nogi-highlight')} opacity={0.35} />
           <path d={GROIN} fill="none" stroke="#A86A5E" strokeWidth={1.6} strokeLinecap="round" opacity={0.12} />
           <path d={LABIA_SIDES} fill="none" stroke="#A86A5E" strokeWidth={0.9} strokeLinecap="round" opacity={0.22} />
           <ellipse cx="360.2" cy="206.4" rx="0.9" ry="2.2" fill={GLOW} opacity={0.45} />
@@ -523,24 +529,25 @@ function HiddenBody({ atlas = false }: { atlas?: boolean }) {
 // Perna com volume: degradê, brilho na coxa e na canela, sombra do lado de dentro, as linhas do joelho ao pé, unhas
 // vermelhas, a tira do geta e uma tornozeleira de cordão com o guizo de Inari.
 // barefoot (atlas): sem a tira do geta e sem esmalte.
-const SkinShade = ({ d }: { d: string }) => <path d={d} fill="none" stroke="#A86A5E" strokeWidth={7} opacity={0.3} filter="url(#nogi-soft)" />
+const SkinShade = ({ d }: { d: string }) => <path d={d} fill="none" stroke="#A86A5E" strokeWidth={7} opacity={0.3} filter={useDef().url('nogi-soft')} />
 
 function WomanLeg({ bare = false, barefoot = false }: { bare?: boolean; barefoot?: boolean }) {
+  const def = useDef()
   return (
     <g className="nogitsune-woman-leg">
       {/* Contorno aberto no topo da coxa, a emenda com a bacia: o de dentro começa no gancho. */}
       <path d={LEG} fill={WOMAN_SKIN} />
       <path d={LEG_EDGE} fill="none" stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
-      <g clipPath="url(#nogi-leg-clip)">
+      <g clipPath={def.url('nogi-leg-clip')}>
         <SkinShade d={LEG_SHADE} />
-        <ellipse cx="341" cy="220" rx="4.4" ry="15" fill="url(#nogi-highlight)" opacity={0.5} transform="rotate(4 341 220)" />
-        <ellipse cx="343" cy="242" rx="2.4" ry="2.8" fill="url(#nogi-highlight)" opacity={0.55} />
-        <ellipse cx="337.6" cy="263" rx="1.8" ry="13" fill="url(#nogi-highlight)" opacity={0.5} transform="rotate(24 337.6 263)" />
+        <ellipse cx="341" cy="220" rx="4.4" ry="15" fill={def.url('nogi-highlight')} opacity={0.5} transform="rotate(4 341 220)" />
+        <ellipse cx="343" cy="242" rx="2.4" ry="2.8" fill={def.url('nogi-highlight')} opacity={0.55} />
+        <ellipse cx="337.6" cy="263" rx="1.8" ry="13" fill={def.url('nogi-highlight')} opacity={0.5} transform="rotate(24 337.6 263)" />
         <path d="M359 211C357.6 220 355 229 351.4 237" fill="none" stroke="#A86A5E" strokeWidth={4} strokeLinecap="round" opacity={0.14} />
         {/* Quadril e coxa: a sombra do lado de fora, onde o glúteo e o trocânter arredondam o contorno, a luz no músculo da
             frente acima do joelho e a covinha de dentro, logo acima dele. */}
         <path d="M333.6 199C332.6 207 332.8 216 334.2 225" fill="none" stroke="#A86A5E" strokeWidth={3.4} strokeLinecap="round" opacity={0.12} />
-        <ellipse cx="339" cy="233.4" rx="2" ry="5" fill="url(#nogi-highlight)" opacity={0.35} transform="rotate(-8 339 233.4)" />
+        <ellipse cx="339" cy="233.4" rx="2" ry="5" fill={def.url('nogi-highlight')} opacity={0.35} transform="rotate(-8 339 233.4)" />
         <ellipse cx="347.4" cy="236.6" rx="1.8" ry="3" fill="#A86A5E" opacity={0.05} transform="rotate(20 347.4 236.6)" />
       </g>
       <path d={LEG_LINES} fill="none" stroke="#B08A80" strokeWidth={0.6} strokeLinecap="round" opacity={0.7} />
@@ -645,12 +652,13 @@ const GOOSEBUMPS: Pt[] = Array.from({ length: 34 }, (_, i): Pt => [348 + 28 * no
 // Peito e barriga, iguais no decote e nua: clavículas, fúrcula, a covinha do esterno e o rubor do colo; o vale entre os
 // seios, a luz na barriga, as últimas costelas e o umbigo.
 function Chest() {
+  const def = useDef()
   return (
     <g fill="none" stroke="#A86A5E" strokeLinecap="round">
       <path d={CLAVICLES} strokeWidth={0.7} opacity={0.4} />
       <path d={NOTCH} fill="#A86A5E" stroke="none" opacity={0.3} />
       <path d="M356 122Q359 126 362 122" strokeWidth={0.7} opacity={0.4} />
-      <ellipse cx="362" cy="141" rx="16" ry="10" fill="url(#nogi-blush)" stroke="none" />
+      <ellipse cx="362" cy="141" rx="16" ry="10" fill={def.url('nogi-blush')} stroke="none" />
     </g>
   )
 }
@@ -681,12 +689,13 @@ export function Throat() {
 }
 
 function Torso() {
+  const def = useDef()
   return (
     <g>
       <path d={BODY} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
-      <path d={BODY} fill="url(#nogi-cloth)" />
+      <path d={BODY} fill={def.url('nogi-cloth')} />
       <path d={WAIST_SHADE} fill="#5A4E5E" opacity={0.16} />
-      <g clipPath="url(#nogi-torso-clip)">
+      <g clipPath={def.url('nogi-torso-clip')}>
         <path d={MOTIF(MOTIFS[8][0], MOTIFS[8][1])} fill="#6FA8F0" opacity={0.7} />
       </g>
     </g>
@@ -696,6 +705,7 @@ function Torso() {
 // Seios cobertos pelo kimono: o tecido segue a forma (sem aro em cima, que se funde ao peito), o volume vem do degradê,
 // das dobras de tensão e da prega de baixo, e cada um faz sombra no tronco.
 function CoveredBreast({ c, side, k, under = true }: { c: Pt; side: number; k: number; under?: boolean }) {
+  const def = useDef()
   const n = NIPPLE(c, side)
   const censored = useContext(Censored)
   return (
@@ -703,15 +713,15 @@ function CoveredBreast({ c, side, k, under = true }: { c: Pt; side: number; k: n
       <Mound c={c} side={side}>
       {under && <ellipse cx={c[0] + side * 2} cy={c[1] + 21} rx="15" ry="4.5" fill="#5A4E5E" opacity={0.2} />}
       <path d={breast(c, side)} fill={KIMONO} />
-      <path d={breast(c, side)} fill="url(#nogi-bust-cloth)" />
-      <ellipse cx={c[0] - side * 4} cy={c[1] - 6} rx="9" ry="6" fill="url(#nogi-highlight)" opacity={0.6} />
+      <path d={breast(c, side)} fill={def.url('nogi-bust-cloth')} />
+      <ellipse cx={c[0] - side * 4} cy={c[1] - 6} rx="9" ry="6" fill={def.url('nogi-highlight')} opacity={0.6} />
       <path d={pull(c, side)} fill="none" stroke="#5A4E5E" strokeWidth={0.7} strokeLinecap="round" opacity={0.3} />
       <path d={crease(c, side)} fill="none" stroke="#5A4E5E" strokeWidth={0.9} strokeLinecap="round" opacity={0.45} />
       {/* O mamilo marca o tecido fino (no ponto dele na Nure-onna): luz em cima, sombra embaixo e duas pregas curtas. */}
       {!censored && (
         <>
       <ellipse cx={n[0] + side * 0.6} cy={n[1] + 2.6} rx="1.8" ry="1" fill="#5A4E5E" opacity={0.16} />
-      <ellipse cx={n[0]} cy={n[1]} rx="2.2" ry="1.4" fill="url(#nogi-highlight)" opacity={0.7} />
+      <ellipse cx={n[0]} cy={n[1]} rx="2.2" ry="1.4" fill={def.url('nogi-highlight')} opacity={0.7} />
       <path d={`M${num(n[0] + side * 1.4)} ${num(n[1] + 1.6)}q${side * 2.4} 1 ${side * 4} 3.4M${num(n[0] - side * 1.4)} ${num(n[1] + 2)}q${side * -1.2} 1.6 ${side * -1.6} 3.6`} fill="none" stroke="#5A4E5E" strokeWidth={0.5} strokeLinecap="round" opacity={0.22} />
         </>
       )}
@@ -732,9 +742,10 @@ function Bust() {
 const SLEEVE_REACH = mapPath(SLEEVE, ([x, y]) => [x + 0.8, y])
 
 function FrontBreast() {
+  const def = useDef()
   const [c, side] = BUST[0]
   return (
-    <g clipPath="url(#nogi-sleeve-clip)">
+    <g clipPath={def.url('nogi-sleeve-clip')}>
       <g className="bust">
         <BreastEdge c={c} side={side} />
         <BareBreast c={c} side={side} k={0} under={false} />
@@ -747,18 +758,19 @@ function FrontBreast() {
 // Pele à mostra no decote: a encosta de dentro de cada seio com o mesmo volume deles, o vale, as clavículas, a barriga e o
 // umbigo; a gola por cima, com o vivo branco.
 function Neckline({ wide = false }: { wide?: boolean }) {
+  const def = useDef()
   const lapels = wide ? LAPELS_WIDE : LAPELS
   return (
     <g>
       <path d={wide ? OPEN_WIDE : OPEN} fill={WOMAN_SKIN} />
-      <g clipPath={`url(#nogi-open${wide ? '-wide' : ''}-clip)`}>
-        <rect x="340" y="112" width="40" height="24" fill="url(#nogi-neck)" />
+      <g clipPath={def.url(`nogi-open${wide ? '-wide' : ''}-clip`)}>
+        <rect x="340" y="112" width="40" height="24" fill={def.url('nogi-neck')} />
         <Chest />
         <g className="bust">
           {BUST.map(([c, side], k) => (
             <g key={k} className="nogitsune-jiggle" style={{ animationDelay: `${k * 0.08}s` }}>
               <Mound c={c} side={side}>
-                <path d={breast(c, side)} fill="url(#nogi-bust)" />
+                <path d={breast(c, side)} fill={def.url('nogi-bust')} />
                 <path d={crease(c, side)} fill="none" stroke="#A86A5E" strokeWidth={0.8} strokeLinecap="round" opacity={0.45} />
                 {/* Luz no alto da encosta de dentro, onde o seio vira para cima. */}
                 <ellipse cx={c[0] + side * -9} cy={c[1] - 5} rx="1.4" ry="5" fill={GLOW} opacity={0.28} transform={`rotate(${side * 14} ${c[0] + side * -9} ${c[1] - 5})`} />
@@ -767,7 +779,7 @@ function Neckline({ wide = false }: { wide?: boolean }) {
             </g>
           ))}
         </g>
-        <rect x="340" y="166" width="40" height="34" fill="url(#nogi-belly)" />
+        <rect x="340" y="166" width="40" height="34" fill={def.url('nogi-belly')} />
         <Belly />
         {/* Sombra das golas na pele: cai para dentro do decote, rente ao vivo. */}
         <path d={wide ? LAPELS_WIDE : LAPELS} fill="none" stroke="#8A5E62" strokeWidth={4} opacity={0.14} />
@@ -785,10 +797,11 @@ function Neckline({ wide = false }: { wide?: boolean }) {
 }
 
 function ModestNeckline() {
+  const def = useDef()
   return (
     <g>
       <path d={MODEST_OPEN} fill={WOMAN_SKIN} />
-      <path d={MODEST_OPEN} fill="url(#nogi-neck)" />
+      <path d={MODEST_OPEN} fill={def.url('nogi-neck')} />
       <path d={MODEST_LAPELS} fill="none" stroke="#8A5E62" strokeWidth={4} opacity={0.14} />
       <path d={MODEST_LAPELS} fill="none" stroke="#FFFFFF" strokeWidth={1.2} transform="translate(-2.4 0)" />
       <path d={MODEST_LAPELS} fill="none" stroke={VERMILION} strokeWidth={2.4} />
@@ -797,12 +810,13 @@ function ModestNeckline() {
 }
 
 function Sash() {
+  const def = useDef()
   return (
     <g>
-      <path d={KNOT_ENDS} fill="url(#nogi-sash)" stroke="#5E1A10" strokeWidth={0.5} />
-      <path d={SASH} fill="url(#nogi-sash)" stroke="#5E1A10" strokeWidth={0.6} />
+      <path d={KNOT_ENDS} fill={def.url('nogi-sash')} stroke="#5E1A10" strokeWidth={0.5} />
+      <path d={SASH} fill={def.url('nogi-sash')} stroke="#5E1A10" strokeWidth={0.6} />
       <path d={SASH_LINE} fill="none" stroke="#F6C24A" strokeWidth={0.9} opacity={0.8} />
-      <path d={KNOT} fill="url(#nogi-sash)" stroke="#5E1A10" strokeWidth={0.6} />
+      <path d={KNOT} fill={def.url('nogi-sash')} stroke="#5E1A10" strokeWidth={0.6} />
     </g>
   )
 }
@@ -930,6 +944,7 @@ const ATLAS_FACE: FacePalette = { skin: WOMAN_SKIN, lid: '#A9877C', iris: ['#8A6
  * rosto sereno e sem braços, que o atlas desenha na posição anatômica. Censurada, veste o susoyoke e o sarashi.
  */
 export function AtlasWoman() {
+  const def = useDef()
   const root = useRealBody(true)
   const censored = useContext(Censored)
   return (
@@ -939,11 +954,11 @@ export function AtlasWoman() {
       {censored && (
         <g className="bust">
           <path d={SARASHI} fill="#F7F4F8" stroke="#BDB6CC" strokeWidth={0.5} />
-          <path d={SARASHI} fill="url(#nogi-limb)" opacity={0.35} />
+          <path d={SARASHI} fill={def.url('nogi-limb')} opacity={0.35} />
           <path d={SARASHI_FOLDS} fill="none" stroke="#BDB6CC" strokeWidth={0.5} opacity={0.7} />
         </g>
       )}
-      <path d={NOGI_NECK} fill="url(#nogi-neck-skin)" />
+      <path d={NOGI_NECK} fill={def.url('nogi-neck-skin')} />
       <path d={NOGI_NECK_SIDES} fill="none" stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.5} />
       <Throat />
       <g className="kept" transform={HEAD_FIT_REAL}>
@@ -959,70 +974,71 @@ export function AtlasWoman() {
 
 // Degradês e recortes do corpo nu (HiddenBody), também usados pela figura do atlas (AtlasWoman).
 function WomanDefs({ real }: { real: boolean }) {
+  const def = useDef()
   return (
     <>
-      <linearGradient id="nogi-limb" x1="0" y1="0" x2="1" y2="0">
+      <linearGradient id={def.id('nogi-limb')} x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
         <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
         <stop offset="1" stopColor="#A86A5E" stopOpacity={0.3} />
       </linearGradient>
-      <radialGradient id="nogi-areola" cx="50%" cy="50%" r="50%">
+      <radialGradient id={def.id('nogi-areola')} cx="50%" cy="50%" r="50%">
         <stop offset="0%" stopColor={AREOLA[0]} stopOpacity="0.92" />
         <stop offset="55%" stopColor={AREOLA[1]} stopOpacity="0.82" />
         <stop offset="82%" stopColor={AREOLA[2]} stopOpacity="0.48" />
         <stop offset="100%" stopColor={AREOLA[3]} stopOpacity="0" />
       </radialGradient>
-      <radialGradient id="nogi-nipple" cx="42%" cy="38%" r="55%">
+      <radialGradient id={def.id('nogi-nipple')} cx="42%" cy="38%" r="55%">
         <stop offset="0%" stopColor={TEAT[0]} />
         <stop offset="55%" stopColor={TEAT[1]} />
         <stop offset="100%" stopColor={TEAT[2]} />
       </radialGradient>
-      <radialGradient id="nogi-highlight">
+      <radialGradient id={def.id('nogi-highlight')}>
         <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.8} />
         <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
       </radialGradient>
-      <radialGradient id="nogi-bust" cy=".2" r=".85">
+      <radialGradient id={def.id('nogi-bust')} cy=".2" r=".85">
         <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.4} />
         <stop offset=".3" stopColor="#FFFFFF" stopOpacity={0} />
         <stop offset=".65" stopColor="#A86A5E" stopOpacity={0} />
         <stop offset="1" stopColor="#A86A5E" stopOpacity={0.32} />
       </radialGradient>
-      <linearGradient id="nogi-fade-in" x1="0" y1="0" x2="0" y2="1">
+      <linearGradient id={def.id('nogi-fade-in')} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#000000" />
         <stop offset=".42" stopColor="#FFFFFF" />
       </linearGradient>
       {/* Em unidades da caixa de quem usa a máscara: kept, para o mapa do corpo realista não mexer nela. */}
-      <mask id="nogi-breast-top" maskContentUnits="objectBoundingBox"><rect className="kept" width="1" height="1" fill="url(#nogi-fade-in)" /></mask>
-      <linearGradient id="nogi-warm" gradientUnits="userSpaceOnUse" x1="330" y1="0" x2="356" y2="0">
+      <mask id={def.id('nogi-breast-top')} maskContentUnits="objectBoundingBox"><rect className="kept" width="1" height="1" fill={def.url('nogi-fade-in')} /></mask>
+      <linearGradient id={def.id('nogi-warm')} gradientUnits="userSpaceOnUse" x1="330" y1="0" x2="356" y2="0">
         <stop offset="0" stopColor="#FFB070" stopOpacity={0.22} />
         <stop offset="1" stopColor="#FFB070" stopOpacity={0} />
       </linearGradient>
-      <filter id="nogi-soft" x="-30%" y="-10%" width="160%" height="120%"><feGaussianBlur stdDeviation="1.8" /></filter>
-      <radialGradient id="nogi-under">
+      <filter id={def.id('nogi-soft')} x="-30%" y="-10%" width="160%" height="120%"><feGaussianBlur stdDeviation="1.8" /></filter>
+      <radialGradient id={def.id('nogi-under')}>
         <stop offset="0" stopColor="#A86A5E" stopOpacity={0.3} />
         <stop offset="1" stopColor="#A86A5E" stopOpacity={0} />
       </radialGradient>
-      <radialGradient id="nogi-blush">
+      <radialGradient id={def.id('nogi-blush')}>
         <stop offset="0" stopColor="#F08A8E" stopOpacity={0.3} />
         <stop offset="1" stopColor="#F08A8E" stopOpacity={0} />
       </radialGradient>
-      <linearGradient id="nogi-belly" x1="0" y1="0" x2="1" y2="0">
+      <linearGradient id={def.id('nogi-belly')} x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stopColor="#8A5E62" stopOpacity={0.24} />
         <stop offset=".5" stopColor="#8A5E62" stopOpacity={0} />
         <stop offset="1" stopColor="#8A5E62" stopOpacity={0.2} />
       </linearGradient>
-      <linearGradient id="nogi-neck" gradientUnits="userSpaceOnUse" x1="0" y1={real ? 92.4 : 112} x2="0" y2={real ? 111.8 : 134}>
+      <linearGradient id={def.id('nogi-neck')} gradientUnits="userSpaceOnUse" x1="0" y1={real ? 92.4 : 112} x2="0" y2={real ? 111.8 : 134}>
         <stop offset="0" stopColor="#8A5E62" stopOpacity={0.22} />
         <stop offset="1" stopColor="#8A5E62" stopOpacity={0} />
       </linearGradient>
-      <linearGradient id="nogi-neck-skin" x1="0" y1="0" x2="0" y2="1">
+      <linearGradient id={def.id('nogi-neck-skin')} x1="0" y1="0" x2="0" y2="1">
         <stop offset=".53" stopColor="#E0C5BB" />
         <stop offset=".73" stopColor="#E6CDC2" />
         <stop offset="1" stopColor={WOMAN_SKIN} stopOpacity={0} />
       </linearGradient>
-      <clipPath id="nogi-leg-clip" className="nogitsune-woman-leg"><path d={LEG} /></clipPath>
-      <clipPath id="nogi-bare-torso-clip"><path d={HIDDEN_TORSO} /></clipPath>
-      <clipPath id="nogi-pelvis-clip"><path d={PELVIS} /></clipPath>
+      <clipPath id={def.id('nogi-leg-clip')} className="nogitsune-woman-leg"><path d={LEG} /></clipPath>
+      <clipPath id={def.id('nogi-bare-torso-clip')}><path d={HIDDEN_TORSO} /></clipPath>
+      <clipPath id={def.id('nogi-pelvis-clip')}><path d={PELVIS} /></clipPath>
     </>
   )
 }
@@ -1035,6 +1051,7 @@ function WomanDefs({ real }: { real: boolean }) {
  * nuvem.
  */
 function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return'; real: boolean; hit?: number }) {
+  const def = useDef()
   const root = useRealBody(real, true)
   // Censurada, o kimono fica fechado: gola cruzada no pescoço, sem fenda e sem a rajada que abre decote e fenda.
   const censored = useContext(Censored)
@@ -1042,52 +1059,52 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
     <g ref={root} className={`nogitsune bodies ${entry} ${real ? 'real' : ''}`}>
       <defs>
         <WomanDefs real={real} />
-        <linearGradient id="nogi-cloth" x1="0" y1="0" x2="1" y2="0">
+        <linearGradient id={def.id('nogi-cloth')} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.5} />
           <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
           <stop offset="1" stopColor="#5A4E5E" stopOpacity={0.32} />
         </linearGradient>
-        <linearGradient id="nogi-sleeve" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={def.id('nogi-sleeve')} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.4} />
           <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
           <stop offset="1" stopColor="#5A4E5E" stopOpacity={0.3} />
         </linearGradient>
-        <radialGradient id="nogi-bust-cloth" cx=".42" cy=".3" r=".8">
+        <radialGradient id={def.id('nogi-bust-cloth')} cx=".42" cy=".3" r=".8">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.45} />
           <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
           <stop offset=".8" stopColor="#5A4E5E" stopOpacity={0.08} />
           <stop offset="1" stopColor="#5A4E5E" stopOpacity={0.22} />
         </radialGradient>
-        <linearGradient id="nogi-sash" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={def.id('nogi-sash')} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#E86A4E" />
           <stop offset=".5" stopColor={VERMILION} />
           <stop offset="1" stopColor="#7E2216" />
         </linearGradient>
-        <radialGradient id="nogi-lantern" cx=".5" cy=".55" r=".6">
+        <radialGradient id={def.id('nogi-lantern')} cx=".5" cy=".55" r=".6">
           <stop offset="0" stopColor="#E8F6FF" />
           <stop offset=".5" stopColor="#B9DDF6" />
           <stop offset="1" stopColor="#7FA8D0" />
         </radialGradient>
-        <radialGradient id="nogi-glow">
+        <radialGradient id={def.id('nogi-glow')}>
           <stop offset="0" stopColor="#8FD0FF" stopOpacity={0.5} />
           <stop offset="1" stopColor="#8FD0FF" stopOpacity={0} />
         </radialGradient>
-        <radialGradient id="nogi-smoke">
+        <radialGradient id={def.id('nogi-smoke')}>
           <stop offset="0" stopColor="#F2F8FF" stopOpacity={0.95} />
           <stop offset=".55" stopColor="#9CC4EA" stopOpacity={0.55} />
           <stop offset="1" stopColor="#4A6A9A" stopOpacity={0} />
         </radialGradient>
-        <clipPath id="nogi-torso-clip"><path d={BODY} /></clipPath>
-        <clipPath id="nogi-open-clip"><path d={OPEN} /></clipPath>
-        <clipPath id="nogi-open-wide-clip"><path d={OPEN_WIDE} /></clipPath>
+        <clipPath id={def.id('nogi-torso-clip')}><path d={BODY} /></clipPath>
+        <clipPath id={def.id('nogi-open-clip')}><path d={OPEN} /></clipPath>
+        <clipPath id={def.id('nogi-open-wide-clip')}><path d={OPEN_WIDE} /></clipPath>
         {/* A coxa só aparece pela fenda: acima dela a saia a cobre; embaixo o recorte desce até o geta. */}
-        <clipPath id="nogi-slit-clip"><path d={SLIT} /><rect x="300" y="296" width="80" height="14" /></clipPath>
-        <clipPath id="nogi-slit-wide-clip"><path d={SLIT_WIDE} /><rect x="300" y="296" width="136" height="14" /></clipPath>
-        <clipPath id="nogi-knee-clip"><path d={KNEE_CLIP} /></clipPath>
-        <clipPath id="nogi-tuck-upper-clip"><path d={TUCK_UPPER} /></clipPath>
-        <clipPath id="nogi-clutch-upper-clip"><path d={CLUTCH_UPPER} /></clipPath>
-        <clipPath id="nogi-sleeve-back-clip"><path className="nogitsune-far" d={SLEEVE_BACK} /></clipPath>
-        <clipPath id="nogi-sleeve-clip"><path className="nogitsune-sleeve" d={SLEEVE} /><path className="nogitsune-sleeve" d={SLEEVE_REACH} /></clipPath>
+        <clipPath id={def.id('nogi-slit-clip')}><path d={SLIT} /><rect x="300" y="296" width="80" height="14" /></clipPath>
+        <clipPath id={def.id('nogi-slit-wide-clip')}><path d={SLIT_WIDE} /><rect x="300" y="296" width="136" height="14" /></clipPath>
+        <clipPath id={def.id('nogi-knee-clip')}><path d={KNEE_CLIP} /></clipPath>
+        <clipPath id={def.id('nogi-tuck-upper-clip')}><path d={TUCK_UPPER} /></clipPath>
+        <clipPath id={def.id('nogi-clutch-upper-clip')}><path d={CLUTCH_UPPER} /></clipPath>
+        <clipPath id={def.id('nogi-sleeve-back-clip')}><path className="nogitsune-far" d={SLEEVE_BACK} /></clipPath>
+        <clipPath id={def.id('nogi-sleeve-clip')}><path className="nogitsune-sleeve" d={SLEEVE} /><path className="nogitsune-sleeve" d={SLEEVE_REACH} /></clipPath>
       </defs>
 
       <g className="nogitsune-body">
@@ -1108,14 +1125,14 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
         <g className="kept" transform="translate(452 296) rotate(64) scale(.42)">
           <g className="nogitsune-peek">
             <path d={TAIL_SHAPES[2].outline} fill={FUR[0]} stroke={EDGE} strokeWidth={1} strokeOpacity={0.4} />
-            <path d={TAIL_SHAPES[2].outline} fill="url(#kitsune-tail-tip)" />
+            <path d={TAIL_SHAPES[2].outline} fill={def.url('kitsune-tail-tip')} />
           </g>
         </g>
         {entry === 'reveal' && [-30, -10, 10, 30, 50].map((angle, i) => (
           <g key={angle} className="kept" transform={`translate(404 220) rotate(${angle}) scale(.62)`}>
             <g className="nogitsune-tail" style={{ animationDelay: `${0.5 + i * 0.08}s` }}>
               <path d={TAIL_SHAPES[i % 3].outline} fill={FUR[0]} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.4} />
-              <path d={TAIL_SHAPES[i % 3].outline} fill="url(#kitsune-tail-tip)" />
+              <path d={TAIL_SHAPES[i % 3].outline} fill={def.url('kitsune-tail-tip')} />
             </g>
           </g>
         ))}
@@ -1123,13 +1140,13 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
         <g className="nogitsune-hair"><Locks frames={BACK_LOCKS} /></g>
 
 
-        {!censored && <ellipse className="nogitsune-backlight" cx="362" cy="214" rx="56" ry="92" fill="url(#nogi-glow)" />}
+        {!censored && <ellipse className="nogitsune-backlight" cx="362" cy="214" rx="56" ry="92" fill={def.url('nogi-glow')} />}
         <HiddenBody />
         {/* garment: camadas do kimono, que a página de criaturas esconde para mostrar o corpo (HiddenBody). */}
         <g className="garment">
           {/* Sem censura, a seda fica fina contra a luz de vez em quando e mostra a silhueta das pernas (nogitsune-sheer). */}
           <path className={censored ? undefined : 'nogitsune-sheer'} d={SKIRT} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
-          <path d={SKIRT} fill="url(#nogi-cloth)" />
+          <path d={SKIRT} fill={def.url('nogi-cloth')} />
           <path d={SKIRT_FOLDS} fill="none" stroke="#5A4E5E" strokeWidth={0.8} opacity={0.3} />
           {/* O tecido esticado no quadril pega luz na curva de cada lado, logo abaixo da faixa. */}
           <path d={HIP_LIGHT} fill="none" stroke="#FFFFFF" strokeWidth={1.4} strokeLinecap="round" opacity={0.55} />
@@ -1138,7 +1155,7 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
             <>
               <path d={SLIT} fill="#7A2A20" />
               <path d={SLIT} fill="#000000" opacity={0.25} />
-              <g clipPath="url(#nogi-slit-clip)"><WomanLeg /></g>
+              <g clipPath={def.url('nogi-slit-clip')}><WomanLeg /></g>
             </>
           )}
         </g>
@@ -1146,12 +1163,12 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
         <path d="M300 301H334V303.8H300Z M304 303.8H309V306H304Z M326 303.8H331V306H326Z" fill="#8A6A48" stroke="#4A3826" strokeWidth={0.4} />
         <g className="garment">
           <path className={censored ? undefined : 'nogitsune-sheer'} d={FLAP} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
-          <path d={FLAP} fill="url(#nogi-cloth)" />
+          <path d={FLAP} fill={def.url('nogi-cloth')} />
           {!censored && (
             <>
               <path d={SLIT_EDGE} fill="none" stroke={VERMILION} strokeWidth={3} />
               <path d={SLIT_BACK} fill="none" stroke={VERMILION} strokeWidth={2} opacity={0.8} />
-              <g clipPath="url(#nogi-knee-clip)"><WomanLeg /></g>
+              <g clipPath={def.url('nogi-knee-clip')}><WomanLeg /></g>
             </>
           )}
           <g fill="#6FA8F0" opacity={0.7}>
@@ -1161,7 +1178,7 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
         {!censored && <g className="nogitsune-slit-wide garment">
           <path d={SLIT_WIDE} fill="#7A2A20" />
           <path d={SLIT_WIDE} fill="#000000" opacity={0.25} />
-          <g clipPath="url(#nogi-slit-wide-clip)">
+          <g clipPath={def.url('nogi-slit-wide-clip')}>
             <FarLeg />
           </g>
           <path d={BACK_LINING} fill="#9E3426" />
@@ -1169,26 +1186,26 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
           {/* A aba tremula no ar enquanto a fenda está aberta. */}
           <g className="nogitsune-skirt-flutter">
             <path d={FLAP_WIDE} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
-            <path d={FLAP_WIDE} fill="url(#nogi-cloth)" />
+            <path d={FLAP_WIDE} fill={def.url('nogi-cloth')} />
             <path d={FLAP_FOLDS} fill="none" stroke="#5A4E5E" strokeWidth={0.8} opacity={0.35} />
             <path d={FLAP_LINING} fill="#9E3426" />
             <path d={SLIT_EDGE_WIDE} fill="none" stroke={VERMILION} strokeWidth={3} />
             <path d="M278 294C286 296 300 299 312 300" fill="none" stroke={VERMILION} strokeWidth={3.2} />
           </g>
-          <g clipPath="url(#nogi-slit-wide-clip)"><WomanLeg /></g>
-          <g clipPath="url(#nogi-knee-clip)"><WomanLeg /></g>
+          <g clipPath={def.url('nogi-slit-wide-clip')}><WomanLeg /></g>
+          <g clipPath={def.url('nogi-knee-clip')}><WomanLeg /></g>
         </g>}
 
         {WISPS.map(([x, y], i) => (
           <g key={x} className="kept" transform={`translate(${x} ${y}) scale(.3)`}>
             <g className="kitsune-flame" style={{ animationDelay: `${-i * 1.1}s` }}>
-              <circle cy="2" r="30" fill="url(#kitsune-flame-glow)" />
-              {FLAME_STILL.map((d, j) => <path key={j} d={d} fill={`url(#kitsune-flame-${j})`} transform={FLAME_LAYERS[j].fit} />)}
+              <circle cy="2" r="30" fill={def.url('kitsune-flame-glow')} />
+              {FLAME_STILL.map((d, j) => <path key={j} d={d} fill={def.url(`kitsune-flame-${j}`)} transform={FLAME_LAYERS[j].fit} />)}
             </g>
           </g>
         ))}
 
-        <path d={NOGI_NECK} fill="url(#nogi-neck-skin)" />
+        <path d={NOGI_NECK} fill={def.url('nogi-neck-skin')} />
         <path d={NOGI_NECK_SIDES} fill="none" stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.5} />
         <Throat />
         <g className="garment">
@@ -1200,9 +1217,9 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
         {!censored && (
           <g className="nogitsune-slip garment" style={slipOpen(real)}>
             {/* A pele e o seio só aparecem dentro da abertura; a borda vermelha é desenhada por cima, no contorno dela. */}
-            <clipPath id="nogi-slip-open"><path className="kept nogitsune-open" /></clipPath>
+            <clipPath id={def.id('nogi-slip-open')}><path className="kept nogitsune-open" /></clipPath>
             <path className="kept nogitsune-open" fill={WOMAN_SKIN} />
-            <g clipPath="url(#nogi-slip-open)">
+            <g clipPath={def.url('nogi-slip-open')}>
               <path d={CLAVICLES} fill="none" stroke="#A86A5E" strokeWidth={0.7} strokeLinecap="round" opacity={0.4} />
               <ellipse cx="385" cy="123.6" rx="4" ry="1.6" fill={GLOW} opacity={0.35} />
               <g className="bust"><BareBreast c={BUST[1][0]} side={BUST[1][1]} k={1} /></g>
@@ -1224,7 +1241,7 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
           {/* Sombra do antebraço no peito, para a manga branca se destacar do kimono. */}
           <path d={CLUTCH_SLEEVE} transform="translate(-3 4)" fill="#2E2638" opacity={0.28} />
           <path d={CLUTCH_SLEEVE} fill="#DCE0EA" stroke="#6E6478" strokeWidth={1} />
-          <path d={CLUTCH_SLEEVE} fill="url(#nogi-sleeve)" />
+          <path d={CLUTCH_SLEEVE} fill={def.url('nogi-sleeve')} />
           <path d="M380 152L410 180M386 166C384 180 386 192 392 200M398 176C396 186 398 194 402 198" fill="none" stroke="#5A4E5E" strokeWidth={0.8} opacity={0.45} />
           <path d={CLUTCH_HEM} fill="none" stroke={VERMILION} strokeWidth={2.4} />
           <g className="rigid" transform={CLUTCH_HAND}><g className="nogitsune-palm"><Hand skin={WOMAN_SKIN} /></g></g>
@@ -1238,7 +1255,7 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
               <g className="nogitsune-ears">
                 <path d={FAR_EAR_W} fill="#DCD6E2" stroke={EDGE} strokeWidth={0.6} />
                 <path d={NEAR_EAR} fill={HAIR} stroke={EDGE} strokeWidth={0.6} />
-                <path d={NEAR_EAR_INNER} fill="url(#kitsune-ear)" />
+                <path d={NEAR_EAR_INNER} fill={def.url('kitsune-ear')} />
               </g>
             )}
             <Face shape={FACES[5]} palette={WOMAN_FACE} expression="sultry" id="nogi-face" />
@@ -1252,8 +1269,8 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
             {/* Golpe recebido: as bochechas coram e o rubor some devagar (key remonta a cada golpe). */}
             {hit !== undefined && (
               <g key={hit} className="nogitsune-flush">
-                <ellipse cx="360.7" cy="91" rx="7.4" ry="3.4" fill="url(#nogi-blush)" />
-                <ellipse cx="344" cy="91" rx="4" ry="2.6" fill="url(#nogi-blush)" />
+                <ellipse cx="360.7" cy="91" rx="7.4" ry="3.4" fill={def.url('nogi-blush')} />
+                <ellipse cx="344" cy="91" rx="4" ry="2.6" fill={def.url('nogi-blush')} />
               </g>
             )}
             {entry === 'reveal' && <g className="nogitsune-gasp"><Face shape={FACES[5]} palette={WOMAN_FACE} expression="gasp" slit id="nogi-gasp" /></g>}
@@ -1283,7 +1300,7 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
 
         <g className="nogitsune-tuck">
           <path d={TUCK_SLEEVE} fill="#DCE0EA" stroke="#6E6478" strokeWidth={1} />
-          <path d={TUCK_SLEEVE} fill="url(#nogi-sleeve)" />
+          <path d={TUCK_SLEEVE} fill={def.url('nogi-sleeve')} />
           <path d={TUCK_HEM} fill="none" stroke={VERMILION} strokeWidth={2.4} />
           <path d={TUCK_LOCK} fill="none" stroke={HAIR} strokeWidth={1.8} strokeLinecap="round" />
           <path d={TUCK_LOCK} fill="none" stroke={HAIR_SHEEN} strokeWidth={0.5} strokeLinecap="round" opacity={0.7} />
@@ -1296,10 +1313,10 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
           <path d="M250 147L212 110" stroke="#6A4A2F" strokeWidth={2.2} strokeLinecap="round" />
           <g className="rigid" transform="translate(212 110)">
             <g className="nogitsune-lantern-gust"><g className="nogitsune-lantern">
-              <circle cy="26" r="34" fill="url(#nogi-glow)" />
+              <circle cy="26" r="34" fill={def.url('nogi-glow')} />
               <path d="M0 0V8" stroke="#2A2018" strokeWidth={0.8} />
               <rect x="-7" y="8" width="14" height="3.4" rx="1" fill="#1E1614" />
-              <path d="M-7 11.4C-13 16 -13 34 -7 38.6H7C13 34 13 16 7 11.4Z" fill="url(#nogi-lantern)" stroke="#7FA8D0" strokeWidth={0.5} />
+              <path d="M-7 11.4C-13 16 -13 34 -7 38.6H7C13 34 13 16 7 11.4Z" fill={def.url('nogi-lantern')} stroke="#7FA8D0" strokeWidth={0.5} />
               <path d="M-10.4 16H10.4M-11.6 21H11.6M-11.8 26H11.8M-11.6 31H11.6M-10.4 36H10.4" stroke="#8FB4D8" strokeWidth={0.4} opacity={0.8} />
               <path d={tongue(0, 30, 2.6, 9, 0)} fill="#4A90DD" opacity={0.75} />
               <text y="27.6" fontSize="7" textAnchor="middle" fill={VERMILION} fontFamily="serif">稲荷</text>
@@ -1315,7 +1332,7 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
           <g className="nogitsune-sleeve-slide">
           <g className="nogitsune-sleeve">
             <path d={SLEEVE} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
-            <path d={SLEEVE} fill="url(#nogi-sleeve)" />
+            <path d={SLEEVE} fill={def.url('nogi-sleeve')} />
             <path d={SLEEVE_FOLDS} fill="none" stroke="#5A4E5E" strokeWidth={0.7} opacity={0.3} />
             <g fill="#6FA8F0" opacity={0.7}>
               {MOTIFS.slice(6, 8).map(([x, y]) => <path key={x} d={MOTIF(x, y)} />)}
@@ -1338,7 +1355,7 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
       </g>
 
       {entry !== 'still' && PUFFS.map(([x, y], i) => (
-        <circle key={i} className="nogitsune-puff" cx={x} cy={y} r={26 + (i % 3) * 6} fill="url(#nogi-smoke)" style={{ '--i': i } as CSSProperties} />
+        <circle key={i} className="nogitsune-puff" cx={x} cy={y} r={26 + (i % 3) * 6} fill={def.url('nogi-smoke')} style={{ '--i': i } as CSSProperties} />
       ))}
     </g>
   )
@@ -1358,6 +1375,8 @@ const HIDE_MS = 1400
  * cai na estrada e a raposa surge da nuvem.
  */
 export function Kitsune({ hp, max, event, real = false, censored = false }: { hp: number; max: number; event: DragonEvent | null; real?: boolean; censored?: boolean }) {
+  const scope = useScope()
+  const def = scoped(scope)
   const s = stageOf(hp, max)
   const lure = hp > max * LURE
   const reveal = useTurnOn(!lure, REVEAL_MS)
@@ -1371,278 +1390,280 @@ export function Kitsune({ hp, max, event, real = false, censored = false }: { hp
 
   return (
     <Censored.Provider value={censored}>
-    <svg className={`kitsune ${lure ? 'lure' : ''} ${s === 4 ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={lure ? `Moça com uma lanterna na estrada de Inari, com ${hp} de ${max} pontos de vida` : `Kitsune com ${hp} de ${max} pontos de vida`}>
-      <defs>
-        {/* Mesmo degradê, em coordenadas absolutas, no corpo e no pescoço: a emenda entre os dois não aparece. */}
-        <linearGradient id="kitsune-body-form" gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="0" y2="245">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.4} />
-          <stop offset=".3" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset=".68" stopColor="#3B302A" stopOpacity={0.06} />
-          <stop offset="1" stopColor="#3B302A" stopOpacity={0.4} />
-        </linearGradient>
-        <linearGradient id="kitsune-head-form" x1="0" y1="0" x2="0.2" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.4} />
-          <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#3B302A" stopOpacity={0.3} />
-        </linearGradient>
-        <linearGradient id="kitsune-limb" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.3} />
-          <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#3B302A" stopOpacity={0.32} />
-        </linearGradient>
-        {/* Pernas: sombra da barriga no alto (mesma altura em todas, para emendar com o corpo) e meia escura no pé. */}
-        <linearGradient id="kitsune-stocking" gradientUnits="userSpaceOnUse" x1="0" y1="222" x2="0" y2="301">
-          <stop offset="0" stopColor="#3B302A" stopOpacity={0.42} />
-          <stop offset=".45" stopColor="#3B302A" stopOpacity={0} />
-          <stop offset=".75" stopColor="#6B5D52" stopOpacity={0} />
-          <stop offset="1" stopColor="#6B5D52" stopOpacity={0.35} />
-        </linearGradient>
-        <radialGradient id="kitsune-muscle">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
-          <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="kitsune-occlusion">
-          <stop offset="0" stopColor="#2E2520" stopOpacity={0.4} />
-          <stop offset="1" stopColor="#2E2520" stopOpacity={0} />
-        </radialGradient>
-        <linearGradient id="kitsune-tail-side" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#3B302A" stopOpacity={0.16} />
-          <stop offset=".35" stopColor="#FFFFFF" stopOpacity={0.14} />
-          <stop offset="1" stopColor="#3B302A" stopOpacity={0.26} />
-        </linearGradient>
-        <linearGradient id="kitsune-tail-tip" x1="0" y1="1" x2="0" y2="0">
-          <stop offset=".55" stopColor="#E2A078" stopOpacity={0} />
-          <stop offset=".85" stopColor="#D86B3B" stopOpacity={0.35} />
-          <stop offset="1" stopColor="#9D3E22" stopOpacity={0.72} />
-        </linearGradient>
-        <radialGradient id="kitsune-ear" cx=".5" cy=".75" r=".7">
-          <stop offset="0" stopColor="#E7B7A6" />
-          <stop offset=".6" stopColor="#B9654E" />
-          <stop offset="1" stopColor="#6E3428" />
-        </radialGradient>
-        <radialGradient id="kitsune-iris" cx=".45" cy=".4" r=".65">
-          <stop offset="0" stopColor="#FFE7A0" />
-          <stop offset=".35" stopColor="#F2B33D" />
-          <stop offset=".75" stopColor="#C96A16" />
-          <stop offset="1" stopColor="#6A320E" />
-        </radialGradient>
-        <radialGradient id="kitsune-nose" cx=".35" cy=".3" r=".8">
-          <stop offset="0" stopColor="#5A4A44" />
-          <stop offset=".35" stopColor="#2A201D" />
-          <stop offset="1" stopColor="#120D0B" />
-        </radialGradient>
-        {/* Chama: cada camada se apaga em direção às pontas, e o brilho em volta é só um degradê, sem desfoque. */}
-        <linearGradient id="kitsune-flame-0" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#4A90DD" stopOpacity={0.6} />
-          <stop offset=".35" stopColor="#2F74CF" stopOpacity={0.9} />
-          <stop offset="1" stopColor="#6FA8F0" stopOpacity={0} />
-        </linearGradient>
-        <linearGradient id="kitsune-flame-1" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#8FD0FF" stopOpacity={0.95} />
-          <stop offset=".6" stopColor="#B4E2FF" stopOpacity={0.7} />
-          <stop offset="1" stopColor="#D8F1FF" stopOpacity={0} />
-        </linearGradient>
-        <linearGradient id="kitsune-flame-2" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset=".5" stopColor="#EAF8FF" stopOpacity={0.9} />
-          <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-        </linearGradient>
-        <radialGradient id="kitsune-flame-glow">
-          <stop offset="0" stopColor="#4A9BF0" stopOpacity={0.45} />
-          <stop offset=".5" stopColor="#3C83D0" stopOpacity={0.16} />
-          <stop offset="1" stopColor="#3C83D0" stopOpacity={0} />
-        </radialGradient>
-        <filter id="kitsune-soft-shadow" x="-40%" y="-80%" width="180%" height="260%">
-          <feGaussianBlur stdDeviation="5" />
-        </filter>
-        <clipPath id="kitsune-torso-clip"><path d={TORSO_PATH} /></clipPath>
-        <clipPath id="kitsune-neck-clip"><path d={NECK_PATH} /></clipPath>
-        <clipPath id="kitsune-head-clip"><path d={HEAD} /></clipPath>
-      </defs>
+    <DefsScope.Provider value={scope}>
+      <svg className={`kitsune ${lure ? 'lure' : ''} ${s === 4 ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={lure ? `Moça com uma lanterna na estrada de Inari, com ${hp} de ${max} pontos de vida` : `Kitsune com ${hp} de ${max} pontos de vida`}>
+        <defs>
+          {/* Mesmo degradê, em coordenadas absolutas, no corpo e no pescoço: a emenda entre os dois não aparece. */}
+          <linearGradient id={def.id('kitsune-body-form')} gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="0" y2="245">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.4} />
+            <stop offset=".3" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset=".68" stopColor="#3B302A" stopOpacity={0.06} />
+            <stop offset="1" stopColor="#3B302A" stopOpacity={0.4} />
+          </linearGradient>
+          <linearGradient id={def.id('kitsune-head-form')} x1="0" y1="0" x2="0.2" y2="1">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.4} />
+            <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#3B302A" stopOpacity={0.3} />
+          </linearGradient>
+          <linearGradient id={def.id('kitsune-limb')} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.3} />
+            <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#3B302A" stopOpacity={0.32} />
+          </linearGradient>
+          {/* Pernas: sombra da barriga no alto (mesma altura em todas, para emendar com o corpo) e meia escura no pé. */}
+          <linearGradient id={def.id('kitsune-stocking')} gradientUnits="userSpaceOnUse" x1="0" y1="222" x2="0" y2="301">
+            <stop offset="0" stopColor="#3B302A" stopOpacity={0.42} />
+            <stop offset=".45" stopColor="#3B302A" stopOpacity={0} />
+            <stop offset=".75" stopColor="#6B5D52" stopOpacity={0} />
+            <stop offset="1" stopColor="#6B5D52" stopOpacity={0.35} />
+          </linearGradient>
+          <radialGradient id={def.id('kitsune-muscle')}>
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
+            <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          </radialGradient>
+          <radialGradient id={def.id('kitsune-occlusion')}>
+            <stop offset="0" stopColor="#2E2520" stopOpacity={0.4} />
+            <stop offset="1" stopColor="#2E2520" stopOpacity={0} />
+          </radialGradient>
+          <linearGradient id={def.id('kitsune-tail-side')} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#3B302A" stopOpacity={0.16} />
+            <stop offset=".35" stopColor="#FFFFFF" stopOpacity={0.14} />
+            <stop offset="1" stopColor="#3B302A" stopOpacity={0.26} />
+          </linearGradient>
+          <linearGradient id={def.id('kitsune-tail-tip')} x1="0" y1="1" x2="0" y2="0">
+            <stop offset=".55" stopColor="#E2A078" stopOpacity={0} />
+            <stop offset=".85" stopColor="#D86B3B" stopOpacity={0.35} />
+            <stop offset="1" stopColor="#9D3E22" stopOpacity={0.72} />
+          </linearGradient>
+          <radialGradient id={def.id('kitsune-ear')} cx=".5" cy=".75" r=".7">
+            <stop offset="0" stopColor="#E7B7A6" />
+            <stop offset=".6" stopColor="#B9654E" />
+            <stop offset="1" stopColor="#6E3428" />
+          </radialGradient>
+          <radialGradient id={def.id('kitsune-iris')} cx=".45" cy=".4" r=".65">
+            <stop offset="0" stopColor="#FFE7A0" />
+            <stop offset=".35" stopColor="#F2B33D" />
+            <stop offset=".75" stopColor="#C96A16" />
+            <stop offset="1" stopColor="#6A320E" />
+          </radialGradient>
+          <radialGradient id={def.id('kitsune-nose')} cx=".35" cy=".3" r=".8">
+            <stop offset="0" stopColor="#5A4A44" />
+            <stop offset=".35" stopColor="#2A201D" />
+            <stop offset="1" stopColor="#120D0B" />
+          </radialGradient>
+          {/* Chama: cada camada se apaga em direção às pontas, e o brilho em volta é só um degradê, sem desfoque. */}
+          <linearGradient id={def.id('kitsune-flame-0')} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#4A90DD" stopOpacity={0.6} />
+            <stop offset=".35" stopColor="#2F74CF" stopOpacity={0.9} />
+            <stop offset="1" stopColor="#6FA8F0" stopOpacity={0} />
+          </linearGradient>
+          <linearGradient id={def.id('kitsune-flame-1')} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#8FD0FF" stopOpacity={0.95} />
+            <stop offset=".6" stopColor="#B4E2FF" stopOpacity={0.7} />
+            <stop offset="1" stopColor="#D8F1FF" stopOpacity={0} />
+          </linearGradient>
+          <linearGradient id={def.id('kitsune-flame-2')} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="#FFFFFF" />
+            <stop offset=".5" stopColor="#EAF8FF" stopOpacity={0.9} />
+            <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          </linearGradient>
+          <radialGradient id={def.id('kitsune-flame-glow')}>
+            <stop offset="0" stopColor="#4A9BF0" stopOpacity={0.45} />
+            <stop offset=".5" stopColor="#3C83D0" stopOpacity={0.16} />
+            <stop offset="1" stopColor="#3C83D0" stopOpacity={0} />
+          </radialGradient>
+          <filter id={def.id('kitsune-soft-shadow')} x="-40%" y="-80%" width="180%" height="260%">
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
+          <clipPath id={def.id('kitsune-torso-clip')}><path d={TORSO_PATH} /></clipPath>
+          <clipPath id={def.id('kitsune-neck-clip')}><path d={NECK_PATH} /></clipPath>
+          <clipPath id={def.id('kitsune-head-clip')}><path d={HEAD} /></clipPath>
+        </defs>
 
-      <InariRoad s={s} event={event} />
-      {(lure || reveal) && <Nogitsune key={real ? 'real' : 'sd'} real={real} hit={event?.id} entry={reveal ? 'reveal' : hide ? 'return' : 'still'} />}
+        <InariRoad s={s} event={event} />
+        {(lure || reveal) && <Nogitsune key={real ? 'real' : 'sd'} real={real} hit={event?.id} entry={reveal ? 'reveal' : hide ? 'return' : 'still'} />}
 
-      {(!lure || hide) && <g className={reveal ? 'kitsune-arrive' : hide ? 'kitsune-leave' : undefined}>
-        <ellipse cx="418" cy="300" rx="130" ry="6" fill="#161313" opacity={0.3} filter="url(#kitsune-soft-shadow)" />
-        <g className="kitsune-fallen-mask" transform="translate(262 303) rotate(-14) scale(.9 .5)"><Mask /></g>
+        {(!lure || hide) && <g className={reveal ? 'kitsune-arrive' : hide ? 'kitsune-leave' : undefined}>
+          <ellipse cx="418" cy="300" rx="130" ry="6" fill="#161313" opacity={0.3} filter={def.url('kitsune-soft-shadow')} />
+          <g className="kitsune-fallen-mask" transform="translate(262 303) rotate(-14) scale(.9 .5)"><Mask /></g>
 
-        <g key={event?.id} className={event?.kind}>
-          <g className="kitsune-pose">
-            <Leg kind="front" part={FRONT_LEG} fill={shade} dx={22} dy={-3} />
-            <Leg kind="hind" part={HIND_LEG} fill={shade} dx={-22} dy={-3} />
+          <g key={event?.id} className={event?.kind}>
+            <g className="kitsune-pose">
+              <Leg kind="front" part={FRONT_LEG} fill={shade} dx={22} dy={-3} />
+              <Leg kind="hind" part={HIND_LEG} fill={shade} dx={-22} dy={-3} />
 
-            {tails.map((angle, i) => {
-              const shape = TAIL_SHAPES[i % TAIL_SHAPES.length]
-              // Raízes espalhadas pela garupa, não num ponto só.
-              const root = `${num(TAIL_ROOT[0] + (noise(i + 11) - 0.5) * 12)} ${num(TAIL_ROOT[1] + (noise(i + 13) - 0.5) * 8)}`
-              return (
-                <g key={i} transform={`translate(${root}) rotate(${num(angle)}) scale(${num(0.9 + noise(i + 7) * 0.12)})`}>
-                  <g className="kitsune-tail" style={{ animationDelay: `${-i * 0.18}s` }}>
-                    <path d={shape.outline} fill={fur} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.25} />
-                    <path d={shape.outline} fill="url(#kitsune-tail-side)" />
-                    <path d={shape.wisps} fill="none" stroke={fur} strokeWidth={1.1} strokeLinecap="round" />
-                    <path d={shape.outline} fill="url(#kitsune-tail-tip)" />
-                    <path d={shape.dark} fill="none" stroke="#8A7B6E" strokeWidth={0.6} strokeLinecap="round" opacity={0.22} />
-                    <path d={shape.light} fill="none" stroke="#FFFFFF" strokeWidth={0.7} strokeLinecap="round" opacity={0.32} />
-                  </g>
-                </g>
-              )
-            })}
-
-            <Leg kind="front" part={FRONT_LEG} fill={fur} />
-            <Leg kind="hind" part={HIND_LEG} fill={fur} />
-
-            <g className="kitsune-bob">
-              <path d={TORSO_PATH} fill={fur} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-              <g clipPath="url(#kitsune-torso-clip)">
-                <ellipse cx="356" cy="196" rx="30" ry="30" fill="url(#kitsune-muscle)" />
-                <ellipse cx="404" cy="194" rx="40" ry="28" fill="url(#kitsune-muscle)" />
-                <ellipse cx="496" cy="192" rx="34" ry="32" fill="url(#kitsune-muscle)" />
-                <path d={TORSO_FUR.dark} fill="none" stroke="#85776A" strokeWidth={0.5} opacity={0.28} />
-                <path d={TORSO_FUR.light} fill="none" stroke="#FFFFFF" strokeWidth={0.55} opacity={0.35} />
-                <rect x="300" y="150" width="232" height="100" fill="url(#kitsune-body-form)" />
-                <ellipse cx="452" cy="222" rx="26" ry="10" fill="url(#kitsune-occlusion)" opacity={0.7} />
-                <ellipse cx="340" cy="248" rx="22" ry="9" fill="url(#kitsune-occlusion)" />
-                <ellipse cx="476" cy="232" rx="22" ry="8" fill="url(#kitsune-occlusion)" />
-              </g>
-              <Fur part={BODY_FRINGE} fill={fur} form="url(#kitsune-body-form)" />
-              <path d="M342 161 C364 155 388 159 410 164 C432 168 454 166 476 162 C494 159 510 164 518 175" fill="none" stroke="#FFFFFF" strokeWidth={1.3} strokeLinecap="round" opacity={0.45} />
-              <path d="M362 180 Q374 171 388 176 Q377 175 368 184Z M478 175 Q492 167 507 176 Q494 174 486 181Z" fill={MARK} opacity={0.5} />
-
-              {s >= 1 && (
-                <g fill="none" strokeLinecap="round">
-                  <path d="M402 174 Q410 184 418 196 M412 172 Q420 182 428 193 M422 172 Q429 181 436 190" stroke="#B5584C" strokeWidth={3} opacity={0.45} />
-                  <path d="M402 174 Q410 184 418 196 M412 172 Q420 182 428 193 M422 172 Q429 181 436 190" stroke="#6E1A15" strokeWidth={1.3} />
-                </g>
-              )}
-              {s >= 2 && (
-                <g>
-                  <path d="M486 194 Q494 202 500 214" fill="none" stroke="#B5584C" strokeWidth={4} strokeLinecap="round" opacity={0.45} />
-                  <path d="M486 194 Q494 202 500 214" fill="none" stroke={BLOOD} strokeWidth={1.8} strokeLinecap="round" />
-                  <path d="M499 213 Q501 222 498 230 Q496 223 499 213Z M418 196 Q420 204 417 209 Q415 203 418 196Z" fill={BLOOD} opacity={0.9} />
-                </g>
-              )}
-
-              <g className="kitsune-head" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
-                <path d={NECK_PATH} fill={fur} />
-                <g clipPath="url(#kitsune-neck-clip)">
-                  <path d={NECK_FUR.dark} fill="none" stroke="#85776A" strokeWidth={0.5} opacity={0.3} />
-                  <path d={NECK_FUR.light} fill="none" stroke="#FFFFFF" strokeWidth={0.55} opacity={0.4} />
-                  <rect x="270" y="110" width="85" height="105" fill="url(#kitsune-body-form)" />
-                </g>
-                <Fur part={NECK_FRINGE} fill={fur} form="url(#kitsune-body-form)" />
-
-                <g transform={HEAD_OFFSET}>
-                  <g transform={earTilt(FAR_EAR_PIVOT)}>
-                    <path d={FAR_EAR} fill={shade} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
-                    <path d={FAR_EAR_INNER} fill="#7A3D30" opacity={0.6} />
-                  </g>
-
-                  <path d={HEAD} fill={fur} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-                  <g clipPath="url(#kitsune-head-clip)">
-                    <path d={HEAD_FUR.dark} fill="none" stroke="#85776A" strokeWidth={0.45} opacity={0.3} />
-                    <path d={HEAD_FUR.light} fill="none" stroke="#FFFFFF" strokeWidth={0.5} opacity={0.45} />
-                    <ellipse cx="290" cy="134" rx="22" ry="18" fill="url(#kitsune-occlusion)" opacity={0.5} />
-                    <rect x="220" y="98" width="90" height="58" fill="url(#kitsune-head-form)" />
-                  </g>
-                  <Fur part={CHEEK} fill={fur} />
-                  <Fur part={JAW} fill={shade} />
-                  <path d="M232 121.5 C246 118 256 112 264 106 C272 101 282 100 292 103" fill="none" stroke="#FFFFFF" strokeWidth={1.1} strokeLinecap="round" opacity={0.5} />
-                  <path d="M257 113.8 Q265 109.6 274 111.4" fill="none" stroke="#6D5E53" strokeWidth={0.9} opacity={0.35} />
-
-                  <g transform={earTilt(EAR_PIVOT)}>
-                    <path d={s < 2 ? EAR : EAR_TORN} fill={fur} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-                    <path d={EAR_INNER} fill="url(#kitsune-ear)" />
-                    <path d="M281 103 q1.5 -9 5 -17 M285 104 q1 -10 4 -20 M289 105 q.5 -9 3 -17 M293 106 q0 -8 1.5 -15" fill="none" stroke="#FFFFFF" strokeWidth={0.7} opacity={0.75} />
-                    <path d="M289.5 63 L292 58 Q294.5 62.5 295.6 67 Q292.4 65.4 289.5 63Z" fill="#8E8073" opacity={0.6} />
-                    {s >= 2 && <path d="M294 80 Q296.5 84 295.5 88 Q293.6 85 294 80Z" fill={BLOOD} />}
-                  </g>
-
-                  <path d="M259 114.5 Q267 108.5 284 108 Q270 111 262 116.5Z M282 101.5 Q284.5 94 287.5 101 Q285 103.5 282 101.5Z M268 133 Q280 129.5 294 130 Q281 132 270 135Z M272 139 Q282 137 292 138 Q282 139 273 141Z" fill={MARK} opacity={0.8} />
-                  <path d="M258 122 Q253 130 249 139" fill="none" stroke="#6A5A4F" strokeWidth={1.1} strokeLinecap="round" opacity={0.45} />
-
-                  {s < 4 && (
-                    <g>
-                      <path d="M257 121.5 Q261.5 114.5 271 114.5 Q267.5 121.5 257 121.5Z" fill="#2A1E1A" />
-                      <path d="M258.4 120.8 Q262.5 115.6 269.8 115.2 Q266.6 120.6 258.4 120.8Z" fill="url(#kitsune-iris)" />
-                      <ellipse cx="264.2" cy="118" rx="0.9" ry="2.6" fill="#120D0B" />
-                      <circle cx="262.9" cy="116.9" r="0.7" fill="#FFFFFF" />
-                      {s === 3 && <path d="M257 121.5 Q261.5 114.5 271 114.5 Q266 118.6 257 121.5Z" fill={shade} />}
-                      <path d={s === 3 ? 'M256.8 121.6 Q264 117 271.4 114.8' : 'M256.6 121.6 Q261.5 113.8 271.6 114.4'} fill="none" stroke="#2A1E1A" strokeWidth={1.2} strokeLinecap="round" />
+              {tails.map((angle, i) => {
+                const shape = TAIL_SHAPES[i % TAIL_SHAPES.length]
+                // Raízes espalhadas pela garupa, não num ponto só.
+                const root = `${num(TAIL_ROOT[0] + (noise(i + 11) - 0.5) * 12)} ${num(TAIL_ROOT[1] + (noise(i + 13) - 0.5) * 8)}`
+                return (
+                  <g key={i} transform={`translate(${root}) rotate(${num(angle)}) scale(${num(0.9 + noise(i + 7) * 0.12)})`}>
+                    <g className="kitsune-tail" style={{ animationDelay: `${-i * 0.18}s` }}>
+                      <path d={shape.outline} fill={fur} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.25} />
+                      <path d={shape.outline} fill={def.url('kitsune-tail-side')} />
+                      <path d={shape.wisps} fill="none" stroke={fur} strokeWidth={1.1} strokeLinecap="round" />
+                      <path d={shape.outline} fill={def.url('kitsune-tail-tip')} />
+                      <path d={shape.dark} fill="none" stroke="#8A7B6E" strokeWidth={0.6} strokeLinecap="round" opacity={0.22} />
+                      <path d={shape.light} fill="none" stroke="#FFFFFF" strokeWidth={0.7} strokeLinecap="round" opacity={0.32} />
                     </g>
-                  )}
-                  {s === 4 && <path d="M257 121 Q264 120.4 271 115.6 M262 120.6 l-.6 1.6 M266 119.2 l-.4 1.6" fill="none" stroke="#2A1E1A" strokeWidth={1.2} strokeLinecap="round" />}
-
-                  <path d="M222.2 126.8 Q224.8 123.4 229.2 124.8 Q230.8 128 228.4 130.9 Q224.4 132.6 221.9 130.3 Q221 128.4 222.2 126.8Z" fill="url(#kitsune-nose)" />
-                  <path d="M222.6 129.8 Q224.4 128.6 226 130" fill="none" stroke="#000000" strokeWidth={0.8} />
-                  <path d="M226 132.6 Q226.4 135 225.4 136.8 Q233 141.2 244 141.6 Q250 141.6 254.4 139" fill="none" stroke="#3A2A24" strokeWidth={1.1} strokeLinecap="round" />
-                  <path d="M230 142.4 Q240 147 252 147.4" fill="none" stroke="#FFFFFF" strokeWidth={0.9} opacity={0.4} />
-                  <g fill="#6B5A4F">
-                    <circle cx="234" cy="131.5" r="0.55" />
-                    <circle cx="238" cy="133" r="0.55" />
-                    <circle cx="235" cy="135" r="0.55" />
                   </g>
-                  <path d="M236 131 Q219 126 202 125 M237.5 133.4 Q220 134.5 201 138 M238.5 135.4 Q225 141 210 147 M235 129 Q222 121 211 116" fill="none" stroke="#E2DAD0" strokeWidth={0.45} opacity={0.85} />
+                )
+              })}
 
-                  {s >= 2 && (
-                    <g>
-                      <path d="M292 112 Q296 118 293 126 Q290 119 292 112Z" fill={BLOOD} />
-                      <path d="M293 124 Q295 132 292 140" fill="none" stroke={BLOOD} strokeWidth={0.9} opacity={0.7} />
+              <Leg kind="front" part={FRONT_LEG} fill={fur} />
+              <Leg kind="hind" part={HIND_LEG} fill={fur} />
+
+              <g className="kitsune-bob">
+                <path d={TORSO_PATH} fill={fur} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                <g clipPath={def.url('kitsune-torso-clip')}>
+                  <ellipse cx="356" cy="196" rx="30" ry="30" fill={def.url('kitsune-muscle')} />
+                  <ellipse cx="404" cy="194" rx="40" ry="28" fill={def.url('kitsune-muscle')} />
+                  <ellipse cx="496" cy="192" rx="34" ry="32" fill={def.url('kitsune-muscle')} />
+                  <path d={TORSO_FUR.dark} fill="none" stroke="#85776A" strokeWidth={0.5} opacity={0.28} />
+                  <path d={TORSO_FUR.light} fill="none" stroke="#FFFFFF" strokeWidth={0.55} opacity={0.35} />
+                  <rect x="300" y="150" width="232" height="100" fill={def.url('kitsune-body-form')} />
+                  <ellipse cx="452" cy="222" rx="26" ry="10" fill={def.url('kitsune-occlusion')} opacity={0.7} />
+                  <ellipse cx="340" cy="248" rx="22" ry="9" fill={def.url('kitsune-occlusion')} />
+                  <ellipse cx="476" cy="232" rx="22" ry="8" fill={def.url('kitsune-occlusion')} />
+                </g>
+                <Fur part={BODY_FRINGE} fill={fur} form={def.url('kitsune-body-form')} />
+                <path d="M342 161 C364 155 388 159 410 164 C432 168 454 166 476 162 C494 159 510 164 518 175" fill="none" stroke="#FFFFFF" strokeWidth={1.3} strokeLinecap="round" opacity={0.45} />
+                <path d="M362 180 Q374 171 388 176 Q377 175 368 184Z M478 175 Q492 167 507 176 Q494 174 486 181Z" fill={MARK} opacity={0.5} />
+
+                {s >= 1 && (
+                  <g fill="none" strokeLinecap="round">
+                    <path d="M402 174 Q410 184 418 196 M412 172 Q420 182 428 193 M422 172 Q429 181 436 190" stroke="#B5584C" strokeWidth={3} opacity={0.45} />
+                    <path d="M402 174 Q410 184 418 196 M412 172 Q420 182 428 193 M422 172 Q429 181 436 190" stroke="#6E1A15" strokeWidth={1.3} />
+                  </g>
+                )}
+                {s >= 2 && (
+                  <g>
+                    <path d="M486 194 Q494 202 500 214" fill="none" stroke="#B5584C" strokeWidth={4} strokeLinecap="round" opacity={0.45} />
+                    <path d="M486 194 Q494 202 500 214" fill="none" stroke={BLOOD} strokeWidth={1.8} strokeLinecap="round" />
+                    <path d="M499 213 Q501 222 498 230 Q496 223 499 213Z M418 196 Q420 204 417 209 Q415 203 418 196Z" fill={BLOOD} opacity={0.9} />
+                  </g>
+                )}
+
+                <g className="kitsune-head" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
+                  <path d={NECK_PATH} fill={fur} />
+                  <g clipPath={def.url('kitsune-neck-clip')}>
+                    <path d={NECK_FUR.dark} fill="none" stroke="#85776A" strokeWidth={0.5} opacity={0.3} />
+                    <path d={NECK_FUR.light} fill="none" stroke="#FFFFFF" strokeWidth={0.55} opacity={0.4} />
+                    <rect x="270" y="110" width="85" height="105" fill={def.url('kitsune-body-form')} />
+                  </g>
+                  <Fur part={NECK_FRINGE} fill={fur} form={def.url('kitsune-body-form')} />
+
+                  <g transform={HEAD_OFFSET}>
+                    <g transform={earTilt(FAR_EAR_PIVOT)}>
+                      <path d={FAR_EAR} fill={shade} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
+                      <path d={FAR_EAR_INNER} fill="#7A3D30" opacity={0.6} />
                     </g>
-                  )}
-                  {s === 4 && <path d="M229 139.5 Q226.5 147 231 149.5 Q234.5 146.5 233.4 140Z" fill="#C9828C" stroke="#8F5960" strokeWidth={0.5} />}
+
+                    <path d={HEAD} fill={fur} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                    <g clipPath={def.url('kitsune-head-clip')}>
+                      <path d={HEAD_FUR.dark} fill="none" stroke="#85776A" strokeWidth={0.45} opacity={0.3} />
+                      <path d={HEAD_FUR.light} fill="none" stroke="#FFFFFF" strokeWidth={0.5} opacity={0.45} />
+                      <ellipse cx="290" cy="134" rx="22" ry="18" fill={def.url('kitsune-occlusion')} opacity={0.5} />
+                      <rect x="220" y="98" width="90" height="58" fill={def.url('kitsune-head-form')} />
+                    </g>
+                    <Fur part={CHEEK} fill={fur} />
+                    <Fur part={JAW} fill={shade} />
+                    <path d="M232 121.5 C246 118 256 112 264 106 C272 101 282 100 292 103" fill="none" stroke="#FFFFFF" strokeWidth={1.1} strokeLinecap="round" opacity={0.5} />
+                    <path d="M257 113.8 Q265 109.6 274 111.4" fill="none" stroke="#6D5E53" strokeWidth={0.9} opacity={0.35} />
+
+                    <g transform={earTilt(EAR_PIVOT)}>
+                      <path d={s < 2 ? EAR : EAR_TORN} fill={fur} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                      <path d={EAR_INNER} fill={def.url('kitsune-ear')} />
+                      <path d="M281 103 q1.5 -9 5 -17 M285 104 q1 -10 4 -20 M289 105 q.5 -9 3 -17 M293 106 q0 -8 1.5 -15" fill="none" stroke="#FFFFFF" strokeWidth={0.7} opacity={0.75} />
+                      <path d="M289.5 63 L292 58 Q294.5 62.5 295.6 67 Q292.4 65.4 289.5 63Z" fill="#8E8073" opacity={0.6} />
+                      {s >= 2 && <path d="M294 80 Q296.5 84 295.5 88 Q293.6 85 294 80Z" fill={BLOOD} />}
+                    </g>
+
+                    <path d="M259 114.5 Q267 108.5 284 108 Q270 111 262 116.5Z M282 101.5 Q284.5 94 287.5 101 Q285 103.5 282 101.5Z M268 133 Q280 129.5 294 130 Q281 132 270 135Z M272 139 Q282 137 292 138 Q282 139 273 141Z" fill={MARK} opacity={0.8} />
+                    <path d="M258 122 Q253 130 249 139" fill="none" stroke="#6A5A4F" strokeWidth={1.1} strokeLinecap="round" opacity={0.45} />
+
+                    {s < 4 && (
+                      <g>
+                        <path d="M257 121.5 Q261.5 114.5 271 114.5 Q267.5 121.5 257 121.5Z" fill="#2A1E1A" />
+                        <path d="M258.4 120.8 Q262.5 115.6 269.8 115.2 Q266.6 120.6 258.4 120.8Z" fill={def.url('kitsune-iris')} />
+                        <ellipse cx="264.2" cy="118" rx="0.9" ry="2.6" fill="#120D0B" />
+                        <circle cx="262.9" cy="116.9" r="0.7" fill="#FFFFFF" />
+                        {s === 3 && <path d="M257 121.5 Q261.5 114.5 271 114.5 Q266 118.6 257 121.5Z" fill={shade} />}
+                        <path d={s === 3 ? 'M256.8 121.6 Q264 117 271.4 114.8' : 'M256.6 121.6 Q261.5 113.8 271.6 114.4'} fill="none" stroke="#2A1E1A" strokeWidth={1.2} strokeLinecap="round" />
+                      </g>
+                    )}
+                    {s === 4 && <path d="M257 121 Q264 120.4 271 115.6 M262 120.6 l-.6 1.6 M266 119.2 l-.4 1.6" fill="none" stroke="#2A1E1A" strokeWidth={1.2} strokeLinecap="round" />}
+
+                    <path d="M222.2 126.8 Q224.8 123.4 229.2 124.8 Q230.8 128 228.4 130.9 Q224.4 132.6 221.9 130.3 Q221 128.4 222.2 126.8Z" fill={def.url('kitsune-nose')} />
+                    <path d="M222.6 129.8 Q224.4 128.6 226 130" fill="none" stroke="#000000" strokeWidth={0.8} />
+                    <path d="M226 132.6 Q226.4 135 225.4 136.8 Q233 141.2 244 141.6 Q250 141.6 254.4 139" fill="none" stroke="#3A2A24" strokeWidth={1.1} strokeLinecap="round" />
+                    <path d="M230 142.4 Q240 147 252 147.4" fill="none" stroke="#FFFFFF" strokeWidth={0.9} opacity={0.4} />
+                    <g fill="#6B5A4F">
+                      <circle cx="234" cy="131.5" r="0.55" />
+                      <circle cx="238" cy="133" r="0.55" />
+                      <circle cx="235" cy="135" r="0.55" />
+                    </g>
+                    <path d="M236 131 Q219 126 202 125 M237.5 133.4 Q220 134.5 201 138 M238.5 135.4 Q225 141 210 147 M235 129 Q222 121 211 116" fill="none" stroke="#E2DAD0" strokeWidth={0.45} opacity={0.85} />
+
+                    {s >= 2 && (
+                      <g>
+                        <path d="M292 112 Q296 118 293 126 Q290 119 292 112Z" fill={BLOOD} />
+                        <path d="M293 124 Q295 132 292 140" fill="none" stroke={BLOOD} strokeWidth={0.9} opacity={0.7} />
+                      </g>
+                    )}
+                    {s === 4 && <path d="M229 139.5 Q226.5 147 231 149.5 Q234.5 146.5 233.4 140Z" fill="#C9828C" stroke="#8F5960" strokeWidth={0.5} />}
+                  </g>
                 </g>
               </g>
             </g>
-          </g>
 
-          <g className="kitsune-breath">
-            {BREATH.map(([x, k], i) => (
-              <g key={x} transform={`translate(${x} 144) rotate(-90) scale(${k})`}>
-                <g className="kitsune-breath-flame" style={{ animationDelay: `${i * 0.07}s` }}>
-                  <circle cy="2" r="26" fill="url(#kitsune-flame-glow)" />
-                  {FLAME_STILL.map((d, j) => <path key={j} d={d} fill={`url(#kitsune-flame-${j})`} transform={FLAME_LAYERS[j].fit} />)}
-                </g>
-              </g>
-            ))}
-          </g>
-          <g className="kitsune-tufts" transform="translate(430 158)" fill="none" stroke={fur} strokeWidth={1.8} strokeLinecap="round">
-            {TUFTS.map(([dx, dy], k) => (
-              <path key={k} d={k % 2 ? 'M-3 0Q0 -2.4 3 0M-2 1.6Q0 0 2 1.6' : 'M-3 -1Q0 1.4 3 -1'} style={{ '--dx': `${dx}px`, '--dy': `${dy}px` } as CSSProperties} />
-            ))}
-          </g>
-        </g>
-
-        {FLAME_SPOTS.slice(0, FLAMES[s]).map(([x, y], i) => (
-          <g key={x} transform={`translate(${x} ${y})`}>
-            <g className="kitsune-flame" style={{ animationDelay: `${-i * 0.55}s` }}>
-              <circle className="kitsune-glow" cy="2" r="30" fill="url(#kitsune-flame-glow)" style={{ animationDelay: `${-i * 0.3}s` }} />
-              {FLAME_LAYERS.map(({ values, fit, pace }, k) => (
-                <path key={k} d={FLAME_STILL[k]} fill={`url(#kitsune-flame-${k})`} transform={fit}>
-                  {!STILL && <animate attributeName="d" values={values} dur={`${pace + i * 0.07}s`} repeatCount="indefinite" />}
-                </path>
-              ))}
-              {[-1, 1].map((side, k) => (
-                <g key={side} style={{ '--dx': `${side * 4}px`, '--delay': `${-k * 0.6 - i * 0.2}s` } as CSSProperties}>
-                  <path className="kitsune-lick" d={LICK} fill="url(#kitsune-flame-1)" />
-                  <circle className="kitsune-ember" cx={side * 5} cy="-8" r="1.1" fill="#CDEBFF" />
+            <g className="kitsune-breath">
+              {BREATH.map(([x, k], i) => (
+                <g key={x} transform={`translate(${x} 144) rotate(-90) scale(${k})`}>
+                  <g className="kitsune-breath-flame" style={{ animationDelay: `${i * 0.07}s` }}>
+                    <circle cy="2" r="26" fill={def.url('kitsune-flame-glow')} />
+                    {FLAME_STILL.map((d, j) => <path key={j} d={d} fill={def.url(`kitsune-flame-${j}`)} transform={FLAME_LAYERS[j].fit} />)}
+                  </g>
                 </g>
               ))}
             </g>
-          </g>
-        ))}
-        {/* Derrotada, a alma dela sobe num kitsunebi e volta ao santuário de Inari, no alto do morro. */}
-        {s === 4 && (
-          <g transform="translate(300 250) scale(.6)">
-            <g className="kitsune-soul">
-              <circle cy="2" r="30" fill="url(#kitsune-flame-glow)" />
-              {FLAME_STILL.map((d, j) => <path key={j} d={d} fill={`url(#kitsune-flame-${j})`} transform={FLAME_LAYERS[j].fit} />)}
+            <g className="kitsune-tufts" transform="translate(430 158)" fill="none" stroke={fur} strokeWidth={1.8} strokeLinecap="round">
+              {TUFTS.map(([dx, dy], k) => (
+                <path key={k} d={k % 2 ? 'M-3 0Q0 -2.4 3 0M-2 1.6Q0 0 2 1.6' : 'M-3 -1Q0 1.4 3 -1'} style={{ '--dx': `${dx}px`, '--dy': `${dy}px` } as CSSProperties} />
+              ))}
             </g>
           </g>
-        )}
-      </g>}
-    </svg>
+
+          {FLAME_SPOTS.slice(0, FLAMES[s]).map(([x, y], i) => (
+            <g key={x} transform={`translate(${x} ${y})`}>
+              <g className="kitsune-flame" style={{ animationDelay: `${-i * 0.55}s` }}>
+                <circle className="kitsune-glow" cy="2" r="30" fill={def.url('kitsune-flame-glow')} style={{ animationDelay: `${-i * 0.3}s` }} />
+                {FLAME_LAYERS.map(({ values, fit, pace }, k) => (
+                  <path key={k} d={FLAME_STILL[k]} fill={def.url(`kitsune-flame-${k}`)} transform={fit}>
+                    {!STILL && <animate attributeName="d" values={values} dur={`${pace + i * 0.07}s`} repeatCount="indefinite" />}
+                  </path>
+                ))}
+                {[-1, 1].map((side, k) => (
+                  <g key={side} style={{ '--dx': `${side * 4}px`, '--delay': `${-k * 0.6 - i * 0.2}s` } as CSSProperties}>
+                    <path className="kitsune-lick" d={LICK} fill={def.url('kitsune-flame-1')} />
+                    <circle className="kitsune-ember" cx={side * 5} cy="-8" r="1.1" fill="#CDEBFF" />
+                  </g>
+                ))}
+              </g>
+            </g>
+          ))}
+          {/* Derrotada, a alma dela sobe num kitsunebi e volta ao santuário de Inari, no alto do morro. */}
+          {s === 4 && (
+            <g transform="translate(300 250) scale(.6)">
+              <g className="kitsune-soul">
+                <circle cy="2" r="30" fill={def.url('kitsune-flame-glow')} />
+                {FLAME_STILL.map((d, j) => <path key={j} d={d} fill={def.url(`kitsune-flame-${j}`)} transform={FLAME_LAYERS[j].fit} />)}
+              </g>
+            </g>
+          )}
+        </g>}
+      </svg>
+    </DefsScope.Provider>
     </Censored.Provider>
   )
 }

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { blob, noise, num, samples, type Pt } from './art'
+import { blob, noise, num, samples, useDef, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 /**
@@ -87,6 +87,7 @@ const GLIMMER = 'M150 10L160 30L152 32L166 54'
 const BOLT = 'M412 0L398 40L410 42L390 92L404 94L380 150'
 
 export function IwamiShore({ s, lure, event }: { s: number; lure: boolean; event: DragonEvent | null }) {
+  const def = useDef()
   const dawn = s === 4
   const rain = lure ? RAIN[0] : RAIN[s]
   const sunk = lure ? 90 : SUNK[s]
@@ -94,42 +95,42 @@ export function IwamiShore({ s, lure, event }: { s: number; lure: boolean; event
   return (
     <g>
       <defs>
-        <linearGradient id="iwami-sky" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={def.id('iwami-sky')} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={SKY[lure ? 0 : s]} />
           <stop offset="1" stopColor={dawn ? '#E8B48E' : '#38465A'} />
         </linearGradient>
-        <linearGradient id="iwami-sea" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={def.id('iwami-sea')} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={dawn ? '#9AAAB8' : '#2C3E4A'} />
           <stop offset="1" stopColor={SEA[lure ? 0 : s]} />
         </linearGradient>
-        <linearGradient id="iwami-shelf" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={def.id('iwami-shelf')} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#4E4A44" />
           <stop offset=".4" stopColor="#3E3B37" />
           <stop offset="1" stopColor="#2A2826" />
         </linearGradient>
-        <radialGradient id="iwami-nodule" cx=".38" cy=".32" r=".7">
+        <radialGradient id={def.id('iwami-nodule')} cx=".38" cy=".32" r=".7">
           <stop offset="0" stopColor="#8A8274" />
           <stop offset=".6" stopColor="#5A544C" />
           <stop offset="1" stopColor="#36322E" />
         </radialGradient>
-        <radialGradient id="iwami-lantern">
+        <radialGradient id={def.id('iwami-lantern')}>
           <stop offset="0" stopColor="#FFE2A0" stopOpacity={0.9} />
           <stop offset="1" stopColor="#FFB050" stopOpacity={0} />
         </radialGradient>
-        <radialGradient id="iwami-sun" cy="1">
+        <radialGradient id={def.id('iwami-sun')} cy="1">
           <stop offset="0" stopColor="#FFE6B0" stopOpacity={0.95} />
           <stop offset="1" stopColor="#F2A878" stopOpacity={0} />
         </radialGradient>
-        <radialGradient id="iwami-eye">
+        <radialGradient id={def.id('iwami-eye')}>
           <stop offset="0" stopColor="#FFDA6A" />
           <stop offset=".5" stopColor="#E0401E" stopOpacity={0.8} />
           <stop offset="1" stopColor="#E0401E" stopOpacity={0} />
         </radialGradient>
-        <clipPath id="iwami-under"><rect width={W} height={HORIZON + 22} /></clipPath>
+        <clipPath id={def.id('iwami-under')}><rect width={W} height={HORIZON + 22} /></clipPath>
       </defs>
 
-      <rect width={W} height={HORIZON + 2} fill="url(#iwami-sky)" />
-      {dawn && <ellipse className="iwami-sun" cx="560" cy={HORIZON} rx="150" ry="60" fill="url(#iwami-sun)" />}
+      <rect width={W} height={HORIZON + 2} fill={def.url('iwami-sky')} />
+      {dawn && <ellipse className="iwami-sun" cx="560" cy={HORIZON} rx="150" ry="60" fill={def.url('iwami-sun')} />}
       <g className={dawn ? 'iwami-clouds iwami-part' : 'iwami-clouds'} fill={dawn ? '#5C6478' : '#262E3C'}>
         {CLOUDS.map(([x, y, rx, ry], k) => (
           <path key={k} d={blob([x, y], rx, ry, k * 11 + 3, 0.35)} opacity={0.9 - k * 0.06} style={{ '--drift': `${num(10 + noise(k) * 16)}px` } as CSSProperties} />
@@ -140,13 +141,13 @@ export function IwamiShore({ s, lure, event }: { s: number; lure: boolean; event
         {PINES.map((p) => <path key={p[0]} d={pine(p)} />)}
       </g>
 
-      <rect y={HORIZON} width={W} height={SHELF - HORIZON + 10} fill="url(#iwami-sea)" />
+      <rect y={HORIZON} width={W} height={SHELF - HORIZON + 10} fill={def.url('iwami-sea')} />
       <g className="iwami-swell" fill="none" stroke={dawn ? '#D8E2EA' : '#6E8494'} strokeLinecap="round">
         {WAVES.map((d, k) => <path key={k} d={d} strokeWidth={0.6 + k * 0.15} opacity={0.25 + k * 0.06} style={{ animationDelay: `${num(-k * 0.6)}s` }} />)}
       </g>
       {FIRES.slice(0, lure ? FIRES_LEFT[0] : FIRES_LEFT[s]).map(([x, y], k) => (
         <g key={x} className="iwami-fire" style={{ animationDelay: `${num(-noise(k + 70) * 2)}s` }}>
-          <circle cx={x} cy={y} r="4" fill="url(#iwami-lantern)" />
+          <circle cx={x} cy={y} r="4" fill={def.url('iwami-lantern')} />
           <circle cx={x} cy={y} r="0.9" fill="#FFE8B0" />
           <path d={`M${x - 4} ${y + 2}h8`} stroke="#0E1418" strokeWidth={1.2} />
         </g>
@@ -158,7 +159,7 @@ export function IwamiShore({ s, lure, event }: { s: number; lure: boolean; event
       <path d="M574 166Q593 162 612 166" fill="none" stroke="#B8C8D2" strokeWidth={0.8} opacity={0.4} />
 
       {/* O ushi-oni sobe do mar atrás das ondas: o que está abaixo da linha d'água não aparece. */}
-      <g clipPath="url(#iwami-under)">
+      <g clipPath={def.url('iwami-under')}>
         <g className="iwami-oni" style={{ translate: `0 ${sunk}px` }}>
           <path d={OXLEGS} fill="none" stroke="#0E1216" strokeWidth={3.2} strokeLinecap="round" />
           <path d={OXBODY} fill="#0E1216" />
@@ -166,15 +167,15 @@ export function IwamiShore({ s, lure, event }: { s: number; lure: boolean; event
           <path d={OXHEAD} fill="#0E1216" />
           {!dawn && (
             <g className="iwami-oni-eyes">
-              <circle cx="508" cy="144" r="5" fill="url(#iwami-eye)" />
-              <circle cx="524" cy="144" r="5" fill="url(#iwami-eye)" />
+              <circle cx="508" cy="144" r="5" fill={def.url('iwami-eye')} />
+              <circle cx="524" cy="144" r="5" fill={def.url('iwami-eye')} />
             </g>
           )}
           <path d="M480 166q10 -4 20 0q10 -4 20 0q10 -4 20 0q10 -4 20 0" fill="none" stroke="#9AB0BE" strokeWidth={1} opacity={0.6} />
         </g>
       </g>
 
-      <path d={SHELF_PATH} fill="url(#iwami-shelf)" />
+      <path d={SHELF_PATH} fill={def.url('iwami-shelf')} />
       <path d={JOINTS} fill="none" stroke="#1E1C1A" strokeWidth={1} opacity={0.7} />
       <path d={JOINTS} fill="none" stroke="#7A746A" strokeWidth={0.5} opacity={0.25} transform="translate(0 1.2)" />
       {POOLS.map(([x, y, rx, ry], k) => (
@@ -187,7 +188,7 @@ export function IwamiShore({ s, lure, event }: { s: number; lure: boolean; event
       {NODULES.map(([x, y, r], k) => (
         <g key={k}>
           <ellipse cx={x + r * 0.3} cy={y + r * 0.55} rx={r * 1.1} ry={r * 0.35} fill="#1A1816" opacity={0.6} />
-          <ellipse cx={x} cy={y} rx={r} ry={r * 0.82} fill="url(#iwami-nodule)" />
+          <ellipse cx={x} cy={y} rx={r} ry={r * 0.82} fill={def.url('iwami-nodule')} />
           <path d={`M${x - r * 0.5} ${y - r * 0.2}q${num(r * 0.4)} ${num(r * 0.3)} ${num(r * 0.9)} ${num(r * 0.1)}`} fill="none" stroke="#2A2622" strokeWidth={0.6} opacity={0.6} />
         </g>
       ))}
@@ -212,7 +213,7 @@ export function IwamiShore({ s, lure, event }: { s: number; lure: boolean; event
         <path d="M60 204H80" stroke="#5A4630" strokeWidth={1.6} />
         <g className={lit ? 'iwami-lantern' : 'iwami-lantern out'}>
           <path d="M78 204V210" stroke="#2A2018" strokeWidth={0.8} />
-          {lit && <circle className="iwami-glow" cx="78" cy="220" r="26" fill="url(#iwami-lantern)" />}
+          {lit && <circle className="iwami-glow" cx="78" cy="220" r="26" fill={def.url('iwami-lantern')} />}
           <rect x="72" y="210" width="12" height="18" rx="5" fill={lit ? '#F2C878' : '#8A7A62'} stroke="#3A2A1C" strokeWidth={0.8} />
           <path d="M72.4 214H83.6M72 219H84M72.4 224H83.6" stroke="#5A3A20" strokeWidth={0.5} />
           <rect x="74" y="208" width="8" height="2.4" fill="#2A2018" />
@@ -231,7 +232,7 @@ export function IwamiShore({ s, lure, event }: { s: number; lure: boolean; event
       ) : (
         <g className="iwami-stone">
           <ellipse cx="198" cy="306" rx="24" ry="3.4" fill="#141210" opacity={0.6} />
-          <path d={STONE} fill="url(#iwami-nodule)" />
+          <path d={STONE} fill={def.url('iwami-nodule')} />
           <path d="M184 290q4 6 2 12M202 288q-2 6 2 14" fill="none" stroke="#2A2622" strokeWidth={0.6} opacity={0.7} />
           <path className="iwami-cloth" d={BUNDLE} fill="#3E5A7A" />
         </g>

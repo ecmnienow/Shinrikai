@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { add, angleOf, capsule, dist, ik, noise, num, polar, pt, wrap, type Pt } from './art'
+import { add, angleOf, capsule, DefsScope, dist, ik, noise, num, polar, pt, scoped, useDef, useScope, wrap, type Pt } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { JorenFalls } from './JorenFalls'
 import { Throat } from './Kitsune'
@@ -230,9 +230,10 @@ const FLAP = 'M364 152C372 154 384 152 392 147C395 140 391 130 381 124L386 121L4
 const GLANDS = [18, 64, 112, 158, 206, 248, 292, 334]
 const PLEATS = Array.from({ length: 12 }, (_, i) => i * 30 + 9)
 function Teat({ at: [x, y] }: { at: Pt }) {
+  const def = useDef()
   return (
     <g>
-      <ellipse cx={x} cy={y} rx="6" ry="6" fill="url(#areola-realista)" />
+      <ellipse cx={x} cy={y} rx="6" ry="6" fill={def.url('areola-realista')} />
       {PLEATS.map((a) => (
         <path key={a} d={`M${pt(add([x, y], polar(2.8, a)))}L${pt(add([x, y], polar(3.4 + 1.6 * noise(a + x), a)))}`} stroke="#B86A68" strokeWidth={0.25} opacity={0.2} />
       ))}
@@ -241,7 +242,7 @@ function Teat({ at: [x, y] }: { at: Pt }) {
         return <circle key={a} cx={gx} cy={gy} r="0.32" fill="#C47C78" opacity={0.55} />
       })}
       <circle cx={x + 0.4} cy={y + 0.5} r="2.7" fill="#873c3f" opacity={0.3} />
-      <circle cx={x} cy={y} r="2.5" fill="url(#mamilo-realista)" />
+      <circle cx={x} cy={y} r="2.5" fill={def.url('mamilo-realista')} />
       <path d={`M${num(x - 1.7)} ${num(y + 0.8)}Q${x} ${num(y + 1.9)} ${num(x + 1.7)} ${num(y + 0.8)}`} fill="none" stroke="#944345" strokeWidth={0.35} opacity={0.4} />
       <circle cx={x - 0.8} cy={y - 0.8} r="0.8" fill="#fad7d4" opacity={0.65} />
     </g>
@@ -297,6 +298,8 @@ function useTurnOn(on: boolean, ms: number) {
 }
 
 export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max: number; event: DragonEvent | null; censored?: boolean }) {
+  const scope = useScope()
+  const def = scoped(scope)
   const s = stageOf(hp, max)
   const lure = hp > max * LURE
   // lure é o disfarce humano; bare, a gola puxada da isca; loose, o kimono aberto no peito a partir de LOOSE.
@@ -326,514 +329,516 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
   const legPaths = (side: 'near' | 'far', part: 'body' | 'bands') => art.legs.map((f) => f[side][part])
 
   return (
-    <svg className={`joro s${s} ${s === 4 ? 'dead' : ''} ${torn ? 'torn' : ''} ${reveal ? 'reveal' : ''} ${opening ? 'opening' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Jorōgumo com ${hp} de ${max} pontos de vida`}>
-      <defs>
-        <radialGradient id="joro-smoke">
-          <stop offset="0" stopColor="#E9DDF6" stopOpacity={0.95} />
-          <stop offset=".55" stopColor="#7A4FA3" stopOpacity={0.6} />
-          <stop offset="1" stopColor="#3A2452" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="joro-flash">
-          <stop offset="0" stopColor="#FFF4D0" stopOpacity={1} />
-          <stop offset=".4" stopColor="#F3C85A" stopOpacity={0.7} />
-          <stop offset="1" stopColor="#8E4FC2" stopOpacity={0} />
-        </radialGradient>
-        {/* Gradiente da Aréola: rosa-pêssego suave que desaparece na pele clara */}
-        <radialGradient id="areola-realista" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#cf7674" stopOpacity="0.92" />
-          <stop offset="55%" stopColor="#e0948e" stopOpacity="0.82" />
-          <stop offset="82%" stopColor="#ebb2ac" stopOpacity="0.48" />
-          <stop offset="100%" stopColor="#f5ccc7" stopOpacity="0" />
-        </radialGradient>
-        {/* Gradiente do Mamilo: volume em tons de rosa queimado e malva */}
-        <radialGradient id="mamilo-realista" cx="42%" cy="38%" r="55%">
-          <stop offset="0%" stopColor="#e69793" />
-          <stop offset="55%" stopColor="#bd6463" />
-          <stop offset="100%" stopColor="#944345" />
-        </radialGradient>
-        <radialGradient id="joro-blush">
-          <stop offset="0" stopColor="#F08A8E" stopOpacity={0.28} />
-          <stop offset="1" stopColor="#F08A8E" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="joro-aura">
-          <stop offset="0" stopColor="#F3C85A" stopOpacity={0.4} />
-          <stop offset=".5" stopColor="#8E4FC2" stopOpacity={0.14} />
-          <stop offset="1" stopColor="#8E4FC2" stopOpacity={0} />
-        </radialGradient>
-        <linearGradient id="joro-join" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#4A3550" stopOpacity={0} />
-          <stop offset=".22" stopColor="#4A3550" stopOpacity={0.5} />
-        </linearGradient>
-        <clipPath id="joro-join-clip"><path d={JOIN} /></clipPath>
-        <clipPath id="joro-belly-clip"><path d={BELLY} /></clipPath>
-        {/* Continua a sombra da base do pescoço na pele da abertura, para não marcar uma emenda. */}
-        <linearGradient id="joro-neck-fade" gradientUnits="userSpaceOnUse" x1="0" y1="112" x2="0" y2="134">
-          <stop offset="0" stopColor="#8A5E62" stopOpacity={0.2} />
-          <stop offset="1" stopColor="#8A5E62" stopOpacity={0} />
-        </linearGradient>
-        <linearGradient id="joro-belly" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#8A5E62" stopOpacity={0.22} />
-          <stop offset=".45" stopColor="#8A5E62" stopOpacity={0} />
-          <stop offset="1" stopColor="#8A5E62" stopOpacity={0.18} />
-        </linearGradient>
-        <linearGradient id="joro-cloth" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#B795E8" stopOpacity={0.35} />
-          <stop offset=".45" stopColor="#B795E8" stopOpacity={0} />
-          <stop offset="1" stopColor="#000000" stopOpacity={0.35} />
-        </linearGradient>
-        <linearGradient id="joro-sleeve" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#B795E8" stopOpacity={0.3} />
-          <stop offset=".5" stopColor="#B795E8" stopOpacity={0} />
-          <stop offset="1" stopColor="#000000" stopOpacity={0.35} />
-        </linearGradient>
-        <linearGradient id="joro-obi" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#F7DE8A" />
-          <stop offset=".5" stopColor="#D9A93A" />
-          <stop offset="1" stopColor="#9C6F1E" />
-        </linearGradient>
-        <radialGradient id="joro-highlight">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.75} />
-          <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="joro-bust" cy="0.2" r="0.85">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.4} />
-          <stop offset="0.3" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="0.65" stopColor="#A86A5E" stopOpacity={0} />
-          <stop offset="1" stopColor="#A86A5E" stopOpacity={0.32} />
-        </radialGradient>
-        <radialGradient id="joro-gloss" cx=".35" cy=".3" r=".75">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
-          <stop offset=".4" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#000000" stopOpacity={0.45} />
-        </radialGradient>
-        <linearGradient id="joro-silk" x1="1" y1="0" x2="0" y2="0">
-          <stop offset="0" stopColor="#FFF4D0" stopOpacity={0.95} />
-          <stop offset="1" stopColor="#F3D27A" stopOpacity={0.3} />
-        </linearGradient>
-        <filter id="joro-soft-shadow" x="-40%" y="-80%" width="180%" height="260%">
-          <feGaussianBlur stdDeviation="5" />
-        </filter>
-        <clipPath id="joro-sleeve-clip"><path d={s < 2 ? SLEEVE : SLEEVE_TORN} /></clipPath>
-        <clipPath id="joro-abdomen-clip"><ellipse rx="84" ry="56" /></clipPath>
-        <clipPath id="joro-open-clip"><path d={OPEN} /></clipPath>
-        <clipPath id="joro-torso-clip"><path d={TORSO} /></clipPath>
-        {/* Derrotada, ela desaba: o que passa do chão não aparece. */}
-        <clipPath id="joro-ground"><rect width="680" height="302" /></clipPath>
-      </defs>
+    <DefsScope.Provider value={scope}>
+      <svg className={`joro s${s} ${s === 4 ? 'dead' : ''} ${torn ? 'torn' : ''} ${reveal ? 'reveal' : ''} ${opening ? 'opening' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Jorōgumo com ${hp} de ${max} pontos de vida`}>
+        <defs>
+          <radialGradient id={def.id('joro-smoke')}>
+            <stop offset="0" stopColor="#E9DDF6" stopOpacity={0.95} />
+            <stop offset=".55" stopColor="#7A4FA3" stopOpacity={0.6} />
+            <stop offset="1" stopColor="#3A2452" stopOpacity={0} />
+          </radialGradient>
+          <radialGradient id={def.id('joro-flash')}>
+            <stop offset="0" stopColor="#FFF4D0" stopOpacity={1} />
+            <stop offset=".4" stopColor="#F3C85A" stopOpacity={0.7} />
+            <stop offset="1" stopColor="#8E4FC2" stopOpacity={0} />
+          </radialGradient>
+          {/* Gradiente da Aréola: rosa-pêssego suave que desaparece na pele clara */}
+          <radialGradient id={def.id('areola-realista')} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#cf7674" stopOpacity="0.92" />
+            <stop offset="55%" stopColor="#e0948e" stopOpacity="0.82" />
+            <stop offset="82%" stopColor="#ebb2ac" stopOpacity="0.48" />
+            <stop offset="100%" stopColor="#f5ccc7" stopOpacity="0" />
+          </radialGradient>
+          {/* Gradiente do Mamilo: volume em tons de rosa queimado e malva */}
+          <radialGradient id={def.id('mamilo-realista')} cx="42%" cy="38%" r="55%">
+            <stop offset="0%" stopColor="#e69793" />
+            <stop offset="55%" stopColor="#bd6463" />
+            <stop offset="100%" stopColor="#944345" />
+          </radialGradient>
+          <radialGradient id={def.id('joro-blush')}>
+            <stop offset="0" stopColor="#F08A8E" stopOpacity={0.28} />
+            <stop offset="1" stopColor="#F08A8E" stopOpacity={0} />
+          </radialGradient>
+          <radialGradient id={def.id('joro-aura')}>
+            <stop offset="0" stopColor="#F3C85A" stopOpacity={0.4} />
+            <stop offset=".5" stopColor="#8E4FC2" stopOpacity={0.14} />
+            <stop offset="1" stopColor="#8E4FC2" stopOpacity={0} />
+          </radialGradient>
+          <linearGradient id={def.id('joro-join')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#4A3550" stopOpacity={0} />
+            <stop offset=".22" stopColor="#4A3550" stopOpacity={0.5} />
+          </linearGradient>
+          <clipPath id={def.id('joro-join-clip')}><path d={JOIN} /></clipPath>
+          <clipPath id={def.id('joro-belly-clip')}><path d={BELLY} /></clipPath>
+          {/* Continua a sombra da base do pescoço na pele da abertura, para não marcar uma emenda. */}
+          <linearGradient id={def.id('joro-neck-fade')} gradientUnits="userSpaceOnUse" x1="0" y1="112" x2="0" y2="134">
+            <stop offset="0" stopColor="#8A5E62" stopOpacity={0.2} />
+            <stop offset="1" stopColor="#8A5E62" stopOpacity={0} />
+          </linearGradient>
+          <linearGradient id={def.id('joro-belly')} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#8A5E62" stopOpacity={0.22} />
+            <stop offset=".45" stopColor="#8A5E62" stopOpacity={0} />
+            <stop offset="1" stopColor="#8A5E62" stopOpacity={0.18} />
+          </linearGradient>
+          <linearGradient id={def.id('joro-cloth')} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#B795E8" stopOpacity={0.35} />
+            <stop offset=".45" stopColor="#B795E8" stopOpacity={0} />
+            <stop offset="1" stopColor="#000000" stopOpacity={0.35} />
+          </linearGradient>
+          <linearGradient id={def.id('joro-sleeve')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#B795E8" stopOpacity={0.3} />
+            <stop offset=".5" stopColor="#B795E8" stopOpacity={0} />
+            <stop offset="1" stopColor="#000000" stopOpacity={0.35} />
+          </linearGradient>
+          <linearGradient id={def.id('joro-obi')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#F7DE8A" />
+            <stop offset=".5" stopColor="#D9A93A" />
+            <stop offset="1" stopColor="#9C6F1E" />
+          </linearGradient>
+          <radialGradient id={def.id('joro-highlight')}>
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.75} />
+            <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          </radialGradient>
+          <radialGradient id={def.id('joro-bust')} cy="0.2" r="0.85">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.4} />
+            <stop offset="0.3" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="0.65" stopColor="#A86A5E" stopOpacity={0} />
+            <stop offset="1" stopColor="#A86A5E" stopOpacity={0.32} />
+          </radialGradient>
+          <radialGradient id={def.id('joro-gloss')} cx=".35" cy=".3" r=".75">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
+            <stop offset=".4" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#000000" stopOpacity={0.45} />
+          </radialGradient>
+          <linearGradient id={def.id('joro-silk')} x1="1" y1="0" x2="0" y2="0">
+            <stop offset="0" stopColor="#FFF4D0" stopOpacity={0.95} />
+            <stop offset="1" stopColor="#F3D27A" stopOpacity={0.3} />
+          </linearGradient>
+          <filter id={def.id('joro-soft-shadow')} x="-40%" y="-80%" width="180%" height="260%">
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
+          <clipPath id={def.id('joro-sleeve-clip')}><path d={s < 2 ? SLEEVE : SLEEVE_TORN} /></clipPath>
+          <clipPath id={def.id('joro-abdomen-clip')}><ellipse rx="84" ry="56" /></clipPath>
+          <clipPath id={def.id('joro-open-clip')}><path d={OPEN} /></clipPath>
+          <clipPath id={def.id('joro-torso-clip')}><path d={TORSO} /></clipPath>
+          {/* Derrotada, ela desaba: o que passa do chão não aparece. */}
+          <clipPath id={def.id('joro-ground')}><rect width="680" height="302" /></clipPath>
+        </defs>
 
-      <JorenFalls s={s} lure={lure} event={event} />
-      <circle cx="380" cy="140" r="190" fill="url(#joro-aura)" opacity={AURA[s]} />
-      {!lure && (
-        <g clipPath="url(#joro-ground)" opacity={GOLD[s] * 0.5 + 0.5}>
-          <g className="joro-web">
-            <path d={art.web.silk} fill="none" stroke="#F5D27A" strokeWidth={2.6} opacity={0.16 * GOLD[s]} />
-            <path d={art.web.silk} fill="none" stroke="#EEDDAE" strokeWidth={0.7} opacity={0.75} />
-            <path d={art.web.loose} fill="none" stroke="#EEDDAE" strokeWidth={0.7} strokeLinecap="round" opacity={0.6} />
-            {art.web.dew.map(([x, y], n) => (
-              <circle key={n} className="joro-dew" cx={num(x)} cy={num(y)} r="1.5" fill="#FFFDF2" style={{ animationDelay: `${num(-noise(n + 700) * 3)}s` }} />
+        <JorenFalls s={s} lure={lure} event={event} />
+        <circle cx="380" cy="140" r="190" fill={def.url('joro-aura')} opacity={AURA[s]} />
+        {!lure && (
+          <g clipPath={def.url('joro-ground')} opacity={GOLD[s] * 0.5 + 0.5}>
+            <g className="joro-web">
+              <path d={art.web.silk} fill="none" stroke="#F5D27A" strokeWidth={2.6} opacity={0.16 * GOLD[s]} />
+              <path d={art.web.silk} fill="none" stroke="#EEDDAE" strokeWidth={0.7} opacity={0.75} />
+              <path d={art.web.loose} fill="none" stroke="#EEDDAE" strokeWidth={0.7} strokeLinecap="round" opacity={0.6} />
+              {art.web.dew.map(([x, y], n) => (
+                <circle key={n} className="joro-dew" cx={num(x)} cy={num(y)} r="1.5" fill="#FFFDF2" style={{ animationDelay: `${num(-noise(n + 700) * 3)}s` }} />
+              ))}
+            </g>
+          </g>
+        )}
+
+        <ellipse cx="390" cy="300" rx={lure ? 110 : 210} ry="7" fill="#161A20" opacity={0.28} filter={def.url('joro-soft-shadow')} />
+        {lure && <path d={SPIDER_SHADOW} fill="none" stroke="#161A20" strokeWidth={2} strokeLinecap="round" opacity={0.22} />}
+        <path d="M54 300 H646" stroke="currentColor" strokeWidth={1} opacity={0.16} />
+        {/* Os lírios que a batalha pisoteia tombam sobre o caule e ficam murchos no chão, com pétalas soltas. */}
+        {LILY_SPOTS.map((c, k) => {
+          const crushed = k >= LILIES[s]
+          const fall = c[0] < 340 ? 82 : -82
+          return (
+            <g key={c[0]} className={crushed ? 'joro-lily crushed' : 'joro-lily'} fill="none" strokeLinecap="round" style={{ transformOrigin: `${c[0] + 2}px 300px`, rotate: crushed ? `${fall}deg` : '0deg' }}>
+              <path d={`M${c[0] + 2} 300Q${c[0] - 2} ${num((300 + c[1]) / 2)} ${pt(c)}`} stroke={crushed ? '#5B5A32' : '#3F6B3A'} strokeWidth={1.4} />
+              <path d={STAMENS(c)} stroke={crushed ? '#7A2A30' : '#D8283E'} strokeWidth={0.6} />
+              <path d={lily(c)} stroke={crushed ? '#6E1622' : '#C8102E'} strokeWidth={2.2} />
+            </g>
+          )
+        })}
+        {LILY_SPOTS.slice(LILIES[s]).map((c) => (
+          <g key={c[0]} className="joro-petals" fill="#7A1A26">
+            {[[-8, 1], [14, 3], [30, 0], [-18, 3]].map(([dx, dy], k) => (
+              <ellipse key={k} cx={c[0] + (c[0] < 340 ? dx : -dx)} cy={300 + dy} rx="3" ry="1" transform={`rotate(${k * 40 - 30} ${c[0] + (c[0] < 340 ? dx : -dx)} ${300 + dy})`} />
             ))}
           </g>
-        </g>
-      )}
+        ))}
 
-      <ellipse cx="390" cy="300" rx={lure ? 110 : 210} ry="7" fill="#161A20" opacity={0.28} filter="url(#joro-soft-shadow)" />
-      {lure && <path d={SPIDER_SHADOW} fill="none" stroke="#161A20" strokeWidth={2} strokeLinecap="round" opacity={0.22} />}
-      <path d="M54 300 H646" stroke="currentColor" strokeWidth={1} opacity={0.16} />
-      {/* Os lírios que a batalha pisoteia tombam sobre o caule e ficam murchos no chão, com pétalas soltas. */}
-      {LILY_SPOTS.map((c, k) => {
-        const crushed = k >= LILIES[s]
-        const fall = c[0] < 340 ? 82 : -82
-        return (
-          <g key={c[0]} className={crushed ? 'joro-lily crushed' : 'joro-lily'} fill="none" strokeLinecap="round" style={{ transformOrigin: `${c[0] + 2}px 300px`, rotate: crushed ? `${fall}deg` : '0deg' }}>
-            <path d={`M${c[0] + 2} 300Q${c[0] - 2} ${num((300 + c[1]) / 2)} ${pt(c)}`} stroke={crushed ? '#5B5A32' : '#3F6B3A'} strokeWidth={1.4} />
-            <path d={STAMENS(c)} stroke={crushed ? '#7A2A30' : '#D8283E'} strokeWidth={0.6} />
-            <path d={lily(c)} stroke={crushed ? '#6E1622' : '#C8102E'} strokeWidth={2.2} />
-          </g>
-        )
-      })}
-      {LILY_SPOTS.slice(LILIES[s]).map((c) => (
-        <g key={c[0]} className="joro-petals" fill="#7A1A26">
-          {[[-8, 1], [14, 3], [30, 0], [-18, 3]].map(([dx, dy], k) => (
-            <ellipse key={k} cx={c[0] + (c[0] < 340 ? dx : -dx)} cy={300 + dy} rx="3" ry="1" transform={`rotate(${k * 40 - 30} ${c[0] + (c[0] < 340 ? dx : -dx)} ${300 + dy})`} />
-          ))}
-        </g>
-      ))}
+        {!lure && LOST[s].filter((k) => k >= 4).map((k, n) => <Severed key={k} k={k} n={n} band={yellow} />)}
 
-      {!lure && LOST[s].filter((k) => k >= 4).map((k, n) => <Severed key={k} k={k} n={n} band={yellow} />)}
+        {torn && <ellipse className="joro-pool" cx="344" cy="299" rx="86" ry="6" fill={BLOOD} opacity={0.9} />}
+        {!lure && DRIP_FROM.slice(0, s).map(([x], k) => <ellipse key={k} className="joro-hemo-pool" cx={num(x)} cy="299" rx={6 + (s - k) * 4} ry={1.6 + (s - k) * 0.4} fill={HEMOLYMPH} opacity={0.75} />)}
 
-      {torn && <ellipse className="joro-pool" cx="344" cy="299" rx="86" ry="6" fill={BLOOD} opacity={0.9} />}
-      {!lure && DRIP_FROM.slice(0, s).map(([x], k) => <ellipse key={k} className="joro-hemo-pool" cx={num(x)} cy="299" rx={6 + (s - k) * 4} ry={1.6 + (s - k) * 0.4} fill={HEMOLYMPH} opacity={0.75} />)}
-
-      <g clipPath="url(#joro-ground)">
-        <g key={event?.id} className={event?.kind}>
-          <g className="joro-pose">
-            <g className="joro-body">
-              {!lure && (
-                <g>
-                  <path d={art.legs[0].far.body} className="joro-legs joro-far" fill="#262C3B" stroke="#4E5770" strokeWidth={0.7}>{flow(legPaths('far', 'body'), legDur)}</path>
-                  <path d={art.legs[0].far.bands} className="joro-legs joro-far" fill={yellow} opacity={0.7}>{flow(legPaths('far', 'bands'), legDur)}</path>
-
-                  <g className="joro-abdomen">
-                    <g transform="translate(492 206) rotate(-14)">
-                      <ellipse rx="84" ry="56" fill={yellow} />
-                      <g clipPath="url(#joro-abdomen-clip)">
-                        <g fill="none" stroke="#1D2A3E" strokeLinecap="round">
-                          {[-58, -30, -2, 26, 54].map((x, k) => (
-                            <path key={x} d={`M${x} -60C${x + 10} -24 ${x - 8} 20 ${x + 4} 60`} strokeWidth={9 - k * 0.6} />
-                          ))}
-                          <path d="M-84 -6C-40 -14 20 -12 84 -2" strokeWidth={3} />
-                        </g>
-                        <path d="M-44 -60C-36 -24 -50 20 -40 60M-16 -60C-6 -24 -22 20 -12 60M12 -60C22 -24 6 20 16 60M40 -60C50 -24 34 20 44 60" fill="none" stroke="#7FA05A" strokeWidth={1} opacity={0.45} />
-                        <ellipse cx="62" cy="34" rx="20" ry="13" fill={RED} />
-                        <ellipse rx="84" ry="56" fill="url(#joro-gloss)" />
-                        <ellipse cx="-22" cy="-32" rx="38" ry="9" fill="#FFFFFF" opacity={0.28 * GOLD[s]} />
-                        {WOUNDS.slice(0, s).map((wound, k) => (
-                          <g key={k} strokeLinecap="round" strokeLinejoin="round" fill="none">
-                            <path d={wound.d} stroke="#0F2638" strokeWidth={wound.width + 1.4} />
-                            <path d={wound.d} stroke={HEMOLYMPH} strokeWidth={wound.width * 0.6} />
-                            {wound.ends.map(([x, y]) => (
-                              <path key={x} className="joro-ooze" d={`M${x} ${y}C${x + 1} ${y + 10} ${x + 3} ${y + 20} ${x + 4} ${y + 40}`} stroke={HEMOLYMPH} strokeWidth={2} opacity={0.9} />
-                            ))}
-                          </g>
-                        ))}
-                      </g>
-                      <ellipse rx="84" ry="56" fill="none" stroke="#1D2A3E" strokeWidth={1} />
-                      <path d="M82 6L92 10L84 14" fill="#1D2A3E" />
-                    </g>
-                  </g>
-
-                  {DRIP_FROM.slice(0, s).map(([x, y], k) => (
-                    <circle key={k} className="joro-drop" cx={num(x)} cy={num(y)} r="1.8" fill={HEMOLYMPH} style={{ '--fall': `${num(298 - y)}px`, animationDelay: `${k * 0.55}s` } as CSSProperties} />
-                  ))}
-                  <ellipse className="joro-ceph" cx="368" cy="242" rx="46" ry="19" fill={CHITIN} />
-                  <ellipse className="joro-ceph" cx="368" cy="242" rx="46" ry="19" fill="url(#joro-gloss)" />
-                </g>
-              )}
-
-              {lure ? (
-                <g>
-                  <path d={LURE_SKIRT} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
-                  <path d={LURE_SKIRT} fill="url(#joro-cloth)" />
-                  <path d={LURE_FOLDS} fill="none" stroke="#000000" strokeWidth={0.9} opacity={0.35} />
-                  <path d={LURE_FOLDS} fill="none" stroke="#B795E8" strokeWidth={0.8} opacity={0.3} transform="translate(3 0)" />
-                  {/* A seda esticada no quadril pega a luz da lua na curva de cada lado, logo abaixo do obi. */}
-                  <path d={HIP_LIGHT} fill="none" stroke="#B795E8" strokeWidth={1.6} strokeLinecap="round" opacity={0.5} />
-                  <path d={OKUMI} fill="none" stroke={RED} strokeWidth={2.4} />
-                  <path d={OKUMI} fill="none" stroke="#E3B54A" strokeWidth={0.8} opacity={GOLD[s]} transform="translate(-3 0)" />
-                  <path d="M298 298H474" stroke={RED} strokeWidth={3.2} />
-                  <path d="M300 294H468" stroke="#E3B54A" strokeWidth={0.9} opacity={GOLD[s]} />
-                  <g fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8}>
-                    {LURE_GLYPHS.map(([x, y]) => <path key={x} d={GLYPH} transform={`translate(${x} ${y})`} />)}
-                  </g>
-                </g>
-              ) : (
-                <g>
-                  <path d={SKIRT} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
-                  <path d={SKIRT} fill="url(#joro-cloth)" />
-                  <path d={SKIRT_FOLDS} fill="none" stroke="#000000" strokeWidth={0.9} opacity={0.35} />
-                  <path d={SKIRT_FOLDS} fill="none" stroke="#B795E8" strokeWidth={0.8} opacity={0.3} transform="translate(3 0)" />
-                  <path d={HEM} fill="none" stroke={RED} strokeWidth={3.2} />
-                  <path d={HEM} fill="none" stroke="#E3B54A" strokeWidth={0.9} opacity={GOLD[s]} transform="translate(0 -4)" />
-                  <g fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8}>
-                    {GLYPH_SPOTS.slice(4).map(([x, y]) => <path key={x} d={GLYPH} transform={`translate(${x} ${y})`} />)}
-                  </g>
-                  {loose && (
-                    <g className="joro-open">
-                      <g clipPath="url(#joro-join-clip)">
-                        <path d={JOIN} fill={skin} />
-                        <path d="M330 192H406V214H330Z" fill="url(#joro-join)" />
-                        <path d="M365 192C365 196 365 200 365 202" fill="none" stroke="#8A5E62" strokeWidth={0.6} opacity={0.35} />
-                        {PORES.map(([x, y], k) => <circle key={k} cx={x} cy={y} r={0.7 + (k % 3) * 0.3} fill="#2E2238" opacity={0.6} />)}
-                        <path d={SEAM} fill={CHITIN} />
-                        <path d={SEAM} fill="url(#joro-gloss)" opacity={0.6} />
-                        <path d="M332 214L338 207L343 212L349 205L355 211L361 204L367 210L373 204L379 210L385 205L391 211L397 206L404 213" fill="none" stroke="#8A93AC" strokeWidth={0.7} />
-                        <path d={PLATES} fill="none" stroke="#6C7894" strokeWidth={0.8} />
-                        <path d="M332 224Q368 218 404 224L404 228Q368 222 332 228Z" fill={yellow} opacity={0.75} />
-                      </g>
-                      <path d={JOIN_EDGES} fill="none" stroke={RED} strokeWidth={2.6} />
-                      <path d={JOIN_EDGES} fill="none" stroke="#E3B54A" strokeWidth={0.7} opacity={GOLD[s]} transform="translate(0 -1)" />
-                    </g>
-                  )}
-                  {torn && (
-                    <g className="joro-bleed">
-                      <path d={WOUND} fill={BLOOD} stroke="#4A050C" strokeWidth={0.6} />
-                      <path d="M344 193C354 190 376 190 386 193" fill="none" stroke="#C8384A" strokeWidth={1.2} opacity={0.7} />
-                      <ellipse cx="365" cy="194" rx="6" ry="2" fill="#E8C9A8" opacity={0.8} />
-                      <path className="joro-drip" d={DRIPS} fill="none" stroke={BLOOD} strokeWidth={2.2} strokeLinecap="round" />
-                    </g>
-                  )}
-                  <path d={art.legs[0].near.body} className="joro-legs" fill={CHITIN} stroke="#6C7894" strokeWidth={0.8}>{flow(legPaths('near', 'body'), legDur)}</path>
-                  <path d={art.legs[0].near.bands} className="joro-legs" fill={yellow}>{flow(legPaths('near', 'bands'), legDur)}</path>
-                  {BROKEN[s].map((k) => <path key={k} d={stump(k)} fill="#D8CC90" stroke={CHITIN} strokeWidth={0.6} />)}
-                </g>
-              )}
-
-              {reveal && (
-                <g>
-                  <path className="joro-shed" d={LURE_SKIRT} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
-                  <circle className="joro-flash" cx="372" cy="250" r="110" fill="url(#joro-flash)" />
-                  {[[318, 270], [346, 250], [372, 240], [400, 252], [428, 270], [336, 292], [372, 296], [410, 292]].map(([cx, cy], k) => (
-                    <circle key={k} className="joro-smoke" cx={cx} cy={cy} r="26" fill="url(#joro-smoke)" style={{ animationDelay: `${k * 0.07}s` }} />
-                  ))}
-                </g>
-              )}
-              <g className="joro-upper">
-                <g className="joro-far-sleeve">
-                  {!bare && <g transform={FAR_HAND}><Hand skin={skin} nail={RED} /></g>}
-                  <path d={SLEEVE_BACK} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
-                  <path d={SLEEVE_BACK} fill="url(#joro-sleeve)" />
-                  <path d={GLYPH} transform={`translate(${GLYPH_SPOTS[3][0]} ${GLYPH_SPOTS[3][1]})`} fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8} />
-                  <path d="M409 236C400 236 392 230 389 218" fill="none" stroke={RED} strokeWidth={2.4} />
-                </g>
-
-                <g className={lure ? 'joro-head joro-coy' : 'joro-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
-                  <g transform={HEAD}>
-                    <Hair frames={art.far} dur={dur} />
-                    <path d={NAPE} fill="#14121A" />
-                  </g>
-                </g>
-                <path d={NECK} fill={skin} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.5} />
-                <path d="M344 112C350 116 358 117 364 112L364 124H343Z" fill="#8A5E62" opacity={0.2} />
-                <Throat />
-                <path d={TORSO} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
-                <path d={TORSO} fill="url(#joro-cloth)" />
-                {!bare && (
-                  <g clipPath="url(#joro-torso-clip)">
-                    {BUST.map(([x, y]) => (
-                      <g key={x}>
-                        <ellipse cx={x - 3} cy={y - 5} rx="11" ry="5" fill="#B795E8" opacity={0.3} />
-                        <path d={`M${x - BUST_R} ${y + 2}A${BUST_R} ${BUST_R} 0 0 0 ${x + BUST_R} ${y + 2}`} fill="none" stroke="#000000" strokeWidth={1.1} opacity={0.45} />
-                      </g>
-                    ))}
-                  </g>
-                )}
-                {loose && (
-                  <g className="joro-open">
-                    <path d={BELLY} fill={skin} />
-                    <path d={BELLY} fill="url(#joro-belly)" />
-                    <path d={BELLY} fill="url(#joro-neck-fade)" />
-                    <g clipPath="url(#joro-belly-clip)">
-                      {BUST.map(([x, y]) => (
-                        <g key={x}>
-                          <circle cx={x} cy={y} r={BUST_R} fill="url(#joro-bust)" />
-                          <path d={`M${x - BUST_R} ${y + 2}A${BUST_R} ${BUST_R} 0 0 0 ${x + BUST_R} ${y + 2}`} fill="none" stroke="#8A5E62" strokeWidth={0.7} opacity={0.45} />
-                          <ellipse cx={x - 2} cy={y - 6} rx="8" ry="4.6" fill="url(#joro-highlight)" opacity={0.5} />
-                          <Teat at={[x, y + BUST_R * 0.2]} />
-                        </g>
-                      ))}
-                      <path d="M361 140C361 146 361 152 362 158" fill="none" stroke="#8A5E62" strokeWidth={0.9} opacity={0.3} />
-                    </g>
-                    <path d="M361 162C363 170 364 176 365 180" fill="none" stroke="#8A5E62" strokeWidth={0.6} opacity={0.35} />
-                    <path d={BELLY_RIBS} fill="none" stroke="#8A5E62" strokeWidth={0.6} strokeLinecap="round" opacity={0.25} />
-                    <ellipse cx="364" cy="176" rx="4" ry="7" fill={GLOW} opacity={0.16} />
-                    {/* Umbigo: covinha suave, fenda curta com a dobra de cima fazendo sombra e luz na borda de baixo. */}
-                    <ellipse cx="365" cy="184.4" rx="2.8" ry="3.4" fill="#8A5E62" opacity={0.12} />
-                    <path d="M364.5 182.6C364 183.8 364.2 185.2 365 186C365.8 185.2 366 183.8 365.5 182.6C365.2 182.3 364.8 182.3 364.5 182.6Z" fill="#6E4248" opacity={0.5} />
-                    <path d="M363.2 182.8C364 181.9 366 181.9 366.8 182.8" fill="none" stroke="#6E4248" strokeWidth={0.5} opacity={0.35} />
-                    <path d="M363.8 186.8C364.5 187.4 365.5 187.4 366.2 186.8" fill="none" stroke="#FFFFFF" strokeWidth={0.5} opacity={0.3} />
-                    <path d={BELLY_EDGES} fill="none" stroke={RED} strokeWidth={3} />
-                    <path d={BELLY_EDGES} fill="none" stroke="#E3B54A" strokeWidth={0.7} opacity={GOLD[s]} transform="translate(0 -1)" />
-                  </g>
-                )}
-                {bare ? (
+        <g clipPath={def.url('joro-ground')}>
+          <g key={event?.id} className={event?.kind}>
+            <g className="joro-pose">
+              <g className="joro-body">
+                {!lure && (
                   <g>
-                    <g clipPath="url(#joro-torso-clip)">
-                      <g className="joro-jiggle">
-                        <ellipse cx={BUST[0][0] - 3} cy={BUST[0][1] - 5} rx="8.5" ry="4" fill="#B795E8" opacity={0.14} />
-                        <path d={`M${BUST[0][0] - BUST_R} ${BUST[0][1] + 2}A${BUST_R} ${BUST_R} 0 0 0 ${BUST[0][0] + BUST_R} ${BUST[0][1] + 2}`} fill="none" stroke="#000000" strokeWidth={0.9} opacity={0.25} />
-                        {/* <g id="mamilo-direito">
-                          <circle cx={BUST[0][0]} cy={BUST[0][1] + BUST_R * 0.2} r="6" fill="#d99b82" />
-                          <circle cx={BUST[0][0]} cy={BUST[0][1] + BUST_R * 0.2} r="2.5" fill="#b56e54" />
-                        </g> */}
-                      </g>
-                    </g>
-                    <path d={OPEN} fill={skin} />
-                    <g clipPath="url(#joro-open-clip)">
-                      <g className="joro-jiggle">
-                        {BUST.map(([x, y]) => (
-                          <g key={x}>
-                            <circle cx={x} cy={y} r={BUST_R} fill="url(#joro-bust)" />
-                            <ellipse cx={x + 1} cy={y + 12} rx="16" ry="6.5" fill="#A86A5E" opacity={0.26} />
-                            <ellipse cx={x + 14} cy={y + 1} rx="7" ry="15" fill="#A86A5E" opacity={0.2} />
-                            <path d={`M${x - 17} ${y - 2}Q${x - 15} ${y + 14} ${x} ${y + 17}`} fill="none" stroke="#A86A5E" strokeWidth={0.9} strokeLinecap="round" opacity={0.4} />
-                            {/* Só o quarto de cima, junto ao vale, ganha contorno: o resto vem da sombra, sem virar bola. */}
-                            <path d={`M${x - 17.5} ${y + 1}C${x - 17} ${y - 8} ${x - 12} ${y - 15} ${x - 4} ${y - 17.5}`} fill="none" stroke="#A86A5E" strokeWidth={1.1} strokeLinecap="round" opacity={0.35} />
-                            <ellipse cx={x - 2} cy={y - 4} rx="9" ry="6" fill="url(#joro-highlight)" opacity={0.7} />
-                            <ellipse cx={x + 7} cy={y - 10} rx="7" ry="3.4" fill="url(#joro-highlight)" opacity={0.6} />
-                            {/* <g id="mamilo-esquerdo">
-                              <circle cx={x} cy={y + BUST_R * 0.2} r="6" fill="#d99b82" />
-                              <circle cx={x} cy={y + BUST_R * 0.2} r="2.5" fill="#b56e54" />
-                            </g> */}
-                            <Teat at={[x, y + BUST_R * 0.2]} />
+                    <path d={art.legs[0].far.body} className="joro-legs joro-far" fill="#262C3B" stroke="#4E5770" strokeWidth={0.7}>{flow(legPaths('far', 'body'), legDur)}</path>
+                    <path d={art.legs[0].far.bands} className="joro-legs joro-far" fill={yellow} opacity={0.7}>{flow(legPaths('far', 'bands'), legDur)}</path>
+
+                    <g className="joro-abdomen">
+                      <g transform="translate(492 206) rotate(-14)">
+                        <ellipse rx="84" ry="56" fill={yellow} />
+                        <g clipPath={def.url('joro-abdomen-clip')}>
+                          <g fill="none" stroke="#1D2A3E" strokeLinecap="round">
+                            {[-58, -30, -2, 26, 54].map((x, k) => (
+                              <path key={x} d={`M${x} -60C${x + 10} -24 ${x - 8} 20 ${x + 4} 60`} strokeWidth={9 - k * 0.6} />
+                            ))}
+                            <path d="M-84 -6C-40 -14 20 -12 84 -2" strokeWidth={3} />
                           </g>
-                        ))}
-                        {/* Vale entre os seios e a sombra que a gola projeta na pele: dão volume ao seio à mostra. */}
-                        <path d="M361.5 138C362.5 146 362.5 156 362 166" fill="none" stroke="#A86A5E" strokeWidth={4} strokeLinecap="round" opacity={0.12} />
-                        <path d="M361.5 140C362.3 147 362.3 156 362 164" fill="none" stroke="#A86A5E" strokeWidth={1} strokeLinecap="round" opacity={0.45} />
-                        <path d={LAPEL} fill="none" stroke="#5A3A40" strokeWidth={3} opacity={0.14} transform="translate(1.5 0)" />
-                      </g>
-                    </g>
-                    <path d="M358 124Q368 121.6 382 123.6" fill="none" stroke="#C99A8E" strokeWidth={0.7} strokeLinecap="round" opacity={0.7} />
-                    <g clipPath="url(#joro-open-clip)" fill="none" strokeLinecap="round">
-                      <path d={NOTCH} fill="#A86A5E" opacity={0.3} />
-                      <ellipse cx="366" cy="138" rx="16" ry="9" fill="url(#joro-blush)" />
-                      <circle cx={MOLE[0]} cy={MOLE[1]} r="0.6" fill="#5A3A34" opacity={0.75} />
-                    </g>
-                    {/* A aba puxada gira no ombro: a cada puxão abre um pouco; na sexta escorrega além da mão. Aba e mão balançam
-                        junto com o seio, que elas seguram. */}
-                    <g clipPath="url(#joro-torso-clip)">
-                      <g className="joro-bounce">
-                        <g className="joro-collar">
-                          <path d={FLAP} fill={kimono} />
-                          <path d={FLAP} fill="url(#joro-cloth)" />
-                          <path d={LINING} fill={RED} stroke={EDGE} strokeWidth={0.5} />
-                          <path d={PULLED} fill="none" stroke="#E3B54A" strokeWidth={0.9} opacity={GOLD[s]} transform="translate(0 3)" />
+                          <path d="M-44 -60C-36 -24 -50 20 -40 60M-16 -60C-6 -24 -22 20 -12 60M12 -60C22 -24 6 20 16 60M40 -60C50 -24 34 20 44 60" fill="none" stroke="#7FA05A" strokeWidth={1} opacity={0.45} />
+                          <ellipse cx="62" cy="34" rx="20" ry="13" fill={RED} />
+                          <ellipse rx="84" ry="56" fill={def.url('joro-gloss')} />
+                          <ellipse cx="-22" cy="-32" rx="38" ry="9" fill="#FFFFFF" opacity={0.28 * GOLD[s]} />
+                          {WOUNDS.slice(0, s).map((wound, k) => (
+                            <g key={k} strokeLinecap="round" strokeLinejoin="round" fill="none">
+                              <path d={wound.d} stroke="#0F2638" strokeWidth={wound.width + 1.4} />
+                              <path d={wound.d} stroke={HEMOLYMPH} strokeWidth={wound.width * 0.6} />
+                              {wound.ends.map(([x, y]) => (
+                                <path key={x} className="joro-ooze" d={`M${x} ${y}C${x + 1} ${y + 10} ${x + 3} ${y + 20} ${x + 4} ${y + 40}`} stroke={HEMOLYMPH} strokeWidth={2} opacity={0.9} />
+                              ))}
+                            </g>
+                          ))}
                         </g>
+                        <ellipse rx="84" ry="56" fill="none" stroke="#1D2A3E" strokeWidth={1} />
+                        <path d="M82 6L92 10L84 14" fill="#1D2A3E" />
                       </g>
                     </g>
-                    <path d={LAPEL} fill="none" stroke={RED} strokeWidth={3.4} />
-                    <path d={LAPEL} fill="none" stroke="#E3B54A" strokeWidth={0.9} opacity={GOLD[s]} transform="translate(-3 1)" />
+
+                    {DRIP_FROM.slice(0, s).map(([x, y], k) => (
+                      <circle key={k} className="joro-drop" cx={num(x)} cy={num(y)} r="1.8" fill={HEMOLYMPH} style={{ '--fall': `${num(298 - y)}px`, animationDelay: `${k * 0.55}s` } as CSSProperties} />
+                    ))}
+                    <ellipse className="joro-ceph" cx="368" cy="242" rx="46" ry="19" fill={CHITIN} />
+                    <ellipse className="joro-ceph" cx="368" cy="242" rx="46" ry="19" fill={def.url('joro-gloss')} />
+                  </g>
+                )}
+
+                {lure ? (
+                  <g>
+                    <path d={LURE_SKIRT} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
+                    <path d={LURE_SKIRT} fill={def.url('joro-cloth')} />
+                    <path d={LURE_FOLDS} fill="none" stroke="#000000" strokeWidth={0.9} opacity={0.35} />
+                    <path d={LURE_FOLDS} fill="none" stroke="#B795E8" strokeWidth={0.8} opacity={0.3} transform="translate(3 0)" />
+                    {/* A seda esticada no quadril pega a luz da lua na curva de cada lado, logo abaixo do obi. */}
+                    <path d={HIP_LIGHT} fill="none" stroke="#B795E8" strokeWidth={1.6} strokeLinecap="round" opacity={0.5} />
+                    <path d={OKUMI} fill="none" stroke={RED} strokeWidth={2.4} />
+                    <path d={OKUMI} fill="none" stroke="#E3B54A" strokeWidth={0.8} opacity={GOLD[s]} transform="translate(-3 0)" />
+                    <path d="M298 298H474" stroke={RED} strokeWidth={3.2} />
+                    <path d="M300 294H468" stroke="#E3B54A" strokeWidth={0.9} opacity={GOLD[s]} />
+                    <g fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8}>
+                      {LURE_GLYPHS.map(([x, y]) => <path key={x} d={GLYPH} transform={`translate(${x} ${y})`} />)}
+                    </g>
                   </g>
                 ) : (
                   <g>
-                    {!loose && (
-                      <g>
-                        <path d={UNDER_COLLAR} fill="#F4E3B0" stroke={EDGE} strokeWidth={0.5} />
-                        <path d={COLLAR} fill={RED} stroke={EDGE} strokeWidth={0.6} />
-                        <path d="M351 117C358 132 367 150 379 170" fill="none" stroke="#E3B54A" strokeWidth={0.9} opacity={GOLD[s]} />
-                        <path d="M330 150C340 156 352 160 362 162M388 140C390 150 392 160 392 168" fill="none" stroke="#000000" strokeWidth={0.7} opacity={0.35} />
-                      </g>
-                    )}
-                    <path d={GLYPH} transform={`translate(${GLYPH_SPOTS[0][0]} ${GLYPH_SPOTS[0][1]})`} fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8} />
-                  </g>
-                )}
-                {!loose && (
-                  <g>
-                    <path d={BOW} fill="url(#joro-obi)" stroke="#7A5416" strokeWidth={0.7} />
-                    <path d="M402 176C414 168 426 162 432 162M402 182C414 188 426 194 430 198" fill="none" stroke="#FFF0B8" strokeWidth={0.7} opacity={0.6} />
-                    <path d={OBI} fill="url(#joro-obi)" stroke="#7A5416" strokeWidth={0.7} />
-                    <path d="M328 175C350 180 374 180 397 173M329 186C350 190 374 190 398 184" fill="none" stroke="#FFF0B8" strokeWidth={0.7} opacity={0.6} />
-                    <path d="M327 180C350 185 374 184 398 178" fill="none" stroke={RED} strokeWidth={2} />
-                    <circle cx="362" cy="183" r="3" fill={RED} stroke="#E3B54A" strokeWidth={0.8} />
-                  </g>
-                )}
-                {torn && <path className="joro-bleed" d={TORN} fill={BLOOD} stroke="#4A050C" strokeWidth={0.5} />}
-                {bare && (
-                  <g className="joro-bounce">
-                    <g className="joro-collar joro-grip">
-                      <g transform="translate(8 -2)">
-                        <path d={LEFT_CUFF} fill={kimono} stroke={EDGE} strokeWidth={0.6} />
-                        <path d={LEFT_CUFF} fill="url(#joro-sleeve)" />
-                        <path d={LEFT_CUFF_MOUTH} stroke={RED} strokeWidth={2.2} strokeLinecap="round" />
-                        <g transform={LEFT_HAND}><Hand skin={skin} nail={RED} /></g>
-                      </g>
-                    </g>
-                  </g>
-                )}
-
-                <g className={lure ? 'joro-head joro-coy' : 'joro-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
-                  <g transform={HEAD}>
-                    <path d={BUN} fill="#14121A" />
-                    <path d="M346 50C344 42 348 34 356 33M374 44C380 36 390 35 395 42" fill="none" stroke="#8A7DA8" strokeWidth={0.8} opacity={0.5} />
-                    <Hair frames={art.near} dur={dur} />
-                    {/* Rosto moe padrão, com a pinta da sedutora: na isca, de olhar pesado e de canto, o ciclo de 24 s
-                        passa por susto, vergonha, lábio mordido e piscadela; fora dela a expressão segue a faixa, e golpe
-                        e ataque mostram dor e grito. */}
-                    <Face shape={JORO_FACE} palette={face} expression={lure ? 'sultry' : MOOD[s]} id="joro-face" />
-                    {lure && (
-                      <g>
-                        {bare && <g className="face-gasp"><Face shape={JORO_FACE} palette={face} expression="gasp" id="joro-gasp" /></g>}
-                        <g className="face-shy"><Face shape={JORO_FACE} palette={face} expression="shy" id="joro-shy" /></g>
-                        {bare && <g className="face-smirk"><Face shape={JORO_FACE} palette={face} expression="bite" id="joro-smirk" /></g>}
-                        <g className="face-wink"><Face shape={JORO_FACE} palette={face} expression="wink" id="joro-wink" /></g>
-                      </g>
-                    )}
-                    {s < 4 && (
-                      <g>
-                        <g className="face-react face-hurt"><Face shape={JORO_FACE} palette={face} expression="pain" id="joro-hurt" /></g>
-                        <g className="face-react face-shout"><Face shape={JORO_FACE} palette={face} expression="shout" id="joro-shout" /></g>
-                      </g>
-                    )}
-                    {s >= 3 && (
-                      <g fill="#E0182E">
-                        <circle cx="349" cy="69.5" r="1.1" />
-                        <circle cx="354.4" cy="68" r="1.1" />
-                        <circle cx="346" cy="72.4" r="0.8" />
-                        <circle cx="358.6" cy="68.4" r="0.8" />
-                      </g>
-                    )}
-
-                    <path d={CAP} fill="#14121A" />
-                    <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke="#8A7DA8" strokeWidth={0.7} opacity={0.45} />
-                    <path d="M341 62Q351 53.4 366 54.6Q374 56 378 62" fill="none" stroke="#9A92B8" strokeWidth={1.8} strokeLinecap="round" opacity={0.4} />
-                    {s >= 3 && <path d="M358 52C350 66 356 82 350 96C347 104 348 112 345 120" fill="none" stroke="#14121A" strokeWidth={1.2} strokeLinecap="round" />}
-
-                    <g strokeLinecap="round" opacity={GOLD[s] * 0.6 + 0.4} transform="translate(1 7)">
-                      <path d="M334 42L404 30" stroke="#E3B54A" strokeWidth={1.8} />
-                      <circle cx="334" cy="42" r="2.6" fill="#D8283E" />
-                      <circle cx="404" cy="30" r="2" fill="#E3B54A" />
-                      {s < 3 && (
-                        <g>
-                          <path d="M362 24L394 58" stroke="#E3B54A" strokeWidth={1.6} />
-                          <path d="M362 24L354 16A10 10 0 0 1 370 14Z" fill="#E3B54A" stroke="#9C6F1E" strokeWidth={0.5} />
-                        </g>
-                      )}
-                      {s < 1 && (
-                        <g className="joro-dangle" fill="#E3B54A">
-                          <path d="M400 56L398 84M402 56L403 90M404 56L408 82" stroke="#E3B54A" strokeWidth={0.6} fill="none" />
-                          <rect x="396.6" y="84" width="3" height="4" rx="0.6" />
-                          <rect x="401.6" y="90" width="3" height="4" rx="0.6" />
-                          <rect x="406.6" y="82" width="3" height="4" rx="0.6" />
-                        </g>
-                      )}
-                      {s < 1 && (
-                        <g transform="translate(398 52)">
-                          {[0, 1, 2, 3, 4].map((k) => <ellipse key={k} cx="0" cy="-4.4" rx="2.6" ry="4.4" fill="#E0566E" stroke="#A3122C" strokeWidth={0.4} transform={`rotate(${k * 72})`} />)}
-                          <circle r="2" fill="#F6D36A" />
-                        </g>
-                      )}
-                    </g>
-                  </g>
-                </g>
-
-                <g className="joro-arm">
-                  <path d={HAND} fill={skin} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
-                  <Fingers tone="#B08A80" nail={RED} />
-                  <path d={s < 2 ? SLEEVE : SLEEVE_TORN} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
-                  <g clipPath="url(#joro-sleeve-clip)">
-                    <rect x="256" y="126" width="78" height="100" fill="url(#joro-sleeve)" />
-                    <path d={SLEEVE_FOLDS} fill="none" stroke="#000000" strokeWidth={0.8} opacity={0.35} />
+                    <path d={SKIRT} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
+                    <path d={SKIRT} fill={def.url('joro-cloth')} />
+                    <path d={SKIRT_FOLDS} fill="none" stroke="#000000" strokeWidth={0.9} opacity={0.35} />
+                    <path d={SKIRT_FOLDS} fill="none" stroke="#B795E8" strokeWidth={0.8} opacity={0.3} transform="translate(3 0)" />
+                    <path d={HEM} fill="none" stroke={RED} strokeWidth={3.2} />
+                    <path d={HEM} fill="none" stroke="#E3B54A" strokeWidth={0.9} opacity={GOLD[s]} transform="translate(0 -4)" />
                     <g fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8}>
-                      {GLYPH_SPOTS.slice(1, 3).map(([x, y]) => <path key={x} d={GLYPH} transform={`translate(${x} ${y})`} />)}
+                      {GLYPH_SPOTS.slice(4).map(([x, y]) => <path key={x} d={GLYPH} transform={`translate(${x} ${y})`} />)}
                     </g>
-                    <path d="M261 200C264 216 270 222 278 224C292 225 306 214 318 200" fill="none" stroke={RED} strokeWidth={3} />
+                    {loose && (
+                      <g className="joro-open">
+                        <g clipPath={def.url('joro-join-clip')}>
+                          <path d={JOIN} fill={skin} />
+                          <path d="M330 192H406V214H330Z" fill={def.url('joro-join')} />
+                          <path d="M365 192C365 196 365 200 365 202" fill="none" stroke="#8A5E62" strokeWidth={0.6} opacity={0.35} />
+                          {PORES.map(([x, y], k) => <circle key={k} cx={x} cy={y} r={0.7 + (k % 3) * 0.3} fill="#2E2238" opacity={0.6} />)}
+                          <path d={SEAM} fill={CHITIN} />
+                          <path d={SEAM} fill={def.url('joro-gloss')} opacity={0.6} />
+                          <path d="M332 214L338 207L343 212L349 205L355 211L361 204L367 210L373 204L379 210L385 205L391 211L397 206L404 213" fill="none" stroke="#8A93AC" strokeWidth={0.7} />
+                          <path d={PLATES} fill="none" stroke="#6C7894" strokeWidth={0.8} />
+                          <path d="M332 224Q368 218 404 224L404 228Q368 222 332 228Z" fill={yellow} opacity={0.75} />
+                        </g>
+                        <path d={JOIN_EDGES} fill="none" stroke={RED} strokeWidth={2.6} />
+                        <path d={JOIN_EDGES} fill="none" stroke="#E3B54A" strokeWidth={0.7} opacity={GOLD[s]} transform="translate(0 -1)" />
+                      </g>
+                    )}
+                    {torn && (
+                      <g className="joro-bleed">
+                        <path d={WOUND} fill={BLOOD} stroke="#4A050C" strokeWidth={0.6} />
+                        <path d="M344 193C354 190 376 190 386 193" fill="none" stroke="#C8384A" strokeWidth={1.2} opacity={0.7} />
+                        <ellipse cx="365" cy="194" rx="6" ry="2" fill="#E8C9A8" opacity={0.8} />
+                        <path className="joro-drip" d={DRIPS} fill="none" stroke={BLOOD} strokeWidth={2.2} strokeLinecap="round" />
+                      </g>
+                    )}
+                    <path d={art.legs[0].near.body} className="joro-legs" fill={CHITIN} stroke="#6C7894" strokeWidth={0.8}>{flow(legPaths('near', 'body'), legDur)}</path>
+                    <path d={art.legs[0].near.bands} className="joro-legs" fill={yellow}>{flow(legPaths('near', 'bands'), legDur)}</path>
+                    {BROKEN[s].map((k) => <path key={k} d={stump(k)} fill="#D8CC90" stroke={CHITIN} strokeWidth={0.6} />)}
                   </g>
-                  <path d="M266 137L262 157" stroke={RED} strokeWidth={2.2} strokeLinecap="round" />
+                )}
+
+                {reveal && (
+                  <g>
+                    <path className="joro-shed" d={LURE_SKIRT} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
+                    <circle className="joro-flash" cx="372" cy="250" r="110" fill={def.url('joro-flash')} />
+                    {[[318, 270], [346, 250], [372, 240], [400, 252], [428, 270], [336, 292], [372, 296], [410, 292]].map(([cx, cy], k) => (
+                      <circle key={k} className="joro-smoke" cx={cx} cy={cy} r="26" fill={def.url('joro-smoke')} style={{ animationDelay: `${k * 0.07}s` }} />
+                    ))}
+                  </g>
+                )}
+                <g className="joro-upper">
+                  <g className="joro-far-sleeve">
+                    {!bare && <g transform={FAR_HAND}><Hand skin={skin} nail={RED} /></g>}
+                    <path d={SLEEVE_BACK} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
+                    <path d={SLEEVE_BACK} fill={def.url('joro-sleeve')} />
+                    <path d={GLYPH} transform={`translate(${GLYPH_SPOTS[3][0]} ${GLYPH_SPOTS[3][1]})`} fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8} />
+                    <path d="M409 236C400 236 392 230 389 218" fill="none" stroke={RED} strokeWidth={2.4} />
+                  </g>
+
+                  <g className={lure ? 'joro-head joro-coy' : 'joro-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
+                    <g transform={HEAD}>
+                      <Hair frames={art.far} dur={dur} />
+                      <path d={NAPE} fill="#14121A" />
+                    </g>
+                  </g>
+                  <path d={NECK} fill={skin} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.5} />
+                  <path d="M344 112C350 116 358 117 364 112L364 124H343Z" fill="#8A5E62" opacity={0.2} />
+                  <Throat />
+                  <path d={TORSO} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
+                  <path d={TORSO} fill={def.url('joro-cloth')} />
+                  {!bare && (
+                    <g clipPath={def.url('joro-torso-clip')}>
+                      {BUST.map(([x, y]) => (
+                        <g key={x}>
+                          <ellipse cx={x - 3} cy={y - 5} rx="11" ry="5" fill="#B795E8" opacity={0.3} />
+                          <path d={`M${x - BUST_R} ${y + 2}A${BUST_R} ${BUST_R} 0 0 0 ${x + BUST_R} ${y + 2}`} fill="none" stroke="#000000" strokeWidth={1.1} opacity={0.45} />
+                        </g>
+                      ))}
+                    </g>
+                  )}
+                  {loose && (
+                    <g className="joro-open">
+                      <path d={BELLY} fill={skin} />
+                      <path d={BELLY} fill={def.url('joro-belly')} />
+                      <path d={BELLY} fill={def.url('joro-neck-fade')} />
+                      <g clipPath={def.url('joro-belly-clip')}>
+                        {BUST.map(([x, y]) => (
+                          <g key={x}>
+                            <circle cx={x} cy={y} r={BUST_R} fill={def.url('joro-bust')} />
+                            <path d={`M${x - BUST_R} ${y + 2}A${BUST_R} ${BUST_R} 0 0 0 ${x + BUST_R} ${y + 2}`} fill="none" stroke="#8A5E62" strokeWidth={0.7} opacity={0.45} />
+                            <ellipse cx={x - 2} cy={y - 6} rx="8" ry="4.6" fill={def.url('joro-highlight')} opacity={0.5} />
+                            <Teat at={[x, y + BUST_R * 0.2]} />
+                          </g>
+                        ))}
+                        <path d="M361 140C361 146 361 152 362 158" fill="none" stroke="#8A5E62" strokeWidth={0.9} opacity={0.3} />
+                      </g>
+                      <path d="M361 162C363 170 364 176 365 180" fill="none" stroke="#8A5E62" strokeWidth={0.6} opacity={0.35} />
+                      <path d={BELLY_RIBS} fill="none" stroke="#8A5E62" strokeWidth={0.6} strokeLinecap="round" opacity={0.25} />
+                      <ellipse cx="364" cy="176" rx="4" ry="7" fill={GLOW} opacity={0.16} />
+                      {/* Umbigo: covinha suave, fenda curta com a dobra de cima fazendo sombra e luz na borda de baixo. */}
+                      <ellipse cx="365" cy="184.4" rx="2.8" ry="3.4" fill="#8A5E62" opacity={0.12} />
+                      <path d="M364.5 182.6C364 183.8 364.2 185.2 365 186C365.8 185.2 366 183.8 365.5 182.6C365.2 182.3 364.8 182.3 364.5 182.6Z" fill="#6E4248" opacity={0.5} />
+                      <path d="M363.2 182.8C364 181.9 366 181.9 366.8 182.8" fill="none" stroke="#6E4248" strokeWidth={0.5} opacity={0.35} />
+                      <path d="M363.8 186.8C364.5 187.4 365.5 187.4 366.2 186.8" fill="none" stroke="#FFFFFF" strokeWidth={0.5} opacity={0.3} />
+                      <path d={BELLY_EDGES} fill="none" stroke={RED} strokeWidth={3} />
+                      <path d={BELLY_EDGES} fill="none" stroke="#E3B54A" strokeWidth={0.7} opacity={GOLD[s]} transform="translate(0 -1)" />
+                    </g>
+                  )}
+                  {bare ? (
+                    <g>
+                      <g clipPath={def.url('joro-torso-clip')}>
+                        <g className="joro-jiggle">
+                          <ellipse cx={BUST[0][0] - 3} cy={BUST[0][1] - 5} rx="8.5" ry="4" fill="#B795E8" opacity={0.14} />
+                          <path d={`M${BUST[0][0] - BUST_R} ${BUST[0][1] + 2}A${BUST_R} ${BUST_R} 0 0 0 ${BUST[0][0] + BUST_R} ${BUST[0][1] + 2}`} fill="none" stroke="#000000" strokeWidth={0.9} opacity={0.25} />
+                          {/* <g id="mamilo-direito">
+                            <circle cx={BUST[0][0]} cy={BUST[0][1] + BUST_R * 0.2} r="6" fill="#d99b82" />
+                            <circle cx={BUST[0][0]} cy={BUST[0][1] + BUST_R * 0.2} r="2.5" fill="#b56e54" />
+                          </g> */}
+                        </g>
+                      </g>
+                      <path d={OPEN} fill={skin} />
+                      <g clipPath={def.url('joro-open-clip')}>
+                        <g className="joro-jiggle">
+                          {BUST.map(([x, y]) => (
+                            <g key={x}>
+                              <circle cx={x} cy={y} r={BUST_R} fill={def.url('joro-bust')} />
+                              <ellipse cx={x + 1} cy={y + 12} rx="16" ry="6.5" fill="#A86A5E" opacity={0.26} />
+                              <ellipse cx={x + 14} cy={y + 1} rx="7" ry="15" fill="#A86A5E" opacity={0.2} />
+                              <path d={`M${x - 17} ${y - 2}Q${x - 15} ${y + 14} ${x} ${y + 17}`} fill="none" stroke="#A86A5E" strokeWidth={0.9} strokeLinecap="round" opacity={0.4} />
+                              {/* Só o quarto de cima, junto ao vale, ganha contorno: o resto vem da sombra, sem virar bola. */}
+                              <path d={`M${x - 17.5} ${y + 1}C${x - 17} ${y - 8} ${x - 12} ${y - 15} ${x - 4} ${y - 17.5}`} fill="none" stroke="#A86A5E" strokeWidth={1.1} strokeLinecap="round" opacity={0.35} />
+                              <ellipse cx={x - 2} cy={y - 4} rx="9" ry="6" fill={def.url('joro-highlight')} opacity={0.7} />
+                              <ellipse cx={x + 7} cy={y - 10} rx="7" ry="3.4" fill={def.url('joro-highlight')} opacity={0.6} />
+                              {/* <g id="mamilo-esquerdo">
+                                <circle cx={x} cy={y + BUST_R * 0.2} r="6" fill="#d99b82" />
+                                <circle cx={x} cy={y + BUST_R * 0.2} r="2.5" fill="#b56e54" />
+                              </g> */}
+                              <Teat at={[x, y + BUST_R * 0.2]} />
+                            </g>
+                          ))}
+                          {/* Vale entre os seios e a sombra que a gola projeta na pele: dão volume ao seio à mostra. */}
+                          <path d="M361.5 138C362.5 146 362.5 156 362 166" fill="none" stroke="#A86A5E" strokeWidth={4} strokeLinecap="round" opacity={0.12} />
+                          <path d="M361.5 140C362.3 147 362.3 156 362 164" fill="none" stroke="#A86A5E" strokeWidth={1} strokeLinecap="round" opacity={0.45} />
+                          <path d={LAPEL} fill="none" stroke="#5A3A40" strokeWidth={3} opacity={0.14} transform="translate(1.5 0)" />
+                        </g>
+                      </g>
+                      <path d="M358 124Q368 121.6 382 123.6" fill="none" stroke="#C99A8E" strokeWidth={0.7} strokeLinecap="round" opacity={0.7} />
+                      <g clipPath={def.url('joro-open-clip')} fill="none" strokeLinecap="round">
+                        <path d={NOTCH} fill="#A86A5E" opacity={0.3} />
+                        <ellipse cx="366" cy="138" rx="16" ry="9" fill={def.url('joro-blush')} />
+                        <circle cx={MOLE[0]} cy={MOLE[1]} r="0.6" fill="#5A3A34" opacity={0.75} />
+                      </g>
+                      {/* A aba puxada gira no ombro: a cada puxão abre um pouco; na sexta escorrega além da mão. Aba e mão balançam
+                          junto com o seio, que elas seguram. */}
+                      <g clipPath={def.url('joro-torso-clip')}>
+                        <g className="joro-bounce">
+                          <g className="joro-collar">
+                            <path d={FLAP} fill={kimono} />
+                            <path d={FLAP} fill={def.url('joro-cloth')} />
+                            <path d={LINING} fill={RED} stroke={EDGE} strokeWidth={0.5} />
+                            <path d={PULLED} fill="none" stroke="#E3B54A" strokeWidth={0.9} opacity={GOLD[s]} transform="translate(0 3)" />
+                          </g>
+                        </g>
+                      </g>
+                      <path d={LAPEL} fill="none" stroke={RED} strokeWidth={3.4} />
+                      <path d={LAPEL} fill="none" stroke="#E3B54A" strokeWidth={0.9} opacity={GOLD[s]} transform="translate(-3 1)" />
+                    </g>
+                  ) : (
+                    <g>
+                      {!loose && (
+                        <g>
+                          <path d={UNDER_COLLAR} fill="#F4E3B0" stroke={EDGE} strokeWidth={0.5} />
+                          <path d={COLLAR} fill={RED} stroke={EDGE} strokeWidth={0.6} />
+                          <path d="M351 117C358 132 367 150 379 170" fill="none" stroke="#E3B54A" strokeWidth={0.9} opacity={GOLD[s]} />
+                          <path d="M330 150C340 156 352 160 362 162M388 140C390 150 392 160 392 168" fill="none" stroke="#000000" strokeWidth={0.7} opacity={0.35} />
+                        </g>
+                      )}
+                      <path d={GLYPH} transform={`translate(${GLYPH_SPOTS[0][0]} ${GLYPH_SPOTS[0][1]})`} fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8} />
+                    </g>
+                  )}
+                  {!loose && (
+                    <g>
+                      <path d={BOW} fill={def.url('joro-obi')} stroke="#7A5416" strokeWidth={0.7} />
+                      <path d="M402 176C414 168 426 162 432 162M402 182C414 188 426 194 430 198" fill="none" stroke="#FFF0B8" strokeWidth={0.7} opacity={0.6} />
+                      <path d={OBI} fill={def.url('joro-obi')} stroke="#7A5416" strokeWidth={0.7} />
+                      <path d="M328 175C350 180 374 180 397 173M329 186C350 190 374 190 398 184" fill="none" stroke="#FFF0B8" strokeWidth={0.7} opacity={0.6} />
+                      <path d="M327 180C350 185 374 184 398 178" fill="none" stroke={RED} strokeWidth={2} />
+                      <circle cx="362" cy="183" r="3" fill={RED} stroke="#E3B54A" strokeWidth={0.8} />
+                    </g>
+                  )}
+                  {torn && <path className="joro-bleed" d={TORN} fill={BLOOD} stroke="#4A050C" strokeWidth={0.5} />}
+                  {bare && (
+                    <g className="joro-bounce">
+                      <g className="joro-collar joro-grip">
+                        <g transform="translate(8 -2)">
+                          <path d={LEFT_CUFF} fill={kimono} stroke={EDGE} strokeWidth={0.6} />
+                          <path d={LEFT_CUFF} fill={def.url('joro-sleeve')} />
+                          <path d={LEFT_CUFF_MOUTH} stroke={RED} strokeWidth={2.2} strokeLinecap="round" />
+                          <g transform={LEFT_HAND}><Hand skin={skin} nail={RED} /></g>
+                        </g>
+                      </g>
+                    </g>
+                  )}
+
+                  <g className={lure ? 'joro-head joro-coy' : 'joro-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
+                    <g transform={HEAD}>
+                      <path d={BUN} fill="#14121A" />
+                      <path d="M346 50C344 42 348 34 356 33M374 44C380 36 390 35 395 42" fill="none" stroke="#8A7DA8" strokeWidth={0.8} opacity={0.5} />
+                      <Hair frames={art.near} dur={dur} />
+                      {/* Rosto moe padrão, com a pinta da sedutora: na isca, de olhar pesado e de canto, o ciclo de 24 s
+                          passa por susto, vergonha, lábio mordido e piscadela; fora dela a expressão segue a faixa, e golpe
+                          e ataque mostram dor e grito. */}
+                      <Face shape={JORO_FACE} palette={face} expression={lure ? 'sultry' : MOOD[s]} id="joro-face" />
+                      {lure && (
+                        <g>
+                          {bare && <g className="face-gasp"><Face shape={JORO_FACE} palette={face} expression="gasp" id="joro-gasp" /></g>}
+                          <g className="face-shy"><Face shape={JORO_FACE} palette={face} expression="shy" id="joro-shy" /></g>
+                          {bare && <g className="face-smirk"><Face shape={JORO_FACE} palette={face} expression="bite" id="joro-smirk" /></g>}
+                          <g className="face-wink"><Face shape={JORO_FACE} palette={face} expression="wink" id="joro-wink" /></g>
+                        </g>
+                      )}
+                      {s < 4 && (
+                        <g>
+                          <g className="face-react face-hurt"><Face shape={JORO_FACE} palette={face} expression="pain" id="joro-hurt" /></g>
+                          <g className="face-react face-shout"><Face shape={JORO_FACE} palette={face} expression="shout" id="joro-shout" /></g>
+                        </g>
+                      )}
+                      {s >= 3 && (
+                        <g fill="#E0182E">
+                          <circle cx="349" cy="69.5" r="1.1" />
+                          <circle cx="354.4" cy="68" r="1.1" />
+                          <circle cx="346" cy="72.4" r="0.8" />
+                          <circle cx="358.6" cy="68.4" r="0.8" />
+                        </g>
+                      )}
+
+                      <path d={CAP} fill="#14121A" />
+                      <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke="#8A7DA8" strokeWidth={0.7} opacity={0.45} />
+                      <path d="M341 62Q351 53.4 366 54.6Q374 56 378 62" fill="none" stroke="#9A92B8" strokeWidth={1.8} strokeLinecap="round" opacity={0.4} />
+                      {s >= 3 && <path d="M358 52C350 66 356 82 350 96C347 104 348 112 345 120" fill="none" stroke="#14121A" strokeWidth={1.2} strokeLinecap="round" />}
+
+                      <g strokeLinecap="round" opacity={GOLD[s] * 0.6 + 0.4} transform="translate(1 7)">
+                        <path d="M334 42L404 30" stroke="#E3B54A" strokeWidth={1.8} />
+                        <circle cx="334" cy="42" r="2.6" fill="#D8283E" />
+                        <circle cx="404" cy="30" r="2" fill="#E3B54A" />
+                        {s < 3 && (
+                          <g>
+                            <path d="M362 24L394 58" stroke="#E3B54A" strokeWidth={1.6} />
+                            <path d="M362 24L354 16A10 10 0 0 1 370 14Z" fill="#E3B54A" stroke="#9C6F1E" strokeWidth={0.5} />
+                          </g>
+                        )}
+                        {s < 1 && (
+                          <g className="joro-dangle" fill="#E3B54A">
+                            <path d="M400 56L398 84M402 56L403 90M404 56L408 82" stroke="#E3B54A" strokeWidth={0.6} fill="none" />
+                            <rect x="396.6" y="84" width="3" height="4" rx="0.6" />
+                            <rect x="401.6" y="90" width="3" height="4" rx="0.6" />
+                            <rect x="406.6" y="82" width="3" height="4" rx="0.6" />
+                          </g>
+                        )}
+                        {s < 1 && (
+                          <g transform="translate(398 52)">
+                            {[0, 1, 2, 3, 4].map((k) => <ellipse key={k} cx="0" cy="-4.4" rx="2.6" ry="4.4" fill="#E0566E" stroke="#A3122C" strokeWidth={0.4} transform={`rotate(${k * 72})`} />)}
+                            <circle r="2" fill="#F6D36A" />
+                          </g>
+                        )}
+                      </g>
+                    </g>
+                  </g>
+
+                  <g className="joro-arm">
+                    <path d={HAND} fill={skin} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
+                    <Fingers tone="#B08A80" nail={RED} />
+                    <path d={s < 2 ? SLEEVE : SLEEVE_TORN} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
+                    <g clipPath={def.url('joro-sleeve-clip')}>
+                      <rect x="256" y="126" width="78" height="100" fill={def.url('joro-sleeve')} />
+                      <path d={SLEEVE_FOLDS} fill="none" stroke="#000000" strokeWidth={0.8} opacity={0.35} />
+                      <g fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8}>
+                        {GLYPH_SPOTS.slice(1, 3).map(([x, y]) => <path key={x} d={GLYPH} transform={`translate(${x} ${y})`} />)}
+                      </g>
+                      <path d="M261 200C264 216 270 222 278 224C292 225 306 214 318 200" fill="none" stroke={RED} strokeWidth={3} />
+                    </g>
+                    <path d="M266 137L262 157" stroke={RED} strokeWidth={2.2} strokeLinecap="round" />
+                  </g>
                 </g>
               </g>
             </g>
-          </g>
 
-          <g className="joro-silk">
-            <path d="M232 144L70 96M232 144L52 140M232 144L68 188M232 144L110 116M232 144L104 168" fill="none" stroke="url(#joro-silk)" strokeWidth={1.1} strokeLinecap="round" />
-            <path d={GLYPH} transform="translate(64 142) scale(5)" fill="none" stroke="#FFF4D0" strokeWidth={0.2} />
-          </g>
-          <g className="joro-tufts" transform="translate(362 150)">
-            {SHARDS.map(([dx, dy], k) => (
-              <circle key={k} r={1.6 + (k % 3) * 0.6} fill={k % 2 ? '#FFF4D0' : '#E3B54A'} style={{ '--dx': `${dx * 1.6}px`, '--dy': `${dy * 1.6}px` } as CSSProperties} />
-            ))}
+            <g className="joro-silk">
+              <path d="M232 144L70 96M232 144L52 140M232 144L68 188M232 144L110 116M232 144L104 168" fill="none" stroke={def.url('joro-silk')} strokeWidth={1.1} strokeLinecap="round" />
+              <path d={GLYPH} transform="translate(64 142) scale(5)" fill="none" stroke="#FFF4D0" strokeWidth={0.2} />
+            </g>
+            <g className="joro-tufts" transform="translate(362 150)">
+              {SHARDS.map(([dx, dy], k) => (
+                <circle key={k} r={1.6 + (k % 3) * 0.6} fill={k % 2 ? '#FFF4D0' : '#E3B54A'} style={{ '--dx': `${dx * 1.6}px`, '--dy': `${dy * 1.6}px` } as CSSProperties} />
+              ))}
+            </g>
           </g>
         </g>
-      </g>
-      {!lure && LOST[s].filter((k) => k < 4).map((k, n) => <Severed key={k} k={k} n={n} band={yellow} />)}
-      {torn && SPLATTER.map(([x, y], k) => <ellipse key={k} className="joro-pool" cx={x} cy={y} rx={2 + (k % 3)} ry={1 + (k % 2) * 0.5} fill={BLOOD} />)}
-      {loose && (
-        <g className="joro-obi-fall">
-          <path d={FALLEN_OBI} fill="url(#joro-obi)" stroke="#7A5416" strokeWidth={0.7} />
-          <path d="M236 300C266 296 302 302 340 298" fill="none" stroke={RED} strokeWidth={1.6} />
-          <path d={FALLEN_BOW} fill="url(#joro-obi)" stroke="#7A5416" strokeWidth={0.7} />
-        </g>
-      )}
-    </svg>
+        {!lure && LOST[s].filter((k) => k < 4).map((k, n) => <Severed key={k} k={k} n={n} band={yellow} />)}
+        {torn && SPLATTER.map(([x, y], k) => <ellipse key={k} className="joro-pool" cx={x} cy={y} rx={2 + (k % 3)} ry={1 + (k % 2) * 0.5} fill={BLOOD} />)}
+        {loose && (
+          <g className="joro-obi-fall">
+            <path d={FALLEN_OBI} fill={def.url('joro-obi')} stroke="#7A5416" strokeWidth={0.7} />
+            <path d="M236 300C266 296 302 302 340 298" fill="none" stroke={RED} strokeWidth={1.6} />
+            <path d={FALLEN_BOW} fill={def.url('joro-obi')} stroke="#7A5416" strokeWidth={0.7} />
+          </g>
+        )}
+      </svg>
+    </DefsScope.Provider>
   )
 }

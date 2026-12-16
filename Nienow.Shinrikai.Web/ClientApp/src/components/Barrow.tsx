@@ -1,5 +1,5 @@
-import { blob, noise, num, pt, samples, STILL, type Pt } from './art'
-import { DRAGON, DragonHead } from './Dragon'
+import { blob, DefsScope, noise, num, pt, samples, STILL, useScope, type Pt } from './art'
+import { DRAGON, DragonHead, HeadDefs } from './Dragon'
 import { Geatland } from './Geatland'
 
 /**
@@ -202,6 +202,8 @@ const THROAT_SEAMS = samples(6).slice(1, -1).map((u) => `M${num(306 + u * 66)} $
 export type BarrowEntry = 'still' | 'wake' | 'sleep'
 
 export function Barrow({ hp, max, entry }: { hp: number; max: number; entry: BarrowEntry }) {
+  // Fora do Dragon, a cabeça leva as próprias defs, com prefixo só dela (ver DefsScope).
+  const scope = useScope()
   return (
     <svg className={`dragon barrow barrow-${entry}`} viewBox="0 0 680 330" role="img" aria-label={`Dragão dormindo no túmulo, sobre o tesouro, com ${hp} de ${max} pontos de vida`}>
       <defs>
@@ -338,7 +340,10 @@ export function Barrow({ hp, max, entry }: { hp: number; max: number; entry: Bar
         {/* A cabeça dormindo no ouro, com a brasa pulsando devagar sob a pálpebra: ergue-se ao acordar. */}
         <g className="barrow-head">
           <g transform={HEAD_AT}>
-            <DragonHead s={0} asleep />
+            <DefsScope.Provider value={scope}>
+              <defs><HeadDefs look={DRAGON} /></defs>
+              <DragonHead s={0} asleep />
+            </DefsScope.Provider>
             <circle cx={EYE[0]} cy={EYE[1]} r={14} fill="url(#barrow-eyelight)">
               {!STILL && <animate attributeName="opacity" values="0.3;1;0.3" dur="4.6s" repeatCount="indefinite" />}
             </circle>

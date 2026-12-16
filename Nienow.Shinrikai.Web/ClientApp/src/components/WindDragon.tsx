@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type SVGProps } from 'react'
-import { add, angleOf, at, blob, curveOf, dist, frame, noise, num, polar, pt, samples, STILL, type Pt } from './art'
+import { add, angleOf, at, blob, curveOf, dist, frame, noise, num, polar, pt, samples, STILL, useDef, type Pt } from './art'
 import { Dragon, EDGE, FRONT_LIMB, Grain, HIND_LIMB, NECK, PLUMES, stageOf, TORSO, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
 import { Teotihuacan } from './Teotihuacan'
 
@@ -153,6 +153,7 @@ const morph = (f: Fold, jaw: JawMotion) => {
 }
 
 function Cheek({ s, c, jaw }: { s: number; c: Palette; jaw: JawMotion }) {
+  const def = useDef()
   const [cheek, web] = [morph(CHEEK_FOLD, jaw), morph(WEB_FOLD, jaw)]
   return (
     <g>
@@ -162,11 +163,11 @@ function Cheek({ s, c, jaw }: { s: number; c: Palette; jaw: JawMotion }) {
         {web('wrinkles', { stroke: '#3A0E0C', strokeWidth: 0.6, opacity: 0.3 })}
         {web('wrinkles', { stroke: '#F0A8A0', strokeWidth: 0.4, opacity: 0.25, transform: 'translate(0 0.7)' })}
         {web('wet', { stroke: '#FFFFFF', strokeWidth: 0.8, strokeLinecap: 'round', opacity: 0.5 })}
-        <rect width="680" height="330" fill="url(#dragon-head-form)" />
+        <rect width="680" height="330" fill={def.url('dragon-head-form')} />
       </g>
       <clipPath id="wind-cheek">{cheek('outline', {})}</clipPath>
       {cheek('outline', { fill: c.skin[s] })}
-      <Grain clip="wind-cheek" field={PLUMES.head} form="url(#dragon-head-form)" />
+      <Grain clip="wind-cheek" field={PLUMES.head} form={def.url('dragon-head-form')} />
       <g clipPath="url(#wind-cheek)" fill="none">
         {cheek('crease', { stroke: '#1A0605', strokeWidth: 1.4, opacity: 0.35 })}
         {cheek('crease', { stroke: c.shaft[s], strokeWidth: 0.6, opacity: 0.4, transform: 'translate(1.2 0)' })}

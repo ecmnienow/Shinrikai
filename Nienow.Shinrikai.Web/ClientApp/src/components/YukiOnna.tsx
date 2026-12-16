@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { add, at, frame, noise, num, polar, pt, STILL, type Pt } from './art'
+import { add, at, DefsScope, frame, noise, num, polar, pt, scoped, STILL, useScope, type Pt } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { SnowPass } from './SnowPass'
 import { Face, FACES, type Expression, type FacePalette } from './Face'
@@ -369,6 +369,8 @@ function useTurnOn(on: boolean, ms: number) {
  * o vapor subindo. Cabelo, barra e patas do vento são SMIL; o resto fica no index.css. O único desfoque é o da sombra.
  */
 export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
+  const scope = useScope()
+  const def = scoped(scope)
   const s = stageOf(hp, max)
   const svg = useRef<SVGSVGElement>(null)
   // A queda do cabelo acompanha o tombo do tronco (yuki-slump, 1,2 s) ao chegar à derrota.
@@ -397,354 +399,356 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
   ))
 
   return (
-    <svg ref={svg} className={`yuki s${s} ${s === 4 ? 'dead' : ''} ${lure ? 'lure' : ''} ${reveal ? 'reveal' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Yuki-onna com ${hp} de ${max} pontos de vida`}>
-      <defs>
-        <radialGradient id="yuki-aura">
-          <stop offset="0" stopColor="#BFE3FF" stopOpacity={0.5} />
-          <stop offset=".55" stopColor="#8CC4F2" stopOpacity={0.14} />
-          <stop offset="1" stopColor="#8CC4F2" stopOpacity={0} />
-        </radialGradient>
-        <linearGradient id="yuki-cloth" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.5} />
-          <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#4F6A8C" stopOpacity={0.32} />
-        </linearGradient>
-        <linearGradient id="yuki-sleeve" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
-          <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
-          <stop offset="1" stopColor="#4F6A8C" stopOpacity={0.3} />
-        </linearGradient>
-        <linearGradient id="yuki-obi" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#DCE9F6" />
-          <stop offset=".5" stopColor="#B4CBE3" />
-          <stop offset="1" stopColor="#8CA8C8" />
-        </linearGradient>
-        <radialGradient id="yuki-puff">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} />
-          <stop offset=".6" stopColor="#BFDDF5" stopOpacity={0.4} />
-          <stop offset="1" stopColor="#BFDDF5" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="yuki-glow">
-          <stop offset="0" stopColor="#CFEFFF" stopOpacity={0.8} />
-          <stop offset="1" stopColor="#7FC2F5" stopOpacity={0} />
-        </radialGradient>
-        <radialGradient id="yuki-void">
-          <stop offset="0" stopColor="#6FC4FF" />
-          <stop offset=".35" stopColor="#1E3A66" />
-          <stop offset="1" stopColor="#0B1428" />
-        </radialGradient>
-        <linearGradient id="yuki-gust" x1="1" y1="0" x2="0" y2="0">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} />
-          <stop offset=".6" stopColor="#CBEBFF" stopOpacity={0.4} />
-          <stop offset="1" stopColor="#CBEBFF" stopOpacity={0} />
-        </linearGradient>
-        <linearGradient id="yuki-water" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#A8D4F2" stopOpacity={0.8} />
-          <stop offset="1" stopColor="#5E93C2" stopOpacity={0.6} />
-        </linearGradient>
-        <linearGradient id="yuki-drift" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="1" stopColor="#C9D9EA" />
-        </linearGradient>
-        <linearGradient id="yuki-ice" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#F4FBFF" />
-          <stop offset=".5" stopColor="#AFDDF8" />
-          <stop offset="1" stopColor="#5E9FD0" />
-        </linearGradient>
-        {/* A barra se apaga em direção ao chão: opaca até a cintura das pernas, transparente nas tiras. */}
-        <linearGradient id="yuki-fade" gradientUnits="userSpaceOnUse" x1="0" y1="232" x2="0" y2="292">
-          <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-        </linearGradient>
-        <mask id="yuki-hem-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="330">
-          <rect width="680" height="330" fill="url(#yuki-fade)" />
-        </mask>
-        <filter id="yuki-soft-shadow" x="-40%" y="-80%" width="180%" height="260%">
-          <feGaussianBlur stdDeviation="5" />
-        </filter>
-        <clipPath id="yuki-sleeve-clip"><path d={s < 2 ? SLEEVE : SLEEVE_TORN} /></clipPath>
-        {/* Derrotada, ela afunda: o que passa do chão não aparece. */}
-        <clipPath id="yuki-ground"><rect width="680" height="302" /></clipPath>
-      </defs>
+    <DefsScope.Provider value={scope}>
+      <svg ref={svg} className={`yuki s${s} ${s === 4 ? 'dead' : ''} ${lure ? 'lure' : ''} ${reveal ? 'reveal' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Yuki-onna com ${hp} de ${max} pontos de vida`}>
+        <defs>
+          <radialGradient id={def.id('yuki-aura')}>
+            <stop offset="0" stopColor="#BFE3FF" stopOpacity={0.5} />
+            <stop offset=".55" stopColor="#8CC4F2" stopOpacity={0.14} />
+            <stop offset="1" stopColor="#8CC4F2" stopOpacity={0} />
+          </radialGradient>
+          <linearGradient id={def.id('yuki-cloth')} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.5} />
+            <stop offset=".45" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#4F6A8C" stopOpacity={0.32} />
+          </linearGradient>
+          <linearGradient id={def.id('yuki-sleeve')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.35} />
+            <stop offset=".5" stopColor="#FFFFFF" stopOpacity={0} />
+            <stop offset="1" stopColor="#4F6A8C" stopOpacity={0.3} />
+          </linearGradient>
+          <linearGradient id={def.id('yuki-obi')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#DCE9F6" />
+            <stop offset=".5" stopColor="#B4CBE3" />
+            <stop offset="1" stopColor="#8CA8C8" />
+          </linearGradient>
+          <radialGradient id={def.id('yuki-puff')}>
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} />
+            <stop offset=".6" stopColor="#BFDDF5" stopOpacity={0.4} />
+            <stop offset="1" stopColor="#BFDDF5" stopOpacity={0} />
+          </radialGradient>
+          <radialGradient id={def.id('yuki-glow')}>
+            <stop offset="0" stopColor="#CFEFFF" stopOpacity={0.8} />
+            <stop offset="1" stopColor="#7FC2F5" stopOpacity={0} />
+          </radialGradient>
+          <radialGradient id={def.id('yuki-void')}>
+            <stop offset="0" stopColor="#6FC4FF" />
+            <stop offset=".35" stopColor="#1E3A66" />
+            <stop offset="1" stopColor="#0B1428" />
+          </radialGradient>
+          <linearGradient id={def.id('yuki-gust')} x1="1" y1="0" x2="0" y2="0">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.9} />
+            <stop offset=".6" stopColor="#CBEBFF" stopOpacity={0.4} />
+            <stop offset="1" stopColor="#CBEBFF" stopOpacity={0} />
+          </linearGradient>
+          <linearGradient id={def.id('yuki-water')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#A8D4F2" stopOpacity={0.8} />
+            <stop offset="1" stopColor="#5E93C2" stopOpacity={0.6} />
+          </linearGradient>
+          <linearGradient id={def.id('yuki-drift')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#FFFFFF" />
+            <stop offset="1" stopColor="#C9D9EA" />
+          </linearGradient>
+          <linearGradient id={def.id('yuki-ice')} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#F4FBFF" />
+            <stop offset=".5" stopColor="#AFDDF8" />
+            <stop offset="1" stopColor="#5E9FD0" />
+          </linearGradient>
+          {/* A barra se apaga em direção ao chão: opaca até a cintura das pernas, transparente nas tiras. */}
+          <linearGradient id={def.id('yuki-fade')} gradientUnits="userSpaceOnUse" x1="0" y1="232" x2="0" y2="292">
+            <stop offset="0" stopColor="#FFFFFF" />
+            <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          </linearGradient>
+          <mask id={def.id('yuki-hem-mask')} maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="330">
+            <rect width="680" height="330" fill={def.url('yuki-fade')} />
+          </mask>
+          <filter id={def.id('yuki-soft-shadow')} x="-40%" y="-80%" width="180%" height="260%">
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
+          <clipPath id={def.id('yuki-sleeve-clip')}><path d={s < 2 ? SLEEVE : SLEEVE_TORN} /></clipPath>
+          {/* Derrotada, ela afunda: o que passa do chão não aparece. */}
+          <clipPath id={def.id('yuki-ground')}><rect width="680" height="302" /></clipPath>
+        </defs>
 
-      <SnowPass s={s} lure={lure} event={event} />
-      {!lure && <circle cx="362" cy="150" r="170" fill="url(#yuki-aura)" opacity={AURA[s]} />}
-      {/* Flocos espalhados pela altura toda, para o quadro parado (movimento reduzido) também parecer nevasca. */}
-      {Array.from({ length: lure ? 18 : SNOW[s] }, (_, i) => {
-        const y = noise(i + 210) * 290
-        return (
-          <circle
-            key={i}
-            className="yuki-snow"
-            cx={num(40 + noise(i + 60) * 600)}
-            cy={num(y)}
-            r={num(0.8 + noise(i + 90) * 1.6)}
-            fill="#E4EEF8"
-            style={{ '--dx': `${num((noise(i + 120) - 0.3) * 50)}px`, '--from': `${num(-y - 10)}px`, '--to': `${num(300 - y)}px`, '--fall': `${num(5 + noise(i + 150) * 5)}s`, animationDelay: `${num(-noise(i + 180) * 10)}s` } as CSSProperties}
-          />
-        )
-      })}
+        <SnowPass s={s} lure={lure} event={event} />
+        {!lure && <circle cx="362" cy="150" r="170" fill={def.url('yuki-aura')} opacity={AURA[s]} />}
+        {/* Flocos espalhados pela altura toda, para o quadro parado (movimento reduzido) também parecer nevasca. */}
+        {Array.from({ length: lure ? 18 : SNOW[s] }, (_, i) => {
+          const y = noise(i + 210) * 290
+          return (
+            <circle
+              key={i}
+              className="yuki-snow"
+              cx={num(40 + noise(i + 60) * 600)}
+              cy={num(y)}
+              r={num(0.8 + noise(i + 90) * 1.6)}
+              fill="#E4EEF8"
+              style={{ '--dx': `${num((noise(i + 120) - 0.3) * 50)}px`, '--from': `${num(-y - 10)}px`, '--to': `${num(300 - y)}px`, '--fall': `${num(5 + noise(i + 150) * 5)}s`, animationDelay: `${num(-noise(i + 180) * 10)}s` } as CSSProperties}
+            />
+          )
+        })}
 
-      <ellipse cx="372" cy="300" rx={lure ? 80 : 120} ry="6" fill="#161A20" opacity={0.25} filter="url(#yuki-soft-shadow)" />
-      {lure && FOOTPRINTS.map(([x, y], k) => <ellipse key={x} cx={x} cy={y} rx="5" ry="1.6" fill="#8FA6C0" opacity={0.6 - k * 0.06} />)}
-      {/* As agulhas de gelo que a batalha quebra tombam sobre a base e ficam estilhaçadas no chão. */}
-      {SPIKE_SPOTS.map((x, k) => {
-        const broken = k >= SPIKES[s]
-        return (
-          <g key={x} transform={`translate(${x} 300)`}>
-            <g className="yuki-spike" style={{ rotate: broken ? `${x < 340 ? -84 : 84}deg` : '0deg' }}>
-              <path d={SPIKE} fill="url(#yuki-ice)" stroke={ICE} strokeWidth={0.6} opacity={broken ? 0.75 : 0.95} />
-              <path d={SPIKE_LIGHT} fill="#FFFFFF" opacity={0.45} />
-            </g>
-            {broken && <path className="yuki-splinters" d="M-20 -1l3 -2l1 3z M14 -1l4 -1l-1 2z M24 0l3 -2l1 2z M-30 0l2 -2l2 2z" fill="#DDF1FF" stroke={ICE} strokeWidth={0.4} />}
-          </g>
-        )
-      })}
-
-      {/* Uma poça embaixo de cada ponto que pinga, crescendo com as faixas; derrotada, uma poça grande se espalha. */}
-      {!lure && DRIP_FROM.slice(0, s).map(([x], k) => (
-        <ellipse key={k} className="yuki-puddle" cx={x} cy="300" rx={8 + (s - k) * 6} ry={1.8 + (s - k) * 0.5} fill="url(#yuki-water)" />
-      ))}
-      {s === 4 && (
-        <g>
-          <ellipse className="yuki-pool" cx="300" cy="300" rx="130" ry="7" fill="url(#yuki-water)" />
-          <path className="yuki-pool" d="M210 299Q300 295 380 299" fill="none" stroke="#FFFFFF" strokeWidth={0.8} opacity={0.7} />
-        </g>
-      )}
-      {!lure && CHUNKS.map(({ at: from, rest, turn, d }, k) => (
-        <g key={k} transform={`translate(${rest[0]} ${rest[1]})`}>
-          <path className="yuki-chunk" d={d} fill="url(#yuki-ice)" stroke={ICE} strokeWidth={0.5}
-            style={{ '--from': `${from[0] - rest[0]}px ${from[1] - rest[1]}px`, '--turn': `${turn}deg`, animationDelay: `${0.3 + k * 0.06}s` } as CSSProperties} />
-        </g>
-      ))}
-      {PIECES.filter((p) => !lure && s >= p.from).map(({ rest, start, turn, kind }) => (
-        <g key={kind} transform={`translate(${rest[0]} ${rest[1]})`}>
-          <g className="yuki-piece" style={{ '--from': `${start[0] - rest[0]}px ${start[1] - rest[1]}px`, '--turn': `${turn}deg` } as CSSProperties}>
-            {kind === 'pin' && <path d="M-14 -1L10 -2M10 -2l4 -4l1 5zM10 -2l4 3l-5 1z" fill="#E6F6FF" stroke="#6FA6D8" strokeWidth={1.2} strokeLinecap="round" />}
-            {kind === 'scrap' && <path d={SCRAP} fill={kimono} stroke={EDGE} strokeWidth={0.6} />}
-            {kind === 'chip' && <path d="M-6 -2L2 -4L6 1L1 4L-5 2Z" fill={skin} stroke="#8193AB" strokeWidth={0.6} />}
-          </g>
-        </g>
-      ))}
-
-      <g clipPath="url(#yuki-ground)">
-        <g key={event?.id} className={event?.kind}>
-          <g className="yuki-pose" opacity={lure ? 1 : FADE[s]}>
-            <g className="yuki-float">
-              <g className="yuki-upper">
-                <g className="yuki-head" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
-                  <Hair frames={art.hair} dur={s === 4 ? '1.2s' : dur} fall={s === 4} />
-                  <Hair frames={art.far} dur={dur} />
-                </g>
-                {!lure && <g className="yuki-far-sleeve">
-                  <path d={SLEEVE_BACK} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-                  <path d={SLEEVE_BACK} fill="url(#yuki-sleeve)" />
-                  <path d="M392 150C396 176 400 200 404 228M402 156C407 180 412 204 418 226" fill="none" stroke="#6E86A3" strokeWidth={0.8} opacity={0.4} />
-                </g>}
+        <ellipse cx="372" cy="300" rx={lure ? 80 : 120} ry="6" fill="#161A20" opacity={0.25} filter={def.url('yuki-soft-shadow')} />
+        {lure && FOOTPRINTS.map(([x, y], k) => <ellipse key={x} cx={x} cy={y} rx="5" ry="1.6" fill="#8FA6C0" opacity={0.6 - k * 0.06} />)}
+        {/* As agulhas de gelo que a batalha quebra tombam sobre a base e ficam estilhaçadas no chão. */}
+        {SPIKE_SPOTS.map((x, k) => {
+          const broken = k >= SPIKES[s]
+          return (
+            <g key={x} transform={`translate(${x} 300)`}>
+              <g className="yuki-spike" style={{ rotate: broken ? `${x < 340 ? -84 : 84}deg` : '0deg' }}>
+                <path d={SPIKE} fill={def.url('yuki-ice')} stroke={ICE} strokeWidth={0.6} opacity={broken ? 0.75 : 0.95} />
+                <path d={SPIKE_LIGHT} fill="#FFFFFF" opacity={0.45} />
               </g>
+              {broken && <path className="yuki-splinters" d="M-20 -1l3 -2l1 3z M14 -1l4 -1l-1 2z M24 0l3 -2l1 2z M-30 0l2 -2l2 2z" fill="#DDF1FF" stroke={ICE} strokeWidth={0.4} />}
+            </g>
+          )
+        })}
 
-              {lure ? (
-                <g>
-                  <path d={LURE_SKIRT} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-                  <path d={LURE_SKIRT} fill="url(#yuki-cloth)" />
-                  <path d={LURE_FOLDS} fill="none" stroke="#6E86A3" strokeWidth={0.9} opacity={0.45} />
-                  <path d={LURE_FOLDS} fill="none" stroke="#FFFFFF" strokeWidth={1.4} opacity={0.6} transform="translate(3 0)" />
-                  <g fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5}>
-                    {YUKIWA_SPOTS.slice(0, 3).map(([x, y]) => <path key={x} d={YUKIWA} transform={`translate(${x} ${y + 20})`} />)}
+        {/* Uma poça embaixo de cada ponto que pinga, crescendo com as faixas; derrotada, uma poça grande se espalha. */}
+        {!lure && DRIP_FROM.slice(0, s).map(([x], k) => (
+          <ellipse key={k} className="yuki-puddle" cx={x} cy="300" rx={8 + (s - k) * 6} ry={1.8 + (s - k) * 0.5} fill={def.url('yuki-water')} />
+        ))}
+        {s === 4 && (
+          <g>
+            <ellipse className="yuki-pool" cx="300" cy="300" rx="130" ry="7" fill={def.url('yuki-water')} />
+            <path className="yuki-pool" d="M210 299Q300 295 380 299" fill="none" stroke="#FFFFFF" strokeWidth={0.8} opacity={0.7} />
+          </g>
+        )}
+        {!lure && CHUNKS.map(({ at: from, rest, turn, d }, k) => (
+          <g key={k} transform={`translate(${rest[0]} ${rest[1]})`}>
+            <path className="yuki-chunk" d={d} fill={def.url('yuki-ice')} stroke={ICE} strokeWidth={0.5}
+              style={{ '--from': `${from[0] - rest[0]}px ${from[1] - rest[1]}px`, '--turn': `${turn}deg`, animationDelay: `${0.3 + k * 0.06}s` } as CSSProperties} />
+          </g>
+        ))}
+        {PIECES.filter((p) => !lure && s >= p.from).map(({ rest, start, turn, kind }) => (
+          <g key={kind} transform={`translate(${rest[0]} ${rest[1]})`}>
+            <g className="yuki-piece" style={{ '--from': `${start[0] - rest[0]}px ${start[1] - rest[1]}px`, '--turn': `${turn}deg` } as CSSProperties}>
+              {kind === 'pin' && <path d="M-14 -1L10 -2M10 -2l4 -4l1 5zM10 -2l4 3l-5 1z" fill="#E6F6FF" stroke="#6FA6D8" strokeWidth={1.2} strokeLinecap="round" />}
+              {kind === 'scrap' && <path d={SCRAP} fill={kimono} stroke={EDGE} strokeWidth={0.6} />}
+              {kind === 'chip' && <path d="M-6 -2L2 -4L6 1L1 4L-5 2Z" fill={skin} stroke="#8193AB" strokeWidth={0.6} />}
+            </g>
+          </g>
+        ))}
+
+        <g clipPath={def.url('yuki-ground')}>
+          <g key={event?.id} className={event?.kind}>
+            <g className="yuki-pose" opacity={lure ? 1 : FADE[s]}>
+              <g className="yuki-float">
+                <g className="yuki-upper">
+                  <g className="yuki-head" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
+                    <Hair frames={art.hair} dur={s === 4 ? '1.2s' : dur} fall={s === 4} />
+                    <Hair frames={art.far} dur={dur} />
                   </g>
-                  {/* Pés calçados com waraji, afundando na neve. */}
-                  <path d="M318 296C320 292 330 291 336 294L338 300H316Z M346 297C348 293 358 292 364 295L366 300H344Z" fill="#B49A72" stroke="#6E5A3E" strokeWidth={0.5} />
-                  <path d="M300 300C330 294 420 294 452 300Z" fill="url(#yuki-drift)" />
+                  {!lure && <g className="yuki-far-sleeve">
+                    <path d={SLEEVE_BACK} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                    <path d={SLEEVE_BACK} fill={def.url('yuki-sleeve')} />
+                    <path d="M392 150C396 176 400 200 404 228M402 156C407 180 412 204 418 226" fill="none" stroke="#6E86A3" strokeWidth={0.8} opacity={0.4} />
+                  </g>}
                 </g>
-              ) : (
-                <g className="yuki-skirt" mask="url(#yuki-hem-mask)">
-                  <path d={art.hem[0]} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5}>{flow(art.hem, dur)}</path>
-                  <path d={art.hem[0]} fill="url(#yuki-cloth)">{flow(art.hem, dur)}</path>
-                  <path d={FOLDS} fill="none" stroke="#6E86A3" strokeWidth={0.9} opacity={0.45} />
-                  <path d={FOLDS} fill="none" stroke="#FFFFFF" strokeWidth={1.4} opacity={0.6} transform="translate(3 0)" />
-                  <g fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5}>
-                    {YUKIWA_SPOTS.slice(0, 3).map(([x, y]) => <path key={x} d={YUKIWA} transform={`translate(${x} ${y})`} />)}
+
+                {lure ? (
+                  <g>
+                    <path d={LURE_SKIRT} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                    <path d={LURE_SKIRT} fill={def.url('yuki-cloth')} />
+                    <path d={LURE_FOLDS} fill="none" stroke="#6E86A3" strokeWidth={0.9} opacity={0.45} />
+                    <path d={LURE_FOLDS} fill="none" stroke="#FFFFFF" strokeWidth={1.4} opacity={0.6} transform="translate(3 0)" />
+                    <g fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5}>
+                      {YUKIWA_SPOTS.slice(0, 3).map(([x, y]) => <path key={x} d={YUKIWA} transform={`translate(${x} ${y + 20})`} />)}
+                    </g>
+                    {/* Pés calçados com waraji, afundando na neve. */}
+                    <path d="M318 296C320 292 330 291 336 294L338 300H316Z M346 297C348 293 358 292 364 295L366 300H344Z" fill="#B49A72" stroke="#6E5A3E" strokeWidth={0.5} />
+                    <path d="M300 300C330 294 420 294 452 300Z" fill={def.url('yuki-drift')} />
                   </g>
-                  {wounds('skirt')}
-                </g>
-              )}
-              {reveal && (
-                <g>
-                  <path className="yuki-shed" d={LURE_SKIRT} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-                  <circle className="yuki-flash" cx="300" cy="170" r="150" fill="url(#yuki-glow)" />
-                  {BURST.map(([cx, cy], k) => (
-                    <circle key={k} className="yuki-burst" cx={cx} cy={cy} r="26" fill="url(#yuki-puff)" style={{ animationDelay: `${k * 0.06}s` }} />
-                  ))}
-                </g>
-              )}
-
-              <g className="yuki-upper">
-                <path className="yuki-skin" d={NECK} fill={skin} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.4} />
-                <path d="M344 112C350 116 358 117 364 112L364 124H343Z" fill="#56708F" opacity={0.22} />
-                <g fill="none" stroke="#56708F" strokeLinecap="round">
-                  <path d={THROAT} strokeWidth={2.4} opacity={0.1} />
-                  <path d={NECK_MUSCLES} strokeWidth={0.7} opacity={0.25} />
-                  <path d={NECK_LIGHT} stroke="#FFFFFF" strokeWidth={0.6} opacity={0.4} />
-                </g>
-                <path d={TORSO} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-                <path d={TORSO} fill="url(#yuki-cloth)" />
-                <path d={UNDER_COLLAR} fill="#DCEAF7" stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.5} />
-                <path d={COLLAR} fill="#FFFFFF" stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.6} />
-                <path d="M351 117C358 132 367 150 379 170" fill="none" stroke="#6E86A3" strokeWidth={0.8} opacity={0.5} />
-                <path d="M330 150C340 156 352 160 362 162M388 140C390 150 392 160 392 168" fill="none" stroke="#6E86A3" strokeWidth={0.7} opacity={0.35} />
-                <path d={YUKIWA} transform={`translate(${YUKIWA_SPOTS[4][0]} ${YUKIWA_SPOTS[4][1]})`} fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5} />
-                {wounds('torso')}
-                {s < 4 && <SnowRest flakes={SHOULDER_SNOW} />}
-                <path d={OBI} fill="url(#yuki-obi)" stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.6} />
-                <path d="M328 175C350 180 374 180 397 173M329 186C350 190 374 190 398 184" fill="none" stroke="#FFFFFF" strokeWidth={0.7} opacity={0.6} />
-                <path d="M327 180C350 185 374 184 398 178" fill="none" stroke="#6D8DB5" strokeWidth={1.8} />
-                <path d={CRYSTAL} transform="translate(362 183) scale(.42)" fill="none" stroke="#FFFFFF" strokeWidth={2.4} strokeLinecap="round" />
-
-                {lure && (
-                  <g className="yuki-arm">
-                    <path d={FAR_UPPER} fill={kimono} />
-                    <path d={FAR_UPPER_EDGES} fill="none" stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                ) : (
+                  <g className="yuki-skirt" mask={def.url('yuki-hem-mask')}>
+                    <path d={art.hem[0]} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5}>{flow(art.hem, dur)}</path>
+                    <path d={art.hem[0]} fill={def.url('yuki-cloth')}>{flow(art.hem, dur)}</path>
+                    <path d={FOLDS} fill="none" stroke="#6E86A3" strokeWidth={0.9} opacity={0.45} />
+                    <path d={FOLDS} fill="none" stroke="#FFFFFF" strokeWidth={1.4} opacity={0.6} transform="translate(3 0)" />
+                    <g fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5}>
+                      {YUKIWA_SPOTS.slice(0, 3).map(([x, y]) => <path key={x} d={YUKIWA} transform={`translate(${x} ${y})`} />)}
+                    </g>
+                    {wounds('skirt')}
                   </g>
                 )}
-                <g className={lure ? 'yuki-head yuki-plea' : 'yuki-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
-                  <g transform={HEAD}>
-                    <Hair frames={art.near} dur={dur} />
-                    {/* Rosto moe padrão; a expressão muda com a situação e, no golpe e no ataque, a reação cobre o rosto por um instante. */}
-                    <Face shape={FACES[0]} palette={face} expression={MOOD[lure ? 5 : s]} id="yuki-face" />
-                    {s < 4 && (
-                      <g>
-                        <g className="face-react face-hurt"><Face shape={FACES[0]} palette={face} expression="pain" id="yuki-hurt" /></g>
-                        <g className="face-react face-shout"><Face shape={FACES[0]} palette={face} expression="shout" id="yuki-shout" /></g>
-                      </g>
-                    )}
-                    {/* Isca: de tempos em tempos ela pisca, com frio. */}
-                    {lure && <g className="yuki-blink"><Face shape={FACES[0]} palette={face} expression="plea" eyes="closed" id="yuki-blink" /></g>}
-                    {s < 4 && <Frost lips={s < 3} />}
-                    {wounds('head')}
-                    {/* A 25% o caco do rosto se solta: por baixo da beleza, o vazio gelado com um brilho frio. */}
-                    {s >= 3 && (
-                      <g>
-                        <path d={FACE_CHIP} fill="url(#yuki-void)" />
-                        <path d={FACE_CHIP} fill="none" stroke="#E6F6FF" strokeWidth={1.2} strokeLinejoin="round" />
-                        <path d="M358.4 86.6L360.4 90M367.6 89.6L364.6 91.6" fill="none" stroke="#E6F6FF" strokeWidth={0.6} />
-                      </g>
-                    )}
+                {reveal && (
+                  <g>
+                    <path className="yuki-shed" d={LURE_SKIRT} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                    <circle className="yuki-flash" cx="300" cy="170" r="150" fill={def.url('yuki-glow')} />
+                    {BURST.map(([cx, cy], k) => (
+                      <circle key={k} className="yuki-burst" cx={cx} cy={cy} r="26" fill={def.url('yuki-puff')} style={{ animationDelay: `${k * 0.06}s` }} />
+                    ))}
+                  </g>
+                )}
 
-                    <path d={CAP} fill={HAIR} />
-                    <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke="#7D90AE" strokeWidth={0.7} opacity={0.45} />
-                    {s < 4 && <SnowRest flakes={HAIR_SNOW} />}
-                    {s >= 3 && <path d="M358 62C356 74 359 86 358 98C357 104 354 108 352 112" fill="none" stroke={HAIR} strokeWidth={1.4} strokeLinecap="round" />}
-                    {!lure && s < 2 && <path d={PIN} fill="#E6F6FF" stroke="#6FA6D8" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />}
-                    {BREATH[s] > 0 && (
-                      <g transform="translate(351 99)">
-                        {[0, 1, 2, 3].map((k) => (
-                          <circle key={k} className="yuki-breath" r="7" fill="url(#yuki-puff)" style={{ animationDelay: `${-k * 0.6}s` }} />
-                        ))}
-                        {!lure && [0, 1, 2].map((k) => (
-                          <circle key={k} className="yuki-sparkle" r="0.9" fill="#FFFFFF" style={{ animationDelay: `${-k * 0.8}s`, '--dy': `${(k - 1) * 8}px` } as CSSProperties} />
-                        ))}
+                <g className="yuki-upper">
+                  <path className="yuki-skin" d={NECK} fill={skin} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.4} />
+                  <path d="M344 112C350 116 358 117 364 112L364 124H343Z" fill="#56708F" opacity={0.22} />
+                  <g fill="none" stroke="#56708F" strokeLinecap="round">
+                    <path d={THROAT} strokeWidth={2.4} opacity={0.1} />
+                    <path d={NECK_MUSCLES} strokeWidth={0.7} opacity={0.25} />
+                    <path d={NECK_LIGHT} stroke="#FFFFFF" strokeWidth={0.6} opacity={0.4} />
+                  </g>
+                  <path d={TORSO} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                  <path d={TORSO} fill={def.url('yuki-cloth')} />
+                  <path d={UNDER_COLLAR} fill="#DCEAF7" stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.5} />
+                  <path d={COLLAR} fill="#FFFFFF" stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.6} />
+                  <path d="M351 117C358 132 367 150 379 170" fill="none" stroke="#6E86A3" strokeWidth={0.8} opacity={0.5} />
+                  <path d="M330 150C340 156 352 160 362 162M388 140C390 150 392 160 392 168" fill="none" stroke="#6E86A3" strokeWidth={0.7} opacity={0.35} />
+                  <path d={YUKIWA} transform={`translate(${YUKIWA_SPOTS[4][0]} ${YUKIWA_SPOTS[4][1]})`} fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5} />
+                  {wounds('torso')}
+                  {s < 4 && <SnowRest flakes={SHOULDER_SNOW} />}
+                  <path d={OBI} fill={def.url('yuki-obi')} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.6} />
+                  <path d="M328 175C350 180 374 180 397 173M329 186C350 190 374 190 398 184" fill="none" stroke="#FFFFFF" strokeWidth={0.7} opacity={0.6} />
+                  <path d="M327 180C350 185 374 184 398 178" fill="none" stroke="#6D8DB5" strokeWidth={1.8} />
+                  <path d={CRYSTAL} transform="translate(362 183) scale(.42)" fill="none" stroke="#FFFFFF" strokeWidth={2.4} strokeLinecap="round" />
+
+                  {lure && (
+                    <g className="yuki-arm">
+                      <path d={FAR_UPPER} fill={kimono} />
+                      <path d={FAR_UPPER_EDGES} fill="none" stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                    </g>
+                  )}
+                  <g className={lure ? 'yuki-head yuki-plea' : 'yuki-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
+                    <g transform={HEAD}>
+                      <Hair frames={art.near} dur={dur} />
+                      {/* Rosto moe padrão; a expressão muda com a situação e, no golpe e no ataque, a reação cobre o rosto por um instante. */}
+                      <Face shape={FACES[0]} palette={face} expression={MOOD[lure ? 5 : s]} id="yuki-face" />
+                      {s < 4 && (
+                        <g>
+                          <g className="face-react face-hurt"><Face shape={FACES[0]} palette={face} expression="pain" id="yuki-hurt" /></g>
+                          <g className="face-react face-shout"><Face shape={FACES[0]} palette={face} expression="shout" id="yuki-shout" /></g>
+                        </g>
+                      )}
+                      {/* Isca: de tempos em tempos ela pisca, com frio. */}
+                      {lure && <g className="yuki-blink"><Face shape={FACES[0]} palette={face} expression="plea" eyes="closed" id="yuki-blink" /></g>}
+                      {s < 4 && <Frost lips={s < 3} />}
+                      {wounds('head')}
+                      {/* A 25% o caco do rosto se solta: por baixo da beleza, o vazio gelado com um brilho frio. */}
+                      {s >= 3 && (
+                        <g>
+                          <path d={FACE_CHIP} fill={def.url('yuki-void')} />
+                          <path d={FACE_CHIP} fill="none" stroke="#E6F6FF" strokeWidth={1.2} strokeLinejoin="round" />
+                          <path d="M358.4 86.6L360.4 90M367.6 89.6L364.6 91.6" fill="none" stroke="#E6F6FF" strokeWidth={0.6} />
+                        </g>
+                      )}
+
+                      <path d={CAP} fill={HAIR} />
+                      <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke="#7D90AE" strokeWidth={0.7} opacity={0.45} />
+                      {s < 4 && <SnowRest flakes={HAIR_SNOW} />}
+                      {s >= 3 && <path d="M358 62C356 74 359 86 358 98C357 104 354 108 352 112" fill="none" stroke={HAIR} strokeWidth={1.4} strokeLinecap="round" />}
+                      {!lure && s < 2 && <path d={PIN} fill="#E6F6FF" stroke="#6FA6D8" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />}
+                      {BREATH[s] > 0 && (
+                        <g transform="translate(351 99)">
+                          {[0, 1, 2, 3].map((k) => (
+                            <circle key={k} className="yuki-breath" r="7" fill={def.url('yuki-puff')} style={{ animationDelay: `${-k * 0.6}s` }} />
+                          ))}
+                          {!lure && [0, 1, 2].map((k) => (
+                            <circle key={k} className="yuki-sparkle" r="0.9" fill="#FFFFFF" style={{ animationDelay: `${-k * 0.8}s`, '--dy': `${(k - 1) * 8}px` } as CSSProperties} />
+                          ))}
+                        </g>
+                      )}
+                    </g>
+                  </g>
+
+                  <g className="yuki-arm">
+                    <g transform={lure ? `translate(${HOLD} 0)` : undefined}>
+                      <path className="yuki-skin" d={HAND} fill={skin} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.6} />
+                      <Fingers tone="#8193AB" nail={s < 2 ? '#EEF4FA' : '#C9D8E8'} tip="#A9C6E6" />
+                    </g>
+                    <g transform={lure ? LURE_SLEEVE : undefined}>
+                    <path d={s < 2 ? SLEEVE : SLEEVE_TORN} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                    <g clipPath={def.url('yuki-sleeve-clip')}>
+                      <rect x="256" y="126" width="78" height="100" fill={def.url('yuki-sleeve')} />
+                      <path d={SLEEVE_FOLDS} fill="none" stroke="#6E86A3" strokeWidth={0.8} opacity={0.4} />
+                      <path d={YUKIWA} transform={`translate(${YUKIWA_SPOTS[3][0]} ${YUKIWA_SPOTS[3][1]})`} fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5} />
+                    </g>
+                    <path d="M266 137L262 157" stroke="#DCEAF7" strokeWidth={2.2} strokeLinecap="round" />
+                    {wounds('arm')}
+                    </g>
+                    {/* O bebê enrolado no braço estendido; na revelação ele vira gelo e se parte. */}
+                    {lure && (
+                      <g className="yuki-baby" transform={`translate(${HOLD} 0)`}>
+                        <path d={BUNDLE} fill="#34466E" stroke="#1E2A44" strokeWidth={0.7} />
+                        <circle cx={HOOD[0]} cy={HOOD[1]} r="12.6" fill="#34466E" stroke="#1E2A44" strokeWidth={0.7} />
+                        <path d={BUNDLE} fill="#34466E" />
+                        <path d={KASURI} fill="none" stroke="#DCE6F4" strokeWidth={0.8} opacity={0.8} />
+                        <path d={BUNDLE_FOLDS} fill="none" stroke="#6C80AE" strokeWidth={1} />
+                        <path d="M276 125C280 134 281 146 278 157L284 156C287 146 286 134 282 126Z" fill="#C9506A" />
+                        {/* A mãozinha escapa da manta. */}
+                        <ellipse cx="264" cy="139" rx="2.8" ry="2.4" fill={LURE_SKIN} stroke="#B08878" strokeWidth={0.5} />
+                        <path d="M262.6 138.4q1 .6 2.2 .2" fill="none" stroke="#B08878" strokeWidth={0.4} />
+                        <circle cx={HOOD[0]} cy={HOOD[1]} r="10.2" fill="#F1E6D6" />
+                        <circle cx={HOOD[0]} cy={HOOD[1] + 0.6} r="8.4" fill={LURE_SKIN} stroke="#C9A090" strokeWidth={0.5} />
+                        {/* Deitado, o rosto segue o corpo: testa no capuz, boca para os pés. */}
+                        <g transform={`rotate(-90 ${HOOD[0]} ${HOOD[1] + 0.6})`}>
+                        <path d="M245.4 131.4Q248 128.6 250.8 130.6Q252.6 129.2 254.6 130.6" fill="none" stroke={HAIR} strokeWidth={1} strokeLinecap="round" />
+                        <path d="M245 136.4q1.5 1.2 3 0M251.6 136.4q1.5 1.2 3 0" fill="none" stroke="#4A3A34" strokeWidth={0.8} strokeLinecap="round" />
+                        <ellipse cx="245.2" cy="139.4" rx="2" ry="1.2" fill="#F2A0A4" opacity={0.6} />
+                        <ellipse cx="254.8" cy="139.4" rx="2" ry="1.2" fill="#F2A0A4" opacity={0.6} />
+                        <ellipse cx="250" cy="138.4" rx="0.7" ry="0.45" fill="#D9A592" />
+                        <path d="M249 140.6q1 .8 2 0" fill="none" stroke="#B0706A" strokeWidth={0.7} strokeLinecap="round" />
+                        </g>
+                      </g>
+                    )}
+                    {lure && (
+                      <g>
+                        <g transform={`translate(${HOLD} 0)`}>
+                          <path d={FAR_PALM} fill={LURE_SKIN} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.6} />
+                          <path d={FAR_FINGERS} fill="none" stroke={EDGE} strokeOpacity={0.6} strokeWidth={3.4} strokeLinecap="round" />
+                          <path d={FAR_FINGERS} fill="none" stroke={LURE_SKIN} strokeWidth={2.4} strokeLinecap="round" />
+                        </g>
+                        <path d={FAR_FOREARM} fill={kimono} />
+                        <path d={FAR_FOREARM} fill={def.url('yuki-sleeve')} />
+                        <path d={FAR_FOREARM_EDGES} fill="none" stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                        <path d={FAR_ARM_FOLDS} fill="none" stroke="#6E86A3" strokeWidth={0.8} opacity={0.4} />
+                      </g>
+                    )}
+                    {reveal && (
+                      <g className="yuki-frozen">
+                        <path d={BUNDLE} fill={def.url('yuki-ice')} stroke={ICE} strokeWidth={0.8} />
+                        <circle cx={HOOD[0]} cy={HOOD[1]} r="12.6" fill={def.url('yuki-ice')} stroke={ICE} strokeWidth={0.8} />
+                        <path d="M246 126L254 140L248 152M254 140L270 136L282 146M270 136L266 124" fill="none" stroke="#FFFFFF" strokeWidth={1} />
                       </g>
                     )}
                   </g>
                 </g>
-
-                <g className="yuki-arm">
-                  <g transform={lure ? `translate(${HOLD} 0)` : undefined}>
-                    <path className="yuki-skin" d={HAND} fill={skin} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.6} />
-                    <Fingers tone="#8193AB" nail={s < 2 ? '#EEF4FA' : '#C9D8E8'} tip="#A9C6E6" />
-                  </g>
-                  <g transform={lure ? LURE_SLEEVE : undefined}>
-                  <path d={s < 2 ? SLEEVE : SLEEVE_TORN} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-                  <g clipPath="url(#yuki-sleeve-clip)">
-                    <rect x="256" y="126" width="78" height="100" fill="url(#yuki-sleeve)" />
-                    <path d={SLEEVE_FOLDS} fill="none" stroke="#6E86A3" strokeWidth={0.8} opacity={0.4} />
-                    <path d={YUKIWA} transform={`translate(${YUKIWA_SPOTS[3][0]} ${YUKIWA_SPOTS[3][1]})`} fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5} />
-                  </g>
-                  <path d="M266 137L262 157" stroke="#DCEAF7" strokeWidth={2.2} strokeLinecap="round" />
-                  {wounds('arm')}
-                  </g>
-                  {/* O bebê enrolado no braço estendido; na revelação ele vira gelo e se parte. */}
-                  {lure && (
-                    <g className="yuki-baby" transform={`translate(${HOLD} 0)`}>
-                      <path d={BUNDLE} fill="#34466E" stroke="#1E2A44" strokeWidth={0.7} />
-                      <circle cx={HOOD[0]} cy={HOOD[1]} r="12.6" fill="#34466E" stroke="#1E2A44" strokeWidth={0.7} />
-                      <path d={BUNDLE} fill="#34466E" />
-                      <path d={KASURI} fill="none" stroke="#DCE6F4" strokeWidth={0.8} opacity={0.8} />
-                      <path d={BUNDLE_FOLDS} fill="none" stroke="#6C80AE" strokeWidth={1} />
-                      <path d="M276 125C280 134 281 146 278 157L284 156C287 146 286 134 282 126Z" fill="#C9506A" />
-                      {/* A mãozinha escapa da manta. */}
-                      <ellipse cx="264" cy="139" rx="2.8" ry="2.4" fill={LURE_SKIN} stroke="#B08878" strokeWidth={0.5} />
-                      <path d="M262.6 138.4q1 .6 2.2 .2" fill="none" stroke="#B08878" strokeWidth={0.4} />
-                      <circle cx={HOOD[0]} cy={HOOD[1]} r="10.2" fill="#F1E6D6" />
-                      <circle cx={HOOD[0]} cy={HOOD[1] + 0.6} r="8.4" fill={LURE_SKIN} stroke="#C9A090" strokeWidth={0.5} />
-                      {/* Deitado, o rosto segue o corpo: testa no capuz, boca para os pés. */}
-                      <g transform={`rotate(-90 ${HOOD[0]} ${HOOD[1] + 0.6})`}>
-                      <path d="M245.4 131.4Q248 128.6 250.8 130.6Q252.6 129.2 254.6 130.6" fill="none" stroke={HAIR} strokeWidth={1} strokeLinecap="round" />
-                      <path d="M245 136.4q1.5 1.2 3 0M251.6 136.4q1.5 1.2 3 0" fill="none" stroke="#4A3A34" strokeWidth={0.8} strokeLinecap="round" />
-                      <ellipse cx="245.2" cy="139.4" rx="2" ry="1.2" fill="#F2A0A4" opacity={0.6} />
-                      <ellipse cx="254.8" cy="139.4" rx="2" ry="1.2" fill="#F2A0A4" opacity={0.6} />
-                      <ellipse cx="250" cy="138.4" rx="0.7" ry="0.45" fill="#D9A592" />
-                      <path d="M249 140.6q1 .8 2 0" fill="none" stroke="#B0706A" strokeWidth={0.7} strokeLinecap="round" />
-                      </g>
-                    </g>
-                  )}
-                  {lure && (
-                    <g>
-                      <g transform={`translate(${HOLD} 0)`}>
-                        <path d={FAR_PALM} fill={LURE_SKIN} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.6} />
-                        <path d={FAR_FINGERS} fill="none" stroke={EDGE} strokeOpacity={0.6} strokeWidth={3.4} strokeLinecap="round" />
-                        <path d={FAR_FINGERS} fill="none" stroke={LURE_SKIN} strokeWidth={2.4} strokeLinecap="round" />
-                      </g>
-                      <path d={FAR_FOREARM} fill={kimono} />
-                      <path d={FAR_FOREARM} fill="url(#yuki-sleeve)" />
-                      <path d={FAR_FOREARM_EDGES} fill="none" stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-                      <path d={FAR_ARM_FOLDS} fill="none" stroke="#6E86A3" strokeWidth={0.8} opacity={0.4} />
-                    </g>
-                  )}
-                  {reveal && (
-                    <g className="yuki-frozen">
-                      <path d={BUNDLE} fill="url(#yuki-ice)" stroke={ICE} strokeWidth={0.8} />
-                      <circle cx={HOOD[0]} cy={HOOD[1]} r="12.6" fill="url(#yuki-ice)" stroke={ICE} strokeWidth={0.8} />
-                      <path d="M246 126L254 140L248 152M254 140L270 136L282 146M270 136L266 124" fill="none" stroke="#FFFFFF" strokeWidth={1} />
-                    </g>
-                  )}
-                </g>
+                {!lure && s < 4 && DRIP_FROM.slice(0, s).map(([x, y], k) => (
+                  <circle key={k} className="yuki-drop" cx={x} cy={y} r="1.6" fill="#BFE3FF" style={{ '--fall': `${298 - y}px`, animationDelay: `${k * 0.6}s` } as CSSProperties} />
+                ))}
               </g>
-              {!lure && s < 4 && DRIP_FROM.slice(0, s).map(([x, y], k) => (
-                <circle key={k} className="yuki-drop" cx={x} cy={y} r="1.6" fill="#BFE3FF" style={{ '--fall': `${298 - y}px`, animationDelay: `${k * 0.6}s` } as CSSProperties} />
+            </g>
+
+            <g className="yuki-gust">
+              <path d="M246 134L92 92Q66 140 92 188L246 154Z" fill={def.url('yuki-gust')} />
+              <path d="M236 140L120 116M236 146L104 142M236 150L118 170" fill="none" stroke="#FFFFFF" strokeWidth={1.2} strokeLinecap="round" opacity={0.8} />
+            </g>
+            <g className="yuki-shards" transform="translate(362 150)">
+              {SHARDS.map(([dx, dy], k) => (
+                <path key={k} d="M0 -4L2.4 1.6L-2.2 2.4Z" fill="#E6F6FF" stroke={ICE} strokeWidth={0.5} style={{ '--dx': `${dx * 1.6}px`, '--dy': `${dy * 1.6}px` } as CSSProperties} />
               ))}
             </g>
           </g>
-
-          <g className="yuki-gust">
-            <path d="M246 134L92 92Q66 140 92 188L246 154Z" fill="url(#yuki-gust)" />
-            <path d="M236 140L120 116M236 146L104 142M236 150L118 170" fill="none" stroke="#FFFFFF" strokeWidth={1.2} strokeLinecap="round" opacity={0.8} />
-          </g>
-          <g className="yuki-shards" transform="translate(362 150)">
-            {SHARDS.map(([dx, dy], k) => (
-              <path key={k} d="M0 -4L2.4 1.6L-2.2 2.4Z" fill="#E6F6FF" stroke={ICE} strokeWidth={0.5} style={{ '--dx': `${dx * 1.6}px`, '--dy': `${dy * 1.6}px` } as CSSProperties} />
-            ))}
-          </g>
         </g>
-      </g>
 
-      {!lure && s < 4 && MIST.map(({ cx, cy, rx, delay }) => (
-        <ellipse key={cx} className="yuki-mist" cx={cx} cy={cy} rx={rx} ry="14" fill="url(#yuki-puff)" opacity={0.7} style={{ animationDelay: `${delay}s` }} />
-      ))}
-      {/* Derrotada, o vapor do degelo sobe do corpo. */}
-      {s === 4 && [236, 290, 344].map((x, k) => (
-        <path key={x} className="yuki-vapor" d={`M${x} 284c-6 -10 6 -18 0 -28c-6 -10 6 -18 0 -28`} fill="none" stroke="#E6F2FC" strokeWidth={3} strokeLinecap="round" style={{ animationDelay: `${1.4 + k * 0.9}s` }} />
-      ))}
+        {!lure && s < 4 && MIST.map(({ cx, cy, rx, delay }) => (
+          <ellipse key={cx} className="yuki-mist" cx={cx} cy={cy} rx={rx} ry="14" fill={def.url('yuki-puff')} opacity={0.7} style={{ animationDelay: `${delay}s` }} />
+        ))}
+        {/* Derrotada, o vapor do degelo sobe do corpo. */}
+        {s === 4 && [236, 290, 344].map((x, k) => (
+          <path key={x} className="yuki-vapor" d={`M${x} 284c-6 -10 6 -18 0 -28c-6 -10 6 -18 0 -28`} fill="none" stroke="#E6F2FC" strokeWidth={3} strokeLinecap="round" style={{ animationDelay: `${1.4 + k * 0.9}s` }} />
+        ))}
 
-      {!lure && CRYSTAL_SPOTS.slice(0, CRYSTALS[s]).map(([x, y], i) => (
-        <g key={x} transform={`translate(${x} ${y})`}>
-          <g className="yuki-crystal" style={{ animationDelay: `${-i * 0.9}s` }}>
-            <circle r="18" fill="url(#yuki-glow)" opacity={0.6} />
-            <path d={CRYSTAL} fill="none" stroke="#6FA6D8" strokeWidth={3} strokeLinecap="round" opacity={0.6} />
-            <path d={CRYSTAL} fill="none" stroke="#FFFFFF" strokeWidth={1.2} strokeLinecap="round" />
+        {!lure && CRYSTAL_SPOTS.slice(0, CRYSTALS[s]).map(([x, y], i) => (
+          <g key={x} transform={`translate(${x} ${y})`}>
+            <g className="yuki-crystal" style={{ animationDelay: `${-i * 0.9}s` }}>
+              <circle r="18" fill={def.url('yuki-glow')} opacity={0.6} />
+              <path d={CRYSTAL} fill="none" stroke="#6FA6D8" strokeWidth={3} strokeLinecap="round" opacity={0.6} />
+              <path d={CRYSTAL} fill="none" stroke="#FFFFFF" strokeWidth={1.2} strokeLinecap="round" />
+            </g>
           </g>
-        </g>
-      ))}
-    </svg>
+        ))}
+      </svg>
+    </DefsScope.Provider>
   )
 }

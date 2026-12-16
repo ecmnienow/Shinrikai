@@ -1,4 +1,4 @@
-import { createContext } from 'react'
+import { createContext, useContext, useId } from 'react'
 
 // Geometria compartilhada pelos desenhos procedurais das criaturas da batalha.
 
@@ -7,6 +7,17 @@ import { createContext } from 'react'
  * esconder a lê, sem a prop descer por todas as camadas.
  */
 export const Censored = createContext(false)
+
+/**
+ * Prefixo de cada criatura nos ids das defs: quem abre o DefsScope (com useScope) é a raiz dela, e as partes leem com
+ * useDef. Com o palco e as miniaturas das criaturas na mesma página, um id repetido resolve para uma cópia só, que pode
+ * ser a de outra criatura ou de outro estado: a membrana numa pose e as varetas em outra, o rosto calmo no lugar do
+ * ferido.
+ */
+export const DefsScope = createContext('')
+export const scoped = (scope: string) => ({ id: (name: string) => `${scope}${name}`, url: (name: string) => `url(#${scope}${name})` })
+export const useDef = () => scoped(useContext(DefsScope))
+export const useScope = () => `${useId().replace(/[^a-zA-Z0-9_-]/g, '')}-`
 
 export type Pt = [number, number]
 // Contorno fechado: ponto inicial e trechos cúbicos [controle, controle, fim].
