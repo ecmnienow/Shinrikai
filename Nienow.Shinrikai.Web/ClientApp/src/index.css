@@ -283,7 +283,8 @@ details { margin-top: 0.75rem; }
    A regra global continua valendo para os demais dragões. */
 .cyber-lair .dragon-head { animation: none; }
 .cyber-lair .dragon-skull { animation: dragon-lunge calc(var(--cycle) * 2) ease-in-out infinite; }
-.dragon-head { animation: dragon-lunge calc(var(--cycle) * 2) ease-in-out infinite; }
+/* --lag: atraso de um pescoço a mais, em ciclos (DragonLook.necks); o dead troca a animação inteira e zera o atraso. */
+.dragon-head { animation: dragon-lunge calc(var(--cycle) * 2) ease-in-out calc(var(--cycle) * var(--lag, 0)) infinite; }
 @keyframes dragon-lunge { 0%, 55%, 100% { rotate: 0deg; } 20% { rotate: calc(var(--amp) * 9deg); } 32% { rotate: calc(var(--amp) * -11deg); } 42% { rotate: calc(var(--amp) * -4deg); } }
 /* A fumaça e a brasa da narina têm ritmo fixo, sem depender da faixa de dano; somem só na derrota. */
 .dragon-smoke circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: dragon-smoke 2.6s ease-out var(--delay) infinite; }
@@ -2643,4 +2644,68 @@ details { margin-top: 0.75rem; }
 @keyframes abaddon-fume { 15% { opacity: 0.9; } 100% { opacity: 0; translate: 6px -26px; scale: 2.4; } }
 @media (prefers-reduced-motion: reduce) {
   .abaddon-fume { animation: none; }
+}
+
+/* Dragão ancestral (AncientDragon.tsx). Isca: o corpo do Dragon some (fica o cenário) e o ovo (Egg) paira por cima;
+   ao acordar a casca estoura em lascas, um clarão sai da fresta, o anel de choque corre pelo ar e o corpo aparece. */
+.ancient-lair { position: relative; }
+.ancient-lair > .dragon + .dragon { position: absolute; top: 0; left: 0; pointer-events: none; }
+.ancient-lair > svg.dragon:first-child > g.dragon-glide { transition: rotate 0.8s ease-in-out, translate 0.8s ease-in-out, opacity 0.9s ease-out 0.5s; }
+.ancient-lair.egged > svg.dragon:first-child > g.dragon-glide, .ancient-lair.egged > svg.dragon:first-child > ellipse { opacity: 0; }
+.ancient-lair.wake > svg.dragon:first-child { animation: barrow-shake 0.12s linear 0.1s 5; }
+.ancient-hover { animation: ancient-hover 6s ease-in-out infinite; }
+@keyframes ancient-hover { 50% { translate: 0 -7px; } }
+.ancient-shadow { transform-box: fill-box; transform-origin: center; animation: ancient-shadow 6s ease-in-out infinite; }
+@keyframes ancient-shadow { 50% { scale: 0.85; opacity: 0.7; } }
+.ancient-float { animation: ancient-float 5s ease-in-out var(--d) infinite; }
+@keyframes ancient-float { 50% { translate: 0 -5px; } }
+.ancient-float.high { animation-name: ancient-float-high; animation-duration: 3.2s; }
+@keyframes ancient-float-high { 50% { translate: 0 -12px; } }
+.ancient-grit { opacity: 0; animation: ancient-grit 3.6s ease-in var(--d) infinite; }
+@keyframes ancient-grit { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 60px; } }
+.ancient-open, .ancient-crack-in, .ancient-chip { animation: barrow-in 0.9s ease-out backwards; }
+.ancient-arc-ring { animation: ancient-arc-ring 1.7s steps(1) infinite; }
+@keyframes ancient-arc-ring { 0% { opacity: 1; } 20% { opacity: 0; } 45% { opacity: 1; } 60% { opacity: 0.3; } 80% { opacity: 0; } }
+.ancient-shard, .ancient-flash, .ancient-shock { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.ancient-wake .ancient-hover { animation: barrow-out 0.25s ease-in 0.15s forwards; }
+.ancient-wake .ancient-float, .ancient-wake .ancient-shadow { animation: barrow-out 0.6s ease-in 0.3s forwards; }
+.ancient-wake .ancient-shard { animation: ancient-shard 1.3s cubic-bezier(0.2, 0.6, 0.6, 1) backwards; }
+@keyframes ancient-shard { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 85% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--turn); } }
+.ancient-wake .ancient-flash { animation: ancient-flash 1s ease-out 0.1s; }
+@keyframes ancient-flash { 0% { opacity: 0; scale: 0.2; } 25% { opacity: 1; } 100% { opacity: 0; scale: 3; } }
+.ancient-wake .ancient-shock { animation: ancient-shock 1s ease-out 0.15s; }
+@keyframes ancient-shock { 0% { opacity: 0.9; scale: 0.6; } 100% { opacity: 0; scale: 2.2; } }
+.ancient-sleep { animation: barrow-in 1.2s ease-out backwards; }
+.ancient-rise { opacity: 0; animation: ancient-rise 4s ease-out var(--d) infinite; }
+@keyframes ancient-rise { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 0.9; } 100% { opacity: 0; translate: 0 -46px; } }
+.ancient-blink { transform-box: fill-box; transform-origin: center; animation: ancient-blink 5s ease-in-out infinite; }
+@keyframes ancient-blink { 0%, 90%, 100% { scale: 1 1; } 94% { scale: 1 0.08; } }
+.ancient-wake .ancient-dais { animation: barrow-out 0.8s ease-in 0.4s forwards; }
+.ancient-steam { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ancient-steam 3.2s ease-out var(--d) infinite; }
+@keyframes ancient-steam { 0% { opacity: 0; scale: 0.4; translate: 0 0; } 25% { opacity: 0.45; } 100% { opacity: 0; scale: 2.6; translate: 4px -30px; } }
+/* Andando: o raio tremeluz nas fendas, salta do toco e pulsa no olho; a barba de pedra balança. */
+.ancient-pulse { animation: ancient-pulse 2.2s ease-in-out infinite; }
+@keyframes ancient-pulse { 50% { opacity: 0.5; } }
+.ancient-flicker { animation: ancient-flicker 3.1s steps(1) infinite; }
+@keyframes ancient-flicker { 0% { opacity: 1; } 7% { opacity: 0.4; } 9% { opacity: 1; } 52% { opacity: 0.6; } 55% { opacity: 1; } }
+.ancient-arc, .ancient-dying { opacity: 0; animation: ancient-arc 2.6s steps(1) var(--d) infinite; }
+@keyframes ancient-arc { 0% { opacity: 1; } 8% { opacity: 0; } 12% { opacity: 0.8; } 18%, 100% { opacity: 0; } }
+.ancient-sway { transform-box: fill-box; transform-origin: 50% 0; animation: ancient-sway 3.4s ease-in-out var(--d) infinite; }
+@keyframes ancient-sway { 50% { rotate: 7deg; } }
+.ancient-spark { opacity: 0; animation: ancient-spark 0.8s ease-out; }
+.ancient-dust { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ancient-dust 1s ease-out; }
+@keyframes ancient-dust { 0% { opacity: 0.6; scale: 0.5; } 100% { opacity: 0; scale: 3; translate: var(--dx) -12px; } }
+@keyframes ancient-spark { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.ancient-strike { opacity: 0; animation: ancient-strike 0.9s ease-out; }
+@keyframes ancient-strike { 0% { opacity: 1; } 10% { opacity: 0.2; } 20% { opacity: 1; } 100% { opacity: 0; } }
+/* Ruínas sobre as nuvens (SkyRuins.tsx): a tempestade escurece devagar, o raio pisca nas nuvens e as ilhas flutuam. */
+.ruins-fade { transition: opacity 2.5s ease-in-out; }
+.ruins-flash { opacity: 0; animation: ruins-flash var(--t) steps(1) var(--d) infinite; }
+@keyframes ruins-flash { 0% { opacity: 0.9; } 3% { opacity: 0; } 5% { opacity: 0.7; } 8%, 100% { opacity: 0; } }
+.ruins-drift { animation: ruins-drift 7s ease-in-out var(--d) infinite; }
+@keyframes ruins-drift { 50% { translate: 0 -4px; } }
+.ruins-fall { animation: ruins-fall 2.4s ease-in-out infinite; }
+@keyframes ruins-fall { 50% { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) {
+  .ancient-hover, .ancient-shadow, .ancient-float, .ancient-grit, .ancient-steam, .ancient-rise, .ancient-blink, .ancient-arc-ring, .ancient-flicker, .ancient-arc, .ancient-dying, .ancient-sway, .ancient-pulse, .ruins-flash, .ruins-drift, .ruins-fall { animation: none; }
 }

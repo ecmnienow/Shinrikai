@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { Abaddon } from './Abaddon'
+import { AncientDragon } from './AncientDragon'
 import { BakeDanuki } from './BakeDanuki'
 import { BoneDragon } from './BoneDragon'
 import { CyberDragon } from './CyberDragon'
@@ -52,6 +53,7 @@ export const CREATURES = {
   windDragon: { name: 'Dragão do vento (Ehécatl)', Art: WindDragon, of: 'do dragão do vento', won: 'Você acalmou o dragão do vento!', lost: 'O dragão do vento venceu esta rodada.', stages: 12, rating: 'free' },
   zirnitra: { name: 'Dragão demoníaco (Zirnitra)', Art: Zirnitra, of: 'do Zirnitra', won: 'Você derrotou o Zirnitra!', lost: 'O Zirnitra venceu esta rodada.', stages: 24, rating: 'free' },
   abaddon: { name: 'Dragão caído (Abadom)', Art: Abaddon, of: 'do Abadom', won: 'Você redimiu o Abadom!', lost: 'O Abadom venceu esta rodada.', stages: 28, rating: 'scenes' },
+  ancientDragon: { name: 'Dragão ancestral', Art: AncientDragon, of: 'do dragão ancestral', won: 'Você derrotou o dragão ancestral!', lost: 'O dragão ancestral venceu esta rodada.', stages: 24, rating: 'free' },
   kitsune: { name: 'Kitsune', Art: Kitsune, of: 'da kitsune', won: 'Você derrotou a kitsune!', lost: 'A kitsune venceu esta rodada.', stages: 12, rating: 'scenes' },
   gashadokuro: { name: 'Gashadokuro', Art: Gashadokuro, of: 'do gashadokuro', won: 'Você derrotou o gashadokuro!', lost: 'O gashadokuro venceu esta rodada.', stages: 12, rating: 'free' },
   ryu: { name: 'Ryū', Art: Ryu, of: 'do Ryū', won: 'Você derrotou o Ryū!', lost: 'O Ryū venceu esta rodada.', stages: 12, rating: 'free' },
