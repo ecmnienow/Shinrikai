@@ -1157,6 +1157,41 @@ details { margin-top: 0.75rem; }
 @keyframes nue-vapor { 0% { opacity: 0; scale: 0.4; } 15% { opacity: 0.35; } 100% { opacity: 0; translate: -18px -10px; scale: 2.2; } }
 @keyframes nue-drift { to { translate: 14px -3px; scale: 1.15 1.1; } }
 @keyframes nue-flicker { 0%, 90%, 100% { opacity: 0; } 92% { opacity: 0.9; } 94% { opacity: 0.2; } 96% { opacity: 0.8; } }
+/* Luz das fogueiras tremulando no corpo, o canto que sai da boca de tempos em tempos e a eletricidade do ataque do raio
+   (no pelo e nos olhos), que só acende junto com ele. */
+.nue-fire { animation: seiryoden-glow 1.3s ease-in-out infinite alternate; }
+.nue-call path { opacity: 0; animation: nue-call calc(var(--cycle) * 6) ease-out calc(var(--i) * 0.25s) infinite; }
+.nue-static, .nue-scorch, .nue-kick { opacity: 0; }
+.nue-ripple { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.nue .hit .nue-ripple { animation: nue-ripple 0.7s ease-out calc(0.35s + var(--i) * 0.08s); }
+@keyframes nue-ripple { 0% { opacity: 0.7; scale: 0.4; } 100% { opacity: 0; scale: 1.2; } }
+.nue-shingle { opacity: 0; transform-box: fill-box; transform-origin: center; animation: nue-shingle 2.2s ease-in calc(0.3s + var(--i) * 0.18s) both; }
+@keyframes nue-shingle { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 90% { opacity: 1; } 100% { opacity: 0; translate: -12px 118px; rotate: var(--turn); } }
+.nue-twitch { transform-box: fill-box; transform-origin: center; animation: nue-twitch 1.7s ease-in-out infinite; }
+@keyframes nue-twitch { 0%, 70%, 100% { scale: 1; } 76% { scale: 1.08 0.9; } 82% { scale: 0.96 1.04; } 88% { scale: 1.05 0.94; } }
+.nue .attack .nue-nose { transform-box: fill-box; transform-origin: center; animation: nue-flare 0.8s ease-out; }
+@keyframes nue-flare { 20%, 60% { scale: 1.35 1.2; } }
+.nue-spit circle { opacity: 0; }
+.nue .attack .nue-spit circle { animation: nue-spit 0.6s ease-out calc(0.2s + var(--i) * 0.05s); }
+@keyframes nue-spit { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 14px 6px; } }
+.nue-pant { opacity: 0; animation: nue-pant calc(var(--cycle) * 0.5) ease-in-out infinite alternate; }
+.nue-shed { opacity: 0; transform-box: fill-box; transform-origin: center; animation: nue-shed 3.2s ease-in calc(var(--i) * 0.8s) infinite; }
+.nue .attack .nue-ear { animation: nue-pin 0.8s; }
+.nue-spirit { opacity: 0; animation: nue-spirit 2.6s ease-out 0.6s both; }
+.nue-spirit-eyes { transform-box: fill-box; transform-origin: center; animation: nue-shut 2.6s 0.6s both; }
+@keyframes nue-pant { from { opacity: 0; } to { opacity: 0.9; } }
+@keyframes nue-shed { 0% { opacity: 0; } 10% { opacity: 0.9; } 100% { opacity: 0; translate: -8px 40px; rotate: 160deg; } }
+@keyframes nue-pin { 15%, 80% { rotate: 22deg; } }
+@keyframes nue-spirit { 0% { opacity: 0; scale: 0.8; } 25% { opacity: 0.9; } 100% { opacity: 0; translate: 60px -120px; scale: 1.3; } }
+@keyframes nue-shut { 0%, 50% { scale: 1 1; } 70%, 100% { scale: 1 0; } }
+.nue-rise path { opacity: 0; animation: nue-rise calc(var(--cycle) * 3) ease-out calc(var(--i) * -0.8s) infinite; }
+@keyframes nue-rise { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: 4px -22px; } }
+.nue .attack:not(.pounce) .nue-static { animation: nue-bolt 1.1s; }
+.nue .attack:not(.pounce) .nue-scorch { transform-box: fill-box; transform-origin: center; animation: nue-scorch 1.8s ease-out calc(0.5s + var(--i) * 0.15s); }
+.nue .pounce .nue-kick { animation: nue-kick 0.7s ease-out 0.25s; }
+@keyframes nue-call { 0%, 70% { opacity: 0; translate: 0 0; } 74% { opacity: 0.6; } 100% { opacity: 0; translate: -26px -4px; } }
+@keyframes nue-scorch { 0% { opacity: 0; scale: 0.5; } 20% { opacity: 1; } 100% { opacity: 0; scale: 1.8; translate: 4px -24px; } }
+@keyframes nue-kick { 0% { opacity: 0.9; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
 /* Golpe: uma flecha assobiadora vem da esquerda e crava no flanco com um clarão, voam tufos de pelo e escamas, o
    macaco range os dentes e a serpente recua. */
 .nue .hit .nue-ouch { animation: nue-show 0.5s; }
@@ -1233,6 +1268,9 @@ details { margin-top: 0.75rem; }
 @keyframes nue-sealed { to { opacity: 0; } }
 @keyframes nue-boat { from { opacity: 0; translate: 0 -6px; } to { opacity: 1; } }
 @keyframes nue-tail-twitch { 30% { rotate: -16deg; } 60% { rotate: 7deg; } }
+/* Fios de miasma que escapam pela emenda da tampa depois de selado, cada vez mais ralos. */
+.nue-seep { opacity: 0; animation: nue-seep 2.6s ease-out calc(4.4s + var(--i) * 0.5s) 4; }
+@keyframes nue-seep { 0% { opacity: 0; translate: 0 0; } 25% { opacity: 0.6; } 100% { opacity: 0; translate: 3px -14px; } }
 /* Isca: a flecha de Yorimasa sobe contra a nuvem; ao sair dela, a nuvem desaba num rolo de fumaça com um clarão e o
    Nue surge de dentro, descendo. */
 .nue-skyshot { opacity: 0; }
@@ -1266,6 +1304,38 @@ details { margin-top: 0.75rem; }
 .seiryoden-wisp path { animation: seiryoden-sway 6s ease-in-out infinite alternate; }
 .seiryoden-puff { transform-box: fill-box; transform-origin: center; animation: nue-drift 4s ease-in-out calc(var(--i) * -1.3s) infinite alternate; }
 .seiryoden-toll { opacity: 0; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: seiryoden-toll 7s ease-out calc(var(--i) * 0.35s) infinite; }
+.seiryoden-drift { animation: seiryoden-drift 40s ease-in-out calc(var(--i) * -9s) infinite alternate; }
+.seiryoden-meteor { opacity: 0; animation: seiryoden-meteor 11s ease-out 3s infinite; }
+.seiryoden-dawn { animation: seiryoden-dawn 4s ease-out both; }
+.seiryoden-birds { animation: seiryoden-birds 26s linear infinite; }
+.seiryoden-temple { animation: seiryoden-glow 1.9s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
+.seiryoden-courtier { transform-box: fill-box; transform-origin: 50% 100%; }
+.seiryoden-attack .seiryoden-courtier { animation: seiryoden-cower 1.2s ease-out; }
+.seiryoden-fan, .seiryoden-raise { transform-box: view-box; }
+.seiryoden-hide { rotate: -70deg; }
+.seiryoden-attack .seiryoden-fan { animation: seiryoden-hide 1.4s ease-out; }
+.seiryoden-hit .seiryoden-raise { animation: seiryoden-raise 1.2s ease-out; }
+.seiryoden-bamboo { transform-box: fill-box; transform-origin: 50% 100%; animation: seiryoden-flutter 3.4s ease-in-out calc(var(--i) * -0.01s) infinite alternate; }
+.seiryoden-attack .seiryoden-bamboo { animation: seiryoden-gust 1.2s ease-out; }
+.seiryoden-ash { opacity: 0; transform-box: fill-box; transform-origin: center; animation: seiryoden-ash 5s ease-out calc(var(--i) * -0.45s) infinite; }
+.seiryoden-smoke { opacity: 0; transform-box: fill-box; transform-origin: center; animation: seiryoden-smoke 4.2s ease-out calc(var(--i) * -1.4s) infinite; }
+.seiryoden-moth { transform-box: fill-box; transform-origin: center; animation: seiryoden-orbit 2.6s linear calc(var(--i) * -1.1s) infinite; }
+.seiryoden-incense path, path.seiryoden-incense { opacity: 0; animation: seiryoden-incense 5s ease-out calc(var(--i, 0) * -1.7s) infinite; }
+@keyframes seiryoden-incense { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 0.5; } 100% { opacity: 0; translate: 3px -10px; } }
+.seiryoden-drop { opacity: 0; animation: seiryoden-drop 2.4s ease-in calc(var(--i) * -1.2s) infinite; }
+.seiryoden-veil { opacity: 0; animation: seiryoden-veil 24s linear infinite; }
+@keyframes seiryoden-drop { 0% { opacity: 1; translate: 0 0; } 80% { opacity: 0.8; } 100% { opacity: 0; translate: 2px 29px; } }
+@keyframes seiryoden-veil { 0% { opacity: 0; translate: 0 0; } 10% { opacity: 0.7; } 60% { opacity: 0.7; } 75%, 100% { opacity: 0; translate: 150px 0; } }
+@keyframes seiryoden-drift { to { translate: 60px 0; } }
+@keyframes seiryoden-meteor { 0% { opacity: 0; translate: -30px -14px; } 2% { opacity: 1; } 6%, 100% { opacity: 0; translate: 50px 24px; } }
+@keyframes seiryoden-dawn { from { opacity: 0; } }
+@keyframes seiryoden-birds { from { translate: -60px 10px; } to { translate: 700px -30px; } }
+@keyframes seiryoden-cower { 20%, 60% { translate: 0 1.6px; scale: 1.04 0.92; } }
+@keyframes seiryoden-hide { 15%, 70% { rotate: -70deg; } }
+@keyframes seiryoden-raise { 20%, 70% { rotate: 14deg; translate: 0 -3px; } }
+@keyframes seiryoden-ash { 0% { opacity: 0; } 15% { opacity: 0.9; } 100% { opacity: 0; translate: var(--dx) -46px; rotate: 300deg; } }
+@keyframes seiryoden-smoke { 0% { opacity: 0; translate: 0 0; scale: 0.6; } 25% { opacity: 1; } 100% { opacity: 0; translate: -10px -40px; scale: 2.2; } }
+@keyframes seiryoden-orbit { to { rotate: 360deg; } }
 @keyframes seiryoden-flutter { from { rotate: -4deg; } to { rotate: 5deg; } }
 @keyframes seiryoden-gust { 15% { rotate: 6deg; } 40% { rotate: -2deg; } 65% { rotate: 1deg; } }
 @keyframes seiryoden-cloud-gone { to { opacity: 0; scale: 1.25 1.1; translate: 0 -12px; } }
@@ -2720,3 +2790,24 @@ details { margin-top: 0.75rem; }
 @media (prefers-reduced-motion: reduce) {
   .ancient-hover, .ancient-shadow, .ancient-float, .ancient-grit, .ancient-steam, .ancient-rise, .ancient-blink, .ancient-arc-ring, .ancient-flicker, .ancient-arc, .ancient-dying, .ancient-sway, .ancient-pulse, .ruins-flash, .ruins-drift, .ruins-fall { animation: none; }
 }
+.seiryoden-ripple { transform-box: fill-box; transform-origin: center; animation: seiryoden-ripple 3s ease-in-out infinite calc(var(--i) * -0.7s); }
+@keyframes seiryoden-ripple { 50% { translate: 6px 0; scale: 0.6 1; opacity: 0.3; } }
+.seiryoden-glitter { transform-box: fill-box; transform-origin: center; animation: seiryoden-glitter 1.4s ease-in-out infinite; }
+@keyframes seiryoden-glitter { 50% { scale: 0.7 1; opacity: 0.2; } }
+.seiryoden-float { animation: seiryoden-float 16s linear infinite calc(var(--i) * -5s); }
+@keyframes seiryoden-float { 0% { translate: -40px 0; opacity: 0; } 10%, 90% { opacity: 0.9; } 100% { translate: 130px 1px; opacity: 0; } }
+.seiryoden-peck { transform-box: fill-box; transform-origin: 20% 90%; animation: seiryoden-peck 5s ease-in-out infinite; }
+@keyframes seiryoden-peck { 0%, 30%, 100% { rotate: 0deg; } 36%, 44% { rotate: 28deg; } 60%, 72% { rotate: -16deg; } }
+.seiryoden-attack .seiryoden-thrush { animation: seiryoden-flee 3s ease-in-out; }
+@keyframes seiryoden-flee { 10% { opacity: 1; translate: 0 0; } 30%, 70% { opacity: 0; translate: -90px -70px; } 90% { opacity: 1; translate: 0 0; } }
+.seiryoden-twang { opacity: 0; }
+.seiryoden-hit .seiryoden-twang { animation: seiryoden-twang 1s steps(8); }
+@keyframes seiryoden-twang { 0% { opacity: 1; } 50% { opacity: 0.2; } 60% { opacity: 0.8; } 100% { opacity: 0; } }
+.seiryoden-geese { animation: seiryoden-geese 40s linear infinite; }
+@keyframes seiryoden-geese { 0% { translate: -140px 40px; opacity: 0; } 8%, 92% { opacity: 1; } 100% { translate: 160px -34px; opacity: 0; } }
+.seiryoden-croak { transform-box: fill-box; transform-origin: center; animation: seiryoden-croak 2.6s ease-in-out infinite; }
+@keyframes seiryoden-croak { 0%, 60%, 100% { scale: 1; } 70%, 80% { scale: 1.8; } 75%, 90% { scale: 1.2; } }
+.seiryoden-attack .seiryoden-frog { animation: seiryoden-hop 2.6s ease-out; }
+@keyframes seiryoden-hop { 10% { translate: 0 0; opacity: 1; } 20% { translate: 8px -6px; } 30%, 75% { translate: 16px 2px; opacity: 0; } 100% { translate: 0 0; opacity: 1; } }
+.seiryoden-set { animation: seiryoden-set 8s ease-out both; }
+@keyframes seiryoden-set { from { translate: 60px -68px; } }
