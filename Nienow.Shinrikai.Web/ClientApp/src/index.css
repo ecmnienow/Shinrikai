@@ -3051,3 +3051,418 @@ details { margin-top: 0.75rem; }
 }
 .seiryoden-set { animation: seiryoden-set 8s ease-out both; }
 @keyframes seiryoden-set { from { translate: 60px -68px; } }
+
+/* Nekomata (Nekomata.tsx) no Odoriba de Totsuka (Odoriba.tsx). Dança do neko-odori: os braços giram pelas juntas
+   (ombro, cotovelo, pulso) em volta do desenho pendurado, a pata de cá acenando como a do maneki; o tronco balança
+   e a cabeça inclina no compasso. Eventos ficam nos grupos sem animação parada (neko-strike, a raiz keyed), senão a
+   dança pararia depois do primeiro. */
+.neko-pose, .neko-bob, .neko-head, .neko-arm, .neko-elbow, .neko-wrist, .neko-far-arm, .neko-far-elbow, .neko-far-wrist,
+.neko-strike, .neko-tails, .neko-split, .neko-ear, .neko-cloth-end, .neko-pouch, .neko .hit, .neko .attack { transform-box: view-box; }
+.neko-pose { transform-origin: 340px 300px; animation: neko-sway calc(var(--cycle) * 2) ease-in-out infinite; }
+.neko-bob { animation: neko-bob var(--cycle) ease-in-out infinite; }
+.neko-head { transform-origin: 318px 140px; animation: neko-tilt calc(var(--cycle) * 2) ease-in-out infinite; }
+.neko-arm, .neko-strike { transform-origin: 322px 152px; }
+.neko-arm { animation: neko-wave calc(var(--cycle) * 2) ease-in-out infinite; }
+.neko-elbow { transform-origin: 314px 192px; animation: neko-bend calc(var(--cycle) * 2) ease-in-out infinite; }
+.neko-wrist { transform-origin: 300px 220px; animation: neko-beckon var(--cycle) ease-in-out infinite; }
+.neko-far-arm { transform-origin: 322px 152px; animation: neko-far-wave calc(var(--cycle) * 2) ease-in-out infinite; }
+.neko-far-elbow { transform-origin: 314px 192px; rotate: calc(var(--amp) * 24deg); }
+.neko-far-wrist { transform-origin: 300px 220px; rotate: calc(var(--amp) * 40deg); }
+.neko-ear { transition: rotate 0.6s ease-in-out; }
+.neko-cloth-end { animation: neko-flap 1.7s ease-in-out calc(var(--i) * -0.8s) infinite; }
+.neko-drip { animation: bake-drip 1.6s ease-in infinite; }
+.neko-pant { transform-box: fill-box; transform-origin: 50% 0; animation: neko-pant 0.7s ease-in-out infinite; }
+.neko-breath { animation: neko-breath 2.4s ease-out infinite; }
+/* A bolsa da barriga balança no ritmo do passo (STEP de Nekomata.tsx). */
+.neko-pouch { transform-origin: 312px 236px; animation: neko-pouch 0.6s ease-in-out infinite alternate; }
+@keyframes neko-sway { 0%, 100% { rotate: calc(var(--amp) * -2.4deg); } 50% { rotate: calc(var(--amp) * 2.4deg); } }
+@keyframes neko-bob { 50% { translate: 0 calc(var(--amp) * 2.4px); } }
+@keyframes neko-tilt { 0%, 100% { rotate: calc(var(--amp) * -5deg); } 50% { rotate: calc(var(--amp) * 6deg); } }
+@keyframes neko-wave { 0%, 100% { rotate: calc(var(--amp) * 56deg); } 50% { rotate: calc(var(--amp) * 76deg); } }
+@keyframes neko-bend { 0%, 100% { rotate: calc(var(--amp) * 40deg); } 50% { rotate: calc(var(--amp) * 56deg); } }
+@keyframes neko-beckon { 0%, 100% { rotate: calc(var(--amp) * 70deg); } 50% { rotate: calc(var(--amp) * 2deg); } }
+@keyframes neko-far-wave { 0%, 100% { rotate: calc(var(--amp) * 150deg); } 50% { rotate: calc(var(--amp) * 134deg); } }
+@keyframes neko-flap { 0%, 100% { rotate: -6deg; } 50% { rotate: 8deg; } }
+@keyframes neko-pant { 50% { scale: 1 1.25; } }
+@keyframes neko-pouch { from { rotate: calc(var(--amp) * -3deg); } to { rotate: calc(var(--amp) * 3deg); } }
+@keyframes neko-breath { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: -8px -4px; } }
+
+/* Golpe: a água da concha, o susto (encolhe e recua, olhos fechados, boca de dor, pelo arrepiado). Ataque: arrepia,
+   incha as caudas, chia com as pupilas abertas e dá a patada com as garras de fora, deixando os riscos no ar. */
+.neko-splash, .neko-slash, .neko-squint, .neko-hiss, .neko-ouch, .neko-bristle, .neko-claws { opacity: 0; }
+.neko .hit { transform-origin: 360px 300px; animation: neko-flinch 0.6s ease-out; }
+.neko .attack { transform-origin: 340px 300px; animation: neko-lunge 0.75s ease-in-out; }
+.neko .hit .neko-splash { animation: neko-splash 0.7s ease-out; }
+.neko-drop { transform-box: fill-box; transform-origin: center; }
+.neko .hit .neko-drop { animation: neko-drop 0.7s ease-out 0.2s both; }
+.neko-tuft { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.neko .hit .neko-tuft { animation: neko-tuft 1s ease-out 0.15s both; }
+/* Orelhas deitadas para trás no susto e no chiado ("orelhas de avião"). */
+.neko .hit .neko-ear, .neko .attack .neko-ear { animation: neko-flatten 0.75s ease-in-out; }
+.neko .hit .neko-squint, .neko .hit .neko-ouch, .neko .attack .neko-hiss { animation: neko-show 0.7s; }
+.neko .hit .neko-open, .neko .hit .neko-rest, .neko .attack .neko-rest { animation: neko-hide 0.7s; }
+.neko .hit .neko-bristle, .neko .attack .neko-bristle { animation: neko-show 0.8s; }
+.neko .attack .neko-claws { animation: neko-show 0.75s; }
+.neko .attack .neko-slash { animation: neko-slash 0.75s ease-out; }
+.neko .attack .neko-strike { animation: neko-swipe 0.75s ease-in-out; }
+.neko-tails, .neko-split { transform-origin: 372px 226px; }
+.neko .attack .neko-tails { animation: neko-puff 0.8s ease-in-out; }
+.neko-pupil ellipse { transform-box: fill-box; transform-origin: center; }
+.neko .attack .neko-pupil ellipse { animation: neko-dilate 0.75s; }
+@keyframes neko-show { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes neko-hide { 0%, 85% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes neko-flinch { 25% { translate: 7px 2px; rotate: 5deg; scale: 0.97 0.95; } 60% { translate: 2px 0; rotate: 1deg; } }
+@keyframes neko-lunge { 30% { translate: 6px 0; scale: 1.02 0.96; } 55% { translate: -16px -2px; scale: 1 1.04; } }
+@keyframes neko-swipe { 25% { rotate: 30deg; } 55% { rotate: -80deg; } 75% { rotate: -60deg; } }
+@keyframes neko-puff { 25%, 75% { scale: 1.3; } }
+@keyframes neko-dilate { 15%, 80% { scale: 3.4 1; } }
+@keyframes neko-splash { 0% { opacity: 0; } 15% { opacity: 1; } 60% { opacity: 0.8; } 100% { opacity: 0; } }
+@keyframes neko-tuft { from { opacity: 1; translate: 0 0; rotate: 0deg; } to { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--turn); } }
+@keyframes neko-flatten { 20%, 80% { rotate: 30deg; } }
+@keyframes neko-drop { from { translate: 0 0; opacity: 1; } to { translate: var(--dx) var(--dy); opacity: 0; } }
+@keyframes neko-slash { 0%, 45% { opacity: 0; } 55% { opacity: 1; } 100% { opacity: 0; translate: -10px 4px; } }
+
+/* Isca: a sombra no shōji balança lambendo o óleo, as caudas ondulam e a luz do andon tremula. Ao acordar (wake) a
+   sombra cresce contra o papel e some no rasgo, os pedaços voam e ela salta para o campo (neko-arrive), com o tenugui
+   voando do varal para a cabeça e a segunda cauda se abrindo da primeira; curada de volta (sleep), some e a sombra
+   volta. */
+.neko-lick, .neko-shadow, .neko-scrap, .neko-arrive, .neko-leave, .neko-cloth-fly, .neko-soul { transform-box: view-box; }
+.neko-lick { transform-origin: 126px 282px; animation: neko-lick 1.4s ease-in-out infinite; }
+.neko-shadow-tongue { animation: neko-tongue 1.4s ease-in-out infinite; }
+.neko-flicker { animation: neko-flicker 0.9s steps(3) infinite alternate; }
+/* A amiga lá fora abana a ponta da cauda enquanto chama; o pano molhado espirra no chicote. */
+.neko-friend-tail { transform-box: view-box; transform-origin: 171px 301px; animation: neko-friend-tail 1.6s ease-in-out infinite alternate; }
+@keyframes neko-friend-tail { from { rotate: -10deg; } to { rotate: 14deg; } }
+.neko-whip-spray { opacity: 0; }
+.neko .attack.v3 .neko-whip-spray { animation: neko-spit 0.6s ease-out 0.3s; }
+
+/* A fumaça do óleo de peixe sobe da chama do andon e se desfaz. */
+.neko-smoke { opacity: 0; animation: neko-smoke 2.6s ease-out calc(var(--i) * -1.3s) infinite; }
+@keyframes neko-smoke { 0% { opacity: 0; translate: 0 0; } 25% { opacity: 0.5; } 100% { opacity: 0; translate: 2px -12px; } }
+/* A sombra no papel cresce e encolhe um tico no mesmo passo da chama (a luz que a projeta). */
+.neko-loom-flicker { transform-box: view-box; transform-origin: 118px 282px; animation: neko-loom-flicker 0.9s steps(3) infinite alternate; }
+@keyframes neko-loom-flicker { from { scale: 1; } to { scale: 1.015 1.025; } }
+.neko-shadow { transform-origin: 126px 250px; }
+.neko-lure.wake .neko-shadow { animation: neko-lunge-shadow 0.5s ease-in forwards; }
+.neko-lure.wake .neko-flicker { animation: neko-gone 0.6s forwards; }
+.neko-lure.sleep { animation: neko-back 1s ease-out both; }
+.neko-scrap { animation: neko-scrap 1.1s ease-out calc(0.42s + var(--i) * 0.03s) both; }
+.neko-arrive { transform-origin: 340px 300px; animation: neko-arrive 1s ease-out 0.42s both; }
+.neko-leave { transform-origin: 340px 300px; animation: neko-leave 0.6s ease-in forwards; }
+.neko-cloth-fly { animation: neko-cloth-fly 1s ease-in-out 0.5s both; }
+.neko.reveal .neko-split { animation: neko-split 0.9s ease-out 1.3s both; }
+@keyframes neko-lick { 0%, 100% { rotate: 0deg; } 50% { rotate: -3deg; } }
+@keyframes neko-tongue { 0%, 40%, 100% { opacity: 0; } 50%, 70% { opacity: 1; } }
+@keyframes neko-flicker { from { opacity: 0.15; } to { opacity: 0.32; } }
+@keyframes neko-lunge-shadow { 60% { scale: 1.3; opacity: 0.9; } 100% { scale: 1.6; opacity: 0; } }
+@keyframes neko-gone { to { opacity: 0; } }
+@keyframes neko-back { from { opacity: 0; } }
+@keyframes neko-scrap { 0% { opacity: 0; } 5% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) calc(var(--dy) + 50px); rotate: var(--turn); } }
+@keyframes neko-arrive { 0% { opacity: 0; translate: -214px -30px; scale: 0.6; } 12% { opacity: 1; } 50% { translate: -110px -80px; scale: 0.85; } 82% { translate: 0 0; scale: 1.05 0.92; } 100% { translate: 0 0; scale: 1; } }
+@keyframes neko-leave { to { opacity: 0; translate: -120px -40px; scale: 0.7; } }
+@keyframes neko-cloth-fly { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 80% { opacity: 1; translate: 47px -99px; rotate: 360deg; scale: 0.8; } 100% { opacity: 0; translate: 47px -99px; rotate: 360deg; scale: 0.8; } }
+@keyframes neko-split { from { rotate: -34deg; } }
+
+/* Derrota: cai de costas com as patas para o alto e a alma (hitodama) sobe tremulando. */
+.neko.dead .neko-pose { transform-origin: 372px 300px; rotate: 90deg; translate: 0 -8px; animation: neko-topple 1.4s ease-in both; }
+.neko.s3 .neko-head { animation: none; rotate: -12deg; }
+.neko.dead .neko-head { animation: neko-head-back 1.4s ease-in both; rotate: -20deg; }
+.neko.dead .neko-arm { animation: none; rotate: 80deg; }
+.neko.dead .neko-far-arm { animation: none; rotate: 64deg; }
+.neko-soul { animation: neko-soul 3.2s ease-out 1.3s both; }
+/* O último bafo da derrota condensa no frio do amanhecer e some, antes da alma sair. */
+.neko-last-breath { opacity: 0; transform-box: fill-box; transform-origin: 100% 50%; animation: neko-hiss-breath 1.6s ease-out 1s both; }
+/* A luz da alma no corpo: acende quando ela sai e apaga conforme sobe. */
+.neko-soul-light { opacity: 0; translate: var(--x) 0; animation: neko-soul-light 3.2s ease-out 1.3s both; }
+@keyframes neko-soul-light { 0% { opacity: 0; } 20% { opacity: 0.22; } 100% { opacity: 0; } }
+@keyframes neko-topple { 0%, 25% { rotate: 0deg; translate: 0 0; } 80% { rotate: 96deg; translate: 0 -8px; } 90% { rotate: 87deg; } }
+@keyframes neko-head-back { 0%, 45% { rotate: 0deg; } }
+@keyframes neko-soul { 0% { opacity: 0; translate: var(--x) 0; scale: 0.4; } 20% { opacity: 1; scale: 1; } 50% { translate: calc(var(--x) - 8px) -60px; } 100% { opacity: 0; translate: calc(var(--x) + 6px) -150px; scale: 0.8; } }
+
+/* Vida parada: piscada lenta, a orelha que estremece e os bigodes que mexem, cada um num grupo sem evento (a orelha
+   deitada do evento fica no grupo de fora). */
+.neko-twitch, .neko-whiskers, .neko-loom, .neko-broom, .neko-far-strike { transform-box: view-box; }
+.neko-blink { transform-box: fill-box; transform-origin: 50% 0; scale: 1 0; animation: neko-blink 6.4s infinite; }
+.neko-twitch { transform-origin: 326px 94px; animation: neko-twitch 5.3s infinite; }
+.neko-whiskers { transform-origin: 274px 121px; animation: neko-whisk 3.7s ease-in-out infinite; }
+.neko-cold { animation-duration: 4.2s; }
+@keyframes neko-blink { 0%, 93%, 100% { scale: 1 0; } 96% { scale: 1 1; } }
+@keyframes neko-twitch { 0%, 88%, 94%, 100% { rotate: 0deg; } 90% { rotate: -10deg; } 92% { rotate: 4deg; } }
+@keyframes neko-whisk { 0%, 100% { rotate: 0deg; } 50% { rotate: -4deg; } }
+
+/* Isca: a sombra conta a lenda num ciclo (lambe o óleo, lava a cara, ergue a cabeça escutando, puxa o tenugui do
+   cabide, dança com ele na cabeça e, vista, cai nas quatro patas e sai; entre lamber e lavar, afia as unhas no poste), e o óleo pinga da língua. No golpe a chama abaixa e a sombra se encolhe; no ataque
+   ela chega perto da luz, a cara cresce no papel e os olhos acendem. */
+.neko-shadow-a { animation: neko-pose-a 14s infinite; }
+.neko-shadow-b, .neko-shadow-c, .neko-shadow-d, .neko-shadow-e, .neko-shadow-f, .neko-shadow-g, .neko-shadow-eye { opacity: 0; }
+.neko-shadow-g { animation: neko-pose-g 14s infinite; }
+.neko-shadow-claw { animation: neko-shadow-claw 0.5s ease-in-out calc(var(--i) * -0.25s) infinite; }
+.neko-shadow-splinter { opacity: 0; animation: neko-shadow-splinter 1s ease-in calc(var(--i) * 0.33s) infinite; }
+.neko-shadow-f { animation: neko-pose-f 14s infinite; }
+.neko-shadow-leave { animation: neko-leave-paper 14s ease-in infinite; }
+.neko-shadow-e { animation: neko-pose-e 14s infinite; }
+.neko-shadow-wash { transform-box: view-box; transform-origin: 118px 230px; animation: neko-wash 0.8s ease-in-out infinite alternate; }
+.neko-lure .attack .neko-shadow-eye { animation: neko-show 1.4s; }
+@keyframes neko-wash { from { rotate: 0deg; } to { rotate: 14deg; } }
+.neko-shadow-b { animation: neko-pose-b 14s infinite; }
+.neko-shadow-c { animation: neko-pose-c 14s infinite; }
+.neko-shadow-d { animation: neko-pose-d 14s infinite; }
+.neko-rack-towel { animation: neko-rack 14s infinite; }
+.neko-shadow-hop, .neko-shadow-wave { transform-box: view-box; }
+.neko-shadow-hop { transform-origin: 126px 282px; animation: neko-hop 1.2s ease-in-out infinite; }
+.neko-shadow-wave { transform-origin: 118px 226px; animation: neko-shadow-wave 0.6s ease-in-out infinite alternate; }
+@keyframes neko-pose-c { 0%, 45%, 66%, 100% { opacity: 0; } 48%, 63% { opacity: 1; } }
+@keyframes neko-pose-d { 0%, 63%, 87%, 100% { opacity: 0; } 66%, 84% { opacity: 1; } }
+@keyframes neko-pose-f { 0%, 84%, 95%, 100% { opacity: 0; } 87%, 92% { opacity: 1; } }
+@keyframes neko-leave-paper { 0%, 86% { translate: 0 0; } 95%, 100% { translate: 44px 0; } }
+@keyframes neko-rack { 0%, 62%, 97%, 100% { opacity: 0.75; } 64%, 95% { opacity: 0; } }
+@keyframes neko-hop { 0%, 100% { translate: 0 0; rotate: -3deg; } 50% { translate: 0 -3px; rotate: 3deg; } }
+@keyframes neko-shadow-wave { from { rotate: 0deg; } to { rotate: 24deg; } }
+.neko-oil { animation: neko-oil 1.4s ease-in calc(var(--i) * -0.7s) infinite; }
+.neko-loom { transform-origin: 118px 205px; }
+.neko-lure .hit { animation: neko-gutter 0.8s ease-out; }
+.neko-lure .hit .neko-loom { animation: neko-cower 0.6s ease-out; }
+.neko-lure .attack .neko-loom { animation: neko-loom 1.4s ease-in-out; }
+@keyframes neko-pose-a { 0%, 8%, 97%, 100% { opacity: 1; } 10%, 94% { opacity: 0; } }
+@keyframes neko-pose-g { 0%, 8%, 20%, 100% { opacity: 0; } 10%, 18% { opacity: 1; } }
+@keyframes neko-shadow-claw { 0%, 100% { translate: 0 -3px; } 50% { translate: 0 4px; } }
+@keyframes neko-shadow-splinter { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: 2px 30px; } }
+@keyframes neko-pose-e { 0%, 18%, 33%, 100% { opacity: 0; } 21%, 30% { opacity: 1; } }
+@keyframes neko-pose-b { 0%, 30%, 48%, 100% { opacity: 0; } 33%, 45% { opacity: 1; } }
+@keyframes neko-oil { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: 0 8px; } }
+@keyframes neko-gutter { 30% { opacity: 0.45; } }
+@keyframes neko-cower { 30% { translate: 6px 2px; scale: 0.94; } }
+@keyframes neko-loom { 40%, 70% { scale: 1.45; } }
+
+/* Golpe alternado: a vassoura do patrão varre de baixo e solta palha (no lugar da água). Ataque alternado: o bote,
+   agachada, o salto com as duas patas à frente e o miado de briga, as garras riscando a terra e a poeira do salto. */
+.neko-broom, .neko-straw, .neko-yowl, .neko-rake, .neko-kickup { opacity: 0; }
+.neko-broom { transform-origin: 176px 128px; }
+.neko-straw, .neko-kickup, .neko-landing { transform-box: fill-box; transform-origin: center; }
+.neko .hit.v1 .neko-splash { animation: none; }
+.neko .hit.v1 .neko-broom { animation: neko-broom 0.7s ease-out; }
+.neko .hit.v1 .neko-straw { animation: neko-tuft 0.9s ease-out 0.2s both; }
+.neko .hit .neko-tails { animation: neko-puff 0.8s ease-in-out; }
+.neko .attack.v1 { animation: neko-pounce 0.9s ease-in-out; }
+.neko-far-strike { transform-origin: 322px 152px; }
+.neko .attack.v1 .neko-strike, .neko .attack.v1 .neko-far-strike { animation: neko-reach 0.9s ease-in-out; }
+.neko .attack.v1 .neko-slash, .neko .attack.v1 .neko-hiss { animation: none; }
+.neko .attack.v1 .neko-yowl { animation: neko-show 0.9s; }
+.neko .attack.v1 .neko-rake { animation: neko-rake 0.9s; }
+.neko .attack.v1 .neko-kickup { animation: neko-kick 0.9s ease-out calc(0.25s + var(--i) * 0.04s) both; }
+@keyframes neko-broom { 0% { opacity: 0; rotate: -50deg; } 15% { opacity: 1; } 35% { rotate: 0deg; } 55% { rotate: 6deg; opacity: 1; } 100% { rotate: -24deg; opacity: 0; } }
+@keyframes neko-pounce { 25% { translate: 6px 4px; scale: 1.04 0.9; } 55% { translate: -34px -26px; rotate: -8deg; scale: 0.98 1.04; } 78% { translate: -30px 0; rotate: 0deg; scale: 1.04 0.94; } }
+@keyframes neko-reach { 20% { rotate: 20deg; } 55%, 75% { rotate: -70deg; } }
+@keyframes neko-rake { 0%, 68% { opacity: 0; } 75%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes neko-kick { 0% { opacity: 0.5; scale: 0.4; } 100% { opacity: 0; scale: 1.7; translate: 0 -6px; } }
+
+/* Terceiro golpe: o tamanco gira no ar, bate na testa e quica longe, e o galo incha e some. Terceiro ataque: ela se
+   empina chiando e o espectro do bakeneko cresce atrás dela com os fogos-fátuos e se desfaz. */
+.neko-geta, .neko-bump, .neko-specter, .neko-run { opacity: 0; }
+.neko-geta, .neko-run, .neko-shed, .neko-spark { transform-box: fill-box; transform-origin: center; }
+.neko-bump { transform-box: fill-box; transform-origin: 50% 100%; }
+.neko-specter { transform-box: view-box; transform-origin: 320px 214px; }
+.neko .hit.v2 .neko-splash { animation: none; }
+.neko .hit.v2 .neko-geta { animation: neko-geta 0.9s ease-out; }
+.neko .hit.v2 .neko-bump { animation: neko-bump 1.6s ease-out 0.25s both; }
+.neko .hit.v0 .neko-run { animation: neko-drop 0.6s ease-in 0.1s both; }
+.neko .attack.v2 { animation: neko-rear 1.2s ease-in-out; }
+.neko .attack.v2 .neko-slash, .neko .attack.v2 .neko-strike { animation: none; }
+.neko .attack.v2 .neko-specter { animation: neko-specter 1.3s ease-out; }
+.neko-onibi { animation: neko-onibi 1.1s ease-in-out calc(var(--i) * -0.3s) infinite alternate; }
+.neko-shed { opacity: 0; animation: neko-shed 7s ease-out calc(var(--i) * -2.3s) infinite; }
+.neko-spark { animation: neko-spark 1.2s ease-out calc(var(--i) * -0.3s) infinite; }
+@keyframes neko-geta { 0% { opacity: 1; translate: -170px 80px; rotate: -540deg; } 35% { translate: 0 0; rotate: 0deg; } 100% { opacity: 0; translate: -40px -50px; rotate: 200deg; } }
+@keyframes neko-bump { 0% { opacity: 0; scale: 0; } 20% { opacity: 1; scale: 1.2; } 30%, 80% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
+@keyframes neko-rear { 30%, 70% { translate: 8px -2px; scale: 1.02 1.04; } }
+@keyframes neko-specter { 0% { opacity: 0; scale: 0.5; } 30% { opacity: 0.85; scale: 1; } 70% { opacity: 0.7; scale: 1.04; } 100% { opacity: 0; scale: 1.1; } }
+@keyframes neko-onibi { to { translate: 0 -6px; } }
+@keyframes neko-shed { 0%, 70% { opacity: 0; translate: 0 0; rotate: 0deg; } 75% { opacity: 0.8; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: 180deg; } }
+@keyframes neko-spark { from { opacity: 0.9; translate: 0 0; } to { opacity: 0; translate: 0 14px; } }
+
+/* Mais vida parada: a lambida nos beiços, as narinas farejando, a orelha de lá que estremece fora de tempo da outra; a
+   cabeça sacudida depois da água; a mariposa que ronda o andon na isca; e, morta, o vento da manhã no pelo do pescoço. */
+.neko-sniff, .neko-lip-lick { transform-box: fill-box; }
+.neko-far-twitch, .neko-shake, .neko-moth, .neko-ruff { transform-box: view-box; }
+.neko-lip-lick { opacity: 0; transform-origin: 100% 100%; animation: neko-lip-lick 8.6s 2s infinite; }
+.neko-sniff { transform-origin: center; animation: neko-sniff 4.4s infinite; }
+.neko-far-twitch { transform-origin: 288px 94px; animation: neko-twitch 6.7s 1.3s infinite; }
+.neko-shake { transform-origin: 318px 140px; }
+.neko .hit.v0 .neko-shake { animation: neko-shake 0.5s ease-in-out 0.5s; }
+.neko-moth { animation: neko-moth 1.6s linear infinite; }
+.neko-lure.wake .neko-moth { animation: neko-gone 0.3s forwards; }
+.neko.dead .neko-ruff { transform-origin: 318px 140px; animation: neko-breeze 3.6s ease-in-out 2s infinite; }
+@keyframes neko-lip-lick { 0%, 92%, 100% { opacity: 0; scale: 0.4; } 94%, 97% { opacity: 1; scale: 1; } }
+@keyframes neko-sniff { 0%, 80%, 90%, 100% { scale: 1; } 84%, 94% { scale: 1.25 1.1; } }
+@keyframes neko-shake { 20% { rotate: 9deg; } 40% { rotate: -9deg; } 60% { rotate: 7deg; } 80% { rotate: -4deg; } }
+@keyframes neko-moth { 0% { rotate: 0deg; translate: 0 0; } 25% { translate: 1px -3px; } 50% { translate: -1px 2px; } 100% { rotate: 360deg; translate: 0 0; } }
+@keyframes neko-breeze { 0%, 100% { translate: 0 0; } 50% { translate: -1px -0.6px; } }
+
+/* Quarto golpe: o ōnusa varre esquerda, direita, esquerda, as faíscas da purificação e o miasma subindo dela. Quarto
+   ataque: as pontas do tenugui estalam como chicote e o rastro índigo fica no ar. */
+.neko-onusa, .neko-blessing, .neko-purge, .neko-whip-trail, .neko-broom-dust { opacity: 0; }
+.neko-onusa, .neko-whip { transform-box: view-box; }
+.neko-onusa { transform-origin: 228px 214px; }
+.neko-blessing, .neko-broom-dust, .neko-thread { transform-box: fill-box; transform-origin: center; }
+.neko .hit.v3 .neko-splash { animation: none; }
+.neko .hit.v3 .neko-onusa { animation: neko-onusa 1.1s ease-in-out; }
+.neko-salt { opacity: 0; }
+.neko .hit.v3 .neko-salt { animation: neko-salt 0.6s ease-out calc(0.1s + var(--i) * 0.03s); }
+@keyframes neko-salt { 0% { opacity: 1; translate: 0 0; } 80% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+/* O bafo do chiado condensa no frio e se desfaz para a frente. */
+.neko-hiss-breath { opacity: 0; transform-box: fill-box; transform-origin: 100% 50%; }
+.neko .attack.v0 .neko-hiss-breath { animation: neko-hiss-breath 0.9s ease-out 0.15s; }
+@keyframes neko-hiss-breath { 0% { opacity: 0; scale: 0.3; } 30% { opacity: 0.4; } 100% { opacity: 0; scale: 1.4; translate: -8px -2px; } }
+.neko .hit.v3 .neko-blessing { animation: neko-blessing 0.8s ease-out calc(0.2s + var(--i) * 0.12s) both; }
+.neko .hit.v3 .neko-purge { animation: neko-purge 1.2s ease-out calc(0.3s + var(--i) * 0.1s) both; }
+.neko .hit.v1 .neko-broom-dust { animation: neko-kick 0.8s ease-out calc(0.2s + var(--i) * 0.06s) both; }
+.neko .attack.v3 .neko-slash { animation: none; }
+.neko .attack.v3 .neko-whip { animation: neko-whip 0.7s ease-in-out; }
+.neko .attack.v3 .neko-whip-trail { animation: neko-whip-trail 0.7s ease-out; }
+@keyframes neko-onusa { 0% { opacity: 0; rotate: -40deg; } 10% { opacity: 1; } 30% { rotate: 34deg; } 55% { rotate: -34deg; } 80% { rotate: 30deg; opacity: 1; } 100% { rotate: 20deg; opacity: 0; } }
+@keyframes neko-blessing { 0% { opacity: 0; scale: 0.2; } 30% { opacity: 1; scale: 1.4; } 100% { opacity: 0; scale: 0.6; translate: 0 -10px; } }
+@keyframes neko-purge { 0% { opacity: 0; translate: 0 0; } 25% { opacity: 0.6; } 100% { opacity: 0; translate: 6px -40px; } }
+@keyframes neko-whip { 25% { rotate: 50deg; } 55% { rotate: -40deg; } 80% { rotate: 14deg; } }
+@keyframes neko-whip-trail { 0%, 30% { opacity: 0; } 50% { opacity: 0.45; } 100% { opacity: 0; translate: -6px 2px; } }
+
+/* A amiga lá fora aparece junto da pose de escuta e pisca; o pano solta fios na troca de estágio; a baba ofegante
+   estica e volta. */
+.neko-friend { opacity: 0; animation: neko-pose-b 14s infinite; }
+.neko-friend-blink { transform-box: fill-box; transform-origin: center; animation: neko-blink-friend 2.6s infinite; }
+.neko-thread { opacity: 0; animation: neko-tuft 1.2s ease-out 0.1s both; }
+.neko-drool { transform-box: fill-box; transform-origin: 50% 0; animation: neko-drool 1.4s ease-in-out infinite alternate; }
+@keyframes neko-blink-friend { 0%, 90%, 100% { scale: 1 1; } 95% { scale: 1 0.1; } }
+@keyframes neko-drool { from { scale: 1 0.8; } to { scale: 1 1.25; } }
+
+/* O que cada golpe deixa até o próximo evento (o grupo dos eventos é refeito a cada um): o tamanco caído depois de
+   quicar, a palha presa depois da vassoura e o ofuda colado depois do ōnusa. Os bigodes vão para a frente no ataque e
+   se colam para trás no golpe, num grupo à parte do que mexe sozinho. */
+.neko-after-geta, .neko-after-straw, .neko-after-ofuda, .neko-after-wet, .neko-after-rake, .neko-after-dust, .neko-after-shide { opacity: 0; }
+.neko .hit.v1 .neko-after-dust { animation: neko-stay 0.3s ease-out 0.5s forwards; }
+.neko .hit.v3 .neko-after-shide { animation: neko-stay 0.25s ease-out 0.8s forwards; }
+.neko .hit.v0 .neko-after-wet { animation: neko-stay 0.3s ease-out 0.4s forwards; }
+.neko .attack.v1 .neko-after-rake { animation: neko-stay 0.2s ease-out 0.7s forwards; }
+.neko .hit.v2 .neko-after-geta { animation: neko-stay 0.2s ease-out 0.85s forwards; }
+.neko .hit.v1 .neko-after-straw { animation: neko-stay 0.2s ease-out 0.45s forwards; }
+.neko .hit.v3 .neko-after-ofuda { animation: neko-stay 0.25s ease-out 0.8s forwards; }
+.neko-whisk-mood { transform-box: view-box; transform-origin: 274px 121px; }
+.neko .attack .neko-whisk-mood { animation: neko-whisk-mood 0.75s ease-in-out; --whisk: 12deg; }
+.neko .hit .neko-whisk-mood { animation: neko-whisk-mood 0.7s ease-in-out; --whisk: -14deg; }
+@keyframes neko-stay { to { opacity: 1; } }
+@keyframes neko-whisk-mood { 20%, 75% { rotate: var(--whisk); } }
+
+/* Ao sair da isca, a costura onde a cauda se parte brilha enquanto a segunda cauda se abre. */
+.neko-seam-glow { opacity: 0; }
+.neko.reveal .neko-seam-glow { animation: neko-seam 1.4s ease-out 1.2s both; }
+@keyframes neko-seam { 0% { opacity: 0; } 25% { opacity: 0.9; } 100% { opacity: 0; } }
+
+/* Bigode que quebra na luta: a ponta cai girando até o chão. */
+.neko-whisker-fall { transform-box: fill-box; transform-origin: 50% 50%; animation: neko-whisker-fall 1.6s ease-in both; }
+@keyframes neko-whisker-fall { 0% { opacity: 1; } 100% { opacity: 0; translate: -6px 150px; rotate: 300deg; } }
+
+/* Reação única ao cair de faixa (grupo com key da faixa): sacode a água, perde o retalho do pano, as caudas batem. */
+.neko-shake-drop { opacity: 0; animation: neko-shake-drop 0.8s ease-out 0.15s; }
+@keyframes neko-shake-drop { 0% { opacity: 0.9; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) calc(var(--dy) + 12px); } }
+.neko-rag { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: neko-rag 2.2s ease-in; }
+@keyframes neko-rag { 0% { opacity: 1; } 30% { translate: 10px 50px; rotate: 120deg; } 60% { translate: -4px 110px; rotate: 220deg; } 85% { opacity: 1; } 100% { opacity: 0; translate: 6px 162px; rotate: 330deg; } }
+.neko-fall-tuft { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: neko-fall-tuft 2s ease-in calc(var(--i) * 0.15s); }
+@keyframes neko-fall-tuft { 0% { opacity: 0.9; } 100% { opacity: 0; translate: 8px 96px; rotate: var(--turn); } }
+.neko-tail-dust { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: neko-tail-dust 1.2s ease-out calc(0.3s + var(--i) * 0.08s); }
+@keyframes neko-tail-dust { 0% { opacity: 0.55; scale: 0.4 1; } 100% { opacity: 0; scale: 2.2 2.6; translate: 0 -4px; } }
+
+/* O cuspe do chiado (ataque da patada). */
+.neko-spit { opacity: 0; }
+.neko .attack.v0 .neko-spit { animation: neko-spit 0.5s ease-out 0.2s; }
+@keyframes neko-spit { 0% { opacity: 0.9; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+
+/* Derrota ao amanhecer: o vapor do corpo ainda quente sobe e se desfaz. */
+.neko-steam { opacity: 0; animation: neko-steam 3.4s ease-out calc(2.6s + var(--i) * 0.7s) infinite; }
+@keyframes neko-steam { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 0.35; } 100% { opacity: 0; translate: -4px -26px; } }
+
+/* Ao pousar do salto da isca ela levanta poeira, quando o neko-arrive termina. */
+.neko-landing { opacity: 0; }
+.neko.reveal .neko-landing { animation: neko-kick 0.9s ease-out calc(1.25s + var(--i) * 0.03s) both; }
+@media (prefers-reduced-motion: reduce) {
+  .neko-twitch, .neko-whiskers, .neko-oil, .neko-shadow-a, .neko-shadow-b, .neko-shadow-c, .neko-shadow-d, .neko-rack-towel,
+  .neko-shadow-hop, .neko-shadow-wave, .neko-shed, .neko-spark, .neko-onibi, .neko-lip-lick, .neko-sniff, .neko-far-twitch,
+  .neko-moth, .neko-ruff, .neko-friend-blink, .neko-drool, .neko-shadow-e, .neko-shadow-wash, .neko-shadow-f,
+  .neko-shadow-leave, .neko-steam, .neko-loom-flicker, .neko-smoke, .neko-friend-tail, .neko-shadow-g, .neko-shadow-claw, .neko-shadow-splinter { animation: none; }
+}
+
+/* Odoriba: estrelas, nuvens, a roda de gatos dançando (e fugindo), o susuki ao vento, o noren, a lanterna do
+   aprendiz, os tenugui no varal, o galo do amanhecer e a névoa. */
+.odo-star { animation: odo-twinkle 3s ease-in-out calc(var(--i) * -0.43s) infinite; }
+.odo-moon { transition: translate 2.5s ease-in-out, opacity 2.5s; }
+.odo-cloud { animation: odo-drift 9s ease-in-out calc(var(--i) * -2s) infinite alternate; }
+.odo-dancer, .odo-flee { transform-box: fill-box; transform-origin: 50% 100%; }
+.odo-dancer { animation: odo-dance 1.1s ease-in-out calc(var(--d) * -1.1s) infinite; }
+.odo-flee { animation: odo-flee 1.2s ease-in forwards; }
+.odo-susuki, .odo-noren, .odo-lantern { transform-box: view-box; }
+.odo-susuki { transform-origin: 0 0; animation: odo-sway 3.6s ease-in-out calc(var(--i) * -0.5s) infinite; }
+.odo-noren { animation: odo-noren 4s ease-in-out infinite; }
+.odo-lantern { animation: odo-swing 2.6s ease-in-out infinite; }
+.odo-hanging { transform-box: fill-box; transform-origin: 50% 0; animation: odo-flutter 3s ease-in-out calc(var(--i) * -1.2s) infinite; }
+.odo-hit, .odo-attack { animation: odo-startle 0.5s ease-out; }
+.odo-window { animation: odo-window 2s steps(4) infinite alternate; }
+.odo-rooster { animation: odo-crow 2.4s ease-in-out infinite; }
+.odo-crow { opacity: 0; animation: odo-call 2.4s ease-out calc(var(--i) * 0.12s) infinite; }
+.odo-offering { animation: odo-land 1.6s ease-out 0.6s both; }
+.odo-mist ellipse { animation: odo-mist 12s ease-in-out calc(var(--i) * -2.4s) infinite alternate; }
+@keyframes odo-twinkle { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.3; } }
+@keyframes odo-drift { from { translate: -6px 0; } to { translate: 6px 0; } }
+@keyframes odo-dance { 0%, 100% { translate: 0 0; rotate: -8deg; } 25% { translate: 0 -3px; } 50% { translate: 0 0; rotate: 8deg; } 75% { translate: 0 -3px; } }
+@keyframes odo-flee { 20% { translate: 0 -4px; rotate: 0deg; } 100% { translate: 90px 6px; opacity: 0; rotate: 20deg; } }
+@keyframes odo-sway { 0%, 100% { rotate: -3deg; } 50% { rotate: 4deg; } }
+@keyframes odo-noren { 0%, 100% { rotate: -1.5deg; } 50% { rotate: 1.5deg; } }
+@keyframes odo-swing { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+@keyframes odo-flutter { 0%, 100% { rotate: -3deg; } 50% { rotate: 4deg; } }
+@keyframes odo-startle { 20% { translate: 2px -2px; } 40% { translate: -2px 0; } 60% { translate: 1px -1px; } }
+@keyframes odo-window { from { opacity: 0.25; } to { opacity: 0.4; } }
+@keyframes odo-crow { 0%, 60%, 100% { rotate: 0deg; } 70%, 85% { rotate: -10deg; } }
+@keyframes odo-call { 0%, 65% { opacity: 0; } 75% { opacity: 1; } 100% { opacity: 0; translate: 6px -3px; } }
+@keyframes odo-land { from { translate: -200px -60px; rotate: -40deg; opacity: 0; } 20% { opacity: 1; } }
+@keyframes odo-mist { from { translate: -20px 0; } to { translate: 20px 0; } }
+
+/* Odoriba, acréscimos: os braços e o nó do tenugui de cada gatinho da roda, os gansos diante da lua, os morcegos e os
+   corvos batendo asas, a coruja que vira a cabeça e pisca, a lua tremendo na tina, a lanterna do beiral, a vassoura
+   do patrão, a concha do aprendiz no golpe, a fumaça das cozinhas e o Fuji que se acende no amanhecer. */
+.odo-arm, .odo-knot, .odo-owl-head, .odo-broom, .odo-ladle { transform-box: view-box; }
+.odo-arm { transform-origin: 0 0; animation: odo-arm 1.1s ease-in-out calc(var(--d) * -1.1s) infinite; }
+.odo-knot { transform-origin: 4.8px -28.6px; animation: odo-flutter 0.9s ease-in-out calc(var(--d) * -0.9s) infinite; }
+.odo-geese { animation: odo-geese 40s linear infinite; }
+.odo-goose, .odo-wing { transform-box: fill-box; transform-origin: 50% 60%; animation: odo-flap 0.7s ease-in-out calc(var(--i) * -0.23s) infinite alternate; }
+.odo-wing { animation-duration: 0.18s; }
+.odo-crows .odo-wing { animation-duration: 0.5s; }
+.odo-bat { animation: odo-bat 5s ease-in-out calc(var(--i) * -1.7s) infinite; }
+.odo-crows { animation: odo-crows 14s linear calc(var(--i) * -0.8s) infinite; }
+.odo-owl-head { transform-origin: 0 -7.6px; animation: odo-look 7s ease-in-out infinite; }
+.odo-owl-eye { transform-box: fill-box; transform-origin: center; animation: odo-blink 4.6s infinite; }
+.odo-ripple { animation: odo-ripple 3.2s ease-in-out infinite alternate; }
+.odo-hit .odo-ripple, .odo-attack .odo-ripple { animation-duration: 0.3s; }
+.odo-flame { animation: odo-window 1.4s steps(3) infinite alternate; }
+.odo-broom { animation: odo-broom 1.6s ease-in-out infinite; }
+.odo-hit .odo-ladle { animation: odo-throw 0.6s ease-out; }
+.odo-smoke { animation: odo-smoke 6s ease-out calc(var(--i) * -1.4s) infinite; }
+.odo-alpenglow { animation: odo-dawn 4s ease-out both; }
+@keyframes odo-arm { 0%, 100% { rotate: calc(var(--side) * -30deg); } 50% { rotate: calc(var(--side) * 25deg); } }
+@keyframes odo-geese { from { translate: -60px 6px; } to { translate: 60px -6px; } }
+@keyframes odo-flap { from { scale: 1 1; } to { scale: 1 -0.6; } }
+@keyframes odo-bat { 0%, 100% { translate: 0 0; } 25% { translate: 22px -10px; } 50% { translate: 6px 12px; } 75% { translate: -20px -4px; } }
+@keyframes odo-crows { from { translate: -40px 8px; } to { translate: 240px -30px; } }
+@keyframes odo-look { 0%, 40%, 100% { rotate: 0deg; } 50%, 70% { rotate: 35deg; } 80% { rotate: -20deg; } }
+@keyframes odo-blink { 0%, 94%, 100% { scale: 1 1; } 97% { scale: 1 0.1; } }
+@keyframes odo-ripple { from { scale: 1 1; opacity: 0.7; } to { scale: 1.3 1; opacity: 0.4; } }
+@keyframes odo-broom { 0%, 100% { rotate: 0deg; } 50% { rotate: 14deg; } }
+@keyframes odo-throw { 30% { rotate: -50deg; } 60% { rotate: 30deg; } }
+@keyframes odo-smoke { from { translate: 0 0; opacity: 0; } 20% { opacity: 0.5; } to { translate: 8px -18px; opacity: 0; } }
+@keyframes odo-dawn { from { opacity: 0; } }
+.odo-meteor { opacity: 0; animation: odo-meteor 9s ease-in 2s infinite; }
+@keyframes odo-meteor { 0%, 94% { opacity: 0; translate: 0 0; } 96% { opacity: 0.9; } 100% { opacity: 0; translate: 40px 16px; } }
+.odo-walk { animation: odo-walk 30s linear both; }
+@keyframes odo-walk { from { translate: 60px 0; } to { translate: -120px 2px; } }
+.odo-moth { animation: odo-moth 2.2s linear calc(var(--i) * -1.3s) infinite; }
+@keyframes odo-moth { from { rotate: 0deg; } 50% { scale: 1.4 0.8; } to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .neko-pose, .neko-bob, .neko-head, .neko-arm, .neko-elbow, .neko-wrist, .neko-far-arm, .neko-pouch, .neko-lick, .odo-dancer, .odo-susuki,
+  .odo-arm, .odo-knot, .odo-geese, .odo-goose, .odo-wing, .odo-bat, .odo-crows, .odo-owl-head, .odo-smoke, .odo-broom, .odo-moth, .odo-walk, .odo-meteor { animation: none; }
+}
