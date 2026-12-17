@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { Abaddon } from './Abaddon'
 import { AncientDragon } from './AncientDragon'
 import { BakeDanuki } from './BakeDanuki'
+import { BiomechDragon } from './BiomechDragon'
 import { BoneDragon } from './BoneDragon'
 import { CyberDragon } from './CyberDragon'
 import { DemonicDragon } from './DemonicDragon'
@@ -44,7 +45,7 @@ export interface ArtProps {
 
 // Criaturas da batalha, com o mesmo contrato de desenho (vida, máximo e último evento). stages: quantos pontos de
 // vida a prévia da página de criaturas dá a ela, um por estágio de dano (as 5 faixas, a isca e as faixas finais cabem
-// em 12; o dragão cibernético tem 20 degraus, o Zirnitra 24 e o Abadom 28).
+// em 12; o dragão cibernético tem 20 degraus, o Zirnitra, o ancestral e o biomecânico 24 e o Abadom 28).
 export const CREATURES = {
   dragon: { name: 'Dragão (Beowulf)', Art: RedDragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.', stages: 12, rating: 'free' },
   dracolich: { name: 'Dracolich (Níðhöggr)', Art: Dracolich, of: 'do dracolich', won: 'Você derrotou o dracolich!', lost: 'O dracolich venceu esta rodada.', stages: 12, rating: 'scenes' },
@@ -54,6 +55,7 @@ export const CREATURES = {
   zirnitra: { name: 'Dragão demoníaco (Zirnitra)', Art: Zirnitra, of: 'do Zirnitra', won: 'Você derrotou o Zirnitra!', lost: 'O Zirnitra venceu esta rodada.', stages: 24, rating: 'free' },
   abaddon: { name: 'Dragão caído (Abadom)', Art: Abaddon, of: 'do Abadom', won: 'Você redimiu o Abadom!', lost: 'O Abadom venceu esta rodada.', stages: 28, rating: 'scenes' },
   ancientDragon: { name: 'Dragão ancestral', Art: AncientDragon, of: 'do dragão ancestral', won: 'Você derrotou o dragão ancestral!', lost: 'O dragão ancestral venceu esta rodada.', stages: 24, rating: 'free' },
+  biomechDragon: { name: 'Dragão biomecânico', Art: BiomechDragon, of: 'do dragão biomecânico', won: 'Você desligou o dragão biomecânico!', lost: 'O dragão biomecânico venceu esta rodada.', stages: 24, rating: 'free' },
   kitsune: { name: 'Kitsune', Art: Kitsune, of: 'da kitsune', won: 'Você derrotou a kitsune!', lost: 'A kitsune venceu esta rodada.', stages: 12, rating: 'scenes' },
   gashadokuro: { name: 'Gashadokuro', Art: Gashadokuro, of: 'do gashadokuro', won: 'Você derrotou o gashadokuro!', lost: 'O gashadokuro venceu esta rodada.', stages: 12, rating: 'free' },
   ryu: { name: 'Ryū', Art: Ryu, of: 'do Ryū', won: 'Você derrotou o Ryū!', lost: 'O Ryū venceu esta rodada.', stages: 12, rating: 'free' },

@@ -2809,5 +2809,245 @@ details { margin-top: 0.75rem; }
 @keyframes seiryoden-croak { 0%, 60%, 100% { scale: 1; } 70%, 80% { scale: 1.8; } 75%, 90% { scale: 1.2; } }
 .seiryoden-attack .seiryoden-frog { animation: seiryoden-hop 2.6s ease-out; }
 @keyframes seiryoden-hop { 10% { translate: 0 0; opacity: 1; } 20% { translate: 8px -6px; } 30%, 75% { translate: 16px 2px; opacity: 0; } 100% { translate: 0 0; opacity: 1; } }
+
+/* Dragão biomecânico (BiomechDragon.tsx): o fluido tremeluz nos tubos, o óleo pinga e as chaminés soltam vapor. */
+.bio-lair { position: relative; }
+.bio-lair > .dragon + .dragon { position: absolute; top: 0; left: 0; pointer-events: none; }
+/*
+ * Na isca, o corpo some (o SMIL é pausado no componente, e aqui a investida da cabeça) e só o cenário fica, parado; ao
+ * acordar, ele se monta parte por parte (ver MORPH, no BiomechDragon, que põe os tempos nas variáveis --show-* do
+ * .bio-lair e as do voo de cada parte em FLIGHT_CSS): o tronco e a cauda crescem do núcleo, as patas e as asas voam da
+ * parede, o pescoço ergue a cabeça; a cada encaixe a nave dá um baque, e então ele ruge (--roar): ergue a cabeça, abre
+ * as asas e a nave treme.
+ */
+.bio-lair.walled .dragon-head { animation-play-state: paused; }
+.bio-lair > svg.dragon:first-child > g.dragon-glide, .bio-lair > svg.dragon:first-child > ellipse { transition: rotate 0.8s ease-in-out, translate 0.8s ease-in-out, opacity 0s linear var(--assemble); }
+.bio-lair.walled > svg.dragon:first-child > g.dragon-glide, .bio-lair.walled > svg.dragon:first-child > ellipse { opacity: 0; transition: opacity 0.6s ease-in; }
+/* O tronco e a cauda crescem do núcleo aceso enquanto a gaiola do relevo chega nele. */
+.bio-lair.wake .dragon-hip-balance > g.dragon-glide:not(:has(.dragon-wing, .dragon-head, .dragon-leg)) {
+  transform-box: view-box;
+  animation: bio-grow 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.15) calc(var(--show-body) - 0.35s) backwards;
+}
+@keyframes bio-grow { 0% { scale: 0.2; opacity: 0; } 25% { opacity: 1; } }
+.bio-lair.wake > svg.dragon:first-child { animation: barrow-shake 0.12s linear calc(var(--roar) + 0.25s) 6; }
+.bio-lair.wake { animation: bio-thump 0.25s ease-out calc(var(--show-body) + 0.15s), bio-thump 0.25s ease-out calc(var(--show-front) + 0.15s), bio-thump 0.25s ease-out calc(var(--show-hind) + 0.15s), bio-thump 0.25s ease-out calc(var(--show-neck) + 0.15s), bio-thump 0.25s ease-out calc(var(--show-wings) + 0.15s); }
+@keyframes bio-thump { 25% { translate: 0 2.5px; } 60% { translate: 0 -1px; } }
+.bio-lair.wake .dragon-skull { animation: bio-roar 1.3s ease-in-out var(--roar); }
+@keyframes bio-roar { 25%, 70% { rotate: 14deg; } }
+/*
+ * As patas, as asas e o pescoço do corpo (as variáveis --f-* de cada um vêm de FLIGHT_CSS, no BiomechDragon): surgem por
+ * cima dos do relevo, na pose deles, descolam, voam em arco desvirando e assentam passando um pouco do ponto.
+ */
+.bio-lair.wake :is(.dragon-leg, .dragon-wing, g.dragon-glide:has(> g.dragon-head)) { transform-box: view-box; animation: bio-fly var(--f-dur) linear var(--f-start) backwards; }
+.bio-lair.wake .dragon-wing { animation: bio-fly var(--f-dur) linear var(--f-start) backwards, bio-spread 1.5s ease-in-out calc(var(--roar) + 0.15s); }
+@keyframes bio-fly {
+  0% { opacity: 0; translate: var(--f-from); scale: var(--f-scale); rotate: var(--f-turn); animation-timing-function: ease-out; }
+  8% { opacity: 0; }
+  20% { opacity: 1; translate: var(--f-lift); scale: var(--f-scale); rotate: var(--f-turn); animation-timing-function: ease-in; }
+  55% { translate: var(--f-mid); rotate: calc(var(--f-turn) * 0.4); animation-timing-function: ease-out; }
+  86% { translate: 0 0; scale: 1.04; rotate: calc(var(--f-turn) * -0.08); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; }
+}
+@keyframes bio-spread { 30%, 65% { rotate: 14deg; } }
+.bio-flow { animation: bio-flow 2.8s ease-in-out var(--d, 0s) infinite; }
+@keyframes bio-flow { 0%, 100% { opacity: 1; } 30% { opacity: 0.35; } 60% { opacity: 0.8; } }
+.bio-pulse { animation: bio-pulse 2.4s ease-in-out var(--d, 0s) infinite; }
+@keyframes bio-pulse { 50% { opacity: 0.45; } }
+.bio-drip { opacity: 0; animation: bio-drip 2.4s ease-in var(--d, 0s) infinite; }
+@keyframes bio-drip { 0% { opacity: 0; translate: 0 0; } 10%, 45% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 var(--fall); } }
+.bio-chip { animation: barrow-in 0.9s ease-out backwards; }
+.bio-steam { transform-box: fill-box; transform-origin: center; opacity: 0; animation: bio-steam 2.6s ease-out var(--d, 0s) infinite; }
+@keyframes bio-steam { 0% { opacity: 0; scale: 0.4; translate: 0 0; } 25% { opacity: 0.55; } 100% { opacity: 0; scale: 3; translate: var(--dx) var(--dy); } }
+.bio-vent { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: bio-vent 1.1s ease-out; }
+@keyframes bio-vent { 0% { opacity: 0.8; scale: 0.3 0.2; translate: 0 0; } 100% { opacity: 0; scale: 1.8 2.2; translate: 0 var(--dy); } }
+.bio-strike { opacity: 0; animation: bio-strike 0.8s ease-out; }
+@keyframes bio-strike { 0% { opacity: 0.8; } 100% { opacity: 0; } }
+.bio-spark { opacity: 0; animation: bio-spark 0.8s ease-out; }
+@keyframes bio-spark { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.bio-pool { transform-box: fill-box; transform-origin: center; animation: bio-pool 3s ease-out backwards; }
+@keyframes bio-pool { from { scale: 0.2 1; opacity: 0; } }
+/* O que ainda brilha no fluido derramado na derrota, apagando. */
+.bio-dying { animation: bio-dying 4s ease-in var(--d, 0s) forwards; }
+@keyframes bio-dying { 0% { opacity: 0.7; } 60% { opacity: 0.25; } 100% { opacity: 0; } }
+/*
+ * O dano no corpo, que anda: só translate, rotate, scale e opacity (o Firefox treme com o resto). O jorro sai em arco e
+ * cai; a faísca pisca e salta; a aba arrancada balança na dobradiça; a bomba e os gânglios batem, e a bomba engasga no
+ * fim; a órbita pisca; num golpe, os pedaços voam girando e o anel do impacto abre.
+ */
+.bio-jet { opacity: 0; animation: bio-jet 1.1s cubic-bezier(0.3, 0.5, 0.7, 1) var(--d, 0s) infinite; }
+@keyframes bio-jet { 0% { opacity: 1; translate: 0 0; } 80% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.bio-zap { opacity: 0; animation: bio-zap 2.4s steps(1) var(--d, 0s) infinite; }
+@keyframes bio-zap { 0% { opacity: 1; translate: 0 0; } 4% { opacity: 1; translate: calc(var(--dx) * 0.5) calc(var(--dy) * 0.5); } 8% { opacity: 0.6; translate: var(--dx) var(--dy); } 12%, 100% { opacity: 0; } }
+.bio-sway { animation: bio-sway 2.6s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes bio-sway { from { rotate: calc(var(--a, 4deg) * -1); } to { rotate: var(--a, 4deg); } }
+.bio-beat { transform-box: fill-box; transform-origin: center; animation: bio-beat 1.1s ease-out var(--d, 0s) infinite; }
+.bio-beat.stutter { animation: bio-stutter 1.9s ease-out infinite; }
+@keyframes bio-beat { 0%, 100% { scale: 1; } 12% { scale: 1.12; } 30% { scale: 0.97; } 45% { scale: 1.05; } }
+@keyframes bio-stutter { 0%, 100% { scale: 1; } 8% { scale: 1.14; } 14% { scale: 0.92; } 20% { scale: 1.1; } 52% { scale: 1; } 60% { scale: 1.06; } 66% { scale: 0.95; } }
+.bio-flicker { animation: bio-flicker 3.1s steps(1) infinite; }
+@keyframes bio-flicker { 0%, 100% { opacity: 1; } 12% { opacity: 0.2; } 15% { opacity: 1; } 47% { opacity: 0.1; } 49% { opacity: 0.8; } 52% { opacity: 0; } 58% { opacity: 1; } }
+.bio-fling { transform-box: fill-box; transform-origin: center; opacity: 0; animation: bio-fling 1.1s cubic-bezier(0.2, 0.6, 0.6, 1); }
+@keyframes bio-fling { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 85% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--turn); } }
+.bio-arc { opacity: 0; animation: bio-arc 0.5s steps(1); }
+@keyframes bio-arc { 0%, 30%, 60% { opacity: 1; } 15%, 45%, 100% { opacity: 0; } }
+.bio-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: bio-ring 0.6s ease-out; }
+@keyframes bio-ring { 0% { opacity: 0.9; scale: 0.4; } 100% { opacity: 0; scale: 4; } }
+/* A isca: a parede da nave com ele fundido, as mangueiras retesando e, ao acordar, tudo estourando. */
+.bio-strain { animation: bio-strain 1.4s ease-in-out infinite; }
+.bio-strain.hard { animation-duration: 0.45s; }
+@keyframes bio-strain { 50% { translate: 0 -1.2px; } }
+.bio-wall.phase-2 .bio-shake { animation: bio-tremor 2.2s linear infinite; }
+@keyframes bio-tremor { 0%, 80%, 100% { translate: 0 0; } 84% { translate: 1.5px -0.5px; } 88% { translate: -1.5px 0.5px; } 92% { translate: 1px 0; } }
+.bio-crack-in { animation: barrow-in 0.9s ease-out backwards; }
+/* Fases da isca: a gaiola respira (mais rápido a cada fase), os dedos das asas estremecem, os dos pés se fecham, cai pó. */
+.bio-breathe { animation: bio-breathe var(--t, 5s) ease-in-out infinite; }
+@keyframes bio-breathe { 50% { scale: 1.025 1.035; } }
+.bio-twitch { animation: bio-twitch 3.4s ease-in-out var(--d, 0s) infinite; }
+@keyframes bio-twitch { 0%, 70%, 100% { rotate: 0deg; } 76% { rotate: -2.5deg; } 82% { rotate: 1.5deg; } 88% { rotate: -1deg; } }
+.bio-clench { animation: bio-clench 1.6s ease-in-out infinite alternate; }
+@keyframes bio-clench { to { rotate: 9deg; } }
+.bio-feed { animation: bio-feed var(--t, 2s) linear var(--d, 0s) infinite; }
+@keyframes bio-feed { to { stroke-dashoffset: -24; } }
+.bio-dust { opacity: 0; animation: bio-dust 4s linear var(--d, 0s) infinite; }
+@keyframes bio-dust { 0% { opacity: 0; translate: 0 0; } 10% { opacity: 0.7; } 100% { opacity: 0; translate: 6px 300px; } }
+/*
+ * Ao acordar (bio-wake), em 5,3 s (WAKE_MS), quatro atos:
+ *  1. convulsão (0–0,9 s): clarão na órbita, o relevo estrebucha (bio-convulse), o coração dá três batidas crescentes
+ *     e o miolo dele acende a cada uma (bio-surge, bio-core), as costelas se escancaram (bio-splay), a cabeça se descola da laje (bio-lift) e as rachaduras correm
+ *     do peito ao arco (bio-rupture);
+ *  2. ruptura (0,7–1,7 s): cada mangueira arrebenta no seu --snap (some a inteira, bio-taut, e entram a ponta que recua
+ *     e a que despenca, com um clarão no rompimento, bio-snap), o peito explode em luz e onda, as lascas voam e a parede some, mostrando o nicho vazio do
+ *     cenário (nave-niche);
+ *  3. montagem (1,2–3,6 s): uma a uma, as partes do relevo se arrancam e voam em arco até a parte delas no corpo
+ *     (bio-tear), apagando só na chegada, quando se soldam num clarão (bio-weld) dentro do vapor (bio-veil) e a parte
+ *     do corpo surge ali (ver .bio-lair); as patas assentam levantando poeira (bio-stomp);
+ *  4. rugido (3,7–5,3 s): o bafo e as ondas saem da boca (bio-breath, bio-howl) enquanto ele ergue a cabeça e abre as
+ *     asas, e cai entulho do teto (bio-rubble); o pó que caía para antes de a isca sair (bio-dustfall).
+ * Fora o que é do corpo, nada aparece antes do seu atraso: as lascas, o vapor e as ondas não preenchem para trás.
+ */
+.bio-shard, .bio-flash, .bio-shock, .bio-flare, .bio-veil, .bio-breath, .bio-howl, .bio-core, .bio-snap, .bio-stomp, .bio-rubble, .bio-weld, .bio-weld-ring { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.bio-convulse { animation: bio-convulse 0.1s linear 9; }
+@keyframes bio-convulse { 25% { translate: 1.6px -0.8px; } 50% { translate: -1.4px 0.6px; } 75% { translate: 0.8px 1px; } }
+.bio-surge { transform-box: fill-box; transform-origin: center; animation: bio-surge 0.9s ease-in forwards; }
+@keyframes bio-surge { 0% { scale: 1; } 14% { scale: 1.25; } 28% { scale: 1; } 48% { scale: 1.45; } 62% { scale: 1.1; } 85%, 100% { scale: 1.8; opacity: 1; } }
+.bio-wake .bio-core { animation: bio-core 1.3s ease-in forwards; }
+@keyframes bio-core { 0% { opacity: 0; scale: 0.6; } 10% { opacity: 1; scale: 1.3; } 20% { opacity: 0.3; scale: 0.8; } 34% { opacity: 1; scale: 1.8; } 44% { opacity: 0.4; scale: 1; } 62% { opacity: 1; scale: 2.8; } 100% { opacity: 0; scale: 3.4; } }
+.bio-splay { animation: bio-splay 0.55s cubic-bezier(0.5, 0, 0.8, 1.4) 0.3s forwards; }
+@keyframes bio-splay { to { rotate: var(--a); } }
+.bio-lift { animation: bio-lift 0.7s cubic-bezier(0.3, 0, 0.5, 1) 0.25s forwards; }
+@keyframes bio-lift { 30% { rotate: -3deg; } 100% { rotate: 12deg; translate: 0 -6px; } }
+.bio-rupture path { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: bio-rupture 0.5s ease-in var(--d) forwards; }
+@keyframes bio-rupture { to { stroke-dashoffset: 0; } }
+.bio-part { transform-box: view-box; transform-origin: var(--ox) var(--oy); }
+/*
+ * Força para os lados, arranca (vem para a frente, crescendo), voa em arco passando por --ax/--ay a meio caminho,
+ * e assenta, apagando só no fim.
+ */
+.bio-wake .bio-part { animation: bio-tear var(--mt) linear var(--md) forwards; }
+@keyframes bio-tear {
+  0% { translate: 0 0; scale: 1; rotate: 0deg; opacity: 1; animation-timing-function: ease-out; }
+  5% { rotate: 2.5deg; }
+  10% { rotate: -2deg; }
+  15% { translate: 0 -6px; scale: 1.08; rotate: 0deg; animation-timing-function: ease-in; }
+  55% {
+    translate: calc(var(--mx) * 0.55 + var(--ax)) calc(var(--my) * 0.55 + var(--ay));
+    scale: calc((1 + var(--ms)) / 2 + 0.08);
+    rotate: calc(var(--mr) * 0.6);
+    animation-timing-function: ease-out;
+  }
+  82% { opacity: 1; }
+  100% { translate: var(--mx) var(--my); scale: var(--ms); rotate: var(--mr); opacity: 0; }
+}
+/* As partes do relevo que a do corpo substitui ali mesmo: forçam e, quando a do corpo surge por cima, se apagam. */
+.bio-wake .bio-part.shed { animation-name: bio-shed; }
+@keyframes bio-shed {
+  0% { translate: 0 0; scale: 1; rotate: 0deg; opacity: 1; animation-timing-function: ease-in-out; }
+  5% { rotate: 2.5deg; }
+  10% { rotate: -2deg; }
+  14% { translate: 0 -4px; scale: 1.02; rotate: 0deg; opacity: 1; }
+  24%, 100% { translate: 0 -8px; scale: 1.04; rotate: 0deg; opacity: 0; }
+}
+/* Os tendões de fluido: do núcleo ao pivô de cada parte, nos mesmos quadros-chave de bio-tear (ver tendon, no BiomechDragon). */
+.bio-tendon { opacity: 0; transform-box: view-box; }
+.bio-wake .bio-tendon { animation: bio-tendon var(--mt) linear var(--md) forwards; }
+@keyframes bio-tendon {
+  0% { opacity: 0; rotate: var(--r0); scale: var(--l0) 1; animation-timing-function: ease-out; }
+  8%, 85% { opacity: 1; }
+  15% { rotate: var(--r1); scale: var(--l1) 1; animation-timing-function: ease-in; }
+  55% { rotate: var(--r2); scale: var(--l2) 1; animation-timing-function: ease-out; }
+  100% { rotate: var(--r3); scale: var(--l3) 1; opacity: 0; }
+}
+/* O núcleo aceso no peito do corpo: surge quando as partes começam a se arrancar e apaga quando a última chega. */
+.bio-nucleus { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.bio-wake .bio-nucleus { animation: bio-nucleus calc(var(--roar) - 1.1s) ease-in-out 1.1s; }
+@keyframes bio-nucleus { 0% { opacity: 0; scale: 0.2; } 12% { opacity: 1; scale: 1.1; } 30% { scale: 0.8; } 48% { opacity: 1; scale: 1.15; } 66% { opacity: 0.7; scale: 0.9; } 100% { opacity: 0; scale: 1.5; } }
+.bio-wall.bio-wake .bio-shake { animation: bio-convulse 0.1s linear 11, bio-recede 0.6s ease-in 1.1s forwards; }
+@keyframes bio-recede { to { opacity: 0; } }
+.nave-niche { animation: nave-niche var(--wake, 5.3s) linear forwards; }
+@keyframes nave-niche { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.bio-wake .bio-snap { animation: bio-snap 0.5s ease-out var(--snap); }
+@keyframes bio-snap { 0% { opacity: 1; scale: 0.4; } 100% { opacity: 0; scale: 3; } }
+.bio-wake .bio-taut { animation: bio-recede 0.05s linear var(--snap) forwards; }
+.bio-wake :is(.bio-recoil, .bio-loose) { opacity: 0; }
+.bio-wake .bio-recoil { animation: bio-recoil 1.4s cubic-bezier(0.2, 0.7, 0.4, 1) var(--snap) forwards; }
+@keyframes bio-recoil { 0% { translate: 0 0; opacity: 1; } 30% { translate: 0 -24px; } 85% { opacity: 1; } 100% { translate: 0 -60px; opacity: 0; } }
+.bio-wake .bio-loose { animation: bio-loose 1.3s cubic-bezier(0.5, 0, 0.9, 0.6) var(--snap) forwards; }
+@keyframes bio-loose { 0% { translate: 0 0; rotate: 0deg; opacity: 1; } 75% { opacity: 1; } 100% { translate: 0 180px; rotate: var(--turn); opacity: 0; } }
+.bio-wake .bio-shard { animation: bio-shard 1.3s cubic-bezier(0.2, 0.6, 0.6, 1); }
+@keyframes bio-shard { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 85% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--turn); } }
+.bio-wake .bio-flare { animation: ancient-flash 0.7s ease-out; }
+.bio-wake .bio-flash { animation: ancient-flash 1.2s ease-out 0.95s; }
+.bio-wake .bio-shock { animation: ancient-shock 1.1s ease-out 1s; }
+.bio-wake .bio-veil { animation: bio-veil 1.3s ease-out var(--d); }
+@keyframes bio-veil { 0% { opacity: 0; scale: 0.4; } 40% { opacity: 0.95; scale: 1.15; } 100% { opacity: 0; scale: 1.6; translate: 0 -18px; } }
+.bio-wake .bio-weld { animation: bio-weld 0.55s ease-out var(--d); }
+@keyframes bio-weld { 0% { opacity: 1; scale: 0.3; } 100% { opacity: 0; scale: 3; } }
+.bio-wake .bio-weld-ring { animation: bio-ring 0.6s ease-out var(--d); }
+.bio-wake .bio-stomp { animation: bio-stomp 1s ease-out var(--d); }
+@keyframes bio-stomp { 0% { opacity: 0.9; scale: 0.3 1; } 100% { opacity: 0; scale: 2.6 1.6; translate: 0 -4px; } }
+.bio-wake .bio-rubble { animation: bio-shard 0.9s cubic-bezier(0.5, 0, 1, 1) var(--d); }
+.bio-wake .bio-dustfall { animation: bio-recede 0.5s ease-in calc(var(--wake) - 0.6s) forwards; }
+.bio-wake .bio-breath { animation: bio-breath 1.1s ease-out var(--d); }
+@keyframes bio-breath { 0% { opacity: 0.9; scale: 0.5; } 100% { opacity: 0; scale: 3.4; translate: var(--dx) var(--dy); } }
+.bio-wake .bio-howl { animation: bio-howl 0.9s ease-out var(--d); }
+@keyframes bio-howl { 0% { opacity: 0.8; scale: 0.4; } 100% { opacity: 0; scale: 3.2; translate: -46px 0; } }
+.bio-sleep { animation: barrow-in 1.2s ease-out backwards; }
+/*
+ * Nave biomecânica (BiomechNave.tsx): a luz do fluido esfria devagar, o óleo pinga do teto e a névoa deriva; o que se
+ * parte cai no lugar (nave-fall-in), os canos estourados chiam, o fluido escorre, as alças rompidas balançam, os arcos
+ * piscam, um caco cai do teto a cada degrau e, no fim, cai cinza.
+ */
+.nave-fade { transition: opacity 2.5s ease-in-out; }
+.nave-drip { opacity: 0; animation: bio-drip 3.2s ease-in var(--d) infinite; }
+.nave-mist { animation: nave-mist 9s ease-in-out var(--d) infinite; }
+@keyframes nave-mist { 50% { translate: 18px -2px; } }
+.nave-fall-in { animation: nave-fall-in 0.7s cubic-bezier(0.5, 0, 1, 1) backwards; }
+@keyframes nave-fall-in { from { translate: 0 -40px; opacity: 0; } }
+.nave-throb { animation: bio-pulse 1.6s ease-in-out infinite; }
+.nave-hiss { transform-box: fill-box; transform-origin: center; opacity: 0; animation: nave-hiss 0.8s ease-out var(--d, 0s) infinite; }
+@keyframes nave-hiss { 0% { opacity: 0.7; scale: 0.4; translate: 0 0; } 100% { opacity: 0; scale: 3; translate: var(--dx) var(--dy); } }
+.nave-trickle { animation: nave-trickle 0.6s linear var(--d, 0s) infinite; }
+@keyframes nave-trickle { to { stroke-dashoffset: -8; } }
+.nave-zap { opacity: 0; animation: bio-zap 2.6s steps(1) var(--d, 0s) infinite; }
+.nave-steam { transform-box: fill-box; transform-origin: center; opacity: 0; animation: nave-steam 3s ease-out var(--d, 0s) infinite; }
+@keyframes nave-steam { 0% { opacity: 0; scale: 0.4; translate: 0 0; } 25% { opacity: 0.45; } 100% { opacity: 0; scale: 3.4; translate: 6px -40px; } }
+.nave-flicker { animation: bio-flicker 4.3s steps(1) var(--d, 0s) infinite; }
+.nave-swing { animation: nave-swing 3.2s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes nave-swing { from { rotate: calc(var(--a, 5deg) * -1); } to { rotate: var(--a, 5deg); } }
+/* O fole: a sanfona encolhe por baixo (o pé fica) e a chapa de cima desce o mesmo tanto, no mesmo compasso. */
+.nave-pump { transform-box: fill-box; transform-origin: 50% 100%; animation: nave-pump 1.8s ease-in-out infinite; }
+@keyframes nave-pump { 50% { scale: 1 0.86; } }
+.nave-pump-top { animation: nave-pump-top 1.8s ease-in-out infinite; }
+@keyframes nave-pump-top { 50% { translate: 0 7.6px; } }
+.nave-plunge { animation: nave-plunge 0.9s cubic-bezier(0.55, 0, 1, 0.45) forwards; }
+@keyframes nave-plunge { 0% { translate: 0 0; rotate: 0deg; } 100% { translate: 0 var(--fall); rotate: var(--turn); opacity: 1; } }
+.nave-puff { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: nave-puff 1.2s ease-out 0.85s; }
+@keyframes nave-puff { 0% { opacity: 0.9; scale: 0.3 0.4; } 100% { opacity: 0; scale: 1.6 2.2; } }
+.nave-ash { opacity: 0; animation: nave-ash 8s linear var(--d, 0s) infinite; }
+@keyframes nave-ash { 0% { opacity: 0; translate: 0 0; } 10% { opacity: 0.7; } 50% { translate: 14px 160px; } 100% { opacity: 0; translate: -6px 330px; } }
+@media (prefers-reduced-motion: reduce) {
+  .bio-flow, .bio-pulse, .bio-drip, .bio-steam, .bio-strain, .bio-shake, .bio-sway, .bio-beat, .bio-flicker, .bio-breathe, .bio-twitch, .bio-clench, .bio-feed,
+  .nave-drip, .nave-mist, .nave-throb, .nave-trickle, .nave-flicker, .nave-swing, .nave-pump, .nave-pump-top { animation: none; }
+}
 .seiryoden-set { animation: seiryoden-set 8s ease-out both; }
 @keyframes seiryoden-set { from { translate: 60px -68px; } }
