@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { add, at, blob, DefsScope, frame, noise, num, pt, samples, scoped, STILL, useDef, useScope, type Pt } from './art'
-import { DRAGON, Dragon, TAIL_HALF, TAIL_LEN, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
+import { DRAGON, Dragon, SCALES, TAIL_HALF, TAIL_LEN, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
+import { MouthCorner } from './MouthCorner'
 import { SkyRuins } from './SkyRuins'
 import { cracks } from './Zirnitra'
 
@@ -31,6 +32,9 @@ const LICHEN = '#9AA25E'
 const GORE = '#4A080C'
 const SKIN = ['#7C6E5C', '#776A59', '#6E6456', '#625B52', '#4E4A45']
 const FAR = ['#4A4137', '#463E35', '#403A33', '#38342F', '#2C2A27']
+// Canto da boca na pele de cada cabeça: membrana carmesim escura, com a borda molhada no vermelho do raio.
+const LIP_FLESH = ['#5A1A1C', '#561A1C', '#4E1C1D', '#441E1E', '#341C1C']
+const mouthOf = (skin: string[]): DragonLook['mouth'] => (s, jaw) => <MouthCorner jaw={jaw} skin={skin[s]} field={SCALES.head} flesh={LIP_FLESH[s]} ink="#1E1A16" shine={STONE_LIGHT} wet={BOLT} />
 
 const vars = (v: Record<string, string | number>) => v as CSSProperties
 const rad = (deg: number) => (deg * Math.PI) / 180
@@ -770,6 +774,7 @@ const lookOf = (n: number): DragonLook => {
     nod: 2.4,
     defs: <Defs />,
     scene: (s, speed) => <SkyRuins s={s} speed={speed} lure={n < LURE_STEPS ? n : undefined} />,
+    mouth: mouthOf(SKIN),
     head: (_, jaw) => <Head n={n} which={0} jaw={jaw} />,
     jaw: () => <Jaw n={n} which={0} />,
     torso: () => <Torso n={n} />,
@@ -781,7 +786,7 @@ const lookOf = (n: number): DragonLook => {
     over: (_, event) => <Over n={n} event={event} />,
     ground: () => <Ground n={n} />,
   }
-  const second: DragonLook = { ...base, skin: FAR, head: (_, jaw) => <Head n={n} which={1} jaw={jaw} />, jaw: () => <Jaw n={n} which={1} /> }
+  const second: DragonLook = { ...base, skin: FAR, mouth: mouthOf(FAR), head: (_, jaw) => <Head n={n} which={1} jaw={jaw} />, jaw: () => <Jaw n={n} which={1} /> }
   return {
     ...base,
     necks: [

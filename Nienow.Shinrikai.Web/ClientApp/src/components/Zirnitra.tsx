@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { blob, noise, num, pt, samples, STILL, type Pt } from './art'
-import { DRAGON, Dragon, TAIL_HALF, TAIL_LEN, type DragonEvent, type DragonLook } from './Dragon'
+import { DRAGON, Dragon, SCALES, TAIL_HALF, TAIL_LEN, type DragonEvent, type DragonLook } from './Dragon'
+import { MouthCorner } from './MouthCorner'
 import { Rethra } from './Rethra'
 
 /*
@@ -32,6 +33,9 @@ const HELL_CORE = '#F0D6FF'
 const HELL_DEEP = '#5A0F80'
 const ICHOR = '#7A1FD0'
 const SKIN = ['#2E2833', '#2B2630', '#29242B', '#272226', '#211E21']
+// Membrana do canto da boca, vinho-violeta e apagando conforme ele apanha; no ídolo, o canto é todo de bronze.
+const LIP_FLESH = ['#6A1E4A', '#62204A', '#5A2246', '#4E2440', '#3E2234']
+const IDOL_MOUTH = { skin: BRONZE, flesh: BRONZE_DARK, ink: BRONZE_DARK, shine: BRONZE_LIGHT, wet: BRONZE_LIGHT }
 
 const vars = (v: Record<string, string | number>) => v as CSSProperties
 const tone = (n: number) => (n === 0 ? 'o' : 'v')
@@ -709,6 +713,7 @@ const lookOf = (n: number): DragonLook => ({
   }),
   defs: <Defs />,
   scene: (s, speed) => <Rethra s={s} speed={speed} calm={n === 0} />,
+  mouth: (s, jaw) => <MouthCorner jaw={jaw} field={SCALES.head} {...(n < LURE_STEPS ? IDOL_MOUTH : { skin: SKIN[s], flesh: LIP_FLESH[s], ink: '#08060A', shine: '#A89CB8', wet: HELL })} />,
   head: (s) => <Head n={n} s={s} />,
   jaw: () => <Jaw n={n} />,
   torso: () => <Torso n={n} />,

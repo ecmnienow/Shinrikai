@@ -1802,6 +1802,7 @@ export type BonePart = 'front' | 'hind' | 'farFront' | 'farHind' | 'tail'
  * ritmo da baforada (nada, se a faixa não cospe fogo).
  */
 export type JawMotion = { open: (p: Pt, f?: number) => Pt; sync: (attr: string, closed: string, open: string) => ReactNode }
+const SHUT: JawMotion = { open: (p) => p, sync: () => null }
 export type DragonLook = {
   name: string
   skin: string[]
@@ -1852,6 +1853,8 @@ export type DragonLook = {
   /** O que vai em cada vértebra k da cauda, por baixo dos espinhos: x ao longo do osso (0 a TAIL_LEN[k]), y de cima (-TAIL_HALF[k]) para a barriga. */
   tail?: (k: number, s: number) => ReactNode
   head?: (s: number, jaw: JawMotion) => ReactNode
+  /** Canto da boca: cobre os dentes de cima e fica sob os espinhos da cabeça; sem jaw (cabeça avulsa), de boca fechada. */
+  mouth?: (s: number, jaw: JawMotion) => ReactNode
   /** Sem os chifres da cabeça (a aparência desenha os seus em head). */
   hornless?: boolean
   jaw?: (s: number) => ReactNode
@@ -2018,8 +2021,9 @@ export function DragonHead({ s, look = DRAGON, fire = 0, fireBegin, jaw, asleep 
       </g>
       {!bare && (
         <>
-          {!plumed && <Ridge part={HEAD_RIDGE} />}
           <path d={FANGS} fill="url(#dragon-tooth)" stroke="#5A3B2C" strokeWidth={0.5} />
+          {look.mouth?.(s, jaw ?? SHUT)}
+          {!plumed && <Ridge part={HEAD_RIDGE} />}
 
           <path d="M145.5 97.5 Q150 94.5 155 97 Q150.5 99 145.5 97.5Z" fill="#120605" />
           <path d="M145 95.8 Q150 92.6 156 95.4" fill="none" stroke="#FFC9B2" strokeWidth={0.6} opacity={0.5} />

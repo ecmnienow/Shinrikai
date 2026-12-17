@@ -1,10 +1,10 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { add, angleOf, at, blob, Censored, curveOf, frame, noise, num, polar, pt, samples, STILL, useDef, type Pt } from './art'
+import { add, angleOf, at, blob, Censored, curveOf, frame, noise, num, polar, pt, samples, STILL, type Pt } from './art'
 import { Cocytus, type IceEntry } from './Cocytus'
-import { DRAGON, Dragon, Grain, HEAD_FIT, NECK, PLUMES, SCALES, TAIL_HALF, TAIL_LEN, TORSO, UPPER, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
+import { DRAGON, Dragon, HEAD_FIT, NECK, PLUMES, SCALES, TAIL_HALF, TAIL_LEN, TORSO, UPPER, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
 import { Layer } from './Graveyard'
 import { PATH, Purgatorio } from './Purgatorio'
-import { CHEEK_FOLD, morph, WEB_FOLD } from './WindDragon'
+import { CHEEK_FOLD, morph, MouthCorner, WEB_FOLD } from './MouthCorner'
 import { cracks } from './Zirnitra'
 
 /*
@@ -611,10 +611,9 @@ function CheekSpikes({ n }: { n: number }) {
 }
 
 /*
- * Canto da boca, como o do dragão do vento: a bochecha esconde a fresta e, na frente dela, a membrana da comissura
- * estica quando a boca abre. A membrana conta a subida: congelada na isca; em carne viva no abismo, com fios de sangue
- * entre os lábios que esticam ao abrir; cinzenta nas cornijas; em brasa no fogo, onde a brasa toca os lábios;
- * rosada e com brilho de ouro depois de purificada.
+ * Canto da boca (MouthCorner) com a bochecha cheia e o leque de rugas, como o do dragão do vento. A membrana conta a
+ * subida: congelada na isca; em carne viva no abismo, com fios de sangue entre os lábios que esticam ao abrir;
+ * cinzenta nas cornijas; em brasa no fogo, onde a brasa toca os lábios; rosada e com brilho de ouro depois de purificada.
  */
 const LIP_FLESH = ramp([[0, '#3A2A34'], [3, '#5A0A0C'], [9, '#6A1214'], [12, '#5A3634'], [18, '#7A5A56'], [19, '#E8642A'], [20, '#E09A98'], [27, '#F4CCC6']])
 // Fios de sangue do lábio de cima à mandíbula, caindo para trás no meio.
@@ -622,39 +621,27 @@ const LIP_STRINGS: [Pt, Pt][] = [[[238, 116], [239, 120]], [[245, 116.3], [247, 
 const lipString = ([p, q]: [Pt, Pt]) => `M${pt(p)}Q${pt([(p[0] + q[0]) / 2 + 3.4, (p[1] + q[1]) / 2 + 1])} ${pt(q)}`
 
 function Lips({ n, jaw }: { n: number; jaw: JawMotion }) {
-  const def = useDef()
   const censored = useContext(Censored)
-  const [cheek, web] = [morph(CHEEK_FOLD, jaw), morph(WEB_FOLD, jaw)]
+  const web = morph(WEB_FOLD, jaw)
   const frozen = n < LURE_STEPS
   const raw = !frozen && n < WASHED_FACE
   const pure = n > PATH.fire
   return (
-    <g>
-      <clipPath id="abaddon-web">{web('outline', {})}</clipPath>
-      {web('outline', { fill: LIP_FLESH(n), className: n === PATH.fire ? 'abaddon-pulse' : undefined })}
-      <g clipPath="url(#abaddon-web)" fill="none">
-        {web('wrinkles', { stroke: '#2A0606', strokeWidth: 0.6, opacity: raw ? 0.5 : 0.3 })}
-        {web('wrinkles', { stroke: pure ? GOLD_LIGHT : '#F0A8A0', strokeWidth: 0.4, opacity: pure ? 0.45 : 0.25, transform: 'translate(0 0.7)' })}
-        {web('wet', { stroke: frozen ? FROST : pure ? GOLD_LIGHT : '#FFFFFF', strokeWidth: 0.8, strokeLinecap: 'round', opacity: frozen || pure ? 0.8 : 0.5 })}
-        {n >= PATH.terraces && n < PATH.fire && web('outline', { fill: ASH, opacity: 0.4 - (n - PATH.terraces) * 0.05 })}
-        <rect width="680" height="330" fill={def.url('dragon-head-form')} />
-      </g>
-      {frozen && web('edge', { fill: 'none', stroke: FROST, strokeWidth: 0.7, strokeDasharray: '1.2 0.8' })}
-      {raw && !censored && LIP_STRINGS.map((s, k) => (
-        <g key={k} fill="none" strokeLinecap="round">
-          <path d={lipString(s)} stroke="#D02A1E" strokeWidth={0.5 + k * 0.15}>{jaw.sync('d', lipString(s), lipString([s[0], jaw.open(s[1])]))}</path>
-          <path d={lipString(s)} stroke="#FF9A88" strokeWidth={0.25} opacity={0.7} transform="translate(-0.3 0)">{jaw.sync('d', lipString(s), lipString([s[0], jaw.open(s[1])]))}</path>
-        </g>
-      ))}
-      <clipPath id="abaddon-cheek">{cheek('outline', {})}</clipPath>
-      {cheek('outline', { fill: SKIN(n) })}
-      <Grain clip="abaddon-cheek" field={(n >= PATH.fire ? PLUMES : SCALES).head} form={def.url('dragon-head-form')} />
-      <g clipPath="url(#abaddon-cheek)" fill="none">
-        {cheek('crease', { stroke: '#050304', strokeWidth: 1.4, opacity: 0.45 })}
-        {cheek('crease', { stroke: pure ? GOLD : '#8A7A80', strokeWidth: 0.6, opacity: 0.4, transform: 'translate(1.2 0)' })}
-      </g>
-      {cheek('edge', { fill: 'none', stroke: '#050304', strokeWidth: 0.9, strokeOpacity: 0.65 })}
-    </g>
+    <MouthCorner jaw={jaw} skin={SKIN(n)} field={(n >= PATH.fire ? PLUMES : SCALES).head} flesh={LIP_FLESH(n)} cheek={CHEEK_FOLD} ink="#050304"
+      shine={pure ? GOLD : '#8A7A80'} wet={frozen ? FROST : pure ? GOLD_LIGHT : '#FFFFFF'} fan={pure ? GOLD_LIGHT : '#F0A8A0'}
+      webClass={n === PATH.fire ? 'abaddon-pulse' : undefined}
+      inWeb={n >= PATH.terraces && n < PATH.fire && web('outline', { fill: ASH, opacity: 0.4 - (n - PATH.terraces) * 0.05 })}
+      between={
+        <>
+          {frozen && web('edge', { fill: 'none', stroke: FROST, strokeWidth: 0.7, strokeDasharray: '1.2 0.8' })}
+          {raw && !censored && LIP_STRINGS.map((s, k) => (
+            <g key={k} fill="none" strokeLinecap="round">
+              <path d={lipString(s)} stroke="#D02A1E" strokeWidth={0.5 + k * 0.15}>{jaw.sync('d', lipString(s), lipString([s[0], jaw.open(s[1])]))}</path>
+              <path d={lipString(s)} stroke="#FF9A88" strokeWidth={0.25} opacity={0.7} transform="translate(-0.3 0)">{jaw.sync('d', lipString(s), lipString([s[0], jaw.open(s[1])]))}</path>
+            </g>
+          ))}
+        </>
+      } />
   )
 }
 

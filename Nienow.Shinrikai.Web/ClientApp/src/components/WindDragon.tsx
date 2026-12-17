@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type SVGProps } from 'react'
-import { add, angleOf, at, blob, curveOf, dist, frame, noise, num, polar, pt, samples, STILL, useDef, type Pt } from './art'
-import { Dragon, EDGE, FRONT_LIMB, Grain, HIND_LIMB, NECK, PLUMES, stageOf, TORSO, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { add, angleOf, at, blob, curveOf, dist, frame, noise, num, polar, pt, samples, STILL, type Pt } from './art'
+import { Dragon, FRONT_LIMB, HIND_LIMB, NECK, PLUMES, stageOf, TORSO, type DragonEvent, type DragonLook, type JawMotion } from './Dragon'
+import { CHEEK_FOLD, MouthCorner } from './MouthCorner'
 import { Teotihuacan } from './Teotihuacan'
 
 /**
@@ -118,64 +119,8 @@ const CHEEK: [Pt, number, number][] = [[[290, 104], 24, 26], [[288, 112], 36, 28
 // Cerdas do canto da boca (vibrissas rictais), como as das aves.
 const BRISTLES = 'M240 112q-8 0 -14 3M239 114q-8 2 -13 6M241 110q-7 -2 -12 -1'
 
-/**
- * Fechamento da boca, como o masseter do dracolich: atrás, a bochecha (a mesma pele da cabeça), do arco da bochecha (a–b,
- * presa no crânio) até a quina da mandíbula (c–d); na frente dela, a membrana vermelha da comissura, a pele interna que
- * liga os lábios. Escondem a fresta entre os lábios e o fundo aceso da boca; ao abrir no sopro, a borda de baixo vai com
- * a mandíbula e as duas esticam (a membrana mais, por ser a mais próxima da frente).
- */
-export type Fold = { a: Pt; co: Pt; b: Pt; c: Pt; ci: Pt; d: Pt; cl: Pt; cr: Pt }
-export const CHEEK_FOLD: Fold = { a: [254, 107], co: [272, 103], b: [292, 102], c: [252, 124], ci: [272, 130], d: [292, 121], cl: [260, 116], cr: [298, 112] }
-// A membrana fica na fresta entre os lábios (de cima em y 116, a mandíbula em y 120): fechada, só um fio vermelho.
-export const WEB_FOLD: Fold = { a: [234, 115.6], co: [248, 116.2], b: [262, 115.6], c: [234, 119.6], ci: [248, 120.6], d: [262, 120.4], cl: [244, 117.6], cr: [266, 118] }
+// Membrana da comissura por faixa.
 const FLESH = ['#B8463F', '#AE4540', '#9A4542', '#7E4846', '#6E4A48']
-const mix = (p: Pt, q: Pt, f: number): Pt => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]
-const bez = (p: Pt, c: Pt, q: Pt, t: number) => mix(mix(p, c, t), mix(c, q, t), t)
-const opened = (f: Fold, jaw: JawMotion): Fold => ({ ...f, c: jaw.open(f.c), ci: jaw.open(f.ci), d: jaw.open(f.d), cl: jaw.open(f.cl, 0.5), cr: jaw.open(f.cr, 0.5) })
-
-// Contorno, a borda de baixo e de trás (a de cima some na cabeça), o vinco da frente, onde a pele dobra, e as rugas da
-// membrana, convergindo para a quina (u ao longo da boca, v de cima para baixo).
-function foldShapes({ a, co, b, c, ci, d, cl, cr }: Fold) {
-  const at = (u: number, v: number) => mix(bez(a, co, b, u), bez(c, ci, d, u), v)
-  return {
-    outline: `M${pt(a)}Q${pt(co)} ${pt(b)}Q${pt(cr)} ${pt(d)}Q${pt(ci)} ${pt(c)}Q${pt(cl)} ${pt(a)}Z`,
-    edge: `M${pt(b)}Q${pt(cr)} ${pt(d)}Q${pt(ci)} ${pt(c)}`,
-    crease: `M${pt(mix(a, co, 0.1))}Q${pt(mix(cl, ci, 0.15))} ${pt(mix(c, ci, 0.1))}`,
-    wrinkles: [0.15, 0.32, 0.5, 0.68, 0.85].map((v) => `M${pt(at(0.3, v))}Q${pt(at(0.6, (v + 0.5) / 2))} ${pt(at(0.95, 0.5))}`).join(''),
-    wet: `M${pt(at(0.35, 0.25))}Q${pt(at(0.32, 0.5))} ${pt(at(0.35, 0.75))}`,
-  }
-}
-
-// Caminho da dobra f que acompanha a boca: fechado como está, aberto com a borda de baixo levada pela mandíbula.
-export const morph = (f: Fold, jaw: JawMotion) => {
-  const [shut, wide] = [foldShapes(f), foldShapes(opened(f, jaw))]
-  return (key: keyof typeof shut, props: SVGProps<SVGPathElement>) => <path d={shut[key]} {...props}>{jaw.sync('d', shut[key], wide[key])}</path>
-}
-
-function Cheek({ s, c, jaw }: { s: number; c: Palette; jaw: JawMotion }) {
-  const def = useDef()
-  const [cheek, web] = [morph(CHEEK_FOLD, jaw), morph(WEB_FOLD, jaw)]
-  return (
-    <g>
-      <clipPath id="wind-web">{web('outline', {})}</clipPath>
-      {web('outline', { fill: c === STONE ? c.far[s] : FLESH[s] })}
-      <g clipPath="url(#wind-web)" fill="none">
-        {web('wrinkles', { stroke: '#3A0E0C', strokeWidth: 0.6, opacity: 0.3 })}
-        {web('wrinkles', { stroke: '#F0A8A0', strokeWidth: 0.4, opacity: 0.25, transform: 'translate(0 0.7)' })}
-        {web('wet', { stroke: '#FFFFFF', strokeWidth: 0.8, strokeLinecap: 'round', opacity: 0.5 })}
-        <rect width="680" height="330" fill={def.url('dragon-head-form')} />
-      </g>
-      <clipPath id="wind-cheek">{cheek('outline', {})}</clipPath>
-      {cheek('outline', { fill: c.skin[s] })}
-      <Grain clip="wind-cheek" field={PLUMES.head} form={def.url('dragon-head-form')} />
-      <g clipPath="url(#wind-cheek)" fill="none">
-        {cheek('crease', { stroke: '#1A0605', strokeWidth: 1.4, opacity: 0.35 })}
-        {cheek('crease', { stroke: c.shaft[s], strokeWidth: 0.6, opacity: 0.4, transform: 'translate(1.2 0)' })}
-      </g>
-      {cheek('edge', { fill: 'none', stroke: EDGE, strokeWidth: 0.9, strokeOpacity: 0.65 })}
-    </g>
-  )
-}
 
 // Redemoinhos que saem pelos cantos da boca quando ela abre no sopro, um de cada lado do jato.
 const MOUTH_CURLS = ['M158 112C150 106 140 108 140 114C140 120 148 120 148 115C148 111 143 112 143 114', 'M160 124C152 130 142 128 142 122C142 117 150 117 149 121C149 124 145 123 145 122']
@@ -205,7 +150,7 @@ function Head({ s, c, mode, jaw }: { s: number; c: Palette; mode: Mode; jaw: Jaw
         </g>
       )}
       {CREST_BASE.map(([p, deg, len], k) => <Feather key={k} f={plume(p, deg + droop * 0.5, len, 4.2, -0.6, k + 640)} fill={c.covert[s]} tip={c.quetzal[s]} shaft={c.shaft[s]} />)}
-      <Cheek s={s} c={c} jaw={jaw} />
+      <MouthCorner jaw={jaw} skin={c.skin[s]} field={PLUMES.head} flesh={c === STONE ? c.far[s] : FLESH[s]} cheek={CHEEK_FOLD} shine={c.shaft[s]} wet="#FFFFFF" fan="#F0A8A0" />
       {CHEEK.map(([p, deg, len], k) => (
         <Flutter key={k} base={p} amp={amp * 0.5} dur={1.1 + noise(k + 660) * 0.5} delay={noise(k + 670)}>
           <Feather f={plume(p, deg, len, 3.6, 0.8, k + 650)} fill={k % 2 ? c.belly[s] : c.covert[s]} tip={c.quetzal[s]} shaft={c.shaft[s]} />

@@ -1,5 +1,5 @@
 import { blob, DefsScope, noise, num, pt, samples, STILL, useScope, type Pt } from './art'
-import { DRAGON, DragonHead, HeadDefs } from './Dragon'
+import { DRAGON, DragonHead, HeadDefs, type DragonLook } from './Dragon'
 import { Geatland } from './Geatland'
 
 /**
@@ -198,7 +198,7 @@ const THROAT_SEAMS = samples(6).slice(1, -1).map((u) => `M${num(306 + u * 66)} $
 
 export type BarrowEntry = 'still' | 'wake' | 'sleep'
 
-export function Barrow({ hp, max, entry }: { hp: number; max: number; entry: BarrowEntry }) {
+export function Barrow({ hp, max, entry, look }: { hp: number; max: number; entry: BarrowEntry; look: DragonLook }) {
   // Fora do Dragon, a cabeça leva as próprias defs, com prefixo só dela (ver DefsScope).
   const scope = useScope()
   return (
@@ -338,8 +338,8 @@ export function Barrow({ hp, max, entry }: { hp: number; max: number; entry: Bar
         <g className="barrow-head">
           <g transform={HEAD_AT}>
             <DefsScope.Provider value={scope}>
-              <defs><HeadDefs look={DRAGON} /></defs>
-              <DragonHead s={0} asleep />
+              <defs><HeadDefs look={look} /></defs>
+              <DragonHead s={0} look={look} asleep />
             </DefsScope.Provider>
             <circle cx={EYE[0]} cy={EYE[1]} r={14} fill="url(#barrow-eyelight)">
               {!STILL && <animate attributeName="opacity" values="0.3;1;0.3" dur="4.6s" repeatCount="indefinite" />}

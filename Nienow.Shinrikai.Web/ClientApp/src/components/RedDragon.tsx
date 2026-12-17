@@ -1,12 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { STILL } from './art'
 import { Barrow, type BarrowEntry } from './Barrow'
-import { DRAGON, Dragon, type DragonEvent, type DragonLook } from './Dragon'
+import { DRAGON, Dragon, SCALES, type DragonEvent, type DragonLook } from './Dragon'
 import { Geatland } from './Geatland'
+import { MouthCorner } from './MouthCorner'
 
+// Membrana da comissura por faixa: vermelho vivo, apagando conforme ele se machuca.
+const LIP_FLESH = ['#8E2A22', '#862A26', '#7A2C2A', '#6A302E', '#5A3230']
+
+const RED: DragonLook = { ...DRAGON, mouth: (s, jaw) => <MouthCorner jaw={jaw} skin={DRAGON.skin[s]} field={SCALES.head} flesh={LIP_FLESH[s]} /> }
 // Bicho pesado de tesouro: passada longa e o pé bem erguido do chão, que ele recua antes de levantar.
-const LOOK: DragonLook = { ...DRAGON, step: { lift: 11, push: 0.4, reach: 1.4 }, scene: (s, speed) => <Geatland s={s} speed={speed} /> }
-const ASLEEP: DragonLook = { ...DRAGON, scene: (s, speed) => <Geatland s={s} speed={speed} calm /> }
+const LOOK: DragonLook = { ...RED, step: { lift: 11, push: 0.4, reach: 1.4 }, scene: (s, speed) => <Geatland s={s} speed={speed} /> }
+const ASLEEP: DragonLook = { ...RED, scene: (s, speed) => <Geatland s={s} speed={speed} calm /> }
 
 /**
  * Dragão vermelho (lore.ts): caminha pela Gautlândia em chamas (Geatland). Com a vida quase cheia (acima de 87,5%,
@@ -40,7 +45,7 @@ export function RedDragon(props: { hp: number; max: number; event: DragonEvent |
   return (
     <div ref={box} className={`barrow-lair ${entry}`}>
       <Dragon {...props} look={lure && entry === 'still' ? ASLEEP : LOOK} />
-      {(lure || entry === 'wake') && <Barrow hp={props.hp} max={props.max} entry={entry} />}
+      {(lure || entry === 'wake') && <Barrow hp={props.hp} max={props.max} entry={entry} look={RED} />}
     </div>
   )
 }
