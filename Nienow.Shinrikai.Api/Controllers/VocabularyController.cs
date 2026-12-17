@@ -39,7 +39,12 @@ namespace Nienow.Shinrikai.Api.Controllers
                 return NotFound(Core.Response.Fail("Assunto não encontrado."));
 
             await Log("Gerar lista", session.Subject + (request.Mistakes ? " mistakes" : ""), ct);
-            return await _vocabulary.ApplyVariationAsync(session, User.UserId(), level, request.SubjectId, request.UseKanji, request.MultipleChoice, null, ct);
+            var varied = await _vocabulary.ApplyVariationAsync(session, User.UserId(), level, request.SubjectId, request.UseKanji, request.MultipleChoice, null, ct);
+            // Em linha própria, para "Gerar lista" continuar no formato do original.
+            var direction = request.ToJapanese ? "Português → japonês" : "Japonês → português";
+            var variant = varied.MultipleChoice ? "múltipla escolha" : "digitação";
+            await Log("Modalidade", $"{direction}, {(request.UseKanji ? "kanji" : "kana")}, {variant}{(request.MultipleChoice == null ? " recomendada" : "")}", ct);
+            return varied;
         }
 
         [HttpPost("check")]

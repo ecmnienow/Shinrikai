@@ -111,7 +111,7 @@ namespace Nienow.Shinrikai.Tests
             Assert.Equal(1, right.SuccessCounter);
             Assert.Equal(FixedClock.Now, right.LastHittedTime);
             Assert.Equal(10, _monitors.Get(MonitorTables.Transcription, 7, 2).Counter);
-            Assert.Null(_monitors.Find(MonitorTables.Vocabulary, 7, 1));
+            Assert.Null(_monitors.Find(MonitorTables.Vocabulary(false, false), 7, 1));
         }
 
         [Fact]

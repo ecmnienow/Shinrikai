@@ -28,6 +28,7 @@ namespace Nienow.Shinrikai.Api.Controllers
         public async Task<ActionResult<ProfileUpdateResult>> Update(TProfileUpdate profile, CancellationToken ct)
         {
             var login = User.Identity!.Name!;
+            var before = await Jlpt(_users, ct);
             var response = await _users.UpdateProfileAsync(login, profile, ct);
             if (!response.OK)
                 return BadRequest(response);
@@ -37,6 +38,9 @@ namespace Nienow.Shinrikai.Api.Controllers
             var user = await _users.GetUserAsync(login, ct);
             if (user == null)
                 return Unauthorized();
+            // O nível libera conteúdo no modelo do aluno: sem este registro não há como saber por que algo foi liberado.
+            if (user.JLPT != before)
+                await Log("Alterar nível", $"{before} → {user.JLPT}", ct);
             return new ProfileUpdateResult(response.Message, UserInfo.From(user));
         }
     }

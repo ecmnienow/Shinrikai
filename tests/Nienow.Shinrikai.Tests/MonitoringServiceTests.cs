@@ -23,6 +23,12 @@ namespace Nienow.Shinrikai.Tests
                 Rows.Add($"{userId}|{screen}|{action}|{option}|{sessionId}");
                 return Task.CompletedTask;
             }
+
+            public Task<UsageReport> GetUsageAsync(DateTime? from, DateTime? before, bool studentsOnly, CancellationToken ct = default)
+            {
+                Rows.Add($"{from:yyyy-MM-dd HH:mm}|{before:yyyy-MM-dd HH:mm}|{studentsOnly}");
+                return Task.FromResult(new UsageReport(0, 0, 0, new UsageCount[0], new UsageCount[0], new DailyUsage[0]));
+            }
         }
 
         private sealed class CountingLogger : ILogger<MonitoringService>
@@ -54,6 +60,23 @@ namespace Nienow.Shinrikai.Tests
             Assert.Equal(0, _logger.Warnings);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Usage_counts_the_whole_last_day(bool studentsOnly)
+        {
+            await Service().GetUsageAsync(new DateTime(2026, 12, 1, 15, 0, 0), new DateTime(2026, 12, 17, 8, 0, 0), studentsOnly);
+
+            Assert.Equal($"2026-12-01 00:00|2026-12-18 00:00|{studentsOnly}", Assert.Single(_repository.Rows));
+        }
+
+        [Fact]
+        public async Task An_open_period_has_no_limits()
+        {
+            await Service().GetUsageAsync(null, null, false);
+            Assert.Equal("||False", Assert.Single(_repository.Rows));
+        }
+
         [Fact]
         public async Task Database_failure_is_logged_and_does_not_break_the_request()
         {
@@ -76,7 +99,7 @@ namespace Nienow.Shinrikai.Tests
         [Fact]
         public void Table_columns_come_from_the_prefix()
         {
-            Assert.Equal("VMN_COUNTER", MonitorTables.Vocabulary.Counter);
+            Assert.Equal("VMN_COUNTER", MonitorTables.Vocabulary(true, false).Counter);
             Assert.Equal("KMN_LASTHIT", MonitorTables.Kanji.LastHit);
             Assert.False(MonitorTables.Exercise.HasCounter);
             Assert.True(MonitorTables.Transcription.HasCounter);

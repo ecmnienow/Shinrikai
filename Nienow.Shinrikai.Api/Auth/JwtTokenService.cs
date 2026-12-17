@@ -41,7 +41,7 @@ namespace Nienow.Shinrikai.Api.Auth
         private readonly JwtOptions _options = options.Value;
         private readonly TimeProvider _clock = clock;
 
-        public AuthenticatedUser Issue(TUser user)
+        public AuthenticatedUser Issue(TUser user, string sessionId)
         {
             var now = _clock.GetUtcNow().UtcDateTime;
             var expires = now.AddMinutes(_options.ExpirationMinutes);
@@ -52,7 +52,7 @@ namespace Nienow.Shinrikai.Api.Auth
                 new Claim(ClaimTypes.Name, user.Login ?? string.Empty),
                 new Claim(ClaimTypes.GivenName, user.Name ?? string.Empty),
                 new Claim(ClaimTypes.Role, user.Role),
-                new Claim(ShinrikaiClaims.SessionId, Guid.NewGuid().ToString("N")),
+                new Claim(ShinrikaiClaims.SessionId, sessionId),
             };
 
             var token = new JwtSecurityToken(

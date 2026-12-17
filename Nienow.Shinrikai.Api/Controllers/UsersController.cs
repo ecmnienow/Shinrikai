@@ -44,9 +44,14 @@ namespace Nienow.Shinrikai.Api.Controllers
                 return BadRequest(Core.Response.Fail("Usuário inválido."));
 
             user.ID = id;
+            var before = (await _users.GetByIdAsync(id, ct))?.JLPT;
             var response = await _users.SaveAsync(user, User.UserId(), ct);
-            if (response.OK)
-                await Log("Alterar", $"{id} {user.Login}", ct);
+            if (!response.OK)
+                return Result(response);
+
+            await Log("Alterar", $"{id} {user.Login}", ct);
+            if (before != null && before != user.JLPT)
+                await Log("Alterar nível", $"{id} {user.Login}: {before} → {user.JLPT}", ct);
             return Result(response);
         }
 

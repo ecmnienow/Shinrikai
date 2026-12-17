@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { DialogProvider } from './components/Dialogs'
@@ -89,16 +89,18 @@ export default function App() {
       <DialogProvider>
         <BrowserRouter>
           <Header />
-          <Routes>
-            <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
-            <Route path="/sobre" element={<AboutPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/perfil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
-            {routes(STUDENT_MENU.flat())}
-            {routes(TEACHER_MENU, true)}
-            {routes(ADMIN_MENU, false, true)}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <Suspense fallback={<p className="notice">Carregando…</p>}>
+            <Routes>
+              <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
+              <Route path="/sobre" element={<AboutPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/perfil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+              {routes(STUDENT_MENU.flat())}
+              {routes(TEACHER_MENU, true)}
+              {routes(ADMIN_MENU, false, true)}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
         <ServerStatus />
       </DialogProvider>

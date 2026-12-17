@@ -4,6 +4,7 @@ using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
 using Nienow.DataBaseConn;
+using Nienow.Shinrikai.Monitoring;
 using Nienow.Shinrikai.Vocabulary.Model;
 
 namespace Nienow.Shinrikai.Vocabulary
@@ -14,7 +15,7 @@ namespace Nienow.Shinrikai.Vocabulary
     {
         Task<IReadOnlyList<Subject>> GetSubjectsAsync(CancellationToken ct = default);
         Task<IReadOnlyList<TWord>> GetVocabularyBySubjectAsync(int subjectId, CancellationToken ct = default);
-        Task<IReadOnlyList<TWord>> GetMistakesAsync(int userId, int subjectId, CancellationToken ct = default);
+        Task<IReadOnlyList<TWord>> GetMistakesAsync(int userId, int subjectId, MonitorTable monitor, CancellationToken ct = default);
         Task<IReadOnlyList<TWord>> GetWordsAsync(IReadOnlyList<int> ids, CancellationToken ct = default);
         Task<TWord?> GetWordAsync(int id, CancellationToken ct = default);
         Task<TWord?> GetWordByKanaAsync(string kana, CancellationToken ct = default);
@@ -58,12 +59,12 @@ namespace Nienow.Shinrikai.Vocabulary
         public Task<IReadOnlyList<TWord>> GetVocabularyBySubjectAsync(int subjectId, CancellationToken ct = default) =>
             _db.QueryAsync($"{SelectWord} WHERE {SubjectFilter}", Map, ct, ("@SBJ", subjectId));
 
-        /// <summary>Modo "Refazer erradas": palavras com VMN_COUNTER &gt; 0 para o aluno.</summary>
-        public Task<IReadOnlyList<TWord>> GetMistakesAsync(int userId, int subjectId, CancellationToken ct = default) =>
+        /// <summary>Modo "Refazer erradas": palavras com VMN_COUNTER &gt; 0 para o aluno na modalidade de <paramref name="monitor"/>.</summary>
+        public Task<IReadOnlyList<TWord>> GetMistakesAsync(int userId, int subjectId, MonitorTable monitor, CancellationToken ct = default) =>
             _db.QueryAsync($@"{SelectWord}
                 LEFT OUTER JOIN VOC_MONITOR ON VMN_VCB_ID = VCB_ID
-                WHERE VMN_COUNTER > 0 AND VMN_USR_ID = @USR AND {SubjectFilter}",
-                Map, ct, ("@USR", userId), ("@SBJ", subjectId));
+                WHERE VMN_COUNTER > 0 AND VMN_USR_ID = @USR AND VMN_MODE = @MODE AND {SubjectFilter}",
+                Map, ct, ("@USR", userId), ("@MODE", monitor.Mode), ("@SBJ", subjectId));
 
         public Task<IReadOnlyList<TWord>> GetWordsAsync(IReadOnlyList<int> ids, CancellationToken ct = default) =>
             GetWordsAsync(_db, ids, ct);

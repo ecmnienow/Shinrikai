@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -26,8 +27,10 @@ namespace Nienow.Shinrikai.Api.Controllers
             if (user == null)
                 return Unauthorized(Core.Response.Fail("Usuário ou senha inválidos."));
 
-            await Monitoring.AddAsync(user.ID, "Login", "Autenticacao", "Autenticado", null, ct);
-            return _tokens.Issue(user);
+            // A sessão nasce aqui para o login entrar na mesma sessão das interações que vêm depois.
+            var session = Guid.NewGuid().ToString("N");
+            await Monitoring.AddAsync(user.ID, "Login", "Autenticacao", "Autenticado", session, ct);
+            return _tokens.Issue(user, session);
         }
 
         [HttpPost("signup")]

@@ -31,11 +31,11 @@ namespace Nienow.Shinrikai.Tests
             public Task<IReadOnlyList<TWord>> GetVocabularyBySubjectAsync(int subjectId, CancellationToken ct = default) =>
                 Task.FromResult<IReadOnlyList<TWord>>(OfSubject(subjectId).ToList());
 
-            public Task<IReadOnlyList<TWord>> GetMistakesAsync(int userId, int subjectId, CancellationToken ct = default)
+            public Task<IReadOnlyList<TWord>> GetMistakesAsync(int userId, int subjectId, MonitorTable table, CancellationToken ct = default)
             {
                 var mistakes = OfSubject(subjectId).Where(w =>
                 {
-                    var monitor = Monitors.Find(MonitorTables.Vocabulary, userId, w.ID);
+                    var monitor = Monitors.Find(table, userId, w.ID);
                     return monitor != null && monitor.Counter > 0;
                 });
                 return Task.FromResult<IReadOnlyList<TWord>>(mistakes.ToList());
@@ -139,9 +139,9 @@ namespace Nienow.Shinrikai.Tests
             Assert.Equal(new[] { "bicho2", "animal2" }, results[1].Expected);
             Assert.Empty(results[0].Expected);
 
-            Assert.Equal(10, repo.Monitors.Get(MonitorTables.Vocabulary, 7, 2).Counter);
-            Assert.Equal(0, repo.Monitors.Get(MonitorTables.Vocabulary, 7, 1).Counter);
-            Assert.Equal(1, repo.Monitors.Get(MonitorTables.Vocabulary, 7, 1).SuccessCounter);
+            Assert.Equal(10, repo.Monitors.Get(MonitorTables.Vocabulary(false, false), 7, 2).Counter);
+            Assert.Equal(0, repo.Monitors.Get(MonitorTables.Vocabulary(false, false), 7, 1).Counter);
+            Assert.Equal(1, repo.Monitors.Get(MonitorTables.Vocabulary(false, false), 7, 1).SuccessCounter);
 
             var mistakes = await service.GenerateAsync(7, EJLPT.N5, 1, false, false, true);
             Assert.Equal(new[] { 2, 3 }, AllItems(mistakes!).Select(i => i.WordId).OrderBy(id => id));
@@ -368,6 +368,30 @@ namespace Nienow.Shinrikai.Tests
             var session = await Vary(repo, 7, EJLPT.N5, null);
             Assert.False(session.Apt);
             Assert.True(session.MultipleChoice);
+        }
+
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public async Task A_mistake_stays_in_its_modality(bool toJapanese, bool useKanji)
+        {
+            var repo = Seed(3);
+            var service = repo.Service();
+            await service.CheckAnswersAsync(7, EJLPT.N5, "Animais", false, false, new[] { new VocabularyAnswer(1, "かな1", "errado") });
+
+            Assert.Single(AllItems((await service.GenerateAsync(7, EJLPT.N5, 1, false, false, true))!));
+            Assert.Empty(AllItems((await service.GenerateAsync(7, EJLPT.N5, 1, toJapanese, useKanji, true))!));
+            var other = await service.GenerateAsync(7, EJLPT.N5, 1, toJapanese, useKanji, false, new Random(1));
+            Assert.True((await service.ApplyVariationAsync(other!, 7, EJLPT.N5, 1, useKanji, null, new Random(1))).Apt);
+        }
+
+        [Fact]
+        public void Each_direction_and_script_is_its_own_modality()
+        {
+            Assert.Null(MonitorTables.Kanji.Mode);
+            // A migração copia as linhas antigas para VocabularyModes: tem de ser todas as que o serviço grava.
+            var written = new[] { MonitorTables.Vocabulary(true, false), MonitorTables.Vocabulary(true, true), MonitorTables.Vocabulary(false, false), MonitorTables.Vocabulary(false, true) };
+            Assert.Equal(MonitorTables.VocabularyModes, written.Select(t => t.Mode));
         }
 
         [Fact]

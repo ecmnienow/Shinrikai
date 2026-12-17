@@ -10,7 +10,7 @@ em `tests/Nienow.Shinrikai.Tests/Legacy` (não refatore essas cópias).
 **Stack:**
 - Backend: ASP.NET Core em Kestrel (API `/api`, JWT, Swagger), ADO.NET parametrizado sobre Firebird 5.0.4,
   xUnit.
-- Front: React 18 + Vite + TipTap 2.27.3.
+- Front: React 18 + Vite + TipTap 2.27.3; Recharts 3 só na tela de uso (carregada sob demanda).
 
 **Estrutura:**
 - Bibliotecas base: `Nienow.Helper`, `Nienow.Shinrikai.Core`, `Nienow.DataBaseConn`.

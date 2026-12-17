@@ -3052,6 +3052,47 @@ details { margin-top: 0.75rem; }
 .seiryoden-set { animation: seiryoden-set 8s ease-out both; }
 @keyframes seiryoden-set { from { translate: 60px -68px; } }
 
+/* ---- Uso do sistema (administrador) ---- */
+/* Azul da série, distinto do vermelho de erro do tema; conferido contra as duas superfícies (contraste >= 3:1). */
+.usage { --chart-bar: #257de0; --chart-grid: #ebe7e1; }
+@media (prefers-color-scheme: dark) {
+  .usage { --chart-bar: #338ced; --chart-grid: #2e2b27; }
+}
+.usage h2 { margin-top: 0; }
+.usage-filters { margin-bottom: 1rem; }
+.usage-body.refreshing { opacity: 0.55; transition: opacity 0.2s; }
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.stat { display: flex; flex-direction: column; padding: 0.75rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.stat span { color: var(--muted); font-size: 0.9rem; }
+.stat strong { font-size: 1.8rem; font-weight: 600; }
+.usage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 1rem; }
+.bar-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 2px; }
+.bar-row {
+  position: relative; display: grid; grid-template-columns: minmax(7rem, 40%) 1fr; gap: 0.75rem; align-items: center;
+  width: 100%; padding: 0.3rem 0.4rem; border: none; border-radius: 4px; background: none; color: var(--text); text-align: left; font: inherit;
+}
+button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { background: var(--surface-2); }
+.bar-row[aria-pressed='true'] .bar-name { font-weight: 600; }
+.bar-name { font-size: 0.95rem; overflow-wrap: anywhere; }
+.bar-track { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+/* Ponta arredondada, base reta. */
+.bar { height: 18px; min-width: 2px; background: var(--chart-bar); border-radius: 0 4px 4px 0; }
+.bar-value, .data-table .num { font-variant-numeric: tabular-nums; }
+.bar-value { font-size: 0.9rem; white-space: nowrap; }
+.data-table .num { text-align: right; }
+.chart-tip {
+  position: absolute; z-index: 5; left: 40%; bottom: calc(100% + 4px); display: none; padding: 0.4rem 0.6rem;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow);
+  font-size: 0.85rem; white-space: nowrap; pointer-events: none;
+}
+.bar-row:hover .chart-tip, .bar-row:focus-visible .chart-tip { display: block; }
+/* Recharts: cores do tema no lugar das padrão; a caixa do tooltip já vem posicionada por ele. */
+.day-chart .chart-tip { position: static; display: block; }
+.day-chart .recharts-cartesian-grid line, .day-chart .recharts-cartesian-axis-line { stroke: var(--chart-grid); }
+.day-chart .recharts-cartesian-axis-tick-value { fill: var(--muted); font-size: 11px; }
+.day-chart .recharts-bar-rectangle path { fill: var(--chart-bar); }
+.day-chart .recharts-tooltip-cursor { fill: var(--chart-grid); stroke: none; }
+
 /* Nekomata (Nekomata.tsx) no Odoriba de Totsuka (Odoriba.tsx). Dança do neko-odori: os braços giram pelas juntas
    (ombro, cotovelo, pulso) em volta do desenho pendurado, a pata de cá acenando como a do maneki; o tronco balança
    e a cabeça inclina no compasso. Eventos ficam nos grupos sem animação parada (neko-strike, a raiz keyed), senão a

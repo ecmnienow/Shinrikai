@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { lazy, type ComponentType } from 'react'
 import { CreaturesPage } from './pages/admin/CreaturesPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { DictionaryPage } from './pages/DictionaryPage'
@@ -14,6 +14,9 @@ import { VocabularyRegisterPage } from './pages/register/VocabularyRegisterPage'
 import { TextPage } from './pages/TextPage'
 import { TranscriptionPage } from './pages/TranscriptionPage'
 import { VocabularyPage } from './pages/VocabularyPage'
+
+// Sob demanda: o Recharts só é baixado por quem abre o Uso do sistema.
+const UsagePage = lazy(() => import('./pages/admin/UsagePage').then((m) => ({ default: m.UsagePage })))
 
 /** Menus do _Layout.cshtml original ("Aluno" com separadores e "Professor"); também geram as rotas. */
 export interface MenuItem {
@@ -48,4 +51,5 @@ export const TEACHER_MENU: MenuItem[] = [
 export const ADMIN_MENU: MenuItem[] = [
   { to: '/admin/usuarios', label: 'Manutenção de usuários', page: UsersPage },
   { to: '/admin/criaturas', label: 'Criaturas', page: CreaturesPage },
+  { to: '/admin/uso', label: 'Uso do sistema', page: UsagePage },
 ]

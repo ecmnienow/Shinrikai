@@ -47,7 +47,7 @@ namespace Nienow.Shinrikai.Vocabulary
                 return null;
 
             var words = await _writing.WriteAsync(mistakes
-                ? await _repository.GetMistakesAsync(userId, subjectId, ct)
+                ? await _repository.GetMistakesAsync(userId, subjectId, MonitorTables.Vocabulary(toJapanese, useKanji), ct)
                 : await _repository.GetVocabularyBySubjectAsync(subjectId, ct), userLevel, ct);
 
             var random = rng ?? Random.Shared;
@@ -70,7 +70,7 @@ namespace Nienow.Shinrikai.Vocabulary
         public async Task<VocabularySession> ApplyVariationAsync(VocabularySession session, int userId, EJLPT userLevel, int subjectId, bool useKanji, bool? multipleChoice, Random? rng = null, CancellationToken ct = default)
         {
             var words = await _writing.WriteAsync(await _repository.GetVocabularyBySubjectAsync(subjectId, ct), userLevel, ct);
-            var monitors = await _monitors.GetManyAsync(MonitorTables.Vocabulary, userId, words.Select(w => w.ID).ToList(), ct);
+            var monitors = await _monitors.GetManyAsync(MonitorTables.Vocabulary(session.ToJapanese, useKanji), userId, words.Select(w => w.ID).ToList(), ct);
             var apt = PageVariation.IsApt(userLevel, monitors.Values.ToList());
             var useOptions = multipleChoice ?? !apt;
             if (!useOptions)
@@ -125,6 +125,7 @@ namespace Nienow.Shinrikai.Vocabulary
             var ids = answers.Select(a => a.WordId).ToList();
             var words = await _writing.WriteAsync(await _repository.GetWordsAsync(ids, ct), userLevel, ct);
             var results = new List<VocabularyResult>();
+            var monitor = MonitorTables.Vocabulary(toJapanese, useKanji);
 
             foreach (var answer in answers)
             {
@@ -136,7 +137,7 @@ namespace Nienow.Shinrikai.Vocabulary
                 }
 
                 var correct = Check(word, subject, toJapanese, useKanji, answer.Answer);
-                await ManageMistakeAsync(userId, word.ID, correct, ct);
+                await ManageMistakeAsync(monitor, userId, word.ID, correct, ct);
 
                 var expected = correct ? new string[0] : ExpectedAnswers(word, subject, toJapanese, useKanji);
                 results.Add(new VocabularyResult(word.ID, answer.Prompt, answer.Answer, !correct, expected));
@@ -240,10 +241,10 @@ namespace Nienow.Shinrikai.Vocabulary
         }
 
         /// <summary>ManageMistake do original: técnica de variação de fragmento (4.1).</summary>
-        private Task ManageMistakeAsync(int userId, int wordId, bool correct, CancellationToken ct)
+        private Task ManageMistakeAsync(MonitorTable monitor, int userId, int wordId, bool correct, CancellationToken ct)
         {
             var now = _clock.GetLocalNow().DateTime;
-            return _monitors.UpdateAsync(MonitorTables.Vocabulary, userId, wordId, m => FragmentVariation.ApplyVocabulary(m, correct, now), ct);
+            return _monitors.UpdateAsync(monitor, userId, wordId, m => FragmentVariation.ApplyVocabulary(m, correct, now), ct);
         }
 
         /// <summary>

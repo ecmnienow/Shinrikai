@@ -174,6 +174,8 @@ namespace Nienow.Shinrikai.User
 
         public Task<IReadOnlyList<TUser>> ListAsync(CancellationToken ct = default) => _repository.ListAsync(ct);
 
+        public Task<TUser?> GetByIdAsync(int userId, CancellationToken ct = default) => _repository.GetByIdAsync(userId, ct);
+
         /// <summary>
         /// ID 0 inclui, outro altera (senha em branco mantém a atual). O administrador
         /// <paramref name="adminId"/> não pode tirar o próprio acesso: assim sempre resta um administrador.

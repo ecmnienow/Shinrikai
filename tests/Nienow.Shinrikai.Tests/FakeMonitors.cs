@@ -57,7 +57,7 @@ namespace Nienow.Shinrikai.Tests
             return Task.CompletedTask;
         }
 
-        private static string Key(MonitorTable table, int userId, int itemId) => $"{table.Table}|{userId}|{itemId}";
+        private static string Key(MonitorTable table, int userId, int itemId) => $"{table.Table}|{table.Mode}|{userId}|{itemId}";
 
         private static Monitor Clone(Monitor m) =>
             new Monitor

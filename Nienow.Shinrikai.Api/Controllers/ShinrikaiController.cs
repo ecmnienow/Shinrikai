@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
@@ -43,13 +44,23 @@ namespace Nienow.Shinrikai.Api.Controllers
         protected static bool IsValidPage(int count) => count > 0 && count <= Paging.PageSize;
     }
 
-    /// <summary>Telas de estudo em lista: a navegação feita no cliente (páginas, repetir) é registrada por aqui.</summary>
-    public abstract class StudyController(IMonitoringService monitoring, string screen)
+    /// <summary>
+    /// Telas de estudo em lista: a navegação feita no cliente (páginas, repetir) é registrada por aqui.
+    /// Só aceita as ações que as telas enviam (mais <paramref name="actions"/>), para o cliente não gravar
+    /// texto livre nos dados de pesquisa.
+    /// </summary>
+    public abstract class StudyController(IMonitoringService monitoring, string screen, params string[] actions)
         : ShinrikaiController(monitoring, screen)
     {
+        private static readonly string[] NavigationActions = { "Pagina inicial", "Proxima pagina", "Pagina anterior", "Repetir lista" };
+        private readonly string[] _actions = NavigationActions.Concat(actions).ToArray();
+
         [HttpPost("interactions")]
         public async Task<IActionResult> Interaction(InteractionRequest request, CancellationToken ct)
         {
+            if (!_actions.Contains(request.Action))
+                return BadRequest(Core.Response.Fail("Ação desconhecida."));
+
             await Log(request.Action, request.Option, ct);
             return NoContent();
         }

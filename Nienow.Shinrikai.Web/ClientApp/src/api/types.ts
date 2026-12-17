@@ -235,3 +235,28 @@ export interface SearchResult {
   term: string
   results: { foundTerm: string; word: Word }[]
 }
+
+/** GET /api/usage (só administradores): uso de uma tela (action nulo) ou de uma função dela. */
+export interface UsageCount {
+  screen: string
+  action: string | null
+  interactions: number
+  users: number
+  sessions: number
+}
+
+export interface DailyUsage {
+  day: string
+  interactions: number
+  users: number
+}
+
+/** Telas e funções da mais usada para a menos; dias só os que tiveram interação, em ordem. */
+export interface UsageReport {
+  interactions: number
+  users: number
+  sessions: number
+  screens: UsageCount[]
+  actions: UsageCount[]
+  days: DailyUsage[]
+}

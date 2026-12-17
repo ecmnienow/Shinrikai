@@ -21,8 +21,10 @@ COPY --from=build /app .
 
 # O appsettings.json escuta em localhost:5080; no container precisa ser em todas as interfaces.
 # ASPNETCORE_HTTP_PORTS (8080 na imagem base) é limpo para o Kestrel não avisar que o sobrescreve.
+# TZ: a imagem vem em UTC, e INTERACTIONS e os *_MONITOR gravam a hora local, como os dados do original.
 ENV Kestrel__Endpoints__Http__Url=http://*:8080 \
-    ASPNETCORE_HTTP_PORTS=
+    ASPNETCORE_HTTP_PORTS= \
+    TZ=America/Sao_Paulo
 EXPOSE 8080
 # Usuário sem privilégios que a imagem do .NET já traz.
 USER $APP_UID
