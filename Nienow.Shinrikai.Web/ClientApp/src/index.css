@@ -3466,3 +3466,332 @@ details { margin-top: 0.75rem; }
   .neko-pose, .neko-bob, .neko-head, .neko-arm, .neko-elbow, .neko-wrist, .neko-far-arm, .neko-pouch, .neko-lick, .odo-dancer, .odo-susuki,
   .odo-arm, .odo-knot, .odo-geese, .odo-goose, .odo-wing, .odo-bat, .odo-crows, .odo-owl-head, .odo-smoke, .odo-broom, .odo-moth, .odo-walk, .odo-meteor { animation: none; }
 }
+
+/* Kasha (Kasha.tsx): gato preto velho em chamas no cortejo fúnebre (Nobeokuri.tsx). Passeio, dedos e cauda são SMIL,
+   no componente; aqui o fogo tremula e encolhe por faixa (--fire), a cabeça olha em volta, as orelhas estremecem, os
+   olhos piscam, o corpo respira, as brasas sobem e o bafo condensa na chuva. Dentro do corpo articulado só se anima
+   escala, giro, deslocamento e opacidade: animar cor ou traço ali faz o Firefox tremer. */
+.battle .kasha { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+.kasha .hit { animation: dragon-hit 0.35s; }
+.kasha .attack { animation: dragon-attack 0.5s; }
+.kasha-pose, .kasha-head, .kasha-ear, .kasha-breath, .kasha-brow, .kasha-claw, .kasha-swipe, .kasha-swipe-mass, .kasha-hackles, .kasha-mane, .kasha-beads, .kasha-kesa { transform-box: view-box; }
+.kasha-pose { transform-origin: 360px 230px; }
+.kasha-head { transform-origin: 272px 142px; animation: kasha-look calc(var(--cycle) * 3) ease-in-out infinite; }
+.kasha-ear { transform-origin: 258px 90px; animation: kasha-twitch calc(var(--cycle) * 2.3) infinite; }
+.kasha-ear-far { transform-origin: 234px 90px; animation-delay: -0.6s; }
+.kasha-breath { transform-origin: 360px 250px; animation: kasha-breath var(--cycle) ease-in-out infinite; }
+.kasha-fire { transform-box: fill-box; transform-origin: 50% 100%; scale: var(--fire); transition: scale 0.9s ease-in-out; }
+.kasha-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: kasha-flicker 0.42s ease-in-out calc(var(--i) * -0.17s) infinite alternate; }
+.kasha-flame:nth-child(odd) { animation-duration: 0.55s; }
+.kasha-glow { transform-box: fill-box; transform-origin: center; animation: kasha-glow 0.8s ease-in-out infinite alternate; }
+.kasha-coal { animation: kasha-coal 0.7s ease-in-out infinite alternate; }
+.kasha-lid { transform-box: fill-box; transform-origin: 50% 0; scale: 1 0; animation: kasha-blink 5.2s infinite; }
+.kasha-pupil { transform-box: fill-box; transform-origin: center; }
+.kasha-drip { animation: kasha-drip 1.6s ease-in infinite; }
+.kasha-claw { scale: 0.85; }
+.kasha-heave { transform-box: fill-box; transform-origin: center; animation: kasha-heave calc(var(--cycle) * 0.6) ease-in-out infinite; }
+.kasha-vapor circle { opacity: 0; transform-box: fill-box; transform-origin: center; animation: kasha-vapor calc(var(--cycle) * 2) ease-out calc(var(--i) * 0.15s) infinite; }
+.kasha-embers circle { opacity: 0; animation: kasha-ember 2.2s ease-out calc(var(--i) * -0.31s) infinite; }
+.kasha-steam circle { opacity: 0; transform-box: fill-box; transform-origin: center; animation: kasha-steam 1.8s ease-out calc(var(--i) * -0.27s) infinite; }
+.kasha-fume path { animation: kasha-fume 3s ease-in-out calc(var(--i) * -1s) infinite alternate; }
+.kasha-wet path { opacity: 0; animation: kasha-wet 1.3s ease-in calc(var(--i) * -0.37s) infinite; }
+.kasha-ash path { opacity: 0; transform-box: fill-box; transform-origin: center; animation: kasha-ash 2.8s linear calc(var(--i) * -0.35s) infinite; }
+.kasha-lick { opacity: 0; animation: kasha-lick 7s infinite; }
+.kasha-splash path { opacity: 0; animation: kasha-splash 0.9s calc(var(--i) * -0.33s) infinite; }
+.kasha-reflect path { transform-box: fill-box; transform-origin: 50% 0; animation: kasha-reflect 0.5s ease-in-out calc(var(--i) * -0.17s) infinite alternate; }
+.kasha-lightning { opacity: 0; animation: nobe-flicker 3.8s infinite; }
+.kasha-roar-embers circle { opacity: 0; }
+.kasha-whirl g { opacity: 0; }
+.kasha .attack:not(.pounce) .kasha-whirl g { animation: kasha-whirl 0.9s ease-out calc(var(--i) * 0.06s); }
+.kasha-gusts path { opacity: 0; animation: kasha-gust-line 2.6s linear calc(var(--i) * -0.9s) infinite; }
+.kasha .attack:not(.pounce) .kasha-roar-embers circle { animation: kasha-tuft 0.9s ease-out calc(0.15s + var(--i) * 0.03s); }
+.kasha.dead .kasha-omen-eyes { opacity: 0; animation: kasha-omen 5.4s ease-in-out infinite; }
+.kasha-whiskers { rotate: 14deg; }
+.kasha-whiskers { transform-box: view-box; transform-origin: 204px 132px; }
+.kasha-hiss, .kasha-roar, .kasha-ouch, .kasha-cry, .kasha-snarl, .kasha-slash, .kasha-spark, .kasha-tuft, .kasha-beads, .kasha-ripple, .kasha-shine, .kasha-scrape { opacity: 0; }
+@keyframes kasha-lick { 0%, 80%, 90%, 100% { opacity: 0; } 82%, 88% { opacity: 1; } }
+@keyframes kasha-splash { 0%, 70%, 100% { opacity: 0; } 76% { opacity: 0.8; } }
+@keyframes kasha-reflect { from { scale: 1 0.8; } to { scale: 0.9 1.2; } }
+@keyframes kasha-whirl { 0% { opacity: 0; translate: -10px 20px; } 30% { opacity: 1; } 100% { opacity: 0; translate: 20px -30px; } }
+@keyframes kasha-gust-line { 0% { opacity: 0; translate: -40px 0; } 30%, 60% { opacity: 1; } 100% { opacity: 0; translate: 120px -6px; } }
+@keyframes kasha-omen { 0%, 40%, 100% { opacity: 0; } 55%, 80% { opacity: 1; } 66% { opacity: 0.1; } }
+@keyframes kasha-steam { 0% { opacity: 0; scale: 0.4; } 20% { opacity: 0.5; } 100% { opacity: 0; scale: 2.4; translate: 14px -26px; } }
+@keyframes kasha-fume { from { translate: 0 0; } to { translate: 10px -6px; } }
+@keyframes kasha-wet { 0% { opacity: 0; translate: 0 0; } 10% { opacity: 0.9; } 100% { opacity: 0; translate: 0 52px; } }
+@keyframes kasha-ash { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 15% { opacity: 0.8; } 100% { opacity: 0; translate: 16px 70px; rotate: 300deg; } }
+@keyframes kasha-look { 0%, 100% { rotate: 0deg; } 25% { rotate: calc(var(--amp) * -5deg); } 55% { rotate: calc(var(--amp) * 4deg); } 70% { rotate: calc(var(--amp) * -2deg); } }
+@keyframes kasha-twitch { 0%, 30%, 56%, 86%, 100% { rotate: 0deg; } 36%, 50% { rotate: calc(var(--amp) * 12deg); } 90% { rotate: calc(var(--amp) * 16deg); } 95% { rotate: calc(var(--amp) * -5deg); } }
+@keyframes kasha-breath { 50% { scale: 1 calc(1 + var(--amp) * 0.016); } }
+@keyframes kasha-flicker { 0% { scale: 1 1; rotate: -4deg; } 50% { scale: 0.88 1.14; } 100% { scale: 1.06 0.9; rotate: 5deg; } }
+@keyframes kasha-glow { from { scale: 0.96; } to { scale: 1.04; } }
+@keyframes kasha-coal { from { opacity: 0.25; } to { opacity: 0.8; } }
+@keyframes kasha-blink { 0%, 92%, 100% { scale: 1 0; } 95% { scale: 1 1; } }
+@keyframes kasha-drip { from { translate: 0 0; opacity: 1; } to { translate: 0 12px; opacity: 0; } }
+@keyframes kasha-heave { 0%, 100% { scale: 1; } 50% { scale: 1.08 1.14; } }
+@keyframes kasha-vapor { 0% { opacity: 0; scale: 0.4; } 15% { opacity: 0.3; } 100% { opacity: 0; translate: -18px -10px; scale: 2.2; } }
+@keyframes kasha-ember { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 1; } 100% { opacity: 0; translate: 18px -46px; } }
+/* Golpe: o "katsu!" do monge chega numa onda, as contas do juzu estalam no flanco com um clarão, o fogo se deita,
+   voam faíscas e pelo queimado; o gato chia de olhos fechados, orelhas baixas e a pupila aberta. */
+.kasha .hit .kasha-hiss, .kasha .hit .kasha-ouch { animation: kasha-show 0.6s; }
+.kasha .hit .kasha-rest, .kasha .hit .kasha-lick, .kasha .attack .kasha-lick { animation: kasha-hide 0.6s; }
+.kasha .hit .kasha-ear { animation: kasha-pin 0.7s; }
+.kasha .hit .kasha-pupil { animation: kasha-dilate 0.8s; }
+.kasha .hit .kasha-whiskers { animation: kasha-whisk-back 0.7s; }
+.kasha .hit .kasha-mane { transform-origin: 360px 140px; animation: kasha-gust 0.6s ease-out; }
+.kasha .hit .kasha-beads { transform-origin: 300px 160px; animation: kasha-whip 0.45s ease-in; }
+.kasha .hit .kasha-spark { transform-box: fill-box; transform-origin: center; animation: kasha-spark 0.4s 0.3s; }
+.kasha .hit .kasha-ripple { transform-box: fill-box; transform-origin: center; animation: kasha-ripple 0.7s ease-out calc(0.3s + var(--i) * 0.08s); }
+.kasha .hit .kasha-tuft { transform-box: fill-box; transform-origin: center; animation: kasha-tuft 0.7s ease-out 0.3s; }
+@keyframes kasha-show { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
+@keyframes kasha-hide { from, to { opacity: 0; } }
+@keyframes kasha-pin { 15%, 80% { rotate: 38deg; } }
+@keyframes kasha-dilate { 10%, 70% { scale: 3 1; } }
+@keyframes kasha-gust { 30% { translate: 10px 4px; scale: 0.8; } }
+@keyframes kasha-whip { 0% { opacity: 1; rotate: -40deg; } 70% { opacity: 1; rotate: 0deg; } 100% { opacity: 0; } }
+@keyframes kasha-spark { 0% { opacity: 1; scale: 0.3; } 100% { opacity: 0; scale: 1.8; } }
+@keyframes kasha-ripple { 0% { opacity: 0.8; scale: 0.4; } 100% { opacity: 0; scale: 1.3; } }
+@keyframes kasha-tuft { from { opacity: 1; } to { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--turn); } }
+/* Ataque, alternado: o rugido que inflama a juba (e, no cenário, arranca o caixão para a nuvem com um raio), ou o bote
+   com a patada de garras de fogo. Nos dois, o pelo se arrepia, as garras saem uma a uma e as orelhas deitam. */
+.kasha .attack .kasha-roar, .kasha .attack .kasha-snarl { animation: kasha-show 0.9s; }
+.kasha .attack .kasha-rest { animation: kasha-hide 0.9s; }
+.kasha .attack .kasha-cry { transform-box: fill-box; transform-origin: 100% 50%; animation: kasha-cry 0.9s ease-out; }
+.kasha .attack .kasha-ear { animation: kasha-pin 0.9s; }
+.kasha .attack .kasha-pupil { animation: kasha-slit 0.9s; }
+.kasha .attack .kasha-hackles { transform-origin: 360px 150px; animation: kasha-bristle 0.9s; }
+.kasha .attack .kasha-claw { animation: kasha-unsheathe 0.7s calc(var(--i) * 0.05s); }
+.kasha .attack:not(.pounce) .kasha-mane { transform-origin: 360px 140px; animation: kasha-flare 0.9s ease-out; }
+.kasha .attack:not(.pounce) .kasha-head { animation: kasha-rear 0.9s; }
+.kasha .pounce .kasha-pose { animation: kasha-pounce 0.7s; }
+.kasha .pounce .kasha-swipe { transform-origin: 296px 194px; animation: kasha-swipe 0.7s; }
+.kasha .pounce .kasha-swipe-mass { transform-origin: 0 var(--hinge); animation: kasha-swipe-mass 0.7s; }
+.kasha .pounce .kasha-slash { animation: kasha-slash 0.7s; }
+.kasha .pounce .kasha-scrape { animation: kasha-scrape 1.6s ease-out 0.3s; }
+.kasha .pounce .kasha-whiskers { animation: kasha-whisk-forward 0.7s; }
+.kasha .pounce .kasha-pupil { animation: kasha-dilate 0.7s; }
+.kasha .attack .kasha-shine { animation: kasha-show 0.7s; }
+.kasha.s3 .attack .kasha-mane { animation: none; }
+@keyframes kasha-cry { 0% { opacity: 0; scale: 0.6; } 20% { opacity: 0.85; } 100% { opacity: 0; scale: 1.4; translate: -20px 0; } }
+@keyframes kasha-slit { 10%, 80% { scale: 0.5 1; } }
+@keyframes kasha-bristle { 20%, 70% { scale: 1 1.18; translate: 0 -3px; } }
+@keyframes kasha-unsheathe { 25%, 75% { scale: 1.3; } }
+@keyframes kasha-flare { 25%, 60% { scale: 1.4 1.6; } }
+@keyframes kasha-rear { 20%, 70% { rotate: 12deg; } }
+@keyframes kasha-pounce { 30% { rotate: -5deg; translate: 4px 0; } 55% { rotate: 4deg; translate: -14px -6px; } }
+@keyframes kasha-swipe { 35% { rotate: 40deg; } 55% { rotate: -12deg; } 70% { rotate: 0deg; } }
+@keyframes kasha-swipe-mass { 35% { transform: skewX(var(--reach-skew)) scale(1, var(--reach-scale)); } 55% { transform: skewX(var(--recoil-skew)) scale(1, var(--recoil-scale)); } 70% { transform: none; } }
+@keyframes kasha-whisk-back { 15%, 70% { rotate: 16deg; scale: 0.8 1; } }
+@keyframes kasha-whisk-forward { 20%, 70% { rotate: -14deg; } }
+@keyframes kasha-scrape { 0% { opacity: 0; } 10%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes kasha-slash { 0%, 45% { opacity: 0; } 52% { opacity: 1; } 100% { opacity: 0; } }
+/* Derrotado, tomba de lado com as patas esticadas (no Kasha.tsx); o fogo encolhe até sumir e sobe em fumaça, e o kesa
+   do monge desce sobre a cabeça e os ombros. */
+.kasha.dead .kasha-pose { translate: 0 66px; animation: dragon-fall 0.8s ease-in; }
+.kasha.dead .kasha-head { rotate: -14deg; translate: -4px 12px; animation: dragon-fall 0.8s ease-in; }
+.kasha.dead .kasha-claw { scale: 0.6; }
+.kasha-kesa { animation: kasha-kesa 1.8s ease-out 1.2s both; }
+.kasha-smolder { opacity: 0; transform-box: fill-box; transform-origin: center; animation: kasha-smolder 3.4s ease-out calc(0.6s + var(--i) * 0.35s) infinite; }
+@keyframes kasha-kesa { 0% { opacity: 0; translate: 40px -170px; rotate: -24deg; } 15% { opacity: 1; } 60% { translate: -10px -30px; rotate: 8deg; } 100% { opacity: 1; translate: 0 0; rotate: 0deg; } }
+@keyframes kasha-smolder { 0% { opacity: 0; scale: 0.5; } 20% { opacity: 0.7; } 100% { opacity: 0; scale: 2.2; translate: 8px -60px; } }
+/* Ao sair da isca o gato explode em fogo e o kasha sai dele, crescendo. */
+.kasha-burst { opacity: 0; transform-box: fill-box; transform-origin: center; animation: kasha-burst 2.2s ease-out calc(0.5s + var(--i) * 0.08s) both; }
+.kasha.reveal .kasha-arrive { transform-box: view-box; transform-origin: 340px 250px; animation: kasha-arrive 2.2s ease-out both; }
+@keyframes kasha-burst { 0% { opacity: 0; scale: 0.2; } 25% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 2.2; } }
+@keyframes kasha-arrive { 0%, 30% { opacity: 0; scale: 0.3; } 60% { opacity: 1; } 100% { opacity: 1; scale: 1; } }
+/* Cenário do Kasha (Nobeokuri.tsx): a nuvem negra relampejando, a chuva, as lanternas no vento, os sotoba batendo e o
+   cortejo; o caixão pendurado no ar desce a cada faixa. */
+.nobe-star { animation: nobe-twinkle 3s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
+.nobe-veil { transition: opacity 2.4s; }
+.nobe-flicker { opacity: 0; animation: nobe-flicker 3.8s calc(var(--i) * -1.3s) infinite; }
+.nobe-roll { transform-box: fill-box; transform-origin: center; animation: nobe-roll 6s ease-in-out calc(var(--i) * -0.9s) infinite alternate; }
+.nobe-part { transform-box: fill-box; transform-origin: center; animation: nobe-part 3s ease-out both; }
+.nobe-sway { transform-box: view-box; animation: nobe-sway 1.6s ease-in-out infinite alternate; }
+.nobe-glow { transform-box: fill-box; transform-origin: center; animation: kasha-glow 0.9s ease-in-out infinite alternate; }
+.nobe-rattle { transform-box: view-box; animation: nobe-rattle 0.5s ease-in-out calc(var(--i) * -0.13s) infinite alternate; }
+.nobe.calm .nobe-rattle, .nobe.calm .nobe-sway { animation: none; }
+.nobe-wisp { animation: nobe-wisp 2.4s ease-out infinite; }
+.nobe-ripple { transform-box: fill-box; transform-origin: center; animation: nobe-ripple 1.4s ease-out calc(var(--i) * -0.4s) infinite; }
+.nobe-lick { transform-box: fill-box; transform-origin: 50% 0; animation: kasha-flicker 0.4s ease-in-out calc(var(--i) * -0.1s) infinite alternate; }
+.nobe-chant { animation: nobe-chant 2.2s ease-out infinite; }
+.nobe-tremble { animation: nobe-tremble 0.18s linear infinite alternate; }
+.nobe-arm { transform-box: view-box; }
+.nobe-coffin { transition: translate 2.6s ease-in-out; }
+.nobe-hang { transform-box: view-box; transform-origin: 616px 120px; animation: nobe-hang 2.6s ease-in-out infinite alternate; }
+.nobe-yank { transform-box: view-box; transform-origin: 616px 200px; }
+.nobe-rain { animation: nobe-rain 0.4s linear infinite; }
+.nobe-lily { transform-box: fill-box; transform-origin: 50% 100%; animation: nobe-sway 2s ease-in-out infinite alternate; }
+.nobe-petal { opacity: 0; animation: nobe-petal 3.6s ease-in calc(var(--i) * 0.7s) infinite; }
+.nobe-cat-tail { transform-box: fill-box; transform-origin: 0% 100%; animation: nobe-flick 3.2s ease-in-out infinite; }
+.nobe-cat-lid { transform-box: fill-box; transform-origin: 50% 0; scale: 1 0; animation: kasha-blink 4.4s infinite; }
+.nobe-cat-eye { transform-box: fill-box; transform-origin: center; }
+.nobe-arch { transform-box: view-box; transform-origin: 616px 197px; }
+.nobe-leap { transform-box: view-box; transform-origin: 616px 197px; animation: nobe-leap 1.2s ease-in both; }
+.nobe-katsu, .nobe-wave, .nobe-flash, .nobe-bolt { opacity: 0; }
+.nobe-katsu text { transform-box: fill-box; transform-origin: center; }
+.nobe .hit .nobe-katsu { animation: nobe-katsu 0.7s ease-out; }
+.nobe .hit .nobe-wave { transform-box: fill-box; transform-origin: center; animation: nobe-wave 0.7s ease-out calc(var(--i) * 0.08s); }
+.nobe .hit .nobe-arm { animation: nobe-raise 0.7s; }
+.nobe .hit .nobe-arch { animation: nobe-arch 0.7s; }
+.nobe .attack .nobe-cat-eye { animation: nobe-flare 0.8s; }
+.nobe .attack:not(.pounce) .nobe-flash { animation: nobe-strike-flash 1s; }
+.nobe .attack:not(.pounce) .nobe-bolt { animation: nobe-strike 1s; }
+.nobe .attack:not(.pounce) .nobe-yank { animation: nobe-yank 1s ease-out; }
+.nobe .pounce .nobe-yank { animation: nobe-jolt 0.5s; }
+.nobe-reveal-flash { opacity: 0; animation: nobe-strike-flash 1.2s; }
+.nobe-reveal-bolt { opacity: 0; animation: nobe-strike 1.2s; }
+@keyframes nobe-twinkle { from { opacity: 0.4; } to { opacity: 1; } }
+@keyframes nobe-flicker { 0%, 88%, 100% { opacity: 0; } 90% { opacity: 0.9; } 92% { opacity: 0.2; } 95% { opacity: 0.8; } }
+@keyframes nobe-roll { to { translate: -6px 2px; scale: 1.06; } }
+@keyframes nobe-part { to { opacity: 0; scale: 1.8; translate: 60px -30px; } }
+@keyframes nobe-sway { from { rotate: -5deg; } to { rotate: 6deg; } }
+@keyframes nobe-rattle { from { rotate: -1.4deg; } to { rotate: 1.6deg; } }
+@keyframes nobe-wisp { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 0.6; } 100% { opacity: 0; translate: 3px -14px; } }
+@keyframes nobe-ripple { 0% { opacity: 0.8; scale: 0.2; } 100% { opacity: 0; scale: 1.6; } }
+@keyframes nobe-chant { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 0.7; } 100% { opacity: 0; translate: -8px -6px; } }
+@keyframes nobe-tremble { from { translate: -0.4px 0; } to { translate: 0.4px 0; } }
+@keyframes nobe-hang { from { rotate: -3deg; } to { rotate: 4deg; } }
+@keyframes nobe-rain { to { translate: -30px 60px; } }
+@keyframes nobe-petal { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 15% { opacity: 1; } 100% { opacity: 0; translate: -160px -70px; rotate: 540deg; } }
+@keyframes nobe-flick { 0%, 70%, 100% { rotate: 0deg; } 78% { rotate: -18deg; } 86% { rotate: 10deg; } }
+@keyframes nobe-leap { 0% { translate: 0 0; scale: 1; opacity: 1; } 40% { translate: -140px -40px; scale: 2; opacity: 1; } 100% { translate: -276px 20px; scale: 4; opacity: 0; } }
+@keyframes nobe-katsu { 0% { opacity: 0; translate: 0 0; scale: 0.6; } 20% { opacity: 1; } 100% { opacity: 0; translate: -110px 0; scale: 2; } }
+@keyframes nobe-wave { 0% { opacity: 0.9; scale: 0.5; } 100% { opacity: 0; scale: 4; } }
+@keyframes nobe-raise { 20%, 70% { rotate: 50deg; } }
+@keyframes nobe-arch { 20%, 70% { scale: 1.08 0.9; translate: 0 -2px; } }
+@keyframes nobe-flare { 20%, 70% { scale: 1.8; } }
+@keyframes nobe-strike-flash { 0%, 30%, 60%, 100% { opacity: 0; } 34%, 46% { opacity: 0.28; } 40% { opacity: 0.05; } }
+@keyframes nobe-strike { 0%, 30%, 60%, 100% { opacity: 0; } 34%, 48% { opacity: 1; } 40% { opacity: 0.2; } }
+@keyframes nobe-yank { 30% { translate: 4px -24px; rotate: -8deg; } 60% { translate: -2px -12px; rotate: 5deg; } }
+@keyframes nobe-jolt { 25% { translate: -3px 0; } 50% { translate: 3px -2px; } 75% { translate: -1px 0; } }
+
+/* Kasha: o carro de fogo, as marcas, o mantra e os gestos de gato acrescentados. */
+.kasha-twitch { transform-box: view-box; transform-origin: 204px 132px; animation: kasha-whisker-twitch 3.1s ease-in-out infinite; }
+.kasha-sniff { transform-box: fill-box; transform-origin: 50% 60%; animation: kasha-sniff 2.6s ease-in-out infinite; }
+.kasha.s3 .kasha-twitch, .kasha.s3 .kasha-sniff, .kasha.dead .kasha-twitch, .kasha.dead .kasha-sniff { animation: none; }
+.kasha-root { transform-box: fill-box; transform-origin: 50% 100%; animation: kasha-root 0.7s ease-in-out calc(var(--i) * -0.23s) infinite alternate; }
+.kasha-haze path { animation: kasha-haze 1.8s ease-in-out calc(var(--i) * -0.4s) infinite; }
+.kasha-wheel, .kasha-trail, .kasha-puff, .kasha-sutra text, .kasha-landing circle, .kasha-landing ellipse, .kasha-shock, .kasha-shed { opacity: 0; }
+.kasha-wheel { transform-box: view-box; transform-origin: 380px 92px; }
+.kasha-spin { transform-box: view-box; transform-origin: 380px 92px; }
+.kasha .attack:not(.pounce) .kasha-wheel { animation: kasha-wheel 0.9s ease-out; }
+.kasha .attack:not(.pounce) .kasha-spin { animation: kasha-spin 0.9s linear; }
+.kasha .pounce .kasha-trail { animation: kasha-trail 0.7s ease-out; }
+.kasha .hit .kasha-puff { animation: kasha-show 0.7s; }
+.kasha .hit.sutra .kasha-beads { animation: none; }
+.kasha .hit.sutra .kasha-sutra text { transform-box: fill-box; transform-origin: center; animation: kasha-sutra 0.9s ease-out calc(var(--i) * 0.07s); }
+.kasha .pounce .kasha-landing circle { transform-box: fill-box; transform-origin: center; animation: kasha-tuft 0.6s ease-out calc(0.35s + var(--i) * 0.02s); }
+.kasha .pounce .kasha-landing ellipse { transform-box: fill-box; transform-origin: center; animation: kasha-ripple 0.6s ease-out 0.35s; }
+.kasha-spray circle, .kasha-sutra circle { opacity: 0; }
+.kasha .attack:not(.pounce) .kasha-spray circle { transform-box: fill-box; transform-origin: center; animation: kasha-tuft 0.7s ease-out calc(0.1s + var(--i) * 0.03s); }
+.kasha .hit.sutra .kasha-sutra circle { transform-box: fill-box; transform-origin: center; animation: kasha-ripple 0.8s ease-out calc(0.35s + var(--i) * 0.07s); }
+.kasha-scatter circle { opacity: 0; }
+.kasha .hit:not(.sutra) .kasha-scatter circle { transform-box: fill-box; transform-origin: center; animation: kasha-tuft 0.9s ease-in calc(0.3s + var(--i) * 0.03s); }
+.kasha-cough circle, .kasha-kick circle, .kasha-ghost { opacity: 0; }
+.kasha .attack:not(.pounce) .kasha-cough circle { transform-box: fill-box; transform-origin: center; animation: kasha-ripple 0.9s ease-out calc(0.2s + var(--i) * 0.1s); }
+.kasha .pounce .kasha-kick circle { transform-box: fill-box; transform-origin: center; animation: kasha-tuft 0.6s ease-out calc(0.1s + var(--i) * 0.03s); }
+.kasha-ghost { animation: kasha-ghost 1.4s ease-out calc(0.4s + var(--i) * 0.25s); }
+.kasha-shiver { animation: kasha-shiver 0.16s linear infinite alternate; }
+/* :where para não passar na frente do kasha-hide do golpe e do ataque. */
+.kasha-flehmen { opacity: 0; animation: kasha-flehmen 11s 3s infinite; }
+.kasha:where(.s0, .s1) .kasha-rest { animation: kasha-flehmen-rest 11s 3s infinite; }
+.kasha .hit .kasha-flehmen, .kasha .attack .kasha-flehmen { animation: none; }
+.kasha-bolt-shadow { opacity: 0; }
+.kasha .attack:not(.pounce) .kasha-bolt-shadow { animation: nobe-strike 1s; }
+.kasha-ring path { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: kasha-ring 1.6s ease-out calc(1.2s + var(--i) * 0.04s); }
+.kasha-omen-spark { opacity: 0; animation: kasha-omen-spark 2.4s ease-in calc(var(--i) * -0.5s) infinite; }
+.kasha-wheel-idle { transform-box: view-box; transform-origin: 380px 92px; animation: kasha-turn 14s linear infinite; }
+.kasha-falter g { opacity: 0; transform-box: fill-box; transform-origin: center; animation: kasha-falter 1.4s ease-out calc(var(--i) * 0.06s); }
+.kasha-tip-spark { opacity: 0; animation: kasha-tip-spark 1.1s ease-out calc(var(--i) * -0.29s) infinite; }
+.kasha-depart { opacity: 0; animation: kasha-depart 4s ease-out calc(0.8s + var(--i) * 0.6s) infinite; }
+.kasha-shock { transform-box: fill-box; transform-origin: center; animation: kasha-shock 1.2s ease-out 0.5s; }
+.kasha-shed { transform-box: fill-box; transform-origin: center; animation: kasha-tuft 1.6s ease-out calc(0.4s + var(--i) * 0.05s); }
+@keyframes kasha-whisker-twitch { 0%, 70%, 100% { rotate: 0deg; } 74% { rotate: -5deg; } 78% { rotate: 2deg; } 82% { rotate: -4deg; } 86% { rotate: 0deg; } }
+@keyframes kasha-sniff { 0%, 60%, 100% { scale: 1; } 64%, 72% { scale: 1.08 0.94; } 68%, 76% { scale: 0.96 1.04; } }
+@keyframes kasha-root { from { scale: 0.85 0.8; opacity: 0.6; } to { scale: 1.1 1.2; opacity: 1; } }
+@keyframes kasha-haze { 0% { opacity: 0; translate: 0 0; } 40% { opacity: 1; } 100% { opacity: 0; translate: 0 -10px; } }
+@keyframes kasha-wheel { 0% { opacity: 0; scale: 0.6; } 25%, 70% { opacity: 0.9; scale: 1; } 100% { opacity: 0; scale: 1.08; } }
+@keyframes kasha-spin { to { rotate: 200deg; } }
+@keyframes kasha-turn { to { rotate: 360deg; } }
+@keyframes kasha-trail { 0%, 15% { opacity: 1; } 100% { opacity: 0; translate: 30px 0; } }
+@keyframes kasha-sutra { 0% { opacity: 0; translate: 120px -24px; scale: 0.6; } 35% { opacity: 1; translate: 0 0; scale: 1.2; } 60% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 0.9; } }
+@keyframes kasha-depart { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 0.8; } 100% { opacity: 0; translate: 10px -120px; } }
+@keyframes kasha-ghost { 0% { opacity: 0; } 30% { opacity: 0.9; } 100% { opacity: 0; } }
+@keyframes kasha-shiver { from { translate: -0.3px 0; } to { translate: 0.3px 0; } }
+@keyframes kasha-flehmen { 0%, 60%, 74%, 100% { opacity: 0; } 62%, 72% { opacity: 1; } }
+@keyframes kasha-flehmen-rest { 0%, 60%, 74%, 100% { opacity: 1; } 62%, 72% { opacity: 0; } }
+@keyframes kasha-ring { 0% { opacity: 0; scale: 0.2; } 30% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 0.6; } }
+@keyframes kasha-omen-spark { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: -10px 150px; } }
+@keyframes kasha-falter { 0% { opacity: 0; scale: 0.4; } 25% { opacity: 1; scale: 1.2; } 100% { opacity: 0; scale: 0.8; translate: 0 -20px; } }
+@keyframes kasha-tip-spark { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: -4px -16px; } }
+@keyframes kasha-shock { 0% { opacity: 0.9; scale: 0.2; } 100% { opacity: 0; scale: 5; } }
+
+/* Nobeokuri: a torre do sino, o salgueiro, o cortejo completo e as camadas da tempestade. */
+.kasha .nobe .hit, .kasha .nobe .attack { animation: none; }
+/* O estandarte e o pálio tombam: giram em volta da base acelerando, batem no chão e dão lugar à peça caída. */
+.nobe-topple { transform-box: view-box; opacity: 0; animation: nobe-topple 1.3s ease-in both; }
+.nobe-landed { animation: nobe-landed 1.3s both; }
+@keyframes nobe-topple {
+  0% { opacity: 1; rotate: 0deg; translate: 0 0; }
+  15% { rotate: calc(var(--turn) * 0.04); translate: 0 0; }
+  80% { opacity: 1; rotate: var(--turn); translate: var(--dx) var(--dy); }
+  86% { rotate: calc(var(--turn) * 0.97); }
+  100% { opacity: 0; rotate: var(--turn); translate: var(--dx) var(--dy); }
+}
+@keyframes nobe-landed { 0%, 78% { opacity: 0; } 92%, 100% { opacity: 1; } }
+.nobe-bell { transform-box: view-box; transform-origin: 392px 196px; animation: nobe-bell 1.4s ease-in-out infinite alternate; }
+.nobe-log { transform-box: view-box; transform-origin: 411px 192px; animation: nobe-bell 1.1s ease-in-out -0.4s infinite alternate; }
+.nobe-toll { transform-box: fill-box; transform-origin: center; opacity: 0; animation: nobe-toll 3.6s ease-out calc(1s + var(--i) * 0.5s) infinite; }
+.nobe-willow { transform-box: view-box; animation: nobe-willow 1.3s ease-in-out calc(var(--i) * -0.17s) infinite alternate; }
+.nobe-scud { animation: nobe-scud 7s linear calc(var(--i) * -1.6s) infinite; }
+.nobe-far { opacity: 0; animation: nobe-flicker 5.2s calc(var(--i) * -1.9s) infinite; }
+.nobe-mist { animation: nobe-mist 9s ease-in-out calc(var(--i) * -3s) infinite alternate; }
+.nobe-curtain { animation: nobe-curtain 0.5s linear infinite; }
+.nobe-onibi { transform-box: fill-box; transform-origin: center; animation: nobe-onibi 3.4s ease-in-out calc(var(--i) * -1.1s) infinite alternate; }
+.nobe-pinwheel { transform-box: view-box; animation: nobe-spin 0.6s linear infinite; }
+.nobe-drop { opacity: 0; animation: nobe-drop 0.5s ease-out calc(var(--i) * -0.13s) infinite; }
+.nobe-incense { animation: nobe-incense 2.6s ease-in-out calc(var(--i) * -0.8s) infinite; }
+.nobe-incense.calm { animation-duration: 5s; }
+.nobe-banner { transform-box: view-box; animation: nobe-rattle 1.6s ease-in-out infinite alternate; }
+.nobe-whip { transform-box: view-box; animation: nobe-whip 0.4s ease-in-out infinite alternate; }
+.nobe-hossu { transform-box: view-box; animation: nobe-sway 1.2s ease-in-out infinite alternate; }
+.nobe-flap { transform-box: view-box; animation: nobe-whip 0.3s ease-in-out infinite alternate; }
+.nobe-coin { opacity: 0; animation: nobe-coin 1.4s ease-in calc(0.5s + var(--i) * 0.07s) both; }
+.nobe-mantra text { opacity: 0; }
+.nobe .hit.sutra .nobe-katsu, .nobe .hit.sutra .nobe-wave { animation: none; }
+.nobe .hit.sutra .nobe-mantra text { transform-box: fill-box; transform-origin: center; animation: nobe-mantra 0.8s ease-out calc(var(--i) * 0.05s); }
+.nobe-rain-near { animation: nobe-rain-near 0.28s linear infinite; }
+.nobe-leaf { opacity: 0; animation: nobe-leaf 2.8s linear calc(var(--i) * -0.5s) infinite; }
+/* O grupo das plumas fica dentro do translate da touceira: a origem 0 0 é a base dela. */
+.nobe-susuki { transform-box: view-box; transform-origin: 0 0; animation: nobe-susuki 1.5s ease-in-out calc(var(--i) * -0.3s) infinite alternate; }
+.nobe-clash { transform-box: view-box; animation: nobe-clash 1.2s ease-in-out infinite; }
+.nobe-trickle { stroke-dasharray: 2 3; animation: nobe-trickle 0.4s linear infinite; }
+@keyframes nobe-bell { from { rotate: -2.4deg; } to { rotate: 2.8deg; } }
+@keyframes nobe-toll { 0% { opacity: 0.7; scale: 0.6; } 100% { opacity: 0; scale: 4; } }
+@keyframes nobe-willow { from { rotate: 4deg; } to { rotate: 16deg; } }
+@keyframes nobe-scud { from { translate: -220px 0; } to { translate: 700px 0; } }
+@keyframes nobe-mist { from { translate: -16px 0; } to { translate: 16px 0; } }
+@keyframes nobe-curtain { to { translate: -18px 20px; } }
+@keyframes nobe-onibi { 0% { opacity: 0.4; translate: 0 0; scale: 0.9; } 50% { opacity: 1; } 100% { opacity: 0.6; translate: 6px -8px; scale: 1.1; } }
+@keyframes nobe-spin { to { rotate: 360deg; } }
+@keyframes nobe-drop { 0% { opacity: 0.9; } 100% { opacity: 0; translate: 0 -1.4px; } }
+@keyframes nobe-incense { 0%, 100% { translate: 0 0; opacity: 0.4; } 50% { translate: -3px -2px; opacity: 0.6; } }
+@keyframes nobe-whip { from { rotate: -8deg; } to { rotate: 10deg; } }
+@keyframes nobe-coin { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 1; translate: 0 72px; } }
+@keyframes nobe-mantra { 0% { opacity: 0; translate: 0 0; scale: 0.6; } 25% { opacity: 1; } 100% { opacity: 0; translate: -120px -10px; scale: 1.4; } }
+@keyframes nobe-rain-near { to { translate: -70px 120px; } }
+@keyframes nobe-leaf { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 10% { opacity: 1; } 100% { opacity: 0; translate: -420px 40px; rotate: 720deg; } }
+@keyframes nobe-susuki { from { rotate: -14deg; } to { rotate: -2deg; } }
+@keyframes nobe-clash { 0%, 40%, 100% { translate: 0 0; } 50% { translate: 1px 1px; } 60% { translate: 0 0; } }
+@keyframes nobe-trickle { to { stroke-dashoffset: -5; } }
+.nobe-crow { animation: nobe-crow 3s ease-in calc(var(--i) * -0.7s) infinite; }
+.nobe-flap-wing { transform-box: fill-box; transform-origin: 50% 80%; animation: nobe-wing 0.3s ease-in-out infinite alternate; }
+.nobe-eave-drip { opacity: 0; animation: nobe-eave-drip 0.9s ease-in calc(var(--i) * -0.23s) infinite; }
+@keyframes nobe-crow { 0% { translate: 0 0; opacity: 0; } 10% { opacity: 1; } 100% { translate: -260px -60px; opacity: 0; } }
+@keyframes nobe-wing { from { scale: 1 1; } to { scale: 1 -0.6; } }
+@keyframes nobe-eave-drip { 0% { opacity: 0.9; translate: 0 0; } 100% { opacity: 0; translate: 0 50px; } }
+@media (prefers-reduced-motion: reduce) {
+  .kasha-twitch, .kasha-sniff, .kasha-root, .kasha-haze path, .kasha-shiver, .kasha-flehmen, .kasha-omen-spark, .kasha-wheel-idle,
+  .kasha-tip-spark, .kasha-depart, .nobe-bell, .nobe-log, .nobe-toll, .nobe-willow, .nobe-scud, .nobe-far, .nobe-mist, .nobe-curtain,
+  .nobe-onibi, .nobe-pinwheel, .nobe-drop, .nobe-incense, .nobe-banner, .nobe-whip, .nobe-hossu, .nobe-flap, .nobe-rain-near, .nobe-leaf,
+  .nobe-susuki, .nobe-clash, .nobe-trickle, .nobe-crow, .nobe-flap-wing, .nobe-eave-drip, .nobe-topple, .nobe-landed { animation: none; }
+}

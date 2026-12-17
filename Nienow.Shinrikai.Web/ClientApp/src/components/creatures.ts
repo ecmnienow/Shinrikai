@@ -10,6 +10,7 @@ import { Dracolich } from './Dracolich'
 import type { DragonEvent } from './Dragon'
 import { Gashadokuro } from './Gashadokuro'
 import { Jorogumo } from './Jorogumo'
+import { Kasha } from './Kasha'
 import { Kitsune } from './Kitsune'
 import { Nekomata } from './Nekomata'
 import { Nue } from './Nue'
@@ -68,6 +69,7 @@ export const CREATURES = {
   tamamo: { name: 'Tamamo-no-Mae', Art: TamamoNoMae, of: 'da Tamamo-no-Mae', won: 'Você derrotou a Tamamo-no-Mae!', lost: 'A Tamamo-no-Mae venceu esta rodada.', stages: 12, rating: 'scenes' },
   jorogumo: { name: 'Jorōgumo', Art: Jorogumo, of: 'da jorōgumo', won: 'Você derrotou a jorōgumo!', lost: 'A jorōgumo venceu esta rodada.', stages: 12, rating: 'scenes' },
   nue: { name: 'Nue', Art: Nue, of: 'do nue', won: 'Você derrotou o nue!', lost: 'O nue venceu esta rodada.', stages: 12, rating: 'free' },
+  kasha: { name: 'Nekomata (Kasha)', Art: Kasha, of: 'do kasha', won: 'Você expulsou o kasha!', lost: 'O kasha venceu esta rodada.', stages: 12, rating: 'scenes' },
   nekomata: { name: 'Nekomata (Totsuka)', Art: Nekomata, of: 'da nekomata', won: 'Você derrotou a nekomata!', lost: 'A nekomata venceu esta rodada.', stages: 12, rating: 'free' },
   nureOnna: { name: 'Nure-onna', Art: NureOnna, of: 'da nure-onna', won: 'Você derrotou a nure-onna!', lost: 'A nure-onna venceu esta rodada.', stages: 12, rating: 'scenes' },
 } satisfies Record<string, { Art: ComponentType<ArtProps>; rating: Rating; [key: string]: unknown }>
