@@ -3052,6 +3052,15 @@ details { margin-top: 0.75rem; }
 @keyframes bio-twitch { 0%, 70%, 100% { rotate: 0deg; } 76% { rotate: -2.5deg; } 82% { rotate: 1.5deg; } 88% { rotate: -1deg; } }
 .bio-clench { animation: bio-clench 1.6s ease-in-out infinite alternate; }
 @keyframes bio-clench { to { rotate: 9deg; } }
+/* A haste de um pistão do relevo entrando e saindo do cilindro na fase 2 (--px, --py: o curso, para dentro). */
+.bio-pump { animation: bio-pump 0.9s ease-in-out var(--d, 0s) infinite; }
+/* As engrenagens das juntas do relevo girando na fase 2 (--t: o período; --turn: o sentido). */
+.bio-spin { animation: bio-spin var(--t) linear infinite; }
+@keyframes bio-spin { to { rotate: var(--turn); } }
+/* A onda do pulso que sai do peito do relevo e se espalha pela parede (--t: o intervalo entre batidas). */
+.bio-ripple { transform-box: fill-box; transform-origin: center; opacity: 0; animation: bio-ripple var(--t) ease-out var(--d, 0s) infinite; }
+@keyframes bio-ripple { 0% { opacity: 0.5; scale: 0.3; } 100% { opacity: 0; scale: 2.2; } }
+@keyframes bio-pump { 50% { translate: var(--px) var(--py); } }
 .bio-feed { animation: bio-feed var(--t, 2s) linear var(--d, 0s) infinite; }
 @keyframes bio-feed { to { stroke-dashoffset: -24; } }
 .bio-dust { opacity: 0; animation: bio-dust 4s linear var(--d, 0s) infinite; }
@@ -3131,6 +3140,98 @@ details { margin-top: 0.75rem; }
 @keyframes bio-recede { to { opacity: 0; } }
 .nave-niche { animation: nave-niche var(--wake, 5.3s) linear forwards; }
 @keyframes nave-niche { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+/*
+ * O rugido (--roar) no santuário da isca, antes de ele sumir: o bafo apaga as velas (nave-snuff), as estátuas e o
+ * relicário trepidam (nave-quake) e o que pende do teto se solta e despenca girando (nave-drop).
+ */
+.nave-niche .nave-snuff { animation: nave-snuff 0.35s ease-in calc(var(--roar, 3.65s) + var(--dd, 0s)) forwards; }
+@keyframes nave-snuff { 40% { opacity: 1; translate: -2px 0; } 100% { opacity: 0; translate: -4px -1px; } }
+.nave-niche .nave-quake { animation: barrow-shake 0.12s linear calc(var(--roar, 3.65s) + 0.25s) 6; }
+.nave-niche .nave-drop { transform-box: fill-box; transform-origin: top; animation: nave-drop 0.9s cubic-bezier(0.55, 0, 1, 0.7) calc(var(--roar, 3.65s) + var(--dd, 0s)) forwards; }
+@keyframes nave-drop { 25% { translate: 0 6px; rotate: calc(var(--dr) * 0.2); } 100% { translate: 0 340px; rotate: var(--dr); } }
+/*
+ * O resto do santuário no despertar: os olhos dos guardiões acendem no clarão do peito (nave-awe), o círculo do chão
+ * relampeja e solta a onda (nave-flare, nave-wave; --at dá quando, como nas poças, que tremem com as patas), os
+ * ponteiros do reservatório disparam (nave-redline), e no rugido o relicário trinca (nave-crack), os crânios rolam
+ * (nave-roll), ficam os tocos de corrente (nave-stub) com o pó do teto (nave-soot), sobe a fumaça das velas (nave-wisp)
+ * e cai a cinza (nave-ashfall).
+ */
+.nave-awe, .nave-flare, .nave-wave, .nave-crack, .nave-stub, .nave-soot, .nave-wisp, .nave-ashfall { opacity: 0; }
+.nave-niche .nave-awe { animation: nave-awe 0.6s ease-out 1s forwards; }
+@keyframes nave-awe { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0.85; } }
+.nave-niche .nave-flare { animation: nave-flash 1.6s ease-out 0.95s, nave-flash 1s ease-out var(--roar, 3.65s); }
+@keyframes nave-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+.nave-wave, .nave-soot, .nave-roll { transform-box: fill-box; transform-origin: center; }
+.nave-niche .nave-wave { animation: nave-wave 1.1s ease-out var(--at, 1s); }
+@keyframes nave-wave { 0% { opacity: 0.9; scale: 0.6; } 100% { opacity: 0; scale: 2.4; } }
+.nave-niche .nave-redline { animation: nave-redline 0.5s cubic-bezier(0.3, 1.6, 0.6, 1) 0.2s forwards; }
+@keyframes nave-redline { to { rotate: 40deg; } }
+.nave-niche :is(.nave-crack, .nave-stub) { animation: nave-show 0.05s linear calc(var(--roar, 3.65s) + var(--dd, 0s)) forwards; }
+@keyframes nave-show { to { opacity: 1; } }
+.nave-niche .nave-roll { animation: nave-roll 0.8s cubic-bezier(0.3, 0, 0.6, 1) calc(var(--roar, 3.65s) + 0.35s) forwards; }
+@keyframes nave-roll { 30% { translate: calc(var(--rx) * 0.2) -6px; } 100% { translate: var(--rx) 2px; rotate: var(--rr); } }
+.nave-niche .nave-soot { animation: nave-soot 0.9s ease-out calc(var(--at, var(--roar, 3.65s)) + var(--dd, 0s)); }
+@keyframes nave-soot { 0% { opacity: 0.8; scale: 0.4; } 100% { opacity: 0; scale: 2.2; translate: 0 6px; } }
+.nave-niche .nave-wisp { animation: nave-wisp 1.4s ease-out calc(var(--roar, 3.65s) + 0.3s) forwards; }
+@keyframes nave-wisp { 0% { opacity: 0; } 20% { opacity: 0.6; } 100% { opacity: 0; translate: 4px -16px; } }
+.nave-niche .nave-ashfall { animation: nave-ashfall 1.6s ease-in calc(var(--roar, 3.65s) + var(--dd, 0s)) forwards; }
+@keyframes nave-ashfall { 0% { opacity: 0.8; } 100% { opacity: 0; translate: var(--dx, 0px) 300px; } }
+/*
+ * E no clarão do peito: os esporos se espalham do nicho e o fluido jorra das mangueiras rasgadas (nave-scatter; --at
+ * dá quando, como nas brasas que os turíbulos cospem no rugido), o feto do relicário se contorce (nave-jerk) e os
+ * sinais do círculo e as janelas do reservatório acendem nas três batidas (nave-throb3, com o bio-throb3 das veias);
+ * quando cada par de patas assenta, o chão do nicho racha (nave-split).
+ */
+.nave-scatter, .nave-throb3, .nave-split { opacity: 0; }
+.nave-scatter { transform-box: fill-box; transform-origin: center; }
+.nave-niche .nave-scatter { animation: nave-scatter 1.4s cubic-bezier(0.2, 0.7, 0.5, 1) var(--at, 0.95s); }
+/* No rugido, uma em cada três estalactites se quebra e despenca. */
+.nave-niche .nave-fall { animation: nave-fall 0.8s cubic-bezier(0.55, 0, 1, 0.7) calc(var(--roar, 3.65s) + var(--dd, 0s)) forwards; }
+@keyframes nave-fall { 90% { opacity: 1; } 100% { opacity: 0; translate: 0 280px; } }
+@keyframes nave-scatter { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.nave-niche .nave-jerk { animation: nave-jerk 0.6s ease-out 0.95s; }
+@keyframes nave-jerk { 20% { rotate: 25deg; } 45% { rotate: -15deg; } 70% { rotate: 8deg; } }
+.nave-niche .nave-throb3 { animation: bio-throb3 0.95s ease-out; }
+.nave-niche .nave-split.front { animation: nave-show 0.1s linear var(--show-front, 2.5s) forwards; }
+.nave-niche .nave-split.hind { animation: nave-show 0.1s linear var(--show-hind, 2.6s) forwards; }
+/* As rachaduras que sobem pelas paredes, desenhando-se a partir de --at, e o fluido que desaba do reservatório roto. */
+.nave-rupture path { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+.nave-niche .nave-rupture path { animation: bio-rupture 0.6s ease-in var(--at) forwards; }
+.nave-pour { opacity: 0; transform-box: fill-box; transform-origin: top; }
+/*
+ * O resto do rugido: o pó escorre das frestas do teto (nave-sift), sobe um anel de fumaça do nicho vazio (nave-halo); e no
+ * clarão uma golfada de bolhas sobe pelo relicário (nave-rise).
+ */
+.nave-sift, .nave-halo, .nave-rise { opacity: 0; transform-box: fill-box; }
+.nave-sift { transform-origin: top; }
+.nave-niche .nave-sift { animation: nave-sift 1.4s ease-in calc(var(--roar, 3.65s) + var(--dd, 0s)); }
+@keyframes nave-sift { 0% { opacity: 0.5; scale: 1 0; } 50% { opacity: 0.35; scale: 1 1; } 100% { opacity: 0; scale: 1.6 1; } }
+.nave-halo { transform-origin: center; }
+.nave-niche .nave-halo { animation: nave-halo 1.8s ease-out calc(var(--roar, 3.65s) + 0.1s); }
+@keyframes nave-halo { 0% { opacity: 0.6; scale: 0.5; } 100% { opacity: 0; scale: 2.2 1.6; translate: 0 -60px; } }
+.nave-niche .nave-rise { animation: nave-rise 1.2s ease-in calc(0.95s + var(--dd, 0s)); }
+@keyframes nave-rise { 0% { opacity: 0.8; } 100% { opacity: 0; translate: 0 -104px; } }
+.nave-niche .nave-rise.glyph { animation-duration: 1.6s; }
+/* O reservatório roto se esvazia: as janelas escurecem depois que o fluido desaba. */
+.nave-drain { opacity: 0; }
+.nave-niche .nave-drain { animation: nave-show 0.9s ease-in calc(var(--roar, 3.65s) + 0.6s) forwards; }
+/* As velas que o bafo derruba (--dr), as larvas que saem das rachaduras e rastejam (--cx), os anéis ondulando. */
+.nave-niche .nave-topple { animation: nave-topple 0.5s cubic-bezier(0.5, 0, 1, 1) calc(var(--roar, 3.65s) + 0.15s) forwards; }
+@keyframes nave-topple { 80% { rotate: var(--dr); } 90% { rotate: calc(var(--dr) * 0.92); } 100% { rotate: var(--dr); } }
+.nave-crawl { opacity: 0; }
+.nave-niche .nave-crawl { animation: nave-crawl 1.2s ease-out calc(var(--roar, 3.65s) + var(--dd, 0s)) forwards; }
+@keyframes nave-crawl { 0% { opacity: 0; } 10% { opacity: 1; } 100% { opacity: 1; translate: var(--cx) 0; } }
+.nave-niche .nave-wriggle { animation: nave-wriggle 0.4s ease-in-out var(--d, 0s) infinite alternate; }
+/* As mariposas espantadas pelo clarão: fogem em voo torto até --fx/--fy, batendo as asas. */
+.nave-flee { opacity: 0; }
+.nave-niche .nave-flee { animation: nave-flee 1.5s ease-in calc(0.95s + var(--dd, 0s)); }
+@keyframes nave-flee { 0% { opacity: 1; } 35% { translate: calc(var(--fx) * 0.3) calc(var(--fy) * 0.1 + 10px); } 70% { opacity: 1; translate: calc(var(--fx) * 0.65) calc(var(--fy) * 0.7 - 6px); } 100% { opacity: 0; translate: var(--fx) var(--fy); } }
+.nave-flap { transform-box: fill-box; transform-origin: 100% 55%; }
+.nave-niche .nave-flap { animation: nave-flap 0.09s linear infinite alternate; }
+@keyframes nave-flap { from { scale: 1 1; } to { scale: 0.3 1; } }
+@keyframes nave-wriggle { from { translate: 0 -0.6px; } to { translate: 0 0.6px; } }
+.nave-niche .nave-pour { animation: nave-pour 0.7s ease-in calc(var(--roar, 3.65s) + var(--dd, 0s)) forwards; }
+@keyframes nave-pour { 0% { opacity: 1; scale: 1 0; } 100% { opacity: 1; scale: 1 1; } }
 .bio-wake .bio-snap { animation: bio-snap 0.5s ease-out var(--snap); }
 @keyframes bio-snap { 0% { opacity: 1; scale: 0.4; } 100% { opacity: 0; scale: 3; } }
 .bio-wake .bio-taut { animation: bio-recede 0.05s linear var(--snap) forwards; }
@@ -3145,7 +3246,7 @@ details { margin-top: 0.75rem; }
 .bio-wake .bio-flash { animation: ancient-flash 1.2s ease-out 0.95s; }
 .bio-wake .bio-shock { animation: ancient-shock 1.1s ease-out 1s; }
 .bio-wake .bio-veil { animation: bio-veil 1.3s ease-out var(--d); }
-@keyframes bio-veil { 0% { opacity: 0; scale: 0.4; } 40% { opacity: 0.95; scale: 1.15; } 100% { opacity: 0; scale: 1.6; translate: 0 -18px; } }
+@keyframes bio-veil { 0% { opacity: 0; scale: 0.4; } 30% { opacity: 0.6; scale: 1; } 100% { opacity: 0; scale: 1.5; translate: 0 -18px; } }
 .bio-wake .bio-weld { animation: bio-weld 0.55s ease-out var(--d); }
 @keyframes bio-weld { 0% { opacity: 1; scale: 0.3; } 100% { opacity: 0; scale: 3; } }
 .bio-wake .bio-weld-ring { animation: bio-ring 0.6s ease-out var(--d); }
@@ -3156,6 +3257,26 @@ details { margin-top: 0.75rem; }
 .bio-wake .bio-breath { animation: bio-breath 1.1s ease-out var(--d); }
 @keyframes bio-breath { 0% { opacity: 0.9; scale: 0.5; } 100% { opacity: 0; scale: 3.4; translate: var(--dx) var(--dy); } }
 .bio-wake .bio-howl { animation: bio-howl 0.9s ease-out var(--d); }
+/* As veias da parede acendem nas três batidas da convulsão (as mesmas de bio-surge). */
+.bio-throb3 { opacity: 0; }
+.bio-wake .bio-throb3 { animation: bio-throb3 0.95s ease-out; }
+/* Na convulsão a cauda e as asas se debatem presas na pedra (--a, em torno da raiz), antes de se arrancarem. */
+.bio-thrash { transform-box: view-box; }
+.bio-wake .bio-thrash { animation: bio-thrash 0.18s ease-in-out 5 alternate; }
+@keyframes bio-thrash { from { rotate: calc(var(--a) * -1); } to { rotate: var(--a); } }
+/* A costura de cada solda: acende branca no clarão (--d) e esfria pelo fluido até o fundo, sumindo. */
+.bio-cool { opacity: 0; }
+.bio-wake .bio-cool { animation: bio-cool 1.6s ease-in var(--d) forwards; }
+@keyframes bio-cool { 0% { opacity: 1; stroke: #F2FFFB; } 30% { opacity: 1; stroke: #B6F2E4; } 100% { opacity: 0; stroke: #0E3A34; } }
+/* Os arcos do núcleo até onde cada parte vai se soldar, piscando enquanto ela voa (--t, a partir de --d). */
+.bio-tether { opacity: 0; }
+.bio-wake .bio-tether { animation: bio-tether var(--t) steps(1) var(--d); }
+@keyframes bio-tether { 0%, 22%, 50%, 74% { opacity: 1; } 12%, 36%, 62%, 88%, 100% { opacity: 0; } }
+/* A poça da montagem: cresce debaixo dele enquanto as partes chegam e seca antes de a isca sair. */
+.bio-spill { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.bio-wake .bio-spill { animation: bio-spill 2.4s ease-out 1.2s forwards, bio-recede 0.6s ease-in calc(var(--wake, 5.3s) - 0.7s) forwards; }
+@keyframes bio-spill { 0% { opacity: 0; scale: 0.1 1; } 25% { opacity: 1; } 100% { opacity: 1; scale: 1 1; } }
+@keyframes bio-throb3 { 0% { opacity: 0; } 12% { opacity: 0.9; } 24% { opacity: 0.15; } 46% { opacity: 1; } 60% { opacity: 0.25; } 84% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes bio-howl { 0% { opacity: 0.8; scale: 0.4; } 100% { opacity: 0; scale: 3.2; translate: -46px 0; } }
 .bio-sleep { animation: barrow-in 1.2s ease-out backwards; }
 /*
@@ -3192,8 +3313,8 @@ details { margin-top: 0.75rem; }
 .nave-ash { opacity: 0; animation: nave-ash 8s linear var(--d, 0s) infinite; }
 @keyframes nave-ash { 0% { opacity: 0; translate: 0 0; } 10% { opacity: 0.7; } 50% { translate: 14px 160px; } 100% { opacity: 0; translate: -6px 330px; } }
 @media (prefers-reduced-motion: reduce) {
-  .bio-flow, .bio-pulse, .bio-drip, .bio-steam, .bio-strain, .bio-shake, .bio-sway, .bio-beat, .bio-flicker, .bio-breathe, .bio-twitch, .bio-clench, .bio-feed,
-  .nave-drip, .nave-mist, .nave-throb, .nave-trickle, .nave-flicker, .nave-swing, .nave-pump, .nave-pump-top { animation: none; }
+  .bio-flow, .bio-pulse, .bio-drip, .bio-steam, .bio-strain, .bio-shake, .bio-sway, .bio-beat, .bio-flicker, .bio-breathe, .bio-twitch, .bio-clench, .bio-feed, .bio-pump, .bio-spin, .bio-ripple,
+  .nave-drip, .nave-mist, .nave-throb, .nave-trickle, .nave-flicker, .nave-swing, .nave-pump, .nave-pump-top, .nave-snuff, .nave-quake, .nave-drop, .nave-roll, .nave-redline, .nave-jerk, .nave-fall, .nave-topple, .nave-wriggle { animation: none; }
 }
 
 /*
