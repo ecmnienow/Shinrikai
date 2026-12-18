@@ -3994,3 +3994,286 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
   .nobe-onibi, .nobe-pinwheel, .nobe-drop, .nobe-incense, .nobe-banner, .nobe-whip, .nobe-hossu, .nobe-flap, .nobe-rain-near, .nobe-leaf,
   .nobe-susuki, .nobe-clash, .nobe-trickle, .nobe-crow, .nobe-flap-wing, .nobe-eave-drip, .nobe-topple, .nobe-landed { animation: none; }
 }
+
+/*
+ * Dragão cósmico (CosmicDragon.tsx). No corpo, que anda, só translate, rotate, scale e opacity (o Firefox treme com o
+ * resto): os segmentos dos tentáculos giram na junta (cosmic-curl, na origem do grupo transladado), os olhos piscam e
+ * olham, o manto respira, as guelras abrem e fecham, as manchas da pele clareiam e escurecem, os rasgos giram a
+ * nebulosa e as estrelas piscam. Onde o elemento já tem opacidade própria, o quadro-chave só diz o meio (o resto vem
+ * dele).
+ */
+.cosmic-lair { position: relative; }
+.cosmic-lair > .dragon + .dragon { position: absolute; top: 0; left: 0; pointer-events: none; }
+.cosmic-lair.walled .dragon-head { animation-play-state: paused; }
+.cosmic-lair.walled > svg.dragon:first-child > :is(g.dragon-glide, ellipse) { opacity: 0; transition: opacity 0.6s ease-in; }
+/*
+ * Ao acordar, o corpo escorre do lugar do ídolo (--ox/--oy, do STAGE), inchando e se esticando até o tamanho dele. O
+ * !important vence a origem do tombo (SLUMP_PIVOT) que o Dragon põe no style do grupo de cima, que não gira na isca.
+ */
+.cosmic-lair.wake > svg.dragon:first-child > :is(g.dragon-glide, ellipse) { transform-box: view-box; transform-origin: var(--ox) var(--oy) !important; animation: cosmic-ooze 2.4s ease-out 1s backwards; }
+@keyframes cosmic-ooze { 0% { opacity: 0; scale: 0.06 0.03; } 12% { opacity: 1; } 40% { scale: 0.6 1.2; } 62% { scale: 1.1 0.88; } 80% { scale: 0.96 1.04; } 100% { opacity: 1; scale: 1 1; } }
+.cosmic-lair.wake > svg.dragon:first-child { animation: barrow-shake 0.12s linear calc(var(--roar) + 0.2s) 6; }
+.cosmic-lair.wake .dragon-skull { animation: bio-roar 1.3s ease-in-out var(--roar); }
+.cosmic-lair.wake .dragon-wing { animation: bio-spread 1.5s ease-in-out calc(var(--roar) + 0.15s); }
+/* No golpe que derruba algo grande na cidade, tudo treme: dois nomes alternados para recomeçar a cada golpe. */
+.cosmic-lair.quake-0 { animation: cosmic-quake-0 0.5s linear; }
+.cosmic-lair.quake-1 { animation: cosmic-quake-1 0.5s linear; }
+@keyframes cosmic-quake-0 { 10%, 50%, 90% { translate: 2px -1px; } 30%, 70% { translate: -2px 1px; } }
+@keyframes cosmic-quake-1 { 10%, 50%, 90% { translate: 2px -1px; } 30%, 70% { translate: -2px 1px; } }
+.cosmic-chip { animation: barrow-in 0.9s ease-out backwards; }
+.cosmic-curl { animation: cosmic-curl var(--t, 2.6s) ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes cosmic-curl { from { rotate: calc(var(--a, 4deg) * -1); } to { rotate: var(--a, 4deg); } }
+.cosmic-writhe { animation: cosmic-writhe 1.8s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes cosmic-writhe { from { rotate: -9deg; } to { rotate: 7deg; } }
+.cosmic-sway { animation: bio-sway 2.6s ease-in-out var(--d, 0s) infinite alternate; }
+.cosmic-blink { animation: cosmic-blink 5.2s linear var(--d, 0s) infinite; }
+@keyframes cosmic-blink { 0%, 90%, 100% { scale: 1 1; } 93% { scale: 1 0.06; } 96% { scale: 1 1; } }
+.cosmic-look { animation: cosmic-look 7s ease-in-out var(--d, 0s) infinite; }
+@keyframes cosmic-look { 0%, 28%, 100% { translate: 0 0; } 36%, 56% { translate: var(--dx) 0; } 66%, 88% { translate: calc(var(--dx) * -1) 0; } }
+.cosmic-open { animation: cosmic-open 0.8s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+@keyframes cosmic-open { from { scale: 1 0.05; } }
+.cosmic-twinkle { animation: cosmic-twinkle var(--t, 2.6s) ease-in-out var(--d, 0s) infinite; }
+@keyframes cosmic-twinkle { 50% { opacity: 0.15; } }
+.cosmic-chroma { animation: cosmic-chroma var(--t, 3s) ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes cosmic-chroma { to { opacity: 0.08; } }
+.cosmic-spin { animation: cosmic-spin var(--t, 12s) linear infinite; }
+@keyframes cosmic-spin { to { rotate: 360deg; } }
+.cosmic-breathe { animation: cosmic-breathe var(--t, 3.2s) ease-in-out infinite; }
+@keyframes cosmic-breathe { 50% { scale: 1.03 1.05; } }
+.cosmic-gill { animation: cosmic-gill 2.2s ease-in-out var(--d, 0s) infinite; }
+@keyframes cosmic-gill { 0%, 100% { scale: 1 1; } 50% { scale: 1 0.3; } }
+.cosmic-aura { opacity: 0; animation: cosmic-aura 4.8s ease-out var(--d, 0s) infinite; }
+@keyframes cosmic-aura { 0% { opacity: 0.9; scale: 0.5; } 100% { opacity: 0; scale: 1.9; } }
+.cosmic-drip { opacity: 0; animation: bio-drip 2.4s ease-in var(--d, 0s) infinite; }
+.cosmic-jet { opacity: 0; animation: bio-jet 1.1s cubic-bezier(0.3, 0.5, 0.7, 1) var(--d, 0s) infinite; }
+.cosmic-mote { opacity: 0; animation: cosmic-mote 3s ease-out var(--d, 0s) infinite; }
+@keyframes cosmic-mote { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: var(--dx, 0) -34px; } }
+.cosmic-reek { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cosmic-reek 2.7s ease-out var(--d, 0s) infinite; }
+@keyframes cosmic-reek { 0% { opacity: 0; scale: 0.5; translate: 0 0; } 25% { opacity: 0.6; } 100% { opacity: 0; scale: 2.4; translate: var(--dx) var(--dy); } }
+.cosmic-flake { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cosmic-flake 3s ease-out var(--d, 0s) infinite; }
+@keyframes cosmic-flake { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 15% { opacity: 0.9; } 100% { opacity: 0; translate: var(--dx) -26px; rotate: var(--turn); } }
+.cosmic-whisper { opacity: 0; animation: cosmic-whisper 6s ease-in-out var(--d, 0s) infinite; }
+@keyframes cosmic-whisper { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 0.8; } 100% { opacity: 0; translate: 6px -44px; } }
+.cosmic-bob { animation: cosmic-bob 2.4s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes cosmic-bob { from { translate: 0 -1.5px; } to { translate: 0 1.5px; } }
+/* Golpes e ataques: os pedaços voam e somem; o que surge num atraso só aparece nele (opacidade 0 fora da animação). */
+.cosmic-strike { opacity: 0; animation: bio-strike 0.8s ease-out; }
+.cosmic-spark { opacity: 0; animation: bio-spark 0.8s ease-out; }
+.cosmic-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: bio-ring 0.6s ease-out; }
+.cosmic-fling { opacity: 0; animation: bio-fling 1.1s cubic-bezier(0.2, 0.6, 0.6, 1); }
+.cosmic-arc { opacity: 0; animation: bio-arc 0.5s steps(1); }
+.cosmic-star { opacity: 0; animation: cosmic-star 0.7s ease-out; }
+@keyframes cosmic-star { 0% { opacity: 1; scale: 0; rotate: 0deg; } 40% { opacity: 1; scale: 1.4; } 100% { opacity: 0; scale: 0.2; rotate: 90deg; } }
+.cosmic-ink { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cosmic-ink 1.6s ease-out; }
+@keyframes cosmic-ink { 0% { opacity: 0.85; scale: 0.3; translate: 0 0; } 100% { opacity: 0; scale: 2.6; translate: var(--dx) var(--dy); } }
+.cosmic-psy { opacity: 0; animation: cosmic-psy 1.2s ease-out; }
+@keyframes cosmic-psy { 0% { opacity: 0.9; scale: 0.4; } 100% { opacity: 0; scale: 3.6 2.6; } }
+.cosmic-erupt { scale: 1 0; animation: cosmic-erupt 1.4s cubic-bezier(0.3, 1.2, 0.6, 1); }
+@keyframes cosmic-erupt { 0% { scale: 1 0; } 25% { scale: 1 1.08; } 70% { scale: 1 1; } 100% { scale: 1 0; } }
+.cosmic-roll { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cosmic-roll 1.4s ease-out; }
+@keyframes cosmic-roll { 0% { opacity: 0.5; scale: 0.4; translate: 0 0; } 100% { opacity: 0; scale: 2.2; translate: var(--dx) var(--dy); } }
+.cosmic-call { opacity: 0; animation: cosmic-call 1.2s ease-out; }
+@keyframes cosmic-call { 0% { opacity: 1; scale: 0.6; translate: 0 0; } 100% { opacity: 0; scale: 1.8; translate: var(--dx) var(--dy); } }
+/* Derrotado: a bexiga estoura (a nuvem, o clarão, a onda), a poça do vazio se abre, as estrelas sobem e o mar o cobre. */
+.cosmic-pool { transform-box: fill-box; transform-origin: center; animation: bio-pool 3s ease-out backwards; }
+.cosmic-rise { opacity: 0; animation: cosmic-rise 4s ease-out var(--d, 0s) infinite; }
+@keyframes cosmic-rise { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: 0 -120px; } }
+.cosmic-cloud { transform-box: fill-box; transform-origin: center; animation: cosmic-cloud 4s ease-out var(--d, 0s) both; }
+@keyframes cosmic-cloud { 0% { opacity: 0; scale: 0.3; } 20% { opacity: 0.9; } 100% { opacity: 0.25; scale: 2.2; translate: 0 -30px; } }
+.cosmic-pop, .cosmic-shock { transform-box: fill-box; transform-origin: center; opacity: 0; }
+.cosmic-pop { animation: cosmic-pop 1s ease-out; }
+@keyframes cosmic-pop { 0% { opacity: 1; scale: 0.2; } 100% { opacity: 0; scale: 3; } }
+.cosmic-shock { animation: cosmic-shock 1.2s ease-out; }
+@keyframes cosmic-shock { 0% { opacity: 0.9; scale: 0.2; } 100% { opacity: 0; scale: 2.4; } }
+.cosmic-flood { animation: cosmic-flood 6s ease-in-out 0.8s backwards; }
+@keyframes cosmic-flood { from { translate: 0 40px; } }
+.cosmic-bubble { opacity: 0; animation: cosmic-bubble 3s ease-in var(--d, 0s) infinite; }
+@keyframes cosmic-bubble { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 0.7; } 100% { opacity: 0; translate: 0 -40px; } }
+
+/*
+ * A isca: o pântano com o ídolo (Bayou). O fogo tremula e solta faíscas, os cultistas dançam, a barba-de-velho e as
+ * lanternas balançam, a névoa corre, a água ondula; na fase 2 tudo treme, as estrelas se juntam em fila e a luz desce.
+ * Ao acordar (bayou-wake), em 5,2 s: os olhos do ídolo dão o clarão e tudo treme (0–0,8 s), o ídolo some num clarão
+ * verde e as lascas voam (0,85 s), as fendas do sonho rasgam o ar (1–1,5 s), os tentáculos brotam dos cacos e os fios
+ * de muco esticam até o corpo, os cultistas fogem e o pântano se apaga (1,5–3,1 s), mostrando R'lyeh; por fim os anéis
+ * do urro (--roar).
+ */
+.bayou-wake .bayou-fade { animation: bayou-fade 1.6s ease-in 1.5s forwards; }
+@keyframes bayou-fade { to { opacity: 0; } }
+.bayou-sleep .bayou-fade { animation: barrow-in 1s ease-out backwards; }
+.bayou-quake { animation: bio-tremor 2.2s linear infinite; }
+.bayou-quake.hard { animation: barrow-shake 0.12s linear 12; }
+.bayou-wake .bayou-idol { animation: bayou-gone 0s linear 0.85s forwards; }
+@keyframes bayou-gone { to { opacity: 0; } }
+.bayou-wake .bayou-cultist { animation: bayou-flee 1.8s ease-in calc(1s + var(--d, 0s)) forwards; }
+@keyframes bayou-flee { 15% { translate: 0 -3px; } 100% { opacity: 0; translate: var(--dx) 0; } }
+.bayou-crack-in { animation: barrow-in 0.9s ease-out backwards; }
+.bayou-flare, .bayou-flash, .bayou-shock { transform-box: fill-box; transform-origin: center; opacity: 0; }
+.bayou-flare { animation: bayou-flare 0.9s ease-in; }
+@keyframes bayou-flare { 0% { opacity: 0; scale: 0.4; } 40% { opacity: 1; scale: 1.2; } 70% { opacity: 0.8; scale: 1; } 100% { opacity: 0; scale: 2; } }
+.bayou-flash { animation: bayou-flash 1s ease-out 0.85s; }
+@keyframes bayou-flash { 0% { opacity: 1; scale: 0.2; } 100% { opacity: 0; scale: 1.4; } }
+.bayou-shock { animation: bayou-shock 1.1s ease-out 0.85s; }
+@keyframes bayou-shock { 0% { opacity: 0.9; scale: 0.1; } 100% { opacity: 0; scale: 3; } }
+.bayou-shard { opacity: 0; animation: bayou-shard 1.4s cubic-bezier(0.2, 0.6, 0.6, 1) var(--d); }
+@keyframes bayou-shard { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 80% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--turn); } }
+.bayou-sprout { opacity: 0; animation: bayou-sprout 1.4s ease-in-out 0.9s; }
+@keyframes bayou-sprout { 0% { opacity: 1; scale: 0.1; } 30% { opacity: 1; scale: 1.25; } 60% { scale: 1; } 100% { opacity: 0; scale: 0.2; } }
+.bayou-tether { opacity: 0; animation: bayou-tether 1.2s ease-out var(--d); }
+@keyframes bayou-tether { 0% { opacity: 1; scale: 0.1; } 50% { scale: 1; } 85% { opacity: 1; } 100% { opacity: 0; scale: 1.05; } }
+.bayou-splat { opacity: 0; animation: bayou-splat 1.6s ease-out var(--d); }
+@keyframes bayou-splat { 0% { opacity: 0.9; scale: 0.2; } 30% { scale: 1.2; } 100% { opacity: 0; scale: 1; translate: 0 10px; } }
+.bayou-tear { scale: 1 0; animation: bayou-tear 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) var(--d) forwards; }
+@keyframes bayou-tear { to { scale: 1 1; } }
+.cosmic-psy.roar { animation-duration: 1.4s; }
+.bayou-glow { animation: bayou-glow 0.45s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes bayou-glow { to { opacity: 0.7; } }
+.bayou-flame { animation: bayou-flame var(--t, 0.6s) ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes bayou-flame { 0% { scale: 1 1; } 50% { scale: 0.9 1.15; } 100% { scale: 1.05 0.9; } }
+.bayou-ember { opacity: 0; animation: bayou-ember 2.4s ease-out var(--d, 0s) infinite; }
+@keyframes bayou-ember { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) -60px; } }
+.bayou-smoke { transform-box: fill-box; transform-origin: center; opacity: 0; animation: bayou-smoke 4s linear var(--d, 0s) infinite; }
+@keyframes bayou-smoke { 0% { opacity: 0.4; scale: 0.5; translate: 0 0; } 100% { opacity: 0; scale: 3; translate: 10px -50px; } }
+.bayou-dance { animation: bayou-dance 0.9s ease-in-out var(--d, 0s) infinite; }
+@keyframes bayou-dance { 0%, 100% { translate: 0 0; rotate: calc(var(--a) * -1); } 50% { translate: 0 -4px; rotate: var(--a); } }
+.bayou-moss { animation: bayou-moss 4s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes bayou-moss { from { rotate: -3deg; } to { rotate: 3deg; } }
+.bayou-ripple { animation: bayou-ripple 3s ease-in-out var(--d, 0s) infinite; }
+@keyframes bayou-ripple { 50% { scale: 1.4 1; } }
+.bayou-glint { opacity: 0; animation: bayou-glint 3.2s ease-in-out infinite; }
+@keyframes bayou-glint { 50% { opacity: 0.5; } }
+.bayou-stare { animation: bayou-stare 1.6s ease-in-out infinite alternate; }
+@keyframes bayou-stare { to { opacity: 0.55; } }
+.bayou-beam { animation: bayou-beam 2.4s ease-in-out infinite alternate; }
+@keyframes bayou-beam { to { opacity: 0.5; } }
+.bayou-gather { animation: bayou-gather 2.4s ease-out var(--d, 0s) backwards; }
+@keyframes bayou-gather { from { translate: var(--dx) var(--dy); opacity: 0.4; } }
+.bayou-swing { animation: bayou-swing 2.6s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes bayou-swing { from { rotate: -6deg; } to { rotate: 6deg; } }
+.bayou-wisp { animation: bayou-wisp 6s ease-in-out var(--d, 0s) infinite; }
+@keyframes bayou-wisp { 0%, 100% { opacity: 0.3; translate: 0 0; } 50% { opacity: 0.9; translate: 16px -8px; } }
+.bayou-rise { animation: bayou-rise 2s ease-out var(--d, 0s) backwards; }
+@keyframes bayou-rise { from { opacity: 0; translate: 0 24px; } }
+.bayou-drift { animation: bayou-drift 14s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes bayou-drift { to { translate: 60px 0; } }
+.bayou-firefly { opacity: 0; animation: bayou-firefly 4s ease-in-out var(--d, 0s) infinite; }
+@keyframes bayou-firefly { 0%, 100% { opacity: 0; translate: 0 0; } 30%, 70% { opacity: 1; } 50% { opacity: 0.2; translate: 10px -6px; } }
+.bayou-beat { animation: bayou-beat 0.6s ease-out infinite; }
+@keyframes bayou-beat { 0%, 100% { scale: 1; } 10% { scale: 1.1 1.5; } }
+.bayou-drum { animation: bayou-drum 0.6s ease-in-out infinite; }
+@keyframes bayou-drum { 0%, 100% { rotate: -20deg; } 10% { rotate: 12deg; } }
+.bayou-lurk { animation: bayou-lurk 3s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes bayou-lurk { to { translate: 0 1px; } }
+.bayou-shot { opacity: 0; animation: bayou-shot 2.6s steps(1) var(--d, 0s) infinite; }
+@keyframes bayou-shot { 0%, 3% { opacity: 1; } 4%, 100% { opacity: 0; } }
+.bayou-chant { opacity: 0; animation: bayou-chant 3.4s ease-in var(--d, 0s) infinite; }
+@keyframes bayou-chant { 0% { opacity: 0; translate: 0 0; } 25% { opacity: 0.9; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.bayou-gas { transform-box: fill-box; transform-origin: center; opacity: 0; animation: bayou-gas 3.4s ease-out var(--d, 0s) infinite; }
+@keyframes bayou-gas { 0% { opacity: 0; scale: 0.4; } 50% { opacity: 0.7; } 100% { opacity: 0; scale: 1.6; } }
+.bayou-fly { animation: bayou-fly 3s ease-in forwards; }
+@keyframes bayou-fly { to { opacity: 0; translate: -220px -120px; scale: 0.6; } }
+.bayou-swell { animation: bayou-swell 2.6s ease-in-out infinite alternate; }
+@keyframes bayou-swell { to { scale: 1.1 1.8; } }
+.bayou-wave { opacity: 0; animation: bayou-wave 3.6s ease-out var(--d, 0s) infinite; }
+@keyframes bayou-wave { 0% { opacity: 0.7; scale: 0.6; } 100% { opacity: 0; scale: 1.8; } }
+
+/*
+ * R'lyeh (Rlyeh.tsx), o cenário do dragão cósmico. O que cai num degrau entra com o tranco (rlyeh-fall-in) ou tomba da
+ * pose em pé até a caída, que o style já guarda (rlyeh-collapse, rlyeh-topple, rlyeh-twist); o iate chega mais perto
+ * a cada degrau (rlyeh-move) e foge na derrota; ao acordar (rlyeh-wake), a porta estoura em luz depois que o pântano
+ * se apaga; na derrota a cidade afunda (rlyeh-sink).
+ */
+.rlyeh-fall-in, .rlyeh-glow-in { animation: barrow-in 1.2s ease-out backwards; }
+.rlyeh-gutter { animation: barrow-in 1.6s ease-in backwards; }
+.rlyeh-fade { transition: opacity 1.2s ease; }
+.rlyeh-twinkle { animation: cosmic-twinkle 2.8s ease-in-out var(--d, 0s) infinite; }
+.rlyeh-throb { animation: rlyeh-throb 2.6s ease-in-out var(--d, 0s) infinite; }
+@keyframes rlyeh-throb { 50% { opacity: 0.25; } }
+.rlyeh-drift { animation: rlyeh-drift 18s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes rlyeh-drift { to { translate: 24px -4px; } }
+.rlyeh-aurora { transform-box: fill-box; transform-origin: 50% 0; animation: rlyeh-aurora 7s ease-in-out var(--d, 0s) infinite; }
+@keyframes rlyeh-aurora { 50% { opacity: 0.55; scale: 1 1.12; } }
+.rlyeh-astray { animation: rlyeh-astray 2.4s ease-in-out backwards; }
+@keyframes rlyeh-astray { from { translate: 0 0; } }
+.rlyeh-move { transition: translate 2.4s ease-in-out, scale 2.4s ease-in-out; }
+.rlyeh-flee { animation: rlyeh-flee 7s ease-in forwards; }
+@keyframes rlyeh-flee { to { opacity: 0; translate: 740px 182px; } }
+.rlyeh-rock { animation: rlyeh-rock 3.2s ease-in-out infinite alternate; }
+@keyframes rlyeh-rock { from { rotate: -1.5deg; translate: 0 0.6px; } to { rotate: 1.5deg; translate: 0 -0.6px; } }
+.rlyeh-smoke { transform-box: fill-box; transform-origin: center; opacity: 0; animation: rlyeh-smoke 3.3s ease-out var(--d, 0s) infinite; }
+@keyframes rlyeh-smoke { 0% { opacity: 0.6; scale: 0.5; translate: 0 0; } 100% { opacity: 0; scale: 2.6; translate: -10px -30px; } }
+.rlyeh-bubble { opacity: 0; animation: rlyeh-bubble 3s ease-out var(--d, 0s) infinite; }
+@keyframes rlyeh-bubble { 0% { opacity: 0; translate: 0 0; } 40% { opacity: 0.8; } 100% { opacity: 0; translate: 0 -6px; } }
+.rlyeh-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: rlyeh-ring 3s ease-out var(--d, 0s) infinite; }
+@keyframes rlyeh-ring { 0% { opacity: 0.8; scale: 0.3; } 100% { opacity: 0; scale: 2; } }
+.rlyeh-rise { animation: rlyeh-rise 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+@keyframes rlyeh-rise { from { scale: 1 0.05; } }
+.rlyeh-sway { animation: rlyeh-sway 3.6s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes rlyeh-sway { from { rotate: calc(var(--a, 4deg) * -1); } to { rotate: var(--a, 4deg); } }
+.rlyeh-sift { opacity: 0; animation: rlyeh-sift 2s ease-in var(--d, 0s) infinite; }
+@keyframes rlyeh-sift { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 var(--fall); } }
+.rlyeh-scatter { animation: rlyeh-scatter 2.4s ease-in forwards; }
+@keyframes rlyeh-scatter { to { opacity: 0; translate: -260px -90px; } }
+.rlyeh-wheel { animation: rlyeh-wheel 10s ease-in-out var(--d, 0s) infinite; }
+@keyframes rlyeh-wheel { 0%, 100% { translate: 0 0; } 25% { translate: 30px -8px; } 50% { translate: 0 -14px; } 75% { translate: -30px -6px; } }
+.rlyeh-collapse { animation: rlyeh-collapse 1.4s ease-in backwards; }
+@keyframes rlyeh-collapse { from { rotate: 0deg; translate: 0 0; } }
+.rlyeh-topple { animation: rlyeh-topple 1.2s ease-in backwards; }
+@keyframes rlyeh-topple { from { rotate: 0deg; } }
+.rlyeh-twist { animation: rlyeh-twist 1.4s ease-in-out backwards; }
+@keyframes rlyeh-twist { from { rotate: 0deg; } }
+.rlyeh-splash { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: rlyeh-splash 1.2s ease-out 0.6s; }
+@keyframes rlyeh-splash { 0% { opacity: 0.8; scale: 0.3 0.2; } 100% { opacity: 0; scale: 1.4 2; } }
+.rlyeh-sink { animation: rlyeh-sink 6s ease-in 0.6s forwards; }
+.rlyeh-sink.deep { animation-name: rlyeh-sink-deep; animation-duration: 7s; }
+@keyframes rlyeh-sink { to { translate: 0 60px; } }
+@keyframes rlyeh-sink-deep { to { translate: 0 120px; } }
+.rlyeh-burst-open { animation: barrow-in 1s ease-out 1.6s backwards; }
+.rlyeh-swing { animation: rlyeh-swing 1.2s cubic-bezier(0.3, 1.4, 0.5, 1) 1.6s backwards; }
+@keyframes rlyeh-swing { from { scale: 1 1.9; } }
+.rlyeh-reek { transform-box: fill-box; transform-origin: center; opacity: 0; animation: rlyeh-reek 3.2s ease-out var(--d, 0s) infinite; }
+@keyframes rlyeh-reek { 0% { opacity: 0; scale: 0.5; translate: 0 0; } 40% { opacity: 0.25; } 100% { opacity: 0; scale: 2.4; translate: 0 -40px; } }
+.rlyeh-wash { animation: rlyeh-wash 4.4s ease-in-out var(--d, 0s) infinite; }
+@keyframes rlyeh-wash { 0% { opacity: 0; translate: 0 4px; } 40% { opacity: 1; } 100% { opacity: 0; translate: -20px -2px; } }
+.rlyeh-scuttle { animation: rlyeh-scuttle 5s ease-in-out var(--d, 0s) infinite; }
+@keyframes rlyeh-scuttle { 0%, 100% { translate: 0 0; } 50% { translate: var(--dx) 0; } }
+.rlyeh-drop { transform-box: fill-box; transform-origin: center; animation: rlyeh-drop 0.9s cubic-bezier(0.55, 0, 1, 0.45) forwards; }
+@keyframes rlyeh-drop { 99% { opacity: 1; } 100% { opacity: 0; translate: 0 300px; rotate: var(--turn); } }
+.rlyeh-puff { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: rlyeh-puff 1.2s ease-out 0.85s; }
+@keyframes rlyeh-puff { 0% { opacity: 0.8; scale: 0.3 0.4; } 100% { opacity: 0; scale: 1.6 2; } }
+.rlyeh-mist { animation: rlyeh-mist 16s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes rlyeh-mist { from { translate: -30px 0; } to { translate: 30px 0; } }
+.rlyeh-mote { opacity: 0; animation: rlyeh-mote 6s ease-out var(--d, 0s) infinite; }
+@keyframes rlyeh-mote { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 0.8; } 100% { opacity: 0; translate: 6px -60px; } }
+.rlyeh-door-flash, .rlyeh-shock { transform-box: fill-box; transform-origin: center; opacity: 0; }
+.rlyeh-door-flash { animation: rlyeh-door-flash 1.2s ease-out; }
+@keyframes rlyeh-door-flash { 0% { opacity: 1; scale: 0.3; } 100% { opacity: 0; scale: 1.6; } }
+.rlyeh-shock { animation: bayou-shock 1.2s ease-out; }
+.rlyeh-spew { opacity: 0; animation: rlyeh-spew 1.4s ease-out var(--d, 0s); }
+@keyframes rlyeh-spew { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.rlyeh-wake :is(.rlyeh-door-flash, .rlyeh-shock) { animation-delay: 1.8s; }
+.rlyeh-wake .rlyeh-spew { animation-delay: calc(1.8s + var(--d, 0s)); }
+.rlyeh-gas { transform-box: fill-box; transform-origin: center; opacity: 0; animation: rlyeh-gas 3.6s ease-out var(--d, 0s) infinite; }
+@keyframes rlyeh-gas { 0% { opacity: 0; scale: 0.4; translate: 0 0; } 30% { opacity: 0.7; } 100% { opacity: 0; scale: 2.2; translate: var(--dx) -36px; } }
+.rlyeh-anemone { transform-box: fill-box; transform-origin: 50% 100%; animation: rlyeh-anemone 3s ease-in-out var(--d, 0s) infinite; }
+@keyframes rlyeh-anemone { 50% { scale: 1.1 0.9; } }
+.rlyeh-spray { transform-box: fill-box; transform-origin: center; opacity: 0; animation: rlyeh-spray 2.2s ease-out var(--d, 0s) infinite; }
+@keyframes rlyeh-spray { 0% { opacity: 0.7; scale: 0.4; translate: 0 0; } 100% { opacity: 0; scale: 2; translate: 0 var(--dy); } }
+.rlyeh-whirl { transform-box: fill-box; transform-origin: center; animation: rlyeh-whirl 3s linear var(--d, 0s) infinite; }
+@keyframes rlyeh-whirl { from { opacity: 0.2; scale: 1.2; } to { opacity: 0.9; scale: 0.2; } }
+.rlyeh-run { animation: rlyeh-run 0.4s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes rlyeh-run { to { translate: 0 -0.8px; } }
+.rlyeh-legs { transform-box: fill-box; transform-origin: 50% 0; animation: rlyeh-legs 0.4s ease-in-out infinite alternate; }
+@keyframes rlyeh-legs { to { scale: -1 1; } }
+.rlyeh-blink { animation: cosmic-blink 5s linear var(--d, 0s) infinite; }
+.rlyeh-glisten { opacity: 0; animation: rlyeh-glisten 5s ease-in-out var(--d, 0s) infinite; }
+@keyframes rlyeh-glisten { 50% { opacity: 0.8; } }
+.rlyeh-break { animation: rlyeh-break 3.6s ease-in-out var(--d, 0s) infinite; }
+@keyframes rlyeh-break { 0% { opacity: 0; translate: 0 -6px; } 40% { opacity: 1; } 100% { opacity: 0; translate: -10px 4px; } }
+.rlyeh-plankton { animation: rlyeh-plankton 4s ease-in-out var(--d, 0s) infinite; }
+@keyframes rlyeh-plankton { 0%, 100% { opacity: 0.2; translate: 0 0; } 50% { opacity: 1; translate: 4px -3px; } }
+.rlyeh-meteor { stroke-dasharray: 0.3 1.3; stroke-dashoffset: 0.3; animation: rlyeh-meteor 1.2s ease-in forwards; }
+@keyframes rlyeh-meteor { to { stroke-dashoffset: -1; } }
+@media (prefers-reduced-motion: reduce) {
+  .cosmic-lair *, .cosmic-lair { animation: none !important; }
+}
