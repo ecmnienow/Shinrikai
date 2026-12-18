@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { add, noise, num, polar, pt, samples, type Pt } from './art'
+import { add, noise, num, polar, pt, samples, steadyLoops, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 /**
@@ -361,7 +361,7 @@ export function JorenFalls({ s, lure, event }: { s: number; lure: boolean; event
         <path d="M206 288L198 296M206 288L206 298M206 288L214 296" stroke="#9A7E4E" strokeWidth={0.4} />
         <text className="joren-voice" x="186" y="104" fill="#F4ECD0" fontSize="12" writingMode="vertical-rl" fontFamily="serif" filter="url(#joren-soft)">かしこい、かしこい</text>
 
-        <g key={event?.id} className={event ? `joren-${event.kind}` : undefined}>
+        <g key={event?.id} ref={steadyLoops} className={event ? `joren-${event.kind}` : undefined}>
           <g className="joren-web" fill="none" stroke="#EEDDAE" strokeWidth={0.5}>
             {WEBS.map(([x, y, r], k) => <path key={x} d={orb([x, y], r, torn(k) || dawn)} opacity={dawn ? 0.5 : 0.75} />)}
             {WEBS.map(([x, y], k) => <circle key={x} className="joro-dew" cx={x + 6} cy={y - 8} r="1.1" fill="#FFFDF2" stroke="none" style={{ animationDelay: `${-k}s` }} />)}

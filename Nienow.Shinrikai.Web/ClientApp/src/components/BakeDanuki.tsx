@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { angleOf, capsule, curveOf, DefsScope, ellipse, fringe, furStrokes, ik, num, pathOf, pt, scoped, STILL, useDef, useScope, type Pt, type Shape } from './art'
+import { angleOf, capsule, curveOf, DefsScope, ellipse, fringe, furStrokes, ik, num, pathOf, pt, scoped, STILL, useDef, useScope, steadyLoops, type Pt, type Shape } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Shojoji } from './Shojoji'
 
@@ -169,7 +169,7 @@ function Kettle({ entry, event }: { entry: KettleEntry; event: DragonEvent | nul
         <ellipse className="bake-coal" cx="338" cy="271" rx="30" ry="2.6" fill="#E85A1E" opacity={0.85} />
       </g>
       <g className="bake-pot">
-        <g key={event?.id} className={event ? `kettle-${event.kind}` : undefined}>
+        <g key={event?.id} ref={steadyLoops} className={event ? `kettle-${event.kind}` : undefined}>
           <g className="bake-kettle-body">
             {entry === 'still' && (
               <g className="bake-peek">
@@ -559,7 +559,7 @@ export function BakeDanuki({ hp, max, event }: { hp: number; max: number; event:
                 <ellipse cx={s === 4 ? 360 : 352} cy="300" rx={s === 4 ? 130 : 90} ry="6" fill="#161313" opacity={0.3} filter={def.url('bake-soft-shadow')} />
                 {s === 4 && <g className="bake-roll" style={{ '--fx': '78px' } as CSSProperties}><g transform="translate(330 296) scale(1 .22)">{hat}</g></g>}
 
-                <g key={event?.id} className={event?.kind}>
+                <g key={event?.id} ref={steadyLoops} className={event?.kind}>
                   <g className="bake-pose">
                     <g className="bake-tail">
                       <path d={TAIL_FRINGE.band} fill={fur} />

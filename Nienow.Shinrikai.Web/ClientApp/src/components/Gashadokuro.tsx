@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import { add, angleOf, dist, ik, noise, num, polar, pt, samples, STILL, wrap, type Pt } from './art'
+import { add, angleOf, dist, ik, noise, num, polar, pt, samples, STILL, wrap, steadyLoops, type Pt } from './art'
 import { useTurnOn } from './BakeDanuki'
 import { stageOf, type DragonEvent } from './Dragon'
 import { SomaPalace } from './SomaPalace'
@@ -886,7 +886,7 @@ export function Gashadokuro({ hp, max, event }: { hp: number; max: number; event
               </g>
             ))}
 
-            <g key={event?.id} className={event?.kind}>
+            <g key={event?.id} ref={steadyLoops} className={event?.kind}>
               {/* Do fundo para a frente: braço de lá, costelas de lá, coluna, costelas de cá, crânio, escápula e braço de cá. */}
               <Spine rig={rig} upto={SHOULDER} draw={(k) => k === SHOULDER && <ArmBones rig={rig} side={1} s={s} fill={far} />} />
               <Spine rig={rig} upto={TOP} draw={(k) => RIBS[k] > 0 && !lost(`farRib:${k}`, s) && <Rib rig={rig} k={k} far fill={far} broken={false} />} />

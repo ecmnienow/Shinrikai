@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { add, angleOf, at, capsule, frame, noise, num, polar, pt, samples, STILL, type Pt } from './art'
+import { add, angleOf, at, capsule, frame, noise, num, polar, pt, samples, STILL, steadyLoops, type Pt } from './art'
 import { useTurnOn } from './BakeDanuki'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Oeyama } from './Oeyama'
@@ -1062,8 +1062,8 @@ export function Oni({ hp, max, event }: { hp: number; max: number; event: Dragon
       )}
       {s === 4 && <g transform={`translate(32 ${GROUND - 4}) rotate(${186 - CLUB_DIR}) translate(${-GRIP[0]} ${-GRIP[1]})`}><Club s={s} /></g>}
 
-      <g key={`${s}-${event?.id}`} className={event?.kind}>
-        <g key={slam} className={slam > 0 && s < 3 ? 'slam' : undefined}>
+      <g key={`${s}-${event?.id}`} ref={steadyLoops} className={event?.kind}>
+        <g key={slam} ref={steadyLoops} className={slam > 0 && s < 3 ? 'slam' : undefined}>
           {s === 2 && g && DRAG_DUST.map(({ cx, r, delay }) => (
             <circle key={cx} className="oni-drag-dust" cx={cx} cy={GROUND - r} r={r} fill="url(#oni-dust)" opacity={0}>
               <animate attributeName="opacity" values="0;0.8;0" dur={dur} begin={`${delay * CYCLE[s]}s`} repeatCount="indefinite" />

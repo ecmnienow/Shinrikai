@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { noise, num, samples, type Pt } from './art'
+import { noise, num, samples, steadyLoops, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 // Cenário do gashadokuro: o Sōma no Furudairi, o palácio em ruínas em Sōma, Shimōsa (lenda em lore.ts).
@@ -408,7 +408,7 @@ export function SomaPalace({ s, lure, event }: { s: number; lure: boolean; event
         {SUSUKI.map(([x, y, seed]) => <Susuki key={seed} x={x} y={y} seed={seed} />)}
 
         <Toad croak={attack && fall < 4} />
-        <g key={event?.id} className={event ? `soma-${event.kind}` : undefined}>
+        <g key={event?.id} ref={steadyLoops} className={event ? `soma-${event.kind}` : undefined}>
           <Takiyasha s={fall} glow={[1, 0.8, 0.6, 0.4, 0][fall]} />
         </g>
 

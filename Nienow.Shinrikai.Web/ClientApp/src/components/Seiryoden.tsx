@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { noise, num, samples } from './art'
+import { noise, num, samples, steadyLoops } from './art'
 import type { DragonEvent } from './Dragon'
 
 // Cenário do Nue (lenda em lore.ts): o pátio do palácio imperial numa noite de nuvens. Ao fundo, as colinas de
@@ -696,7 +696,7 @@ export function Seiryoden({ stage, lure, reveal, event }: { stage: number; lure:
         ))}
         {/* O nobre, a dama da corte e o guarda com o arco esperam a hora do boi nos corredores; encolhem-se no ataque, o
             guarda ergue o arco quando o Nue é ferido, e no fim os três se curvam ao imperador. */}
-        <g key={`court${event?.id}`} className={event ? `seiryoden-${event.kind}` : undefined}>
+        <g key={`court${event?.id}`} ref={steadyLoops} className={event ? `seiryoden-${event.kind}` : undefined}>
           <Lady x={96} bow={cured} afraid={wither >= 2 && !cured} />
           <Noble x={34} bow={cured} />
           <Guard x={526} bow={cured} />
@@ -739,7 +739,7 @@ export function Seiryoden({ stage, lure, reveal, event }: { stage: number; lure:
         ))}
         {/* O quarto do imperador: a lamparina por trás da sudare enfraquece a cada faixa e quase apaga no ataque,
             levando junto as sombras, que só existem contra ela. */}
-        <g key={`room${event?.id}`} className={event ? `seiryoden-${event.kind}` : undefined}>
+        <g key={`room${event?.id}`} ref={steadyLoops} className={event ? `seiryoden-${event.kind}` : undefined}>
           <g className="seiryoden-room" style={{ '--room': room } as CSSProperties}>
             <path d="M308 186h64v30h-64Z" fill="url(#seiryoden-sudare)" />
             <Emperor cured={cured} />
@@ -758,7 +758,7 @@ export function Seiryoden({ stage, lure, reveal, event }: { stage: number; lure:
           </g>
         ))}
         {PILLARS.map((x) => <path key={x} d={`M${x} 176V219`} stroke="#3A2E30" strokeWidth={4} />)}
-        <g key={`ofuda${event?.id}`} className={event ? `seiryoden-${event.kind}` : undefined}>
+        <g key={`ofuda${event?.id}`} ref={steadyLoops} className={event ? `seiryoden-${event.kind}` : undefined}>
           {PILLARS.map((x, k) => <Ofuda key={x} x={x} burnt={BURN_ORDER.indexOf(k) < wither * 3} />)}
         </g>
         {ASH.slice(0, wither * 4).map(([x, y, dx], k) => (
@@ -774,7 +774,7 @@ export function Seiryoden({ stage, lure, reveal, event }: { stage: number; lure:
             meio de cada vão, que o vento do ataque sacode como os ofuda. */}
         <path d={ROPE} fill="none" stroke="#8A7A58" strokeWidth={1.6} />
         <path d={ROPE} fill="none" stroke="#3A2E20" strokeWidth={1.6} strokeDasharray="0.8 1.2" />
-        <g key={`rope${event?.id}`} className={event ? `seiryoden-${event.kind}` : undefined}>
+        <g key={`rope${event?.id}`} ref={steadyLoops} className={event ? `seiryoden-${event.kind}` : undefined}>
           {PILLARS.slice(0, -1).map((x) => (
             <path key={x} className="seiryoden-ofuda" d={`M${x + 17.5} 182.6h-1.6v2h1.4v2h-1.6v2h1.4v1.6 M${x + 17.5} 182.6h1.6v2h-1.4v2h1.6v2h-1.4v1.6`}
               fill="none" stroke="#F2EEE2" strokeWidth={0.7} strokeLinejoin="round" style={{ '--i': x } as CSSProperties} />
@@ -893,7 +893,7 @@ export function Seiryoden({ stage, lure, reveal, event }: { stage: number; lure:
             volta depois. */}
         <path d="M622 166Q626 158 633 152" fill="none" stroke="#2A1E1A" strokeWidth={1} strokeLinecap="round" />
         <path d="M626 158.6q-3 -2 -5 -1q2 2 5 1Z M629 155.6q1 -3.4 3.4 -4q-.4 2.6 -3.4 4Z" fill="#1E3424" />
-        <g key={`thrush${event?.id}`} className={event ? `seiryoden-${event.kind}` : undefined}>
+        <g key={`thrush${event?.id}`} ref={steadyLoops} className={event ? `seiryoden-${event.kind}` : undefined}>
           <g transform="translate(631 150.6) scale(0.42)">
             <g className="seiryoden-thrush">
               <path d="M-6 3l-6 3l1 1.6l6 -2" fill="#3A2A18" />
@@ -961,7 +961,7 @@ export function Seiryoden({ stage, lure, reveal, event }: { stage: number; lure:
           </g>
         ))}
         {/* Uma rã (kawazu, o bicho da primavera) na ponta da laje, inflando o papo; pula para longe quando o Nue ataca. */}
-        <g key={`frog${event?.id}`} className={event ? `seiryoden-${event.kind}` : undefined}>
+        <g key={`frog${event?.id}`} ref={steadyLoops} className={event ? `seiryoden-${event.kind}` : undefined}>
           <g className="seiryoden-frog">
             <path d="M351 251q0 -3 3 -3.2q3 .2 3 3.2Z" fill="#4A5A34" stroke="#1E2414" strokeWidth={0.3} />
             <circle cx="355.6" cy="248" r="0.7" fill="#6A7A44" stroke="#1E2414" strokeWidth={0.2} />

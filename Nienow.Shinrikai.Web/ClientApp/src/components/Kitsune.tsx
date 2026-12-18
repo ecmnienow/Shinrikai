@@ -1,5 +1,5 @@
 import { useContext, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
-import { at, Censored, curveOf, DefsScope, frame, fringe, furStrokes, noise, num, pathOf, pt, scoped, STILL, useDef, useScope, type Pt, type Shape } from './art'
+import { at, Censored, curveOf, DefsScope, frame, fringe, furStrokes, noise, num, pathOf, pt, scoped, STILL, useDef, useScope, steadyLoops, type Pt, type Shape } from './art'
 import { useTurnOn } from './BakeDanuki'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Face, FACES, type FacePalette } from './Face'
@@ -1487,7 +1487,7 @@ export function Kitsune({ hp, max, event, real = false, censored = false }: { hp
           <ellipse cx="418" cy="300" rx="130" ry="6" fill="#161313" opacity={0.3} filter={def.url('kitsune-soft-shadow')} />
           <g className="kitsune-fallen-mask" transform="translate(262 303) rotate(-14) scale(.9 .5)"><Mask /></g>
 
-          <g key={event?.id} className={event?.kind}>
+          <g key={event?.id} ref={steadyLoops} className={event?.kind}>
             <g className="kitsune-pose">
               <Leg kind="front" part={FRONT_LEG} fill={shade} dx={22} dy={-3} />
               <Leg kind="hind" part={HIND_LEG} fill={shade} dx={-22} dy={-3} />

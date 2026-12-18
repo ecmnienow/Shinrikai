@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { noise, num, pt, samples, type Pt } from './art'
+import { noise, num, pt, samples, steadyLoops, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 /**
@@ -269,7 +269,7 @@ export function SnowPass({ s, lure, event }: { s: number; lure: boolean; event: 
                   <path d={p.snow} fill="#E4ECF6" />
                 </g>
               ))}
-              <g key={event?.id} className={event?.kind === 'hit' ? 'snowpass-fall' : undefined}>
+              <g key={event?.id} ref={steadyLoops} className={event?.kind === 'hit' ? 'snowpass-fall' : undefined}>
                 {tiers.map((p, n) => <circle key={n} className="snowpass-clump" cx={num(p.tip[0])} cy={num(p.tip[1])} r={num(2.6 * k)} fill="#F0F6FC" style={{ '--i': n } as CSSProperties} />)}
               </g>
             </g>
@@ -311,7 +311,7 @@ export function SnowPass({ s, lure, event }: { s: number; lure: boolean; event: 
           <path key={k} className="snowpass-wind" d={`M${W} ${num(60 + k * 52 + noise(k + 1000) * 20)}q-120 -10 -240 6t-240 -4`} fill="none" stroke="#E8F0F8" strokeWidth={0.8} strokeLinecap="round" opacity={0.35} style={{ '--i': k } as CSSProperties} />
         ))}
         {/* Rajada do ataque dela varrendo a neve do chão para a esquerda. */}
-        <g key={event?.id} className={event?.kind === 'attack' ? 'snowpass-gust' : undefined}>
+        <g key={event?.id} ref={steadyLoops} className={event?.kind === 'attack' ? 'snowpass-gust' : undefined}>
           {[0, 1, 2].map((k) => <path key={k} className="snowpass-sweep" d={`M330 ${282 + k * 9}q-60 -14 -140 -4q-40 4 -70 -6`} fill="none" stroke="#F4F8FC" strokeWidth={2.4 - k * 0.6} strokeLinecap="round" style={{ '--i': k } as CSSProperties} />)}
         </g>
       </g>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { add, angleOf, blob, capsule, Censored, DefsScope, dist, noise, num, polar, pt, scoped, shade, STILL, taper, useDef, useScope, type Pt } from './art'
+import { add, angleOf, blob, capsule, Censored, DefsScope, dist, noise, num, polar, pt, scoped, shade, STILL, taper, useDef, useScope, steadyLoops, type Pt } from './art'
 import { useTurnOn } from './BakeDanuki'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Face, FACES, type Expression, type FacePalette } from './Face'
@@ -2608,7 +2608,7 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
           {!lure && s >= 1 && stage < 4 && <FallenPins s={s} />}
 
           {stage === 4 && (
-            <g>
+            <g ref={steadyLoops}>
               <Heap bone={BONE[4]} kimono={KIMONO[4]} juban={JUBAN[4]} censored={censored} />
               <HeapJuzu />
               <HeapRemains />
@@ -2625,7 +2625,7 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
           {dawning && <Daybreak />}
           {stage === 4 && <Spirit />}
 
-          <g key={event?.id} className={kind}>
+          <g key={event?.id} ref={steadyLoops} className={kind}>
             {s < 4 && (
               <g className="hone-body">
                 <g className="hone-sway">
@@ -2823,7 +2823,6 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
                 {lure && <Whisper />}
                 {lure && <PinPetals />}
                 {lure && <FloorPetals />}
-                {lure && <Tell />}
                 {!lure && s >= 2 && <LostStreamer />}
                 {!lure && s >= 1 && <OnibiDrips s={s} flame={flame} />}
                 <Air s={s} lure={lure} />
@@ -3896,19 +3895,6 @@ function ObijimeEnds({ s, lure }: { s: number; lure: boolean }) {
           ))}
         </g>
       )}
-    </g>
-  )
-}
-
-/**
- * O sinal que a denuncia na isca: de tempos em tempos, por um instante, o contorno dela pisca em azul de fogo-fátuo, como
- * se a moça fosse só uma camada por cima de outra coisa.
- */
-function Tell() {
-  return (
-    <g className="hone-tell" fill="none" stroke="#86E6F2" strokeWidth={0.6}>
-      <path d={SKIRT} />
-      <path d={TORSO} />
     </g>
   )
 }

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { blob, noise, num, polar, pt, samples, shade, useDef, type Pt } from './art'
+import { blob, noise, num, polar, pt, samples, shade, useDef, steadyLoops, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 // Cenário da nekomata (lenda em lore.ts): Totsuka-juku, a estação do Tōkaidō, numa noite de lua cheia de outono. À
@@ -1460,7 +1460,7 @@ export function Odoriba({ s, lure, event }: { s: number; lure: boolean; event: D
       <Crickets {...scene} />
 
       {/* A roda de gatos do Odoriba: dançam de pé com o tenugui na cabeça; a cada faixa um ou dois fogem para o mato. */}
-      <g key={event?.id} className={event ? `odo-${event.kind}` : undefined}>
+      <g key={event?.id} ref={steadyLoops} className={event ? `odo-${event.kind}` : undefined}>
         {RING.map(([x, y, , , flee], i) => flee < s && (
           <g key={i} transform={`translate(${x + 3} ${y + 1}) rotate(${(i % 3) * 14 - 10})`}>
             <path d={DROPPED} fill={shade(CLOTHS[i].cloth, 0.75)} />
@@ -1494,7 +1494,7 @@ export function Odoriba({ s, lure, event }: { s: number; lure: boolean; event: D
 
       <Stele {...scene} />
       <Shop {...scene} />
-      <g key={`people-${event?.id}`} className={event ? `odo-${event.kind}` : undefined}>
+      <g key={`people-${event?.id}`} ref={steadyLoops} className={event ? `odo-${event.kind}` : undefined}>
         <People {...scene} />
       </g>
       <Yard {...scene} />

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { noise, num, type Pt } from './art'
+import { noise, num, steadyLoops, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 const VERMILION = '#C8402A'
@@ -141,7 +141,7 @@ export function InariRoad({ s, event }: { s: number; event: DragonEvent | null }
         </g>
       ))}
 
-      <g key={event?.id} className={event?.kind === 'attack' ? 'inari-flare' : undefined}>
+      <g key={event?.id} ref={steadyLoops} className={event?.kind === 'attack' ? 'inari-flare' : undefined}>
         {PROCESSION.slice(0, LANTERNS[s]).map(([x, y], k) => (
           <g key={k} transform={`translate(${num(x)} ${num(y)})`}>
             <g className="inari-lantern" style={{ animationDelay: `${num(-noise(k + 60) * 2)}s` } as CSSProperties}>

@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { noise, num, useDef } from './art'
+import { noise, num, useDef, steadyLoops } from './art'
 import type { DragonEvent } from './Dragon'
 
 // Cenário do Kasha (lenda em lore.ts): o nobe-okuri, o cortejo que leva o morto do templo ao cemitério, parado numa
@@ -1359,7 +1359,7 @@ export function Nobeokuri({ s, lure, reveal, event, kind, censored }: { s: numbe
       {!banner && <Dropped fall={born < 1} base={[452, 242]} turn={-95} shift={[18, 26]} upright={<Banner held whip={false} />} fallen={<Banner held={false} whip={false} />} />}
       {!lure && <Dropped fall={born < 0} base={[662, 236]} turn={-70} shift={[-16, 30]} upright={<Canopy fallen={false} />} fallen={<Canopy fallen />} />}
       {/* Os dois grupos do evento são irmãos: cada um com a sua chave, ou o React deixa cópias velhas no lugar. */}
-      <g key={`march${event?.id}`} className={kind}>
+      <g key={`march${event?.id}`} ref={steadyLoops} className={kind}>
         {/* O cortejo: o estandarte e o monge na frente, o homem da lanterna, o herdeiro com o ihai, os carregadores e o do
             pálio, que fogem a cada faixa. */}
         <g className="nobe-procession">
@@ -1488,7 +1488,7 @@ export function Nobeokuri({ s, lure, reveal, event, kind, censored }: { s: numbe
       {/* O caixão: no ar, preso à nuvem por um fio de fumaça e lambido pelo fogo, descendo a cada faixa (fora do grupo
           do evento, que remonta a cada golpe e cortaria a descida). */}
       <g className="nobe-coffin" style={{ translate: `0 ${lift}px` }}>
-        <g key={event?.id} className={kind}>
+        <g key={event?.id} ref={steadyLoops} className={kind}>
           <g className={lure || dead ? undefined : 'nobe-hang'}>
             <g className="nobe-yank">
               {!lure && !dead && <path className="nobe-tether" d="M616 194C610 170 624 150 612 120C606 104 590 96 584 86" fill="none" stroke="#0E0E16" strokeWidth={5} strokeLinecap="round" opacity={0.75} />}
@@ -1504,7 +1504,7 @@ export function Nobeokuri({ s, lure, reveal, event, kind, censored }: { s: numbe
         <circle key={i} className="nobe-coin" cx={x} cy="200" r="1.8" fill="#8A7A4A" stroke="#3A3018" strokeWidth={0.3} style={{ '--i': i } as CSSProperties} />
       ))}
 
-      <g key={`rite${event?.id}`} className={kind}>
+      <g key={`rite${event?.id}`} ref={steadyLoops} className={kind}>
 
         {/* Golpe: o "katsu!" do monge sai numa onda em direção ao kasha; no outro, as sílabas do mantra em luz. */}
         <g className="nobe-katsu">

@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { add, at, DefsScope, frame, glide, noise, num, polar, pt, scoped, STILL, useDef, useScope, type Pt } from './art'
+import { add, at, DefsScope, frame, glide, noise, num, polar, pt, scoped, STILL, useDef, useScope, steadyLoops, type Pt } from './art'
 import { stageOf, type DragonEvent, type StudyCard } from './Dragon'
 import { ImperialGarden } from './ImperialGarden'
 import { Face, FACES, type Expression, type FacePalette } from './Face'
@@ -715,7 +715,7 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
 
         <ellipse cx="400" cy="300" rx="150" ry="6" fill="#161313" opacity={0.28} filter={def.url('tamamo-soft-shadow')} />
 
-        <g key={event?.id} className={event?.kind}>
+        <g key={event?.id} ref={steadyLoops} className={event?.kind}>
           <g className="tamamo-figure" style={{ filter: `saturate(${num(glide(SATURATION, f))})` }}>
             <g className="tamamo-breathe">
               {ribbon > 0 && (

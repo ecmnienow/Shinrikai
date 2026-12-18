@@ -1,5 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { add, angleOf, at as bez, blob, capsule, Censored, DefsScope, dist, ik, noise, num, polar, pt, scoped, shade, STILL, useDef, useScope, type Pt } from './art'
+import { add, angleOf, at as bez, blob, capsule, Censored, DefsScope, dist, ik, noise, num, polar, pt, scoped, shade, STILL, useDef, useScope, steadyLoops, type Pt } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Face, FACES, type Expression, type FacePalette } from './Face'
 import { IwamiShore } from './IwamiShore'
@@ -1296,7 +1296,7 @@ export function NureOnna({ hp, max, event, censored = false }: { hp: number; max
             <ellipse key={k} className="nure-pool" cx={x} cy="301" rx={5 + (s - Math.floor(k / 2)) * 3} ry={1.6} fill={BLOOD} opacity={0.8} />
           ))}
 
-          <g key={event?.id} className={event?.kind}>
+          <g key={event?.id} ref={steadyLoops} className={event?.kind}>
             <g className="nure-pose">
               {fighting && (
                 <g className="nure-coils">

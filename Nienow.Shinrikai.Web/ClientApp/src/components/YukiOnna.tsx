@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { add, at, DefsScope, frame, noise, num, polar, pt, scoped, STILL, useScope, type Pt } from './art'
+import { add, at, DefsScope, frame, noise, num, polar, pt, scoped, STILL, useScope, steadyLoops, type Pt } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { SnowPass } from './SnowPass'
 import { Face, FACES, type Expression, type FacePalette } from './Face'
@@ -531,7 +531,7 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
         ))}
 
         <g clipPath={def.url('yuki-ground')}>
-          <g key={event?.id} className={event?.kind}>
+          <g key={event?.id} ref={steadyLoops} className={event?.kind}>
             <g className="yuki-pose" opacity={lure ? 1 : FADE[s]}>
               <g className="yuki-float">
                 <g className="yuki-upper">

@@ -4557,7 +4557,6 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
 .nezu-heron-flee { animation: nezu-heron-flee 1.6s ease-in forwards; }
 @keyframes nezu-heron-flee { to { translate: -60px -90px; opacity: 0; } }
 .hone-dangle-cord { animation: hone-dangle 2.8s ease-in-out infinite; }
-.hone-tell { opacity: 0; animation: nezu-truth 13s linear 3s infinite; }
 /* Hone-onna, detalhes: as mariposas batendo asa, a lágrima que pinga, a centopeia que serpenteia, a névoa da barra, o karan-koron
    alternado dos geta e o hálito frio. */
 .hone-moth-wing { transform-box: fill-box; transform-origin: 100% 50%; animation: hone-flap 0.12s linear infinite alternate; }

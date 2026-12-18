@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { add, angleOf, at, capsule, curveOf, dist, frame, slice, fringe, furStrokes, ik, noise, num, pathOf, polar, pt, samples, shade, STILL, taper, taperEdges, wrap, type Pt, type Shape } from './art'
+import { add, angleOf, at, capsule, curveOf, dist, frame, slice, fringe, furStrokes, ik, noise, num, pathOf, polar, pt, samples, shade, STILL, taper, taperEdges, wrap, steadyLoops, type Pt, type Shape } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Seiryoden } from './Seiryoden'
 import { LURE } from './TamamoNoMae'
@@ -1326,7 +1326,7 @@ export function Nue({ hp, max, event }: { hp: number; max: number; event: Dragon
 
       {/* Na isca, a flecha de Yorimasa vai contra a nuvem, onde a criatura se esconde. */}
       {lure && (
-        <g key={event?.id} className={event ? `sky-${event.kind}` : undefined}>
+        <g key={event?.id} ref={steadyLoops} className={event ? `sky-${event.kind}` : undefined}>
           <g className="nue-skyshot"><Arrow x={462} y={70} a={-34} kabura /></g>
         </g>
       )}
@@ -1428,7 +1428,7 @@ export function Nue({ hp, max, event }: { hp: number; max: number; event: Dragon
                 </g>
               ))}
 
-              <g key={event?.id} className={event ? `${event.kind} ${event.kind === 'attack' && event.id % 2 === 0 ? 'pounce' : ''}` : undefined}>
+              <g key={event?.id} ref={steadyLoops} className={event ? `${event.kind} ${event.kind === 'attack' && event.id % 2 === 0 ? 'pounce' : ''}` : undefined}>
                 {/* No ataque, a nuvem negra solta o raio que cai à frente do Nue. */}
                 {s < 4 && (
                   <g className="nue-storm">

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { noise, useScope } from './art'
+import { noise, useScope, steadyLoops } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { TRACE } from './demonicDragonTrace'
 import { wingPose } from './demonicDragonWing'
@@ -129,7 +129,7 @@ export function DemonicDragon({ hp, max, event }: { hp: number; max: number; eve
     <svg className={`demon s${s}`} viewBox="0 0 680 640" role="img" aria-label={`Dragão demoníaco com ${hp} de ${max} pontos de vida`}>
       {/* As defs antes do cenário e fora do grupo do golpe: recriadas depois de quem as usa, o WebKit deixa o fundo sem tinta. */}
       <g dangerouslySetInnerHTML={{ __html: DEFS + SCENE }} />
-      <g key={`${s}-${event?.id}`} className={event?.kind}>
+      <g key={`${s}-${event?.id}`} ref={steadyLoops} className={event?.kind}>
         <g ref={body} className="dd-body" dangerouslySetInnerHTML={{ __html: BODY.replace(/dd-clip-/g, `${scope}dd-clip-`) }} />
       </g>
       <g dangerouslySetInnerHTML={{ __html: FOREGROUND }} />

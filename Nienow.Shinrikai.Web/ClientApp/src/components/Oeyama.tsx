@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { noise, num, samples, type Pt } from './art'
+import { noise, num, samples, steadyLoops, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 // Cenário do oni: o Ōeyama (lenda em lore.ts). Ao fundo, a lua minguante de fim de noite (ariake no tsuki) e as
@@ -412,7 +412,7 @@ function Cup({ at: [x, y], spilled }: { at: Pt; spilled: boolean }) {
  */
 function Sleeper({ event, awake }: { event: DragonEvent | null; awake: boolean }) {
   return (
-    <g key={event?.id} className={`oeyama-sleeper ${event?.kind ?? ''} ${awake ? 'awake' : ''}`}>
+    <g key={event?.id} ref={steadyLoops} className={`oeyama-sleeper ${event?.kind ?? ''} ${awake ? 'awake' : ''}`}>
       <path d="M286 140Q312 118 342 142Q330 130 312 130Q294 130 286 140Z" fill="#2A0C08" opacity={0.8} />
       {[300, 322].map((x) => (
         <g key={x} className="oeyama-eye" style={{ transformOrigin: `${x}px 128px` } as CSSProperties}><g transform={`translate(${x} 128) scale(1.6) translate(${-x} -128)`}>

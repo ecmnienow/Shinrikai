@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type SVGProps } from 'react'
-import { angleOf, at, curveOf, DefsScope, frame, fringe, furStrokes, ik, noise, num, pathOf, pt, samples, scoped, STILL, taper, taperEdges, useDef, useScope, type Pt, type Shape } from './art'
+import { angleOf, at, curveOf, DefsScope, frame, fringe, furStrokes, ik, noise, num, pathOf, pt, samples, scoped, STILL, taper, taperEdges, useDef, useScope, steadyLoops, type Pt, type Shape } from './art'
 import { useTurnOn } from './BakeDanuki'
 import type { ArtProps } from './creatures'
 import { stageOf } from './Dragon'
@@ -802,7 +802,7 @@ function Shadow({ entry, event }: { entry: Entry; event: ArtProps['event'] }) {
             <path d={WICK} stroke="#5A3214" strokeWidth={0.8} opacity={0.6} />
             <path d={TOWEL_RACK} fill="none" stroke="#4A2410" strokeWidth={2} opacity={0.7} />
             <path className="neko-rack-towel" d={RACK_TOWEL} fill="#4A2410" opacity={0.75} />
-            <g key={event?.id} className={event?.kind}>
+            <g key={event?.id} ref={steadyLoops} className={event?.kind}>
               <path className="neko-flicker" d={FLAME} fill="#FFF0C0" opacity={0.9} />
               {SMOKE.map((d, i) => (
                 <path key={i} className="neko-smoke" d={d} fill="none" stroke="#3A2A1A" strokeWidth={0.8} strokeLinecap="round" style={{ '--i': i } as CSSProperties} />
@@ -1693,7 +1693,7 @@ export function Nekomata({ hp, max, event }: ArtProps) {
             {/* O tamanco que quicou da testa dela fica no chão, onde caiu, à frente de onde ela levou o golpe: fora do corpo,
                 que anda e se vira. Os dentes pousam no chão (y 300), com a sombra de contato. */}
             {s < 4 && (
-              <g key={`geta${event?.id}`} className={`${event?.kind ?? ''} v${variant}`}>
+              <g key={`geta${event?.id}`} ref={steadyLoops} className={`${event?.kind ?? ''} v${variant}`}>
                 <g className="neko-after-geta" transform={`translate(${num(thrown.current.x)} 290)`}>
                   <ellipse cx="0" cy="10.4" rx="15" ry="1.6" fill="#0A0810" opacity={0.45} />
                   <path d={GETA_TEETH} fill="#7A5A34" stroke="#3A2A18" strokeWidth={0.5} />
@@ -1753,7 +1753,7 @@ export function Nekomata({ hp, max, event }: ArtProps) {
                         ))}
                       </g>
                     )}
-                    <g key={event?.id} className={`${event?.kind ?? ''} v${variant}`}>
+                    <g key={event?.id} ref={steadyLoops} className={`${event?.kind ?? ''} v${variant}`}>
                       {/* No golpe, a água da concha vem da esquerda e espirra no peito. */}
                       {s < 4 && (
                         <g className="neko-splash">

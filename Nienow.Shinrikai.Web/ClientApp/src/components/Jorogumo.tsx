@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { add, angleOf, capsule, DefsScope, dist, ik, noise, num, polar, pt, scoped, useDef, useScope, wrap, type Pt } from './art'
+import { add, angleOf, capsule, DefsScope, dist, ik, noise, num, polar, pt, scoped, useDef, useScope, wrap, steadyLoops, type Pt } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { JorenFalls } from './JorenFalls'
 import { Throat } from './Kitsune'
@@ -469,7 +469,7 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
         {!lure && DRIP_FROM.slice(0, s).map(([x], k) => <ellipse key={k} className="joro-hemo-pool" cx={num(x)} cy="299" rx={6 + (s - k) * 4} ry={1.6 + (s - k) * 0.4} fill={HEMOLYMPH} opacity={0.75} />)}
 
         <g clipPath={def.url('joro-ground')}>
-          <g key={event?.id} className={event?.kind}>
+          <g key={event?.id} ref={steadyLoops} className={event?.kind}>
             <g className="joro-pose">
               <g className="joro-body">
                 {!lure && (

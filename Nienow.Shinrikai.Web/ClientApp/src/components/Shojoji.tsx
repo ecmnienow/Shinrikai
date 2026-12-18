@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { noise, num, polar, pt, samples, type Pt } from './art'
+import { noise, num, polar, pt, samples, steadyLoops, type Pt } from './art'
 import type { DragonEvent } from './Dragon'
 
 // Cenário do bake-danuki: o jardim do Shōjō-ji, em Kisarazu, numa noite de lua cheia (lenda em lore.ts), com as moitas
@@ -339,7 +339,7 @@ export function Shojoji({ s, lure, event }: { s: number; lure: boolean; event: D
         </g>
 
         {HAGI_BACK.map(([x, y, size, seed]) => <Hagi key={seed} x={x} y={y} size={size} seed={seed} bloom={BLOOM[fall]} />)}
-        <g key={event?.id} className={event ? `shojo-${event.kind}` : undefined}>
+        <g key={event?.id} ref={steadyLoops} className={event ? `shojo-${event.kind}` : undefined}>
           {BAND.slice(0, PLAYING[fall]).map(([x, y, k, face], i) => <Drummer key={x} x={x} y={y} k={k} face={face} i={i} />)}
         </g>
         {SUSUKI.map(([x, y, seed]) => <Susuki key={seed} x={x} y={y} seed={seed} />)}

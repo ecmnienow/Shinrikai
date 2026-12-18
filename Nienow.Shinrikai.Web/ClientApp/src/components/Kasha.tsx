@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { add, angleOf, at, curveOf, DefsScope, dist, frame, fringe, furStrokes, ik, noise, num, pathOf, polar, pt, samples, scoped, shade, slice, STILL, taper, taperEdges, useDef, useScope, type Pt, type Shape } from './art'
+import { add, angleOf, at, curveOf, DefsScope, dist, frame, fringe, furStrokes, ik, noise, num, pathOf, polar, pt, samples, scoped, shade, slice, STILL, taper, taperEdges, useDef, useScope, steadyLoops, type Pt, type Shape } from './art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Nobeokuri } from './Nobeokuri'
 import { LURE } from './TamamoNoMae'
@@ -1715,7 +1715,7 @@ export function Kasha({ hp, max, event, censored = false }: { hp: number; max: n
                     </g>
                   ))}
 
-                  <g key={event?.id} className={kind}>
+                  <g key={event?.id} ref={steadyLoops} className={kind}>
                     {s < 3 && <g className="kasha-bolt-shadow">{cast(BOLT_SHADOW, 0.8)}</g>}
                     <g className="kasha-pose">
                       <g clipPath={s < 4 ? def.url('kasha-flank') : undefined}>

@@ -19,6 +19,16 @@ export const scoped = (scope: string) => ({ id: (name: string) => `${scope}${nam
 export const useDef = () => scoped(useContext(DefsScope))
 export const useScope = () => `${useId().replace(/[^a-zA-Z0-9_-]/g, '')}-`
 
+/**
+ * Ref dos grupos com key no golpe (key={event?.id}), que remontam a cada golpe para reiniciar as animações dele.
+ * Remontadas junto, as que repetem sem fim voltariam ao primeiro quadro (um halo piscando, uma lanterna saltando no
+ * balanço); presas ao início da linha do tempo, antes de a tela ser pintada, elas seguem de onde estavam.
+ */
+export const steadyLoops = (g: SVGGElement | null) =>
+  g?.getAnimations({ subtree: true }).forEach((anim) => {
+    if (anim.effect?.getTiming().iterations === Infinity) anim.startTime = 0
+  })
+
 export type Pt = [number, number]
 // Contorno fechado: ponto inicial e trechos cúbicos [controle, controle, fim].
 export type Shape = { start: Pt; segs: Pt[][] }
