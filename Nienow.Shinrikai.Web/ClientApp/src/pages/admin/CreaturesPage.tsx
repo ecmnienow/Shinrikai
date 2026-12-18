@@ -3,10 +3,10 @@ import { api, errorMessage } from '../../api/client'
 import type { BattleSetting, Response } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { PageTitle } from '../../components/common'
-import { artOf, CREATURES, MODALITIES, RATINGS, shownCreature, toCreature, type Creature, type Modality, type Rating } from '../../components/creatures'
+import { artOf, CREATURES, MODALITIES, RATINGS, shownCreature, toCreature, type Creature, type Modality, type Rating } from '../../components/battle/creatures'
 import { Modal, useDialogs } from '../../components/Dialogs'
-import type { DragonEvent } from '../../components/Dragon'
-import { LORE } from '../../components/lore'
+import type { DragonEvent } from '../../components/monsters/Dragon'
+import { LORE } from '../../components/battle/lore'
 
 const RatingBadge = ({ rating }: { rating: Rating }) => <span className={`rating ${rating}`}>{RATINGS[rating]}</span>
 

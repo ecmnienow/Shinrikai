@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../api/client'
 import type { Subject, VocabularyItem, VocabularyResult, VocabularyVariation } from '../api/types'
-import { Battle } from './Battle'
-import type { Modality } from './creatures'
+import { Battle } from './battle/Battle'
+import type { Modality } from './battle/creatures'
 import { DrillForm, useDrill } from './Drill'
 
 /** Variante escolhida pelo aluno, com a aptidão vigente quando ele escolheu. */

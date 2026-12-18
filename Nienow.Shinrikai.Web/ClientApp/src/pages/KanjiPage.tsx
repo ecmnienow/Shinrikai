@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LEVELS, type KanjiItem, type KanjiResult } from '../api/types'
-import { Battle } from '../components/Battle'
+import { Battle } from '../components/battle/Battle'
 import { PageTitle } from '../components/common'
 import { DrillForm, useDrill } from '../components/Drill'
 import { HELP, HelpButton } from '../components/Help'
