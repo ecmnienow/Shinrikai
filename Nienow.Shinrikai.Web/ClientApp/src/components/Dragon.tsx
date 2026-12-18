@@ -2438,7 +2438,8 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         {kept('tail') && !bare && (
           <g className="dragon-glide" style={tilt}>
             {bob}
-            <Tail s={s} fill={skin} belly={belly} blade={far} pose={tailPose} plume={plume} />
+            {/* As peças de cada vértebra entram também aqui: sem elas, sumiam no trecho que vem para a frente. */}
+            <Tail s={s} fill={skin} belly={belly} blade={far} pose={tailPose} plume={plume} vertebra={look.tail} />
           </g>
         )}
         {look.over?.(s, event, pace, extra, late)}

@@ -1,8 +1,9 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, polar, pt, samples, STILL, wrap, type Pt } from './art'
-import { AMPLITUDE, BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_FRAMES, GaitContext, GAIT_PHASES, gaitPose, toeAngles, HEAD_FIT, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TAIL_PITCH, TAIL_REST, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
+import { BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_PHASES, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
 import { BARREL, Keihin, LASER_LOOP, SHOTS, timeline, TURRET, type Shot } from './Keihin'
 import { Rampage } from './KeihinRampage'
+import { band, beside, blade, block, chain, centroid, cubicLength, cubicPath, disc, fin, gadget, go, GROUND, HEAD_SLOTS, HULL_TOP, hullAt, hydraulicPistonParts, lame, MovingPiston, NECK_SAG, offsetLine, open, patch, pieceKit, piston, plated, pointOnBone, poly, polylineLength, rotateAround, slab, Toe, turning, useToe, yAt, type DrawMotion, type HydraulicPistonParts, type Kind, type Limb, type LimbSlot, type Piece, type PistonPaint, type ToeDrive, type Plate } from './Mech'
 import { lerp, oval, ribLine, tube, turn, type Art } from './Skeleton'
 
 /**
@@ -54,19 +55,6 @@ const SPARK = '#FFF1B0'
 // Olho: ciano enquanto há armadura, vermelho sem ela e, sem a turbina (FLAMEOUT, 2 de vida), alaranjado e piscando.
 const EYE = (n: number) => (n < FRAME_FROM ? '#62F4FF' : n < FLAMEOUT ? '#FF3B3B' : '#FF7A3A')
 
-/**
- * Peça de metal: contorno (d, com evenodd para anéis), furos escuros, frestas entre painéis (seams), sombra e brilho,
- * a linha de neon (glow: ciano na armadura, alaranjada nos dutos quentes do corpo), parafusos e, se fill, a cor no lugar
- * do degradê do tipo; c, axis e w dizem como ela cai e deita no chão (ver Pile).
- */
-type Kind = 'armor' | 'frame'
-type Plate = Art & { glow?: string; bolts?: Pt[]; seams?: string; evenodd?: boolean; fill?: string; amber?: Pt[] }
-/**
- * Peça solta: slot diz em que parte do Dragon ela vai (e em que sistema está desenhada), from, o degrau em que cai
- * (20: só na derrota), e spark, de onde espirram faíscas depois que ela sai, enquanto a parte ainda tem corpo.
- */
-type DrawMotion = { enabled: boolean; resting: boolean; poses?: Pt[][] }
-type Piece = { slot: string; kind: Kind; draw: (n: number, motion?: DrawMotion) => ReactNode; c: Pt; axis: number; w: number; from: number; spark?: Pt }
 
 const EDGE: Record<Kind, string> = { armor: '#070B10', frame: '#141A20' }
 function Metal({ art, kind, far }: { art: Plate; kind: Kind; far?: boolean }) {
@@ -98,231 +86,6 @@ function Metal({ art, kind, far }: { art: Plate; kind: Kind; far?: boolean }) {
 }
 
 const part = (slot: string, kind: Kind, art: Plate, from: number, far = false, spark?: Pt): Piece => ({ slot, kind, draw: () => <Metal art={art} kind={kind} far={far} />, c: art.c, axis: art.axis, w: art.w, from, spark })
-
-const poly = (ps: Pt[]) => `M${ps.map(pt).join('L')}Z`
-const open = (ps: Pt[]) => `M${ps.map(pt).join('L')}`
-// Ponto along no sentido deg a partir de p e across para o lado de deg + 90.
-const go = (p: Pt, deg: number, along: number, across = 0): Pt => add(add(p, polar(along, deg)), polar(across, deg + 90))
-// Lado da luz (em cima, à esquerda) de uma peça no sentido deg: +1 se deg + 90 aponta para ele.
-const litSide = (deg: number) => {
-  const [nx, ny] = polar(1, deg + 90)
-  return nx + ny < 0 ? 1 : -1
-}
-const centroid = (ps: Pt[]): Pt => [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length]
-// Polilinha deslocada de off para o lado da normal, em cada ponto pela direção dos vizinhos (trilhos, pares de mangueiras).
-const offsetLine = (points: Pt[], off: number): Pt[] => points.map((p, i) => {
-  const [x0, y0] = points[Math.max(0, i - 1)]
-  const [x1, y1] = points[Math.min(points.length - 1, i + 1)]
-  const len = Math.max(0.001, Math.hypot(x1 - x0, y1 - y0))
-  return [p[0] - ((y1 - y0) / len) * off, p[1] + ((x1 - x0) / len) * off]
-})
-
-// Placa chanfrada de a até b, com meia largura w0 na raiz e w1 na ponta; bevel é quanto das quinas o chanfro corta.
-const slab = (a: Pt, b: Pt, w0: number, w1: number, bevel = 0.35): Plate => {
-  const deg = angleOf(a, b)
-  const [k0, k1] = [w0 * bevel, w1 * bevel]
-  const lit = litSide(deg)
-  return {
-    d: poly([go(a, deg, 0, -w0 + k0), go(a, deg, k0, -w0), go(b, deg, -k1, -w1), go(b, deg, 0, -w1 + k1), go(b, deg, 0, w1 - k1), go(b, deg, -k1, w1), go(a, deg, k0, w0), go(a, deg, 0, w0 - k0)]),
-    light: open([go(a, deg, k0 + 1, lit * (w0 - 1.2)), go(b, deg, -k1 - 1, lit * (w1 - 1.2))]),
-    shade: open([go(a, deg, k0 + 1, -lit * (w0 - 1.4)), go(b, deg, -k1 - 1, -lit * (w1 - 1.4))]),
-    c: lerp(a, b, 0.5),
-    axis: deg,
-    w: Math.max(2, Math.min(w0, w1)),
-  }
-}
-// Mesma placa, com a faixa de neon no meio e um parafuso em cada quina da raiz.
-const plated = (a: Pt, b: Pt, w0: number, w1: number, glow = true): Plate => {
-  const deg = angleOf(a, b)
-  const len = dist(a, b)
-  return {
-    ...slab(a, b, w0, w1),
-    seams: open([go(a, deg, len * 0.55, -w0 * 0.95), go(a, deg, len * 0.55 + 2, w0 * 0.95)]),
-    glow: glow ? open([go(a, deg, len * 0.12), go(a, deg, len * 0.45)]) : undefined,
-    bolts: [go(a, deg, w0 * 0.5, -w0 * 0.6), go(a, deg, w0 * 0.5, w0 * 0.6)],
-  }
-}
-
-// Junta de servo: disco com o anel do rolamento, o eixo e, nos grandes, os parafusos em volta.
-const disc = (c: Pt, r: number): Plate => ({
-  d: oval(c, r),
-  holes: oval(c, r * 0.3),
-  seams: oval(c, r * 0.66),
-  light: `M${pt(add(c, polar(r * 0.82, 195)))}A${num(r * 0.82)} ${num(r * 0.82)} 0 0 1 ${pt(add(c, polar(r * 0.82, 285)))}`,
-  shade: `M${pt(add(c, polar(r * 0.82, 15)))}A${num(r * 0.82)} ${num(r * 0.82)} 0 0 1 ${pt(add(c, polar(r * 0.82, 105)))}`,
-  bolts: r >= 6 ? [0, 1, 2, 3, 4, 5].map((k) => add(c, polar(r * 0.84, k * 60 + 30))) : undefined,
-  c,
-  axis: 0,
-  w: r,
-})
-
-// Pistão hidráulico de a até b: a camisa grossa até 55% e a haste fina saindo dela, com os olhais nas pontas.
-const piston = (a: Pt, b: Pt, r: number): Plate => {
-  const deg = angleOf(a, b)
-  const m = lerp(a, b, 0.55)
-  const barrel = slab(a, m, r, r, 0.2)
-  const rod = slab(go(m, deg, -1), b, r * 0.42, r * 0.42, 0.1)
-  return {
-    ...barrel,
-    d: barrel.d + rod.d,
-    light: `${barrel.light}${rod.light}`,
-    holes: oval(go(a, deg, r * 0.6), r * 0.35) + oval(go(b, deg, -r * 0.4), r * 0.25),
-    seams: open([go(m, deg, -2.5, -r), go(m, deg, -2.5, r)]),
-    c: lerp(a, b, 0.5),
-    w: r,
-  }
-}
-
-// Atuador articulado em objetos independentes: camisa, haste, prensa-gaxeta, olhais, servoválvula e tubo da haste.
-// A geometria da camisa e da haste é recalculada separadamente a cada quadro; o dobro de escala
-// aumenta a espessura sem deslocar os pontos de ancoragem nem interferir nas articulações.
-type HydraulicPistonParts = {
-  barrel: Plate
-  rod: Plate
-  gland: Plate
-  baseEye: Plate
-  rodEye: Plate
-  valve: Plate
-  tube: Plate
-}
-const hydraulicPistonParts = (a: Pt, b: Pt, r: number, fixedBarrelLength = dist(a, b) * 0.59): HydraulicPistonParts => {
-  const deg = angleOf(a, b)
-  const span = dist(a, b)
-  // A camisa mantém o comprimento de repouso e pivota no olhal; quem varia o curso é a haste, presa sempre em b.
-  const barrelLen = Math.min(fixedBarrelLength, Math.max(2, span - Math.max(3.2, r * 0.65) - 1.9))
-  const m = go(a, deg, barrelLen)
-  const rodTip = b
-  const barrel = slab(a, m, r, r * 0.94, 0.18)
-  // Dupla ação: a servoválvula, sobre a camisa junto ao fundo, recebe pressão e retorno pelo pino furado do olhal (sem
-  // mangueira que torça no giro) e manda o óleo à câmara do fundo, por baixo dela, e à da haste pelo tubo rígido que
-  // corre pela camisa até a tomada junto à gaxeta.
-  const v0 = Math.min(r * 0.9, barrelLen * 0.15)
-  const v1 = v0 + Math.min(r * 2.2, barrelLen * 0.4)
-  const valve = slab(go(a, deg, v0, -r * 0.75), go(a, deg, v1, -r * 0.75), r * 0.55, r * 0.55, 0.3)
-  const port = go(m, deg, -2.6, -r * 0.45)
-  const tube = slab(go(a, deg, v1 - 0.5, -r * 0.45), port, r * 0.16, r * 0.16, 0.1)
-  const barrelSeams = [
-    open([go(a, deg, barrelLen * 0.24, -r * 0.9), go(a, deg, barrelLen * 0.24, r * 0.9)]),
-    open([go(a, deg, barrelLen * 0.76, -r * 0.9), go(a, deg, barrelLen * 0.76, r * 0.9)]),
-  ].join('')
-  const rodStart = go(m, deg, 1.9)
-  const rod = slab(rodStart, rodTip, r * 0.43, r * 0.43, 0.12)
-  const gland = slab(go(m, deg, -1.5), go(m, deg, 2.5), r * 1.13, r * 1.13, 0.16)
-  const baseEye: Plate = {
-    d: oval(a, r * 0.72),
-    holes: oval(a, r * 0.28),
-    seams: oval(a, r * 0.52),
-    light: `M${pt(add(a, polar(r * 0.58, 205)))}A${num(r * 0.58)} ${num(r * 0.58)} 0 0 1 ${pt(add(a, polar(r * 0.58, 285)))}`,
-    c: a, axis: 0, w: r * 0.72,
-  }
-  const rodEye: Plate = {
-    d: oval(rodTip, r * 0.62),
-    holes: oval(rodTip, r * 0.24),
-    seams: oval(rodTip, r * 0.45),
-    light: `M${pt(add(rodTip, polar(r * 0.49, 205)))}A${num(r * 0.49)} ${num(r * 0.49)} 0 0 1 ${pt(add(rodTip, polar(r * 0.49, 285)))}`,
-    c: rodTip, axis: 0, w: r * 0.62,
-  }
-  return {
-    barrel: { ...barrel, seams: barrelSeams, c: lerp(a, m, 0.5), w: r },
-    rod: {
-      ...rod,
-      light: open([go(rodStart, deg, 1, -r * 0.18), go(rodTip, deg, -1, -r * 0.18)]),
-      c: lerp(rodStart, rodTip, 0.5), w: r * 0.43,
-    },
-    gland: { ...gland, light: open([go(m, deg, -0.7, -r * 0.72), go(m, deg, 1.8, -r * 0.72)]), c: m, w: r * 1.13 },
-    baseEye,
-    rodEye,
-    // O conector do motor de torque no meio da válvula e a tomada da haste na ponta do tubo.
-    valve: { ...valve, holes: oval(go(a, deg, (v0 + v1) / 2, -r * 0.75), r * 0.2) },
-    tube: { ...tube, d: tube.d + oval(port, r * 0.3), holes: oval(port, r * 0.12) },
-  }
-}
-
-// Barbatana em lâmina: base de b0 a b1 e a ponta em tip, com o gume curvo e o neon pela nervura.
-const fin = (b0: Pt, b1: Pt, tip: Pt): Plate => {
-  const m = lerp(b0, b1, 0.5)
-  return {
-    d: `M${pt(b0)}Q${pt(lerp(m, tip, 0.65))} ${pt(tip)}Q${pt(lerp(b1, tip, 0.3))} ${pt(b1)}Z`,
-    light: open([lerp(b0, tip, 0.2), lerp(lerp(b0, tip, 0.5), m, 0.15), lerp(b0, tip, 0.85)]),
-    glow: open([lerp(m, b1, 0.3), lerp(m, tip, 0.75)]),
-    c: lerp(m, tip, 0.35),
-    axis: angleOf(b0, b1),
-    w: 2.5,
-  }
-}
-
-// Lâmina em arco (ombreira, joelheira): faixa entre os raios r e r + t, dos ângulos a0 a a1, em volta de c.
-const lame = (c: Pt, r: number, t: number, a0: number, a1: number): Plate => {
-  const arc = (rr: number, from: number, to: number) => samples(10).map((u) => add(c, polar(rr, from + (to - from) * u)))
-  return {
-    d: poly([...arc(r + t, a0, a1), ...arc(r, a1, a0)]),
-    light: open(arc(r + t - 1.3, a0 + 5, a1 - 5)),
-    shade: open(arc(r + 1.3, a0 + 5, a1 - 5)),
-    glow: open(arc(r + t * 0.5, a0 + 18, a0 + (a1 - a0) * 0.45)),
-    bolts: [add(c, polar(r + t / 2, a0 + 7)), add(c, polar(r + t / 2, a1 - 7))],
-    c: add(c, polar(r + t / 2, (a0 + a1) / 2)),
-    axis: (a0 + a1) / 2 + 90,
-    w: t / 2 + 1,
-  }
-}
-
-// Ponto à distância off da curva c em t, no lado da normal (para baixo e para a frente, num pescoço ou dorso que desce).
-const beside = (c: Pt[], t: number, off: number): Pt => {
-  const p = at(c, t)
-  const { nx, ny } = frame(c, t)
-  return [p[0] + nx * off, p[1] + ny * off]
-}
-// Faixa ao longo da curva c, de t0 a t1, up para o lado do dorso e down para o do ventre (colares do pescoço).
-const band = (c: Pt[], t0: number, t1: number, up: (t: number) => number, down: (t: number) => number): Plate => {
-  const ts = samples(6).map((u) => t0 + (t1 - t0) * u)
-  const tm = (t0 + t1) / 2
-  return {
-    d: poly([...ts.map((t) => beside(c, t, -up(t))), ...[...ts].reverse().map((t) => beside(c, t, down(t)))]),
-    light: open(ts.slice(1, -1).map((t) => beside(c, t, -up(t) + 1.6))),
-    shade: open(ts.slice(1, -1).map((t) => beside(c, t, down(t) - 1.6))),
-    seams: open([beside(c, t0 + (t1 - t0) * 0.7, -up(tm) * 0.9), beside(c, t0 + (t1 - t0) * 0.62, down(tm) * 0.9)]),
-    glow: open(ts.slice(1, -1).map((t) => beside(c, t, (down(t) - up(t)) * 0.5))),
-    bolts: [beside(c, t0 + (t1 - t0) * 0.25, -up(tm) * 0.6), beside(c, t0 + (t1 - t0) * 0.25, down(tm) * 0.7)],
-    c: beside(c, tm, (down(tm) - up(tm)) / 2),
-    axis: angleOf(at(c, t0), at(c, t1)),
-    w: Math.max(3, (t1 - t0) * 30),
-  }
-}
-
-/**
- * Vértebra mecânica em c, no sentido deg: bloco octogonal de meio comprimento s e meia altura h, com a crista para -y
- * (o dorso, se a coluna corre da cabeça para a cauda) e o pino da junta no meio.
- */
-const block = (c: Pt, deg: number, s: number, h: number, crest: number): Plate => {
-  const P = (x: number, y: number) => add(c, turn([x, y], deg))
-  return {
-    d: poly([P(-s, -h * 0.7), P(-s * 0.7, -h), P(s * 0.7, -h), P(s, -h * 0.7), P(s, h * 0.7), P(s * 0.7, h), P(-s * 0.7, h), P(-s, h * 0.7)]) +
-      poly([P(-s * 0.5, -h), P(-s * 0.1 + crest * 0.3, -h - crest), P(s * 0.4 + crest * 0.3, -h - crest * 0.9), P(s * 0.6, -h)]),
-    holes: oval(P(0, h * 0.1), h * 0.32),
-    seams: open([P(-s * 0.62, -h * 0.45), P(s * 0.62, -h * 0.45)]),
-    light: open([P(-s * 0.6, -h + 1), P(s * 0.6, -h + 1)]),
-    shade: open([P(-s * 0.6, h - 1), P(s * 0.6, h - 1)]),
-    c,
-    axis: deg,
-    w: h + 1,
-  }
-}
-
-// n posições encaixadas ao longo da cúbica c, com o sentido dela e o meio comprimento que fecha os vãos.
-const chain = (c: Pt[], n: number) => {
-  const len = samples(24).slice(1).reduce((sum, t, i) => sum + dist(at(c, i / 24), at(c, t)), 0)
-  return Array.from({ length: n }, (_, i) => {
-    const t = (i + 0.5) / n
-    const { tx, ty } = frame(c, t)
-    return { p: at(c, t), deg: (Math.atan2(ty, tx) * 180) / Math.PI, s: len / n / 2.15, t }
-  })
-}
-
-// Lâmina de chifre ao longo da cúbica c, afinando até a ponta, com a aresta de luz e o gume em neon.
-const blade = (c: Pt[], w: number): Plate => {
-  const side = (k: number) => samples(10).map((t) => beside(c, t, w * (1 - t) ** 0.8 * k))
-  return { d: poly([...side(1), ...side(-1).reverse()]), light: open(side(-0.45).slice(0, 9)), glow: open(side(0.6).slice(1, 9)), c: at(c, 0.4), axis: angleOf(c[0], c[3]), w: w * 0.6 }
-}
 
 // Cabo solto, como traço (não contorno): d, a cor da capa e a grossura; cai inteiro.
 const cable = (slot: string, d: string, ends: Pt[], color: string, from: number, width = 2.2, spark?: Pt): Piece => ({
@@ -376,45 +139,6 @@ const hose = (slot: string, d: string, ends: Pt[], from: number, spark?: Pt): Pi
 })
 
 // ——— Tronco, no sistema do Dragon ———
-
-// Linhas do alto e do ventre do tronco, da frente para trás, para as placas acompanharem o corpo.
-const HULL_TOP = [...samples(20).map((t) => at(curveOf(TORSO, 0), t)), ...samples(20).slice(1).map((t) => at(curveOf(TORSO, 1), t))]
-const HULL_BOTTOM = [...samples(20).map((t) => at(curveOf(TORSO, 4), 1 - t)), ...samples(20).slice(1).map((t) => at(curveOf(TORSO, 3), 1 - t))]
-const yAt = (line: Pt[], x: number) => {
-  if (x <= line[0][0]) return line[0][1]
-  const i = line.findIndex((p) => p[0] >= x)
-  if (i < 0) return line[line.length - 1][1]
-  const [a, b] = [line[i - 1], line[i]]
-  return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])
-}
-// Ponto do flanco em x, a fração v do alto (0) ao ventre (1).
-const hullAt = (x: number, v: number): Pt => [x, yAt(HULL_TOP, x) + (yAt(HULL_BOTTOM, x) - yAt(HULL_TOP, x)) * v]
-
-/**
- * Placa do flanco de x0 a x1, entre as frações v0 e v1 da altura, com as bordas seguindo o corpo, quinas chanfradas e
- * lap px de sobra para cima e para baixo, para encavalar com as vizinhas; neon, se glow, numa faixa contínua de uma
- * placa à outra, na altura band.
- */
-const patch = (x0: number, x1: number, v0: number, v1: number, glow?: number, lap = 2): Plate => {
-  const c = 3
-  const edge = (v: number, dy: number) => samples(6).map((u) => add(hullAt(x0 + c + (x1 - x0 - 2 * c) * u, v), [0, dy]))
-  const top = edge(v0, -lap)
-  const bottom = edge(v1, lap)
-  const mid = (x0 + x1) / 2
-  const h = (yAt(HULL_BOTTOM, mid) - yAt(HULL_TOP, mid)) * (v1 - v0)
-  return {
-    d: poly([add(hullAt(x0, v0), [0, c - lap]), ...top, add(hullAt(x1, v0), [0, c - lap]), add(hullAt(x1, v1), [0, lap - c]), ...[...bottom].reverse(), add(hullAt(x0, v1), [0, lap - c])]),
-    light: open(top.slice(1, -1).map((p) => add(p, [0, 1.5]))),
-    shade: open(bottom.slice(1, -1).map((p) => add(p, [0, -1.5]))),
-    seams: open([hullAt(x0 + (x1 - x0) * 0.62, v0 + 0.04), hullAt(x0 + (x1 - x0) * 0.6, v1 - 0.04)]),
-    glow: glow === undefined ? undefined : open(samples(4).map((u) => hullAt(x0 + 2 + (x1 - x0 - 4) * u, glow))),
-    bolts: [add(hullAt(x0 + 4, v0), [0, 3 - lap]), add(hullAt(x0 + 4, v1), [0, lap - 3])],
-    c: hullAt(mid, (v0 + v1) / 2),
-    axis: 0,
-    w: Math.max(3, h / 2),
-  }
-}
-
 // Coluna: da cernelha ao sacro, doze vértebras com a crista para o dorso.
 const BACK_LINE: Pt[] = [[366, 170], [410, 146], [480, 144], [516, 190]]
 const VERTEBRAE = chain(BACK_LINE, 12)
@@ -522,9 +246,6 @@ const CHEST_PIECE: Piece = {
     </g>
   ),
 }
-
-// Componente desenhado à mão, com o degrau em que cai e como deita no chão (c, axis, w, como em Piece).
-const gadget = (slot: string, from: number, c: Pt, axis: number, w: number, draw: (n: number) => ReactNode, spark?: Pt): Piece => ({ slot, kind: 'frame', from, c, axis, w, spark, draw })
 
 // Par hidráulico pela cúbica c: a linha de pressão em malha de aço e a de retorno em borracha, lado a lado.
 const hydraulicLines = (slot: string, c: Pt[], from: number, far = false): Piece => {
@@ -636,9 +357,6 @@ const COOLANT_SPEED = 24
 const COOLANT_FAILURE_STEP = 15
 // Da ruptura ao surto da turbina: o tempo de a câmara esquentar depois que o líquido para.
 const COOLANT_DAMAGE_DURATION = 1.35
-const polylineLength = (line: Pt[]) => line.slice(1).reduce((sum, p, i) => sum + dist(line[i], p), 0)
-const cubicLength = (curve: Pt[]) => samples(32).slice(1).reduce((sum, t, i) => sum + dist(at(curve, i / 32), at(curve, t)), 0)
-const cubicPath = (curve: Pt[]) => `M${pt(curve[0])}C${pt(curve[1])} ${pt(curve[2])} ${pt(curve[3])}`
 const liquidTube = (path: string, tone: string, width: number, duration: number, count = 4, phase = 0, stopped = false, covered = false): ReactNode => {
   const bubbleR = Math.max(0.38, Math.min(0.82, width * 0.34))
   const fluidTone = stopped ? '#285567' : tone
@@ -1646,17 +1364,6 @@ const NUCHAL_TENDON = gadget('neck', 19, NUCHAL_RUN[4], angleOf(NUCHAL_RUN[0], N
   </g>
 ))
 
-/**
- * Pescoço sem o ligamento (SNAPPED), em graus em volta da raiz ao longo de um ciclo: os redutores mal seguram a cabeça,
- * que cede devagar, escorrega acelerando como quem cai, é segura com um tranco e os motores a erguem de volta. Bem
- * amostrado, para o ciclo e a troca de faixa (que parte do quadro mais próximo) não darem saltos.
- */
-const easeIn = (u: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, u)))) / 2
-const NECK_SAG = samples(48).map((u) => {
-  const creep = u < 0.55 ? easeIn(u / 0.55) : easeIn((1 - u) / 0.3)
-  const slip = u < 0.55 ? 0 : u < 0.63 ? ((u - 0.55) / 0.08) ** 2 : u < 0.7 ? 1 - 0.12 * Math.sin((Math.PI * (u - 0.63)) / 0.07) : easeIn((1 - u) / 0.3)
-  return -10 - 3 * creep - 12 * slip
-})
 
 // Colar de raiz: aperta a carcaça cervical sobre a última vértebra e recebe a manga flexível do tórax.
 const CERVICAL_ROOT_CLAMP = gadget('neck', 20, [380, 170], 22, 8.5, () => (
@@ -2031,139 +1738,6 @@ const JAW: Piece[] = [
 
 // ——— Patas ———
 
-type Limb = typeof FRONT_LIMB
-type LimbSlot = keyof typeof GAIT_PHASES
-// Cinemática, duração, amostragem e defasagem vêm de Dragon.tsx; pistões e ossos calculam a mesma pose.
-const legPoseFromAngles = (rest: Pt[], angles: number[]): Pt[] => angles.reduce<Pt[]>((j, deg, k) => [...j, add(j[k], polar(dist(rest[k], rest[k + 1]), deg))], [rest[0]])
-const rotateAround = (p: Pt, c: Pt, deg: number): Pt => add(c, polar(dist(c, p), angleOf(c, p) + deg))
-const localToBone = (p: Pt, joints: Pt[], rest: Pt[], bone: number): Pt => {
-  const shift: Pt = [joints[bone][0] - rest[bone][0], joints[bone][1] - rest[bone][1]]
-  const turn = wrap(angleOf(joints[bone], joints[bone + 1]) - angleOf(rest[bone], rest[bone + 1]))
-  return rotateAround([p[0] - shift[0], p[1] - shift[1]], rest[bone], -turn)
-}
-const pointOnBone = (a: Pt, b: Pt, along: number, side: number): Pt => {
-  const deg = angleOf(a, b)
-  return add(lerp(a, b, along), polar(side, deg + 90))
-}
-
-// Haste à mostra com o pistão todo recolhido: a camisa tem o comprimento que sobra disso na passada mais curta.
-const PISTON_ROD_MIN_VISIBLE = 3
-
-/**
- * Atuador hidráulico entre dois segmentos articulados. O corpo fica referenciado ao osso proximal e a ponta da haste
- * é recalculada no sistema local desse osso a cada quadro da passada; assim a haste realmente estende/recolhe, em vez
- * de apenas girar como uma peça rígida. O curso é o que a junta dá: para ele crescer, o olhal da haste vai numa orelha
- * longe do pino (ver limbOf), não numa haste que passa do ponto de fixação.
- */
-const PISTON_SETTLE = 0.8
-type PistonSettle = { from: HydraulicPistonParts; to: HydraulicPistonParts; at: number }
-const pickPistonPose = (frames: HydraulicPistonParts[], phase: number) =>
-  frames[Math.max(0, Math.min(frames.length - 1, Math.round(phase * (frames.length - 1))))]
-
-function MovingPiston({ limb, phase, bone, aAlong, bAlong, aSide, bSide, radius, n, motion, far }: {
-  limb: Limb; phase: number; bone: number; aAlong: number; bAlong: number; aSide: number; bSide: number; radius: number; n: number; motion?: DrawMotion; far: boolean
-}) {
-  const clock = useContext(ClockContext)
-  const { cycle, step } = useContext(GaitContext)
-  const stage = bandOf(n)
-  const active = Boolean(motion?.enabled && !STILL && n < 17 && stage < 4)
-  const staticPose = !motion
-    ? limb.rest
-    : motion.resting
-      ? legPoseFromAngles(limb.rest, limb.dead)
-      : n >= 19 && limb === FRONT_LIMB
-        ? legPoseFromAngles(limb.rest, [104, 150, 180, 190])
-        : limb.rest
-  // A mesma tabela de poses é fornecida pela Leg aos ossos e aos pistões. Isso evita que os atuadores
-  // continuem numa pose de passada quando a articulação já entrou em repouso, arrasto ou colapso.
-  const poses = motion?.poses?.length ? motion.poses : active
-    ? samples(GAIT_FRAMES).map((p) => gaitPose(limb.rest, phase, p, stage, step))
-    : [staticPose]
-  const moving = active && poses.length > 1
-  const scaledRadius = radius * 2
-  const a = pointOnBone(limb.rest[bone], limb.rest[bone + 1], aAlong, aSide)
-  const rodEnd = (joints: Pt[]) => localToBone(pointOnBone(joints[bone + 1], joints[bone + 2], bAlong, bSide), joints, limb.rest, bone)
-  // Medida sempre na passada inteira, para a camisa não mudar de tamanho quando a pata para ou deita.
-  const barrelLength = Math.min(...samples(GAIT_FRAMES).map((p) => dist(a, rodEnd(gaitPose(limb.rest, phase, p, 0, step))))) - 1.9 - PISTON_ROD_MIN_VISIBLE
-  const artFrames = poses.map((joints) => hydraulicPistonParts(a, rodEnd(joints), scaledRadius, barrelLength))
-  // Registrar o ciclo antes de amostrar a fase futura, como Morph/Bone fazem para manter o relógio comum.
-  const dur = `${cycle}s`
-  const begin = moving ? clock.run('walk', cycle) : undefined
-  const signature = `${moving ? 'walk' : 'pose'}:${stage}:${motion?.resting ? 'rest' : 'live'}:${n >= 19 && limb === FRONT_LIMB ? 'slump' : 'normal'}:${STILL ? 'still' : 'animated'}:${poses.length}:${poses[0].join()}`
-  const last = useRef<{ signature: string; frames: HydraulicPistonParts[]; settle?: PistonSettle }>(undefined)
-  const previous = last.current
-  const settle = previous && previous.signature !== signature && !STILL
-    ? {
-        from: pickPistonPose(previous.frames, clock.phase('walk')),
-        to: pickPistonPose(artFrames, clock.phase('walk', clock.now + PISTON_SETTLE)),
-        at: clock.now,
-      }
-    : previous?.settle
-  useEffect(() => {
-    last.current = { signature, frames: artFrames, settle }
-  })
-  const keyTimes = samples(GAIT_FRAMES).map((t) => t.toFixed(4)).join(';')
-  const animate = (key: keyof HydraulicPistonParts, field: 'd' | 'light' | 'holes' | 'seams') => {
-    const values = artFrames.map((frame) => frame[key][field] ?? '')
-    const from = settle?.from[key][field] ?? ''
-    const to = settle?.to[key][field] ?? ''
-    return (
-      <>
-        {begin && values.length > 1 && <animate attributeName="d" values={values.join(';')} keyTimes={keyTimes} dur={dur} begin={begin} repeatCount="indefinite" />}
-        {settle && from && to && <animate key={`piston-settle-${key}-${field}-${settle.at}`} attributeName="d" values={`${from};${to}`} begin={`${settle.at.toFixed(3)}s`} dur={`${PISTON_SETTLE}s`} calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1" />}
-      </>
-    )
-  }
-  const paths = (key: keyof HydraulicPistonParts, field: 'd' | 'light' | 'holes' | 'seams') => artFrames.map((frame) => frame[key][field] ?? '')
-  const edge = far ? '#030507' : EDGE.frame
-  const bodyFill = `url(#cyber-piston-recessed${far ? '-far' : ''})`
-  const rodFill = `url(#cyber-piston-rod${far ? '-far' : ''})`
-  const eye = (key: 'baseEye' | 'rodEye') => {
-    const d = paths(key, 'd')
-    const holes = paths(key, 'holes')
-    const seams = paths(key, 'seams')
-    const light = paths(key, 'light')
-    return (
-      <g>
-        <path d={d[0]} fill={bodyFill} stroke={edge} strokeWidth={1.2} paintOrder="stroke">{animate(key, 'd')}</path>
-        {seams[0] && <path d={seams[0]} fill="none" stroke="#101820" strokeWidth={0.8}>{animate(key, 'seams')}</path>}
-        {holes[0] && <path d={holes[0]} fill="#04070A">{animate(key, 'holes')}</path>}
-        {light[0] && <path d={light[0]} fill="none" stroke="#B9CBD8" strokeWidth={0.65} opacity={far ? 0.18 : 0.3}>{animate(key, 'light')}</path>}
-      </g>
-    )
-  }
-  const barrel = paths('barrel', 'd')
-  const barrelSeams = paths('barrel', 'seams')
-  const barrelLight = paths('barrel', 'light')
-  const rod = paths('rod', 'd')
-  const rodLight = paths('rod', 'light')
-  const gland = paths('gland', 'd')
-  const glandLight = paths('gland', 'light')
-  const tube = paths('tube', 'd')
-  const valve = paths('valve', 'd')
-  return (
-    <g className="cyber-hydraulic-actuator">
-      {eye('baseEye')}
-      {/* Camisa/cilindro: objeto independente da haste, com anéis de reforço. */}
-      <path d={barrel[0]} fill={bodyFill} stroke={edge} strokeWidth={1.7} strokeLinejoin="round" paintOrder="stroke">{animate('barrel', 'd')}</path>
-      {barrelSeams[0] && <path d={barrelSeams[0]} fill="none" stroke="#111923" strokeWidth={0.85}>{animate('barrel', 'seams')}</path>}
-      {barrelLight[0] && <path d={barrelLight[0]} fill="none" stroke="#A9BAC8" strokeWidth={0.65} opacity={far ? 0.2 : 0.32}>{animate('barrel', 'light')}</path>}
-      <path d={tube[0]} fill={far ? '#5D6B76' : '#B3C1CB'} stroke={edge} strokeWidth={0.55}>{animate('tube', 'd')}</path>
-      <path d={paths('tube', 'holes')[0]} fill="#04070A">{animate('tube', 'holes')}</path>
-      <path d={valve[0]} fill={far ? '#1B252E' : '#33495A'} stroke={edge} strokeWidth={1.1} strokeLinejoin="round" paintOrder="stroke">{animate('valve', 'd')}</path>
-      <path d={paths('valve', 'light')[0]} fill="none" stroke="#A9BAC8" strokeWidth={0.5} opacity={far ? 0.25 : 0.6}>{animate('valve', 'light')}</path>
-      <path d={paths('valve', 'holes')[0]} fill={far ? '#7C6A3A' : '#D8A94A'} stroke={edge} strokeWidth={0.3}>{animate('valve', 'holes')}</path>
-      {/* Haste cromada: caminho e animação próprios, deslizando para dentro/fora da camisa. */}
-      <path d={rod[0]} fill={rodFill} stroke={edge} strokeWidth={1.35} strokeLinejoin="round" paintOrder="stroke">{animate('rod', 'd')}</path>
-      {rodLight[0] && <path d={rodLight[0]} fill="none" stroke="#D5E2EB" strokeWidth={0.72} strokeLinecap="round" opacity={far ? 0.3 : 0.58}>{animate('rod', 'light')}</path>}
-      {/* Prensa-gaxeta/gland independente, abraçando a saída da haste. */}
-      <path d={gland[0]} fill={bodyFill} stroke={edge} strokeWidth={1.2} paintOrder="stroke">{animate('gland', 'd')}</path>
-      {glandLight[0] && <path d={glandLight[0]} fill="none" stroke="#C1CED8" strokeWidth={0.65} opacity={far ? 0.2 : 0.4}>{animate('gland', 'light')}</path>}
-      {eye('rodEye')}
-    </g>
-  )
-}
-
 /**
  * Pistão da mandíbula: o olhal traseiro fica preso ao crânio; o dianteiro acompanha o maxilar.
  * jaw.open transforma o ponto móvel para a pose aberta, e jaw.sync reutiliza exatamente o ciclo de baforada
@@ -2221,23 +1795,6 @@ const sole = (a: Pt, tip: Pt): Plate => {
  * Dedos sub-atuados, como os das garras robóticas adaptativas (o motor, toeAngles, é o do Dragon): o tendão que dobra os
  * três e, no dorso de cada dedo, a mola e o amortecedor dele, à vista (ToeDamper).
  */
-type ToeDrive = { limb: Limb; phase: number; toe: number; n: number; motion?: DrawMotion }
-// Ângulos do dedo ao longo do ciclo, no relógio das patas; nada com a pata parada, deitada ou sem força.
-function useToe(drive: ToeDrive) {
-  const clock = useContext(ClockContext)
-  const { cycle, step } = useContext(GaitContext)
-  const { phase, n, motion } = drive
-  if (!motion?.enabled || STILL || (motion.poses?.length ?? 0) < 2) return undefined
-  const a = AMPLITUDE[bandOf(n)]
-  return { dur: `${cycle}s`, begin: clock.run('walk', cycle), angles: toeAngles(drive.limb, drive.toe, phase, a, step) }
-}
-const turning = (values: string[], { dur, begin }: { dur: string; begin: string }, type: 'rotate' | 'translate') => (
-  <animateTransform key={`${type}${dur}`} attributeName="transform" type={type} values={values.join(';')} dur={dur} begin={begin} repeatCount="indefinite" />
-)
-function Toe({ base, drive, children }: { base: Pt; drive: ToeDrive; children: ReactNode }) {
-  const flex = useToe(drive)
-  return <g>{flex && turning(flex.angles.map((d) => `${num(d)} ${pt(base)}`), flex, 'rotate')}{children}</g>
-}
 // Amortecedor do dedo: o cilindro gira no pino do pé (pin) e a haste corre nele até o olhal no dorso do dedo (lug).
 function ToeDamper({ pin, lug, base, drive, far }: { pin: Pt; lug: Pt; base: Pt; drive: ToeDrive; far: boolean }) {
   const flex = useToe(drive)
@@ -2257,6 +1814,8 @@ function ToeDamper({ pin, lug, base, drive, far }: { pin: Pt; lug: Pt; base: Pt;
     </g>
   )
 }
+
+const PISTON_PAINT: PistonPaint = { id: 'cyber', className: 'cyber-hydraulic-actuator', edge: [EDGE.frame, '#030507'], tube: ['#B3C1CB', '#5D6B76'], valve: ['#33495A', '#1B252E'], port: ['#D8A94A', '#7C6A3A'] }
 
 // Degraus em que cai a armadura de cada pata (cintura, osso 0, 1 e 2; a de lá não tem cintura) e os dedos.
 const LIMB_ARMOR: Record<string, number[]> = { front: [10, 10, 9, 9], hind: [7, 7, 7, 7], farFront: [0, 6, 4, 4], farHind: [0, 5, 5, 5] }
@@ -2302,7 +1861,7 @@ const limbOf = (limb: Limb, part0: LimbSlot): Piece[] => {
     const b = pointOnBone(r[k + 1], r[k + 2], bAlong, bSide)
     return {
       slot: slot(k), kind: 'frame', from: 20, c: lerp(a, b, 0.5), axis: angleOf(a, b), w: radius * 2,
-      draw: (n, motion) => <MovingPiston limb={limb} phase={phase} bone={k} aAlong={aAlong} bAlong={bAlong} aSide={aSide} bSide={bSide} radius={radius} n={n} motion={motion} far={far} />,
+      draw: (n, motion) => <MovingPiston limb={limb} phase={phase} bone={k} aAlong={aAlong} bAlong={bAlong} aSide={aSide} bSide={bSide} radius={radius} stage={bandOf(n)} live={n < 17} slumped={n >= 19 && limb === FRONT_LIMB} motion={motion} far={far} paint={PISTON_PAINT} />,
     }
   }
   // Orelha do olhal da haste, que sai do pino para trás do osso k + 1, com o furo do pino do olhal.
@@ -2350,9 +1909,9 @@ const limbOf = (limb: Limb, part0: LimbSlot): Piece[] => {
       const drive = { limb, phase, toe: i }
       const plates = [slab(base, a, 2.8, 2.3, 0.3), slab(a, tip, 2.3, 1.6, 0.3), sole(a, tip), disc(a, 2), nail(claws[i])].map((art): Piece => ({
         ...frameOf(3, art, toes),
-        draw: (n, motion) => <Toe base={base} drive={{ ...drive, n, motion }}><Metal art={art} kind="frame" far={far} /></Toe>,
+        draw: (n, motion) => <Toe base={base} drive={{ ...drive, band: bandOf(n), motion }}><Metal art={art} kind="frame" far={far} /></Toe>,
       }))
-      return [...plates, { ...frameOf(3, slab(pin, lug, 1.1, 0.6), toes), draw: (n: number, motion?: DrawMotion) => <ToeDamper pin={pin} lug={lug} base={base} drive={{ ...drive, n, motion }} far={far} /> }]
+      return [...plates, { ...frameOf(3, slab(pin, lug, 1.1, 0.6), toes), draw: (n: number, motion?: DrawMotion) => <ToeDamper pin={pin} lug={lug} base={base} drive={{ ...drive, band: bandOf(n), motion }} far={far} /> }]
     }).reverse().flat(),
     frameOf(3, disc(r[3], hind ? 4 : 3.4), toes),
     ...girdle,
@@ -2527,28 +2086,8 @@ const PIECES: Piece[] = [
   ...TORSO_PIECES, ...wingOf('wing', false, 20), ...shardsOf('wing', false, NEAR_SHARDS), ...filmOf('wing', false, NEAR_BARE), ...NECK_PIECES, ...HEAD, ...JAW,
   ...limbOf(HIND_LIMB, 'hind'), ...limbOf(FRONT_LIMB, 'front'),
 ]
-const INDEX = new Map(PIECES.map((p, i) => [p, i]))
-const BY_SLOT = new Map<string, Piece[]>()
-PIECES.forEach((p) => BY_SLOT.set(p.slot, [...(BY_SLOT.get(p.slot) ?? []), p]))
 // Patas de trás, que caem juntas quando ele para (degrau 17) e ficam no chão até o fim.
 const HIND_LATE = new Set(PIECES.filter((p) => /^(far)?[hH]ind-?\d$/.test(p.slot) && p.from === STEPS))
-const HEAD_SLOTS = new Set(['head', 'jaw'])
-
-// Peças no corpo agora, para as que caem partirem de onde estão (ver placed).
-const LIVE = new Map<Piece, SVGGElement>()
-// Peças da parte que ainda estão no corpo (from > upTo) e, por cima, as faíscas de onde as outras saíram, enquanto a
-// parte tiver corpo e ele não estiver derrotado.
-const draw = (slot: string, n: number, upTo = n, motion?: DrawMotion) => {
-  const own = BY_SLOT.get(slot) ?? []
-  const alive = n < STEPS && own.some((p) => p.kind === 'frame' && p.from > upTo)
-  return (
-    <>
-      {own.filter((p) => p.from > upTo).map((p) => <g key={INDEX.get(p)} ref={(el) => (el ? LIVE.set(p, el) : LIVE.delete(p))}>{p.draw(n, motion)}</g>)}
-      {alive && !STILL && own.filter((p) => p.spark && p.from <= upTo).map((p) => <Sparks key={`s${INDEX.get(p)}`} at={p.spark as Pt} seed={INDEX.get(p) ?? 0} />)}
-    </>
-  )
-}
-
 /**
  * Faíscas de onde uma peça saiu: a cada período um clarão, um arco elétrico curto e quatro fagulhas que saltam e caem
  * em parábola, cada parte com o próprio ritmo (sorteado pela semente, sempre igual).
@@ -2585,80 +2124,20 @@ function Sparks({ at: [x, y], seed }: { at: Pt; seed: number }) {
   )
 }
 
-// Onde fica, no desenho todo, o sistema de cada parte em pé: cabeça (o HEAD_FIT do Dragon), vértebras da cauda e as
-// partes do lado de lá, deslocadas como no Dragon.
-const OFFSET: Record<string, Pt> = { farFront: [24, -3], farHind: [32, -4], farWing: FAR_WING_OFFSET }
-const placeOf = (slot: string) => {
-  if (HEAD_SLOTS.has(slot)) return { tf: HEAD_FIT, map: ([x, y]: Pt): Pt => [(x - 284) * 0.72 + 272, (y - 104) * 0.72 + 92], rot: 0, k: 0.72 }
-  const tail = /^tail(\d)$/.exec(slot)
-  if (tail) {
-    const k = Number(tail[1])
-    return { tf: `translate(${pt(TAIL_REST[k])}) rotate(${num(TAIL_PITCH[k])})`, map: (p: Pt) => add(TAIL_REST[k], turn(p, TAIL_PITCH[k])), rot: TAIL_PITCH[k], k: 1 }
-  }
-  const o = OFFSET[slot.replace(/-?\d$/, '')] ?? [0, 0]
-  return { tf: `translate(${pt(o)})`, map: (p: Pt) => add(p, o), rot: 0, k: 1 }
-}
-
-const GROUND = 306
-type Spot = { tf: string; c: Pt; rot: number; k: number }
-/**
- * Onde a peça está ao cair: a matriz dela no desenho, lida ainda no corpo (o DOM é o do degrau anterior quando a pilha
- * monta), com a pose, a inclinação e o passo daquele instante; sem ela, a pose em pé (placeOf).
- */
-const placed = (p: Piece): Spot => {
-  // As asas o Dragon desenha sozinho: a peça vai no sistema da asa que ele marca.
-  const el = LIVE.get(p) ?? (LIVE.values().next().value?.closest('svg.dragon')?.querySelector<SVGGElement>(`[data-wing="${p.slot}"]`) ?? undefined)
-  const root = el?.closest<SVGSVGElement>('svg.dragon')?.getScreenCTM()
-  const own = el?.getScreenCTM()
-  if (root && own) {
-    const m = root.inverse().multiply(own)
-    return { tf: `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map((v) => v.toFixed(3)).join(' ')})`, c: [m.a * p.c[0] + m.c * p.c[1] + m.e, m.b * p.c[0] + m.d * p.c[1] + m.f], rot: (Math.atan2(m.b, m.a) * 180) / Math.PI, k: Math.hypot(m.a, m.b) }
-  }
-  const { tf, map, rot, k } = placeOf(p.slot)
-  return { tf: `translate(-24 0) ${tf}`, c: add(map(p.c), [-24, 0]), rot, k }
-}
-
 // Raios do estouro de uma placa ao se soltar.
 const RAYS = Array.from({ length: 8 }, (_, k) => {
   const a = k * 45 + noise(k + 70) * 20
   return `M${pt(polar(3, a))}L${pt(polar(9 + noise(k + 80) * 6, a))}`
 }).join('')
 
-/**
- * Peças caindo de onde estão até o chão, girando até deitar e quicando (o index.css anima, com as classes do dragão de
- * ossos); a placa que estoura solta um clarão com raios e o neon dela morre piscando. Soltas em vida (speed), correm
- * para trás com o chão e somem; paradas, ficam no chão. A pilha pode crescer: cada peça nova lê o lugar ao entrar e só
- * ela cai, as outras seguem deitadas.
- */
-function Pile({ pieces, n, speed }: { pieces: Piece[]; n: number; speed?: number }) {
-  const [spots] = useState(() => new Map<Piece, Spot>())
-  ;[...spots.keys()].filter((p) => !pieces.includes(p)).forEach((p) => spots.delete(p))
-  pieces.forEach((p) => spots.has(p) || spots.set(p, placed(p)))
-  return (
-    <g className="cyber-pile">
-      {pieces.map((p) => {
-        const i = INDEX.get(p) ?? 0
-        const { tf, c: [cx, cy], rot, k } = spots.get(p) as Spot
-        const a = (((p.axis + rot) % 180) + 180) % 180
-        const dy = Math.max(0, GROUND - p.w * k - cy)
-        const dur = 0.35 + Math.sqrt(dy) / 22
-        const delay = noise(i + 3) * 0.6
-        const style = { transformOrigin: `${num(cx)}px ${num(cy)}px`, '--dx': `${num((noise(i + 1) - 0.5) * 90)}px`, '--dy': `${num(dy)}px`, '--turn': `${num((a <= 90 ? -a : 180 - a) + (noise(i + 7) - 0.5) * 14)}deg`, '--dur': `${num(dur)}s`, '--delay': `${num(delay)}s` } as CSSProperties
-        const burst = p.kind === 'armor' && !STILL && (
-          <g transform={`translate(${num(cx)} ${num(cy)})`}>
-            <g className="cyber-burst" style={{ '--delay': `${num(delay)}s` } as CSSProperties}>
-              <circle r={7} fill="url(#cyber-flash)" />
-              <path d={RAYS} stroke={SPARK} strokeWidth={0.9} strokeLinecap="round" />
-            </g>
-          </g>
-        )
-        const piece = <g className="bone-fall" style={style}><g transform={tf}>{p.draw(n)}</g></g>
-        if (!speed) return <g key={i}>{burst}{piece}</g>
-        return <g key={i} className="bone-slide" style={{ '--slide': `${num(speed * 1.6)}px`, '--start': `${num(delay + dur + 0.2)}s` } as CSSProperties}>{burst}{piece}</g>
-      })}
-    </g>
-  )
-}
+// Estouro de uma placa de armadura ao se soltar: o clarão com os raios; o neon dela morre piscando na pilha.
+const burst = (p: Piece, delay: number) => p.kind === 'armor' && (
+  <g className="cyber-burst" style={{ '--delay': `${num(delay)}s` } as CSSProperties}>
+    <circle r={7} fill="url(#cyber-flash)" />
+    <path d={RAYS} stroke={SPARK} strokeWidth={0.9} strokeLinecap="round" />
+  </g>
+)
+const { draw, Pile } = pieceKit(PIECES, { steps: STEPS, pile: 'cyber-pile', Mark: Sparks, burst })
 
 /**
  * Microturbina no peito, vista pelo eixo sob a carcaça (HOUSING): o brilho da câmara de combustão, as palhetas fixas
