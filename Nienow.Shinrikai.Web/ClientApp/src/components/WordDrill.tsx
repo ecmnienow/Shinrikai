@@ -15,7 +15,7 @@ export interface VariationChoice {
  * Tela de estudo em lista: Views/Vocabulary/Index.cshtml e Views/Transcription/Index.cshtml.
  * Assunto → lista embaralhada em páginas de 10 (ver {@link useDrill}).
  */
-export function WordDrill({ basePath, extraControls, sessionParams, promptLang, answerLang, variation, battle }: {
+export function WordDrill({ basePath, extraControls, sessionParams, promptLang, answerLang, variation, kanjiReview, battle }: {
   /** "/vocabulary" ou "/transcription" */
   basePath: string
   /** Controles extras (ex.: direção da tradução) — mudam a sessão via sessionParams. */
@@ -25,12 +25,15 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
   answerLang: string
   /** Variação de páginas (só vocabulário): o aluno troca livremente entre múltipla escolha e digitação. */
   variation?: { choice: VariationChoice | null; onChange: (choice: VariationChoice | null) => void }
+  /** Revisão em kanji (só vocabulário): sugere as palavras que o aluno já acerta em kana, mas ainda não em kanji. */
+  kanjiReview?: { active: boolean; onChange: (active: boolean) => void }
   /** Modalidade da batalha mostrada sobre a lista (sem ela, não há batalha). */
   battle?: Modality
 }) {
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [subject, setSubject] = useState<Subject | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [reviewCount, setReviewCount] = useState(0)
 
   useEffect(() => {
     api<Subject[]>(`${basePath}/subjects`).then(setSubjects).catch((e) => setError(e.message))
@@ -39,8 +42,12 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
   const drill = useDrill<VocabularyItem, string, VocabularyResult, VocabularyVariation>({
     basePath,
     params: subject && { subjectId: subject.id, ...sessionParams },
-    restartOn: subject?.id,
-    emptyMessage: (mistakes) => (mistakes ? 'Nenhuma palavra pendente neste assunto. 🎉' : 'Este assunto não tem palavras para estudar.'),
+    restartOn: [subject?.id, kanjiReview?.active],
+    emptyMessage: (mistakes) => {
+      if (mistakes) return 'Nenhuma palavra pendente neste assunto. 🎉'
+      if (kanjiReview?.active) return 'Nenhuma palavra para revisar em kanji neste assunto.'
+      return 'Este assunto não tem palavras para estudar.'
+    },
     idOf: (i) => i.wordId,
     resultIdOf: (r) => r.wordId,
     checkBody: (page, answers) => ({
@@ -56,6 +63,15 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
     const other = drill.resultOf(i)?.expected[0] ?? ''
     return [i.wordId, promptLang === 'ja' ? { text: i.prompt, reading: i.reading ?? undefined, meaning: other } : { text: other, meaning: i.prompt }]
   }))
+
+  // A sugestão de revisão em kanji muda com o assunto, a direção e cada correção.
+  const toJapanese = sessionParams?.toJapanese === true
+  useEffect(() => {
+    if (!kanjiReview) return
+    if (!subject) return
+    api<number>(`${basePath}/kanji-review?subjectId=${subject.id}&toJapanese=${toJapanese}`).then(setReviewCount).catch(() => setReviewCount(0))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [basePath, subject, toJapanese, drill.results])
 
   // A recomendação mudou desde a escolha do aluno: a escolha é descartada e passa a valer a recomendada.
   const session = drill.session
@@ -92,6 +108,18 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
               </label>
               {!session.apt && <span className="muted">Recomendamos a múltipla escolha até você acertar mais palavras deste assunto.</span>}
               {session.apt && session.multipleChoice && <span className="muted">Você já pode estudar digitando as respostas.</span>}
+            </div>
+          )}
+          {kanjiReview?.active && (
+            <div className="row">
+              <span className="muted">Revisão em kanji: só as palavras que você já acerta em kana.</span>
+              <button type="button" className="link" onClick={() => kanjiReview.onChange(false)}>Voltar à lista completa</button>
+            </div>
+          )}
+          {kanjiReview && !kanjiReview.active && subject && reviewCount > 0 && (
+            <div className="row attention">
+              <span>Você já acerta {reviewCount} {reviewCount === 1 ? 'palavra' : 'palavras'} deste assunto em kana, mas ainda não em kanji.</span>
+              <button type="button" onClick={() => kanjiReview.onChange(true)}>Revisar em kanji</button>
             </div>
           )}
           {drill.inProgress && (extraControls || variation) && <span className="muted">Corrija a página para trocar estas opções.</span>}

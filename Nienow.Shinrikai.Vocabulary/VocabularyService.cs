@@ -10,6 +10,7 @@ using Nienow.Shinrikai.Core;
 using Nienow.Shinrikai.Core.Adaptive;
 using Nienow.Shinrikai.Monitoring;
 using Nienow.Shinrikai.Vocabulary.Model;
+using Monitor = Nienow.Helper.Monitor;
 
 namespace Nienow.Shinrikai.Vocabulary
 {
@@ -59,6 +60,25 @@ namespace Nienow.Shinrikai.Vocabulary
                 items.Add(CreateItem(word, subject.Name, toJapanese, useKanji, random));
 
             return new VocabularySession(subject.Name, toJapanese, mistakes, items.Paginate());
+        }
+
+        /// <summary>Revisão em kanji: a lista do assunto em kanji, só com as palavras de <see cref="CountKanjiReviewAsync"/>.</summary>
+        public async Task<VocabularySession?> GenerateKanjiReviewAsync(int userId, EJLPT userLevel, int subjectId, bool toJapanese, Random? rng = null, CancellationToken ct = default)
+        {
+            var session = await GenerateAsync(userId, userLevel, subjectId, toJapanese, true, false, rng, ct);
+            if (session == null)
+                return null;
+
+            var review = await KanjiReviewAsync(userId, userLevel, subjectId, session.Subject, toJapanese, ct);
+            var items = session.Pages.SelectMany(p => p).Where(i => review.Contains(i.WordId));
+            return new VocabularySession(session.Subject, toJapanese, false, items.Paginate());
+        }
+
+        /// <summary>Quantas palavras do assunto o aluno já acerta em kana, mas ainda não em kanji (a sugestão de revisão).</summary>
+        public async Task<int> CountKanjiReviewAsync(int userId, EJLPT userLevel, int subjectId, bool toJapanese, CancellationToken ct = default)
+        {
+            var subject = (await _repository.GetSubjectsAsync(ct)).FirstOrDefault(s => s.Id == subjectId);
+            return subject == null ? 0 : (await KanjiReviewAsync(userId, userLevel, subjectId, subject.Name, toJapanese, ct)).Count;
         }
 
         /// <summary>
@@ -138,6 +158,11 @@ namespace Nienow.Shinrikai.Vocabulary
 
                 var correct = Check(word, subject, toJapanese, useKanji, answer.Answer);
                 await ManageMistakeAsync(monitor, userId, word.ID, correct, ct);
+                // Quem acerta em kanji também sabe o kana: para traduzir o kanji leu sem o furigana, e para digitá-lo
+                // escreveu a leitura. Só o acerto passa adiante: errar o kanji não diz nada do kana, e o kana nunca
+                // mexe no kanji, para não esconder que o aluno ainda não lê o kanji.
+                if (useKanji && correct)
+                    await ManageMistakeAsync(MonitorTables.Vocabulary(toJapanese, false), userId, word.ID, true, ct);
 
                 var expected = correct ? new string[0] : ExpectedAnswers(word, subject, toJapanese, useKanji);
                 results.Add(new VocabularyResult(word.ID, answer.Prompt, answer.Answer, !correct, expected));
@@ -200,6 +225,24 @@ namespace Nienow.Shinrikai.Vocabulary
 
             return Response.Ok();
         }
+
+        /// <summary>
+        /// Palavras do assunto com forma em kanji no nível do aluno que ele já acerta em kana (algum sucesso e nenhum erro
+        /// pendente), mas ainda não em kanji. O acerto em kana nunca conta para o kanji: esta revisão é o caminho até lá.
+        /// </summary>
+        private async Task<List<int>> KanjiReviewAsync(int userId, EJLPT userLevel, int subjectId, string subject, bool toJapanese, CancellationToken ct)
+        {
+            var ids = (await _writing.WriteAsync(await _repository.GetVocabularyBySubjectAsync(subjectId, ct), userLevel, ct))
+                .Where(w => JapaneseAnswer(w, subject, true) != w.Kana)
+                .Select(w => w.ID)
+                .ToList();
+            var kana = await _monitors.GetManyAsync(MonitorTables.Vocabulary(toJapanese, false), userId, ids, ct);
+            var kanji = await _monitors.GetManyAsync(MonitorTables.Vocabulary(toJapanese, true), userId, ids, ct);
+            return ids.Where(id => Knows(kana, id) && !Knows(kanji, id)).ToList();
+        }
+
+        private static bool Knows(IReadOnlyDictionary<int, Monitor> monitors, int wordId) =>
+            monitors.TryGetValue(wordId, out var monitor) && monitor.Counter == 0 && monitor.SuccessCounter > 0;
 
         /// <summary>
         /// Enunciado da palavra. Português → japonês: sorteia uma das traduções do assunto.

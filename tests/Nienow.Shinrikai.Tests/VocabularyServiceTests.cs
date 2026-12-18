@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Nienow.Shinrikai.Core;
+using Nienow.Shinrikai.Core.Adaptive;
 using Nienow.Shinrikai.Monitoring;
 using Nienow.Shinrikai.Vocabulary;
 using Nienow.Shinrikai.Vocabulary.Model;
@@ -383,6 +384,55 @@ namespace Nienow.Shinrikai.Tests
             Assert.Empty(AllItems((await service.GenerateAsync(7, EJLPT.N5, 1, toJapanese, useKanji, true))!));
             var other = await service.GenerateAsync(7, EJLPT.N5, 1, toJapanese, useKanji, false, new Random(1));
             Assert.True((await service.ApplyVariationAsync(other!, 7, EJLPT.N5, 1, useKanji, null, new Random(1))).Apt);
+        }
+
+        [Theory]
+        [InlineData(false, "cachorro", "gato")]
+        [InlineData(true, "犬", "ねこ")]
+        public async Task A_kanji_hit_also_counts_for_kana_but_never_the_other_way(bool toJapanese, string dogInKanji, string catInKana)
+        {
+            var repo = new FakeRepository();
+            repo.Words.Add(new TWord { ID = 1, Kana = "いぬ", SubjectID1 = 1, Subject1 = "Animais", Word1 = "cachorro", KanjiWord1 = "犬" });
+            repo.Words.Add(new TWord { ID = 2, Kana = "ねこ", SubjectID1 = 1, Subject1 = "Animais", Word1 = "gato", KanjiWord1 = "猫" });
+            var service = repo.Service();
+            var kana = MonitorTables.Vocabulary(toJapanese, false);
+            var kanji = MonitorTables.Vocabulary(toJapanese, true);
+
+            // Erro pendente em kana: o acerto em kanji desconta como um acerto em kana.
+            await service.CheckAnswersAsync(7, EJLPT.N5, "Animais", toJapanese, false, new[] { new VocabularyAnswer(1, "", "errado") });
+            await service.CheckAnswersAsync(7, EJLPT.N5, "Animais", toJapanese, true, new[] { new VocabularyAnswer(1, "", dogInKanji) });
+            Assert.Equal(FragmentVariation.ResetCounter - 1, repo.Monitors.Get(kana, 7, 1).Counter);
+
+            // O erro em kanji não chega ao kana, e o acerto em kana não chega ao kanji.
+            await service.CheckAnswersAsync(7, EJLPT.N5, "Animais", toJapanese, true, new[] { new VocabularyAnswer(2, "", "errado") });
+            Assert.Null(repo.Monitors.Find(kana, 7, 2));
+            await service.CheckAnswersAsync(8, EJLPT.N5, "Animais", toJapanese, false, new[] { new VocabularyAnswer(2, "", catInKana) });
+            Assert.Equal(1, repo.Monitors.Get(kana, 8, 2).SuccessCounter);
+            Assert.Null(repo.Monitors.Find(kanji, 8, 2));
+        }
+
+        [Fact]
+        public async Task Kanji_review_has_the_words_known_in_kana_but_not_in_kanji()
+        {
+            var repo = new FakeRepository();
+            var kanas = new[] { "いぬ", "ねこ", "うま", "とり", "さかな", "くま", "しか" };
+            var kanjis = new[] { "犬", null, "馬", "鳥", "魚", "熊", "鹿" };
+            for (var i = 0; i < kanas.Length; i++)
+                repo.Words.Add(new TWord { ID = i + 1, Kana = kanas[i], SubjectID1 = 1, Subject1 = "Animais", Word1 = $"bicho{i + 1}", KanjiWord1 = kanjis[i] });
+            // 鹿 está acima do nível do aluno: escrito só em kana, não tem o que revisar em kanji.
+            repo.Writing.Write = (written, kana) => written == "鹿" ? kana : written;
+            var service = repo.Service();
+
+            // Acertou em kana: 犬, ねこ (sem kanji), 鳥 (mas errou depois), 熊 e 鹿. Em kanji: acertou 馬 e errou 熊.
+            await service.CheckAnswersAsync(7, EJLPT.N5, "Animais", false, false, new[] { 1, 2, 4, 6, 7 }.Select(id => new VocabularyAnswer(id, "", $"bicho{id}")).ToList());
+            await service.CheckAnswersAsync(7, EJLPT.N5, "Animais", false, false, new[] { new VocabularyAnswer(4, "", "errado") });
+            await service.CheckAnswersAsync(7, EJLPT.N5, "Animais", false, true, new[] { new VocabularyAnswer(3, "", "bicho3") });
+            await service.CheckAnswersAsync(7, EJLPT.N5, "Animais", false, true, new[] { new VocabularyAnswer(6, "", "errado") });
+
+            Assert.Equal(2, await service.CountKanjiReviewAsync(7, EJLPT.N5, 1, false));
+            Assert.Equal(0, await service.CountKanjiReviewAsync(7, EJLPT.N5, 1, true));
+            var session = await service.GenerateKanjiReviewAsync(7, EJLPT.N5, 1, false, new Random(1));
+            Assert.Equal(new[] { "犬", "熊" }, AllItems(session!).OrderBy(i => i.WordId).Select(i => i.Prompt));
         }
 
         [Fact]

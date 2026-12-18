@@ -34,7 +34,11 @@ namespace Nienow.Shinrikai.Api.Controllers
         public async Task<ActionResult<VocabularySession>> Generate(GenerateVocabularyRequest request, CancellationToken ct)
         {
             var level = await Jlpt(_users, ct);
-            var session = await _vocabulary.GenerateAsync(User.UserId(), level, request.SubjectId, request.ToJapanese, request.UseKanji, request.Mistakes, null, ct);
+            // "Refazer erradas" vale também na revisão em kanji: são as erradas em kanji.
+            var review = request.KanjiReview && !request.Mistakes;
+            var session = review
+                ? await _vocabulary.GenerateKanjiReviewAsync(User.UserId(), level, request.SubjectId, request.ToJapanese, null, ct)
+                : await _vocabulary.GenerateAsync(User.UserId(), level, request.SubjectId, request.ToJapanese, request.UseKanji, request.Mistakes, null, ct);
             if (session == null)
                 return NotFound(Core.Response.Fail("Assunto não encontrado."));
 
@@ -43,9 +47,14 @@ namespace Nienow.Shinrikai.Api.Controllers
             // Em linha própria, para "Gerar lista" continuar no formato do original.
             var direction = request.ToJapanese ? "Português → japonês" : "Japonês → português";
             var variant = varied.MultipleChoice ? "múltipla escolha" : "digitação";
-            await Log("Modalidade", $"{direction}, {(request.UseKanji ? "kanji" : "kana")}, {variant}{(request.MultipleChoice == null ? " recomendada" : "")}", ct);
+            await Log("Modalidade", $"{direction}, {(request.UseKanji ? "kanji" : "kana")}{(review ? " (revisão)" : "")}, {variant}{(request.MultipleChoice == null ? " recomendada" : "")}", ct);
             return varied;
         }
+
+        /// <summary>Sugestão de revisão em kanji: quantas palavras do assunto o aluno já acerta em kana, mas ainda não em kanji.</summary>
+        [HttpGet("kanji-review")]
+        public async Task<int> KanjiReview([FromQuery] int subjectId, [FromQuery] bool toJapanese, CancellationToken ct) =>
+            await _vocabulary.CountKanjiReviewAsync(User.UserId(), await Jlpt(_users, ct), subjectId, toJapanese, ct);
 
         [HttpPost("check")]
         public async Task<ActionResult<IReadOnlyList<VocabularyResult>>> Check(CheckVocabularyRequest request, CancellationToken ct)

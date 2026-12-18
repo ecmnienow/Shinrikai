@@ -4,7 +4,7 @@ using Nienow.Shinrikai.Vocabulary.Model;
 
 namespace Nienow.Shinrikai.Api.Models
 {
-    public sealed class GenerateVocabularyRequest(int subjectId, bool toJapanese, bool mistakes, bool useKanji = false, bool? multipleChoice = null)
+    public sealed class GenerateVocabularyRequest(int subjectId, bool toJapanese, bool mistakes, bool useKanji = false, bool? multipleChoice = null, bool kanjiReview = false)
     {
         public int SubjectId { get; } = subjectId;
         public bool ToJapanese { get; } = toJapanese;
@@ -12,6 +12,8 @@ namespace Nienow.Shinrikai.Api.Models
         public bool UseKanji { get; } = useKanji;
         /// <summary>Variante escolhida pelo aluno; nula, vale a recomendada.</summary>
         public bool? MultipleChoice { get; } = multipleChoice;
+        /// <summary>Revisão em kanji: só as palavras que o aluno já acerta em kana, mas ainda não em kanji; vem com useKanji.</summary>
+        public bool KanjiReview { get; } = kanjiReview;
     }
 
     public sealed class CheckVocabularyRequest(string subject, bool toJapanese, IReadOnlyList<VocabularyAnswer> answers, bool useKanji = false)
