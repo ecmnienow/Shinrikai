@@ -10,6 +10,7 @@ import { DemonicDragon } from './DemonicDragon'
 import { Dracolich } from './Dracolich'
 import type { DragonEvent } from './Dragon'
 import { Gashadokuro } from './Gashadokuro'
+import { HoneOnna } from './HoneOnna'
 import { Jorogumo } from './Jorogumo'
 import { Kasha } from './Kasha'
 import { Kitsune } from './Kitsune'
@@ -76,6 +77,7 @@ export const CREATURES = {
   kasha: { name: 'Nekomata (Kasha)', Art: Kasha, of: 'do kasha', won: 'Você expulsou o kasha!', lost: 'O kasha venceu esta rodada.', stages: 12, rating: 'scenes' },
   nekomata: { name: 'Nekomata (Totsuka)', Art: Nekomata, of: 'da nekomata', won: 'Você derrotou a nekomata!', lost: 'A nekomata venceu esta rodada.', stages: 12, rating: 'free' },
   nureOnna: { name: 'Nure-onna', Art: NureOnna, of: 'da nure-onna', won: 'Você derrotou a nure-onna!', lost: 'A nure-onna venceu esta rodada.', stages: 12, rating: 'scenes' },
+  honeOnna: { name: 'Hone-onna', Art: HoneOnna, of: 'da hone-onna', won: 'Você derrotou a hone-onna!', lost: 'A hone-onna venceu esta rodada.', stages: 12, rating: 'scenes' },
 } satisfies Record<string, { Art: ComponentType<ArtProps>; rating: Rating; [key: string]: unknown }>
 export type Creature = keyof typeof CREATURES
 
