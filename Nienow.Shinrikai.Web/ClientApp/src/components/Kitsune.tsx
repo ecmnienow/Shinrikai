@@ -351,10 +351,10 @@ const FLAP_LINING = 'M339.6 199.6C330 224 322 262 312 300H304C316 264 326 228 33
 const FLAP_FOLDS = 'M332 206C322 228 310 256 294 284M336 214C328 236 318 262 304 290'
 
 // Perna de lá: a de cá espelhada, com a mesma pele e brilho, só sem a tornozeleira.
-function FarLeg({ barefoot = false }: { barefoot?: boolean }) {
+function FarLeg() {
   return (
     <g transform={FAR_LEG_FIT}>
-      <WomanLeg bare barefoot={barefoot} />
+      <WomanLeg bare />
     </g>
   )
 }
@@ -457,7 +457,7 @@ function Areola({ c, side, children }: { c: Pt; side: number; children: ReactNod
 
 const BreastEdge = ({ c, side }: { c: Pt; side: number }) => <Mound c={c} side={side}><path d={breast(c, side)} fill={WOMAN_SKIN} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} /></Mound>
 
-function HiddenTorso({ farArm }: { farArm: boolean }) {
+function HiddenTorso() {
   const def = useDef()
   return (
     <g>
@@ -474,7 +474,7 @@ function HiddenTorso({ farArm }: { farArm: boolean }) {
         <ellipse cx="341" cy="123" rx="4" ry="1.6" fill={GLOW} opacity={0.3} />
         <ellipse cx="383" cy="123" rx="4" ry="1.6" fill={GLOW} opacity={0.3} />
       </g>
-      {farArm && <FarArm />}
+      <FarArm />
       <g className="bust">
         {BUST.map(([c, side], k) => <BareBreast key={k} c={c} side={side} k={k} />)}
       </g>
@@ -485,18 +485,18 @@ function HiddenTorso({ farArm }: { farArm: boolean }) {
 
 // Corpo inteiro sob o kimono: o tronco, a bacia embaixo das coxas (a borda dela some sob elas), as duas pernas e, por
 // cima, o púbis nu ou, censurada, o susoyoke.
-function HiddenBody({ atlas = false }: { atlas?: boolean }) {
+function HiddenBody() {
   const def = useDef()
   const censored = useContext(Censored)
   return (
     <g className="nogitsune-hidden-body">
-      <HiddenTorso farArm={!atlas} />
+      <HiddenTorso />
       <path d={PELVIS} fill={WOMAN_SKIN} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
       <g clipPath={def.url('nogi-pelvis-clip')}><SkinShade d={BODY_EDGE} /></g>
       {/* Depois da bacia, que começa logo acima do umbigo e o cobria. */}
       <Belly bare />
-      <FarLeg barefoot={atlas} />
-      <WomanLeg bare={atlas} barefoot={atlas} />
+      <FarLeg />
+      <WomanLeg />
       {censored ? (
         <g>
           <path d={SUSOYOKE} fill="#F7F4F8" stroke="#BDB6CC" strokeWidth={0.5} />
@@ -528,10 +528,9 @@ function HiddenBody({ atlas = false }: { atlas?: boolean }) {
 
 // Perna com volume: degradê, brilho na coxa e na canela, sombra do lado de dentro, as linhas do joelho ao pé, unhas
 // vermelhas, a tira do geta e uma tornozeleira de cordão com o guizo de Inari.
-// barefoot (atlas): sem a tira do geta e sem esmalte.
 const SkinShade = ({ d }: { d: string }) => <path d={d} fill="none" stroke="#A86A5E" strokeWidth={7} opacity={0.3} filter={useDef().url('nogi-soft')} />
 
-function WomanLeg({ bare = false, barefoot = false }: { bare?: boolean; barefoot?: boolean }) {
+function WomanLeg({ bare = false }: { bare?: boolean }) {
   const def = useDef()
   return (
     <g className="nogitsune-woman-leg">
@@ -551,14 +550,14 @@ function WomanLeg({ bare = false, barefoot = false }: { bare?: boolean; barefoot
         <ellipse cx="347.4" cy="236.6" rx="1.8" ry="3" fill="#A86A5E" opacity={0.05} transform="rotate(20 347.4 236.6)" />
       </g>
       <path d={LEG_LINES} fill="none" stroke="#B08A80" strokeWidth={0.6} strokeLinecap="round" opacity={0.7} />
-      <path d="M302.6 297.6Q303.4 297 304.2 297.8Q303.4 299 302.6 297.6Z" fill={barefoot ? '#E8B4AC' : '#C8243A'} opacity={0.8} />
+      <path d="M302.6 297.6Q303.4 297 304.2 297.8Q303.4 299 302.6 297.6Z" fill="#C8243A" opacity={0.8} />
       {!bare && (
         <>
           <path d="M322.6 284.2Q326 286.6 329.4 283.6" fill="none" stroke={VERMILION} strokeWidth={0.9} strokeLinecap="round" />
           <circle cx="325.4" cy="287.4" r="1.2" fill="#E3B54A" stroke="#9C6F1E" strokeWidth={0.3} />
         </>
       )}
-      {!barefoot && <path d="M306 298.6Q312 294.6 318 297.4" fill="none" stroke={VERMILION} strokeWidth={1.4} strokeLinecap="round" />}
+      <path d="M306 298.6Q312 294.6 318 297.4" fill="none" stroke={VERMILION} strokeWidth={1.4} strokeLinecap="round" />
     </g>
   )
 }
@@ -932,47 +931,7 @@ function useRealBody(real: boolean, posed = false) {
   return root
 }
 
-// Faixa de peito (sarashi) da figura do atlas censurada: fica no busto (.bust), que sobe sem passar pelo mapa.
-const SARASHI = 'M334.6 141C344 139 352 138.4 362 139.6C372 138.4 380 139 389.4 141C390 151 390 161 389.6 171C380 173.4 370 173.8 362 172.8C354 173.8 344 173.4 334.4 171C334 161 334 151 334.6 141Z'
-const SARASHI_FOLDS = 'M334.4 151C346 149.4 354 149.6 362 150.6C370 149.6 378 149.4 389.6 151M334.2 161C346 159.6 354 159.8 362 160.8C370 159.8 378 159.6 389.6 161'
-// Cabelo preto (cor, contorno e brilho), preso num coque.
-const ATLAS_HAIR = ['#2A211D', '#140E0C', '#6E5E56']
-const ATLAS_FACE: FacePalette = { skin: WOMAN_SKIN, lid: '#A9877C', iris: ['#8A6A4E', '#3E2C20'], lips: '#C98078', blush: '#F0A8A0', brow: '#3A2C26' }
-
-/**
- * A moça nua no corpo realista, sem kimono, raposa nem enfeites, para o atlas do corpo humano (Anatomy): cabelo preso,
- * rosto sereno e sem braços, que o atlas desenha na posição anatômica. Censurada, veste o susoyoke e o sarashi.
- */
-export function AtlasWoman() {
-  const def = useDef()
-  const root = useRealBody(true)
-  const censored = useContext(Censored)
-  return (
-    <g ref={root} className="nogitsune real">
-      <defs><WomanDefs real /></defs>
-      <HiddenBody atlas />
-      {censored && (
-        <g className="bust">
-          <path d={SARASHI} fill="#F7F4F8" stroke="#BDB6CC" strokeWidth={0.5} />
-          <path d={SARASHI} fill={def.url('nogi-limb')} opacity={0.35} />
-          <path d={SARASHI_FOLDS} fill="none" stroke="#BDB6CC" strokeWidth={0.5} opacity={0.7} />
-        </g>
-      )}
-      <path d={NOGI_NECK} fill={def.url('nogi-neck-skin')} />
-      <path d={NOGI_NECK_SIDES} fill="none" stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.5} />
-      <Throat />
-      <g className="kept" transform={HEAD_FIT_REAL}>
-        <ellipse cx="368" cy="46" rx="11" ry="8" fill={ATLAS_HAIR[0]} stroke={ATLAS_HAIR[1]} strokeWidth={0.5} />
-        <path d="M360 44Q368 40 376 45M361 49Q369 45 377 50" fill="none" stroke={ATLAS_HAIR[2]} strokeWidth={0.7} opacity={0.6} />
-        <Face shape={FACES[5]} palette={ATLAS_FACE} id="atlas-face" />
-        <path d={CAP} fill={ATLAS_HAIR[0]} stroke={ATLAS_HAIR[1]} strokeWidth={0.5} />
-        <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke={ATLAS_HAIR[2]} strokeWidth={0.7} opacity={0.6} />
-      </g>
-    </g>
-  )
-}
-
-// Degradês e recortes do corpo nu (HiddenBody), também usados pela figura do atlas (AtlasWoman).
+// Degradês e recortes do corpo nu (HiddenBody).
 function WomanDefs({ real }: { real: boolean }) {
   const def = useDef()
   return (

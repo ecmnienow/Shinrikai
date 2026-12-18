@@ -2339,7 +2339,6 @@ details { margin-top: 0.75rem; }
 @keyframes wind-flee { 20% { translate: 6px -8px; } to { translate: 260px -180px; opacity: 0; } }
 .wind-lair.wake .wind-nest { animation: wind-shard 1.4s ease-in forwards; --dx: 30px; --dy: 170px; --r: 140deg; --i: 4; }
 @media (prefers-reduced-motion: reduce) { .wind-lair :is(.wind-fly, .wind-hummer) { animation: none !important; } }
-/* Corpo humano (AnatomyPage): a figura e o cartão lado a lado; a região sob o mouse ou escolhida ganha a cor de destaque. */
 
 /* Zirnitra (Zirnitra.tsx): o fogo infernal das fendas, das runas, do peito e do olho pulsa; o icor estica nos rasgos e
    pinga até o chão; a fumaça da bruxaria sobe das costas; cada golpe estoura faíscas; derrotado, as chamas do chão morrem. */
