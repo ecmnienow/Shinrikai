@@ -431,8 +431,41 @@ const STUCK = 'M335 120C331 127 328 135 326 145M339 119C336 125 334 131 333 139M
 // Reflexo dela na poça (isca): o desenho em pé espelhado na linha d'água, que fica 64 abaixo na isca.
 const MIRROR = `matrix(1 0 0 -1 0 ${2 * WATERLINE - 64})`
 
-// Golpe do aluno: escamas e água que voam. Ataque dela: a língua comprida que lambe o aluno, saindo da boca.
-const SHARDS: Pt[] = [[-26, -18], [-34, 6], [-12, 26], [18, -28], [28, 14], [6, -34]]
+// Golpe do aluno: a fisga do pescador (yasu de três dentes, de bambu, com a linha amarrada no cabo). Desenhada com a
+// ponta na origem, apontando para +x; SPEAR_AT põe a ponta dentro do flanco de cá, e o cabo sai para baixo e para a
+// esquerda, por cima do mar entre o braço estendido e a ponta da cauda, sem cruzar o barco.
+const SPEAR_AT: Pt = [341, 184]
+const SPEAR_TURN = -9
+const SHAFT = 'M-160 -2.7L-40 -2.2L-40 2.2L-160 2.7Z'
+const SHAFT_NODES = 'M-144 -2.9V2.9M-118 -2.8V2.8M-92 -2.7V2.7M-66 -2.6V2.6'
+const LASHING = 'M-50 -2.8L-48 2.8M-47.2 -2.8L-45.2 2.8M-44.4 -2.8L-42.4 2.8'
+const COLLAR = 'M-40 -2.8H-33V2.8H-40Z'
+const YOKE = 'M-29 -7.6Q-36 0 -29 7.6M-33 0H-29'
+const PRONGS = 'M-29 -7.6L-8 -7.1M-29 7.6L-8 7.1M-29 0H-8'
+// O pedaço dos dentes que entra na carne: some enquanto a fisga está cravada e volta quando ela é arrancada.
+const BITE = 'M-8 -7.1L-1 -7M-8 7.1L-1 7M-8 0H2M-1 -7L-6 -4.8M-1 7L-6 4.8M2 0L-3 -2.2'
+// A linha frouxa enquanto a fisga treme cravada; esticada no voo e no puxão.
+const LINE_TAUT = 'M-160 0C-260 10 -400 18 -560 30'
+const LINE_SLACK = 'M-160 0C-214 46 -330 62 -560 30'
+const STREAKS = 'M-180 -8H-300M-190 3H-342M-174 11H-254'
+const STAR = `M${Array.from({ length: 16 }, (_, k) => pt(polar(k % 2 ? 3.5 : k % 4 ? 11 : 18, k * 22.5 - 9))).join('L')}Z`
+// Espirros para o lado de onde a fisga veio (esquerda, um pouco para cima e para baixo): sangue na entrada e no
+// puxão, água da pele molhada; [deslocamento, raio].
+const spray = (n: number, seed: number, from: number, to: number, reach: number) =>
+  Array.from({ length: n }, (_, k): [Pt, number] => [
+    polar(reach * (0.5 + noise(seed + k) * 0.7), from + ((to - from) * (k + noise(seed + k + 40))) / n),
+    0.9 + noise(seed + k + 80) * 1.6,
+  ])
+const BLOOD_IN = spray(10, 300, 130, 250, 46)
+const BLOOD_OUT = spray(7, 340, 150, 230, 34)
+const WET = spray(9, 380, 100, 290, 60)
+// Golpe do aluno na primeira metade da luta (a fisga vem da metade em diante): a pedra da praia atirada em arco, que
+// bate no flanco dela, volta e cai na rocha (na isca ela está mais baixa, e a pedra afunda na poça). A origem é o ponto
+// do golpe, na borda do flanco, onde a fisga também entra.
+const PEBBLE_AT: Pt = [333, 185]
+const PEBBLE = blob([-7.5, 0], 7.2, 5.6, 12, 0.18)
+const CHIPS = spray(5, 420, 140, 260, 26)
+// Ataque dela: a língua comprida que lambe o aluno, saindo da boca.
 // A língua começa na boca (MOUTH, no espaço de HEAD), levada ao corpo com a inclinação da cabeça de cada faixa; num
 // ponto fixo do corpo ela saía pelo nariz.
 const MOUTH: Pt = [351.4, 100.8]
@@ -709,6 +742,135 @@ const ROLLS: [string, number, number][] = [
   ['M341.6 136C340.4 150 338.2 166 338.6 180C338.8 190 337.6 198 336.4 205', 8, 5.1],
   ['M371.6 127C372.6 131 373.8 134.4 375.4 137.6', 5, 1.4],
 ]
+
+const drops = (list: [Pt, number][], fill: (k: number) => string) => list.map(([[dx, dy], r], k) => (
+  <circle key={k} r={r} fill={fill(k)} style={{ '--dx': `${num(dx)}px`, '--dy': `${num(dy)}px` } as CSSProperties} />
+))
+
+// A fisga do golpe do aluno, com os furos que ela deixa e os espirros; tudo apagado até o evento (index.css).
+function Spear() {
+  return (
+    <g transform={`translate(${pt(SPEAR_AT)}) rotate(${SPEAR_TURN})`}>
+      <g className="nure-spear-gash">
+        {[-7.1, 0, 7.1].map((y) => (
+          <g key={y}>
+            <circle cx={-8} cy={y} r={1.5} fill="#2A0A10" />
+            <path d={`M-8 ${y + 1}c.6 3 -.4 6 .4 9`} fill="none" stroke={BLOOD} strokeWidth={1.2} strokeLinecap="round" />
+          </g>
+        ))}
+      </g>
+      <g className="nure-spear" fill="none" strokeLinecap="round">
+        <path className="nure-spear-streak" d={STREAKS} stroke="#E4EEF2" strokeWidth={1.2} />
+        <path className="nure-line-taut" d={LINE_TAUT} stroke="#C8BC98" strokeWidth={0.8} />
+        <path className="nure-line-slack" d={LINE_SLACK} stroke="#C8BC98" strokeWidth={0.8} />
+        <path d="M-160 0l-4 -2.6M-160 0l-4 2.8" stroke="#C8BC98" strokeWidth={0.8} />
+        <path d={SHAFT} fill="#B09A5E" stroke="#3C3420" strokeWidth={0.7} />
+        <path d="M-158 -1.2H-42" stroke="#E4D29C" strokeWidth={0.8} opacity={0.7} />
+        <path d={SHAFT_NODES} stroke="#4A4028" strokeWidth={0.9} />
+        <path d={LASHING} stroke="#6A5232" strokeWidth={1.1} />
+        <path d={COLLAR} fill="#2E3236" stroke="#1A1C1E" strokeWidth={0.5} />
+        <g stroke="#2E3236" strokeWidth={2.2}>
+          <path d={YOKE} />
+          <path d={PRONGS} />
+          <path className="nure-spear-bite" d={BITE} />
+        </g>
+        <path d="M-29 -8.2L-9 -7.8M-29 -0.7H-9M-39 -2.2H-34" stroke="#B8C4CA" strokeWidth={0.6} opacity={0.8} />
+      </g>
+      <g transform="translate(-8 0)">
+        <Impact>
+          <path className="nure-spear-jet" d="M0 0Q-14 -16 -32 -12" fill="none" stroke={BLOOD} strokeWidth={2.2} strokeLinecap="round" pathLength={1} />
+          <g className="nure-hit-drops">{drops(BLOOD_IN, (k) => (k % 3 ? BLOOD : '#A8202E'))}</g>
+          <g className="nure-hit-drops nure-hit-out">{drops(BLOOD_OUT, (k) => (k % 2 ? BLOOD : '#A8202E'))}</g>
+        </Impact>
+      </g>
+    </g>
+  )
+}
+
+// Clarão, anel e a água da pele que espirra no ponto do golpe (a origem), comuns à pedra e à fisga.
+function Impact({ children }: { children: ReactNode }) {
+  return (
+    <g>
+      <circle className="nure-hit-ring" r={9} fill="none" stroke="#E4EEF2" strokeWidth={1} />
+      <path className="nure-hit-flash" d={STAR} fill="#FFF6E0" />
+      <g className="nure-hit-drops">{drops(WET, () => '#D8ECF4')}</g>
+      {children}
+    </g>
+  )
+}
+
+// A pedra do golpe do aluno, com o vergão que ela deixa e as lascas; tudo apagado até o evento (index.css).
+function Pebble({ lure }: { lure: boolean }) {
+  return (
+    <g transform={`translate(${pt(PEBBLE_AT)})`}>
+      <ellipse className="nure-bruise" cx={5} rx={4} ry={6} fill="#B85060" />
+      <g className="nure-pebble-x" style={{ '--fall': `${lure ? 14 : 108}px` } as CSSProperties}>
+        <g className="nure-pebble-y">
+          <g className="nure-pebble-spin">
+            <path d={PEBBLE} fill="#6E6A62" stroke="#2C2A26" strokeWidth={0.6} />
+            <path d="M-12 -3C-10.2 -4.8 -6.4 -5 -4 -3.6" fill="none" stroke="#B4AEA2" strokeWidth={0.9} strokeLinecap="round" />
+            <circle cx={-5.6} cy={1.8} r={0.8} fill="#4A4740" />
+            <circle cx={-9.8} cy={0.8} r={0.6} fill="#4A4740" />
+            <path d="M-13 2.6C-10 5 -5 5.2 -2 3" fill="none" stroke="#3C3934" strokeWidth={0.8} strokeLinecap="round" />
+          </g>
+        </g>
+      </g>
+      <Impact>
+        <g className="nure-hit-drops">{drops(CHIPS, () => '#8A857A')}</g>
+      </Impact>
+    </g>
+  )
+}
+
+// Troca de faixa para pior: uma onda grande vem da direita por cima das voltas da serpente, a crista enrola e quebra no
+// peito dela. Desenhada com o pé da frente na origem, a crista enrolando para a esquerda; BREAK_AT põe o pé à direita
+// dela, e a escala leva o lábio da crista até o peito.
+const BREAK_AT: Pt = [440, 304]
+const WAVE = 'M210 0C160 -40 96 -124 30 -134C-10 -140 -46 -124 -52 -98C-54 -88 -44 -82 -36 -86C-20 -94 -6 -80 -6 -60C-6 -36 0 -14 10 0Z'
+const WAVE_FACE = 'M-6 -60C-6 -36 0 -14 10 0H64C42 -30 32 -72 30 -112C12 -114 -2 -98 -6 -60Z'
+const WAVE_BARREL = 'M-36 -86C-20 -94 -6 -80 -6 -60C-14 -70 -24 -78 -36 -86Z'
+const WAVE_CREST = 'M132 -78C100 -114 56 -136 14 -136C-18 -134 -42 -120 -50 -98'
+const WAVE_LACE = 'M164 -40C134 -66 108 -92 80 -110M184 -18C152 -40 128 -64 104 -84M120 -22C104 -48 88 -72 66 -94M60 -16C50 -40 42 -64 40 -92'
+// Gotas que a crista solta para a frente e para cima ao enrolar, no espaço da onda.
+const WAVE_SPRAY = Array.from({ length: 12 }, (_, k): [Pt, number] => [[-50 + noise(k + 500) * 90, -140 + noise(k + 510) * 40], 1.2 + noise(k + 520) * 2])
+// O que fica depois da quebra: a espuma que estoura no peito, a que escorre pelo corpo e o lençol que corre na rocha.
+const BURST = blob([384, 168], 46, 30, 9, 0.35)
+const BURST_LACE = blob([384, 168], 30, 18, 17, 0.4)
+const RUNOFF = 'M350 150C352 170 348 188 352 206M366 160C368 178 366 194 370 210M384 150C386 172 384 192 388 212M400 156C402 174 400 190 404 204M414 168C416 182 414 196 418 210'
+const SHEET_FOAM = blob([470, 304], 170, 12, 5, 0.25)
+const BURST_DROPS = spray(14, 540, 150, 330, 90)
+
+function Breaker() {
+  return (
+    <g>
+      <g transform={`translate(${pt(BREAK_AT)}) scale(1.3)`}>
+        <g className="nure-break">
+          <path d={WAVE} fill="#2E5462" fillOpacity={0.8} />
+          <path d={WAVE_FACE} fill="#5E92A4" fillOpacity={0.6} />
+          <path d={WAVE_BARREL} fill="#16303A" fillOpacity={0.8} />
+          <g fill="none" strokeLinecap="round">
+            <path d={WAVE_LACE} stroke="#D8ECF4" strokeWidth={1.2} opacity={0.55} />
+            <path d={WAVE_CREST} stroke="#9CC4D2" strokeWidth={9} opacity={0.6} />
+            <path d={WAVE_CREST} stroke="#EEF6F8" strokeWidth={4} />
+            <path d="M-50 -98C-52 -90 -46 -84 -38 -86" stroke="#EEF6F8" strokeWidth={3} />
+          </g>
+          {WAVE_SPRAY.map(([[x, y], r], k) => <circle key={k} cx={num(x)} cy={num(y)} r={num(r)} fill="#EEF6F8" />)}
+        </g>
+      </g>
+      <path className="nure-break-foam" d={SHEET_FOAM} fill="#D8ECF4" opacity={0.7} />
+      <g className="nure-break-burst">
+        <path d={BURST} fill="#E4F0F4" opacity={0.85} />
+        <path d={BURST_LACE} fill="none" stroke="#9CC4D2" strokeWidth={1.4} />
+      </g>
+      <path className="nure-runoff" d={RUNOFF} fill="none" stroke="#D8ECF4" strokeWidth={1.6} strokeLinecap="round" opacity={0.75} />
+      <g className="nure-break-drops" transform="translate(384 168)">
+        {BURST_DROPS.map(([[dx, dy], r], k) => (
+          <circle key={k} r={num(r)} fill="#E4F0F4" style={{ '--dx': `${num(dx)}px`, '--dy': `${num(dy)}px` } as CSSProperties} />
+        ))}
+      </g>
+    </g>
+  )
+}
 
 function Pour() {
   if (STILL) return null
@@ -1215,7 +1377,8 @@ export function NureOnna({ hp, max, event, censored = false }: { hp: number; max
     far: s === 4 ? sideFall([378, 76], [408, 172], 5) : framesOf(amp, (i) => sideLock(i, amp, [378, 76], [408, 172], 5)),
     hand: framesOf(1, lureHand),
   }), [amp, s])
-  const motion = { '--amp': amp, '--cycle': `${CYCLE[s]}s` } as CSSProperties
+  // O recuo do golpe é a metade com a pedra do que com a fisga.
+  const motion = { '--amp': amp, '--cycle': `${CYCLE[s]}s`, '--jolt': s >= 2 ? 1 : 0.5 } as CSSProperties
   const play = (frames: string[]) => (s === 4 ? once(frames, '1.2s') : flow(frames, dur))
   const scales = SKIN_SCALES.filter(([x, y]) => y > SCALE_TOP[s] && Math.abs(x - 362) > (y - SCALE_TOP[s] < 14 ? 26 : 14 - (y - SCALE_TOP[s] - 14) * 0.6))
   const fighting = !lure || hide
@@ -1521,16 +1684,12 @@ export function NureOnna({ hp, max, event, censored = false }: { hp: number; max
                   {DRIPS.slice(lure ? 1 : 0, s === 4 ? 0 : DRIPS.length).map(([x, y], k) => (
                     <circle key={k} className="nure-drop" cx={x} cy={y} r="1.6" fill="#D8ECF4" style={{ '--fall': `${num(300 - y)}px`, animationDelay: `${num(k * 0.47)}s` } as CSSProperties} />
                   ))}
+                  {/* Aqui dentro a pedra e a fisga acompanham o balanço, o recuo e a subida da poça. */}
+                  {s < 4 && (s >= 2 ? <Spear /> : <Pebble lure={lure} />)}
                 </g>
               </g>
 
               <g className="nure-pool-water" clipPath={def.url('nure-below')}><TidePool /></g>
-
-              <g className="nure-tufts" transform="translate(470 286)">
-                {SHARDS.map(([dx, dy], k) => (
-                  <circle key={k} r={1.6 + (k % 3) * 0.6} fill={k % 2 ? '#D8ECF4' : DORSAL[s]} style={{ '--dx': `${dx * 1.6}px`, '--dy': `${dy * 1.6}px` } as CSSProperties} />
-                ))}
-              </g>
             </g>
           </g>
 
@@ -1557,10 +1716,7 @@ export function NureOnna({ hp, max, event, censored = false }: { hp: number; max
           {shift && !reveal && !hide && (
             <g key={shift.n}>
               {shift.dir === 'worse' ? (
-                <g className="nure-wave" fill="none" strokeLinecap="round">
-                  <path d="M640 300C600 250 560 210 500 196C460 188 430 198 418 214C436 206 456 208 470 220" stroke="#D8ECF4" strokeWidth={6} opacity={0.8} />
-                  <path d="M650 300C610 260 570 226 516 212" stroke="#8AB4C4" strokeWidth={10} opacity={0.5} />
-                </g>
+                <Breaker />
               ) : (
                 <g className="nure-heal">
                   <ellipse cx="420" cy="270" rx="170" ry="60" fill={def.url('nure-swell')} />

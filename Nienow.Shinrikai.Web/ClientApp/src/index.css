@@ -1866,7 +1866,7 @@ details { margin-top: 0.75rem; }
 .joro-hemo-pool { transform-box: fill-box; transform-origin: center; animation: joro-pool 4s ease-out backwards; }
 /* Nure-onna (NureOnna.tsx): balança sobre a espiral da serpente, respira, estende a mão ao aluno e lambe com a língua. */
 .battle .nure { width: 100%; height: auto; max-height: 300px; color: var(--text); }
-.nure .hit { animation: dragon-hit 0.35s; }
+.nure .hit { animation: dragon-hit 0.35s 0.16s; }
 .nure-pose, .nure-lift, .nure-upper, .nure-head, .nure-arm, .nure-far-arm, .nure-coils, .nure-breath { transform-box: view-box; }
 .nure-upper { transform-origin: 362px 192px; animation: nure-sway calc(var(--cycle) * 2) ease-in-out infinite; }
 .nure-head { transform-origin: 354px 116px; transition: rotate 0.5s; }
@@ -1886,8 +1886,69 @@ details { margin-top: 0.75rem; }
 .nure-tongue { stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; }
 .nure .attack .nure-tongue { animation: nure-lick 0.9s cubic-bezier(0.3, 0.7, 0.4, 1); }
 @keyframes nure-lick { 0% { opacity: 1; stroke-dashoffset: 100; } 35%, 55% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 1; stroke-dashoffset: 100; } }
-.nure-tufts > * { opacity: 0; transform-box: fill-box; transform-origin: center; }
-.nure .hit .nure-tufts > * { animation: yuki-shard 0.6s ease-out; }
+/* Golpe do aluno (Pebble até a metade da luta, Spear depois). A fisga voa em 0,16 s, crava, treme, a linha afrouxa e estica, e ela é arrancada de volta
+   (54-78%). O tremor, o rosto de dor e a cauda esperam a fisga chegar; o tronco recua no impacto e é puxado de volta
+   no arranque. O recuo fica fora da subida, da descida, da troca de faixa e da derrota, que já mexem no mesmo tronco. */
+.nure:not(.reveal):not(.hide):not(.shift-worse):not(.dead) .hit .nure-lift { animation: nure-flinch 1.6s ease-out; }
+@keyframes nure-flinch { 10% { rotate: 0deg; } 16% { rotate: calc(var(--jolt) * 9deg); } 34% { rotate: calc(var(--jolt) * 4deg); } 52% { rotate: calc(var(--jolt) * 2deg); } 60% { rotate: calc(var(--jolt) * -3deg); } 76% { rotate: calc(var(--jolt) * 1deg); } }
+.nure .hit .face-hurt { animation: face-react 1.3s ease-out 0.16s; }
+.nure .hit .nure-tail { animation: nure-lash 0.6s ease-out 0.2s; }
+.nure-spear, .nure-spear-gash, .nure-spear-streak, .nure-line-taut, .nure-line-slack, .nure-hit-ring, .nure-hit-flash, .nure-spear-jet, .nure-hit-drops circle { opacity: 0; }
+.nure-spear { transform-box: view-box; transform-origin: 0 0; }
+.nure .hit .nure-spear { animation: nure-spear 1.6s; }
+.nure .hit .nure-spear-bite { animation: nure-bite 1.6s step-end; }
+.nure .hit .nure-spear-streak { animation: nure-streak 1.6s; }
+.nure .hit .nure-line-taut { animation: nure-taut 1.6s; }
+.nure .hit .nure-line-slack { animation: nure-slack 1.6s; }
+@keyframes nure-spear {
+  0% { opacity: 1; translate: -380px 0; animation-timing-function: linear; }
+  10% { translate: 0 0; rotate: 0deg; }
+  14% { rotate: 7deg; }
+  19% { rotate: -5deg; }
+  25% { rotate: 3deg; }
+  32% { rotate: -1.5deg; }
+  40%, 54% { opacity: 1; translate: 0 0; rotate: 0deg; animation-timing-function: ease-in; }
+  70% { opacity: 1; translate: -120px 0; }
+  78%, 100% { opacity: 0; translate: -170px 0; }
+}
+@keyframes nure-bite { 0% { opacity: 1; } 10% { opacity: 0; } 56% { opacity: 1; } }
+@keyframes nure-streak { 0%, 9% { opacity: 0.55; } 12%, 100% { opacity: 0; } }
+@keyframes nure-taut { 0%, 11% { opacity: 0.85; } 13%, 46% { opacity: 0; } 50%, 100% { opacity: 0.85; } }
+@keyframes nure-slack { 0%, 11% { opacity: 0; } 13%, 46% { opacity: 0.85; } 50%, 100% { opacity: 0; } }
+.nure-hit-ring, .nure-hit-flash { transform-box: fill-box; transform-origin: center; }
+.nure .hit .nure-hit-flash { animation: nure-flash 0.3s ease-out 0.16s; }
+.nure .hit .nure-hit-ring { animation: nure-ring 0.45s ease-out 0.16s; }
+@keyframes nure-flash { from { opacity: 1; scale: 0.3; } to { opacity: 0; scale: 1.5; } }
+@keyframes nure-ring { from { opacity: 0.8; scale: 0.4; } to { opacity: 0; scale: 2.6; } }
+.nure .hit .nure-hit-drops circle { animation: nure-spray 1.1s ease-out 0.16s; }
+.nure .hit .nure-hit-out circle { animation-delay: 0.88s; }
+.nure .hit .nure-spear-jet { animation: nure-jet 0.7s ease-out 0.86s; }
+@keyframes nure-jet { 0% { opacity: 1; stroke-dasharray: 0 1; } 40% { opacity: 1; stroke-dasharray: 1 0; } 100% { opacity: 0; stroke-dasharray: 1 0; translate: -4px 12px; } }
+/* A pedra voa no mesmo tempo da fisga: o x anda reto e o y faz o arco (sobe, desce até o flanco), e depois do baque
+   ela volta para a esquerda, cai --fall até a rocha, quica e para; o vergão fica vermelho e some devagar. */
+.nure-pebble-x, .nure-bruise { opacity: 0; }
+.nure-pebble-spin { transform-box: fill-box; transform-origin: center; }
+.nure .hit .nure-pebble-x { animation: nure-pebble-x 1.6s; }
+.nure .hit .nure-pebble-y { animation: nure-pebble-y 1.6s; }
+.nure .hit .nure-pebble-spin { animation: nure-pebble-spin 1.6s; }
+.nure .hit .nure-bruise { animation: nure-bruise 2.6s ease-out 0.16s; }
+@keyframes nure-pebble-x { 0% { opacity: 1; translate: -300px 0; animation-timing-function: linear; } 10% { translate: 0 0; animation-timing-function: ease-out; } 45% { translate: -36px 0; } 85% { opacity: 1; translate: -38px 0; } 100% { opacity: 0; translate: -38px 0; } }
+@keyframes nure-pebble-y {
+  0% { translate: 0 70px; animation-timing-function: ease-out; }
+  5% { translate: 0 -26px; animation-timing-function: ease-in; }
+  10% { translate: 0 0; animation-timing-function: ease-out; }
+  17% { translate: 0 -16px; animation-timing-function: ease-in; }
+  36% { translate: 0 var(--fall); animation-timing-function: ease-out; }
+  41% { translate: 0 calc(var(--fall) - 6px); animation-timing-function: ease-in; }
+  46%, 100% { translate: 0 var(--fall); }
+}
+@keyframes nure-pebble-spin { 0% { rotate: 0deg; } 10% { rotate: 420deg; animation-timing-function: ease-out; } 46%, 100% { rotate: 220deg; } }
+@keyframes nure-bruise { 0% { opacity: 0.55; } 30% { opacity: 0.35; } 100% { opacity: 0; } }
+/* Os furos ficam sangrando um tempo depois do puxão e somem com a chuva. */
+.nure .hit .nure-spear-gash { animation: nure-gash 3.4s 0.16s; }
+.nure-spear-gash path { stroke-dasharray: 10; animation: nure-trickle 1.4s ease-in 0.9s backwards; }
+@keyframes nure-gash { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes nure-trickle { from { stroke-dashoffset: 10; } }
 /* Água: pinga do cabelo, do queixo e dos dedos; as feridas da serpente sangram, as poças crescem e as escamas sobem. */
 .nure-drop { opacity: 0; animation: yuki-drop 1.8s ease-in infinite; }
 .nure-ooze { stroke-dasharray: 16; animation: yuki-ooze 2.2s ease-in infinite; }
@@ -1931,7 +1992,25 @@ details { margin-top: 0.75rem; }
 @keyframes nure-column { 0% { opacity: 0.9; scale: 1 0; } 40% { opacity: 0.8; scale: 1 1; } 100% { opacity: 0; scale: 1.4 1.1; } }
 /* Troca de faixa: perdendo, uma onda quebra sobre ela e ela recua; curada, a água do mar sobe em volta e ela se ergue.
    O tronco só gira em volta da cintura (nunca translada) e o tremor vale para o corpo inteiro, senão solta da cauda. */
-.nure-wave { opacity: 0; animation: nure-wave 1.3s ease-in; }
+/* A onda (Breaker) cresce vindo da direita, enrola e quebra no peito dela aos 0,6 s, junto com o recuo; ao quebrar
+   ela afunda sobre o pé, a espuma estoura no peito, escorre pelo corpo e corre pela rocha. */
+.nure-break, .nure-break-foam, .nure-break-burst, .nure-runoff, .nure-break-drops circle { opacity: 0; }
+.nure-break { transform-box: view-box; transform-origin: 0 0; animation: nure-break 1.4s; }
+@keyframes nure-break {
+  0% { opacity: 0; translate: 200px 0; scale: 0.6 0.3; animation-timing-function: ease-out; }
+  15% { opacity: 0.95; }
+  42% { opacity: 0.95; translate: 0 0; scale: 1 1; animation-timing-function: ease-in; }
+  58% { opacity: 0.8; translate: -24px 0; scale: 1.08 0.5; }
+  100% { opacity: 0; translate: -40px 0; scale: 1.2 0.05; }
+}
+.nure-break-burst, .nure-break-foam { transform-box: fill-box; transform-origin: center; }
+.nure-break-burst { animation: nure-burst 0.9s ease-out 0.58s; }
+@keyframes nure-burst { 0% { opacity: 0.95; scale: 0.3; } 40% { opacity: 0.85; scale: 1; } 100% { opacity: 0; scale: 1.3 1.5; translate: 0 18px; } }
+.nure-break-foam { animation: nure-sheet 1.1s ease-out 0.7s; }
+@keyframes nure-sheet { 0% { opacity: 0.8; scale: 0.4 0.6; } 100% { opacity: 0; scale: 1.15 1.3; } }
+.nure-runoff { stroke-dasharray: 64; animation: nure-runoff 1s ease-in 0.7s; }
+@keyframes nure-runoff { 0% { opacity: 0.8; stroke-dashoffset: 64; } 60% { opacity: 0.7; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: -64; } }
+.nure-break-drops circle { animation: nure-spray 1.2s ease-out 0.58s; }
 .nure.shift-worse .nure-lift { animation: nure-recoil 1s ease-out 0.4s; }
 .nure.shift-worse .nure-pose { animation: dragon-hit 0.4s 0.5s; }
 .nure-heal ellipse { transform-box: fill-box; transform-origin: center; opacity: 0; animation: nure-heal 1.5s ease-out; }
@@ -1963,8 +2042,8 @@ details { margin-top: 0.75rem; }
 .nure.dead .nure-drop { display: none; }
 @keyframes nure-slump { 0%, 15% { rotate: 0deg; translate: 0 0; } }
 /* Litoral de Iwami atrás da Nure-onna (IwamiShore.tsx): nuvens, chuva, ondas, a lanterna do barco e o ushi-oni. */
-.iwami-clouds path { animation: iwami-drift 14s ease-in-out infinite alternate; }
-.iwami-part path { opacity: 0.45; transition: opacity 3s; }
+.iwami-clouds > g { animation: iwami-drift 14s ease-in-out infinite alternate; }
+.iwami-part > g { opacity: 0.45; transition: opacity 3s; }
 @keyframes iwami-drift { to { translate: var(--drift) 0; } }
 .iwami-sun { animation: iwami-dawn 3s ease-out backwards; }
 @keyframes iwami-dawn { from { opacity: 0; } }
@@ -1975,7 +2054,7 @@ details { margin-top: 0.75rem; }
 .iwami-oni { transition: translate 2.4s cubic-bezier(0.4, 0, 0.3, 1); }
 .iwami-oni-eyes { animation: iwami-glare 3s ease-in-out infinite; }
 @keyframes iwami-glare { 50% { opacity: 0.45; } }
-.iwami-lantern { transform-box: view-box; transform-origin: 78px 204px; animation: iwami-swing 3s ease-in-out infinite; }
+.iwami-lantern { transform-box: view-box; transform-origin: 72px 103px; animation: iwami-swing 3s ease-in-out infinite; }
 .iwami-lantern.out { animation-duration: 1.4s; }
 .iwami-glow { animation: iwami-flicker 2.2s ease-in-out infinite; }
 @keyframes iwami-swing { 0%, 100% { rotate: -5deg; } 50% { rotate: 6deg; } }
@@ -1987,9 +2066,21 @@ details { margin-top: 0.75rem; }
 .iwami-cloth { opacity: 0; }
 .nure.reveal .iwami-cloth { animation: iwami-petrify 1.8s ease-in 0.3s backwards; }
 @keyframes iwami-petrify { from { opacity: 1; } }
-.iwami-flash, .iwami-bolt, .iwami-spray path { opacity: 0; animation: iwami-flash 0.8s ease-out; }
+.iwami-flash, .iwami-bolt { opacity: 0; animation: iwami-flash 0.8s ease-out; }
 @keyframes iwami-flash { 0% { opacity: 0; } 10% { opacity: 0.6; } 20% { opacity: 0.1; } 30% { opacity: 0.45; } 100% { opacity: 0; } }
-.iwami-spray circle { opacity: 0; animation: yuki-shard 0.9s ease-out; }
+/* Jorro do golpe do aluno, quando a cauda dela bate no mar (0,3 s, junto com o chicote da cauda): as línguas sobem do
+   pé (SPLASH em IwamiShore.tsx, repetido na origem da coroa), abrem e caem; as gotas saem das pontas no auge e caem de
+   volta; a espuma e os anéis se abrem na água. */
+.iwami-crown, .iwami-foam, .iwami-ring, .iwami-spray circle { opacity: 0; }
+.iwami-crown { transform-box: view-box; transform-origin: 584px 249px; animation: iwami-crown 1s ease-out 0.3s; }
+@keyframes iwami-crown { 0% { opacity: 0.95; scale: 0.5 0; } 35% { opacity: 0.9; scale: 1 1; } 100% { opacity: 0; scale: 1.2 0.5; } }
+.iwami-foam, .iwami-ring { transform-box: fill-box; transform-origin: center; }
+.iwami-foam { animation: iwami-foam 1.2s ease-out 0.3s; }
+@keyframes iwami-foam { 0% { opacity: 0.9; scale: 0.4 0.6; } 100% { opacity: 0; scale: 2 1.2; } }
+.iwami-ring { animation: iwami-ring 1.3s ease-out; }
+@keyframes iwami-ring { 0% { opacity: 0.8; scale: 0.6; } 100% { opacity: 0; scale: 4.2 2.6; } }
+.iwami-spray circle { animation: iwami-drop 1.1s cubic-bezier(0.3, 0.6, 0.6, 1) 0.6s; }
+@keyframes iwami-drop { 0% { opacity: 1; translate: 0 0; } 45% { opacity: 1; translate: var(--dx) var(--dy); } 100% { opacity: 0; translate: calc(var(--dx) * 1.3) calc(var(--dy) + 60px); } }
 /* Fogos dos barcos de lula no horizonte, respingos da chuva na rocha, caranguejos e o relâmpago ao longe. */
 .iwami-fire { animation: iwami-flicker 1.8s ease-in-out infinite; }
 .iwami-splash { transform-box: fill-box; transform-origin: 50% 100%; animation: iwami-splash 0.9s ease-out infinite; }
@@ -2035,6 +2126,62 @@ details { margin-top: 0.75rem; }
   0%, 2%, 9%, 12.5%, 14.5%, 21.5%, 25%, 27%, 34%, 37.5%, 39.5%, 46.5%, 50%, 52%, 59%, 62.5%, 64.5%, 78%, 100% { rotate: 0deg; }
   4%, 7%, 16.5%, 19.5%, 29%, 32%, 41.5%, 44.5%, 54%, 57% { rotate: calc(3.4deg * var(--k)); }
   66% { rotate: calc(3.4deg * var(--k)); animation-timing-function: ease-in; }
+/* Céu e mar: o teto de nuvem que se abre, os raios do sol, as cortinas de aguaceiro correndo, as gaivotas, o brilho
+   do sol na água, o rastro e a água escorrendo do ushi-oni e o reflexo trêmulo dos fogos. */
+.iwami-ceiling { transition: opacity 3s; }
+.iwami-rays { opacity: 0.14; animation: iwami-rays 6s ease-in-out infinite alternate; }
+@keyframes iwami-rays { to { opacity: 0.26; } }
+.iwami-squall { animation: iwami-squall 12s ease-in-out infinite alternate; }
+@keyframes iwami-squall { to { translate: -16px 0; } }
+.iwami-gull { animation: iwami-glide 14s ease-in-out infinite alternate; }
+.iwami-gull path { transform-box: fill-box; transform-origin: center; animation: iwami-flap 0.5s ease-in-out infinite alternate; }
+@keyframes iwami-glide { to { translate: -40px -8px; } }
+@keyframes iwami-flap { to { scale: 1 0.3; } }
+.iwami-glitter { animation: iwami-glitter 2.4s ease-in-out infinite; }
+@keyframes iwami-glitter { 50% { opacity: 0.1; } }
+.iwami-reflect { animation: iwami-flicker 1.4s ease-in-out infinite; }
+.iwami-oni-drip { stroke-dasharray: 3 5; animation: iwami-stream 0.8s linear infinite; }
+@keyframes iwami-stream { to { stroke-dashoffset: -8; } }
+.iwami-wake { transform-box: fill-box; transform-origin: center; animation: iwami-wake 3s ease-in-out infinite; }
+@keyframes iwami-wake { 50% { scale: 1.15 1; opacity: 0.2; } }
+/* Rocha e chuva: a água que a onda deixa e recolhe na borda, as ondas estourando, o plâncton que brilha na espuma,
+   os bichos da rocha (baratas-do-mar aos trancos, gobiões nas poças), as gotas escorrendo do barco, as lulas do varal
+   no vento, a fumaça da lanterna apagada, o que boia no mar, o bafo do ushi-oni e a névoa da pedra ao amanhecer. */
+.iwami-wash { animation: iwami-wash 5s ease-in-out infinite; }
+@keyframes iwami-wash { 50% { translate: 0 4px; opacity: 0.06; } }
+.iwami-breaker { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: iwami-breaker 6.5s ease-out infinite; }
+@keyframes iwami-breaker { 0%, 62% { opacity: 0; scale: 0.4 0.2; } 72% { opacity: 0.9; scale: 1; } 100% { opacity: 0; scale: 1.2 1.3; translate: 0 -4px; } }
+.iwami-noctiluca { animation: iwami-noctiluca 3s ease-in-out infinite; }
+@keyframes iwami-noctiluca { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.9; } }
+.iwami-slater { animation: iwami-slater 5s steps(1) infinite; }
+@keyframes iwami-slater { 20% { translate: -4px 0.4px; } 45% { translate: -9px -0.4px; } 70% { translate: -6px 0.6px; } 90% { translate: -1px 0; } }
+.nure.reveal .iwami-slater { animation: iwami-flee 0.9s ease-in forwards; }
+.iwami-goby { animation: iwami-goby 5s ease-in-out infinite; }
+@keyframes iwami-goby { 0%, 70%, 100% { translate: 0 0; } 78%, 92% { translate: 4px -0.4px; } }
+.iwami-fall { opacity: 0; animation: iwami-fall 1.6s ease-in infinite; }
+@keyframes iwami-fall { 10% { opacity: 0.9; } 100% { opacity: 0; translate: 0 34px; } }
+.iwami-squid { transform-box: fill-box; transform-origin: 50% 0; animation: iwami-squid 3s ease-in-out infinite alternate; }
+@keyframes iwami-squid { from { rotate: -7deg; } to { rotate: 5deg; } }
+.iwami-smoke { stroke-dasharray: 2 4; opacity: 0.4; animation: iwami-smoke 2.4s linear infinite; }
+@keyframes iwami-smoke { to { stroke-dashoffset: -18; } }
+.iwami-bob { animation: iwami-bob 3s ease-in-out infinite; }
+@keyframes iwami-bob { 50% { translate: 1px 1.6px; rotate: 3deg; } }
+.iwami-breath { opacity: 0; transform-box: fill-box; transform-origin: center; animation: iwami-breath 3.6s ease-out infinite; }
+@keyframes iwami-breath { 10% { opacity: 0.35; } 100% { opacity: 0; translate: 0 -12px; scale: 2.2; } }
+.iwami-scud { animation: iwami-scud 40s linear infinite alternate; }
+@keyframes iwami-scud { to { translate: -140px 2px; } }
+.iwami-roller { opacity: 0; animation: iwami-roller 6.5s ease-in infinite; }
+@keyframes iwami-roller { 0% { opacity: 0; translate: 0 -46px; } 40% { opacity: 0.5; } 90% { opacity: 0.6; translate: -20px 0; } 100% { opacity: 0; translate: -22px 2px; } }
+.iwami-octopus { animation: iwami-peek 8s ease-in-out infinite; }
+@keyframes iwami-peek { 0%, 100% { translate: 0 0; } 45%, 60% { translate: 0 4px; opacity: 0.3; } }
+.nure.reveal .iwami-octopus { animation: iwami-hide 0.6s ease-in forwards; }
+@keyframes iwami-hide { to { translate: 0 6px; opacity: 0; } }
+.iwami-hermit { animation: iwami-hermit 16s ease-in-out infinite alternate; }
+@keyframes iwami-hermit { to { translate: -18px 3px; } }
+.iwami-kite { animation: iwami-kite 18s linear infinite; }
+@keyframes iwami-kite { 0% { translate: 0 0; } 25% { translate: 30px 6px; } 50% { translate: 0 12px; } 75% { translate: -30px 6px; } 100% { translate: 0 0; } }
+.iwami-mist { opacity: 0; animation: iwami-mist 7s ease-out infinite; }
+@keyframes iwami-mist { 20% { opacity: 0.3; } 100% { opacity: 0; translate: 6px -26px; } }
   69%, 73% { rotate: var(--slip); }
   74.5% { rotate: calc(17deg * var(--k)); }
 }
