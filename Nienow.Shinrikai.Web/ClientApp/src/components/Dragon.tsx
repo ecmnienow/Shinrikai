@@ -1835,7 +1835,7 @@ export type DragonLook = {
   /** O que cruza a junta do pescoço com o tronco: toThorax e toNeck levam um ponto de repouso de cada um à pose da faixa. */
   neckRoot?: (s: number, late: number, toThorax: (p: Pt) => Pt, toNeck: (p: Pt) => Pt) => ReactNode
   /**
-   * Mais pescoços, atrás do de cá (inclinam, cedem e caem junto com ele), na cor do lado de lá,
+   * Mais pescoços, atrás do de cá e da asa de cá (inclinam, cedem e caem junto com ele), na cor do lado de lá,
    * do mais distante ao mais perto: turn gira o pescoço na raiz (NECK_ROOT) e shift o desloca. Com head, leva a cabeça
    * desenhada com aquela aparência; sem ela, clip recorta o pescoço (nas coordenadas dele) e over desenha o toco por cima.
    * Com sway (graus), o pescoço balança em volta da raiz e a cabeça acena na nuca no ritmo dele, fora de fase com os
@@ -2370,6 +2370,36 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
           </g>
         )}
 
+        {/* Os pescoços a mais saem do lado de lá: a asa de cá, erguida, passa na frente deles. */}
+        {look.necks && !bare && (
+          <g className="dragon-glide" style={neckShift}>
+            {bob}
+            {look.necks.map(({ turn, shift, head: other, clip, over, sway = 0, lag, lunge = 0 }, k) => (
+              <g key={k} className="dragon-head" style={{ transform: `rotate(${HEAD_TILT[s]}deg)`, '--lag': -2 * (1 - lunge) } as CSSProperties}>
+              <Sag degs={sag ?? [0]}>
+                <g transform={`translate(${pt(shift)}) rotate(${turn} ${pt(NECK_ROOT)})`}>
+                <Swing deg={s < 4 ? sway : 0} origin={NECK_ROOT} dur={3.4 + k * 0.9} begin={0.8 + k * 1.3}>
+                  {clip && <clipPath id={def.id(`dragon-neck-cut-${k}`)}><path d={clip} /></clipPath>}
+                  <g clipPath={clip && def.url(`dragon-neck-cut-${k}`)}>
+                    <Hide d={NECK_PATH} clip="dragon-neck-clip" fill={far} field={coat.neck} edge={NECK_EDGE} />
+                    {!plumed && <Plates part={THROAT_PLATES} fill={belly} />}
+                    {!plumed && <Ridge part={NECK_RIDGE} />}
+                  </g>
+                  {over}
+                  {other && !headOff && (
+                    <g className="dragon-skull">
+                      <Swing deg={s < 4 ? sway * 1.4 : 0} origin={NAPE} dur={2.3 + k * 0.6} begin={0.4 + k}>
+                        <g transform={HEAD_FIT}><DragonHead s={s} look={other} fire={fire} fireBegin={lagged(lag)} jaw={jawAt(lagged(lag))} /></g>
+                      </Swing>
+                    </g>
+                  )}
+                </Swing>
+                </g>
+              </Sag>
+              </g>
+            ))}
+          </g>
+        )}
         {!bare && nearWing}
 
         {/* A manga flexível une a sela fixa do tórax ao colar móvel do pescoço. Os pontos já incluem as
@@ -2383,30 +2413,6 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
 
         <g className="dragon-glide" style={neckShift}>
           {bob}
-          {!bare && look.necks?.map(({ turn, shift, head: other, clip, over, sway = 0, lag, lunge = 0 }, k) => (
-            <g key={k} className="dragon-head" style={{ transform: `rotate(${HEAD_TILT[s]}deg)`, '--lag': -2 * (1 - lunge) } as CSSProperties}>
-            <Sag degs={sag ?? [0]}>
-              <g transform={`translate(${pt(shift)}) rotate(${turn} ${pt(NECK_ROOT)})`}>
-              <Swing deg={s < 4 ? sway : 0} origin={NECK_ROOT} dur={3.4 + k * 0.9} begin={0.8 + k * 1.3}>
-                {clip && <clipPath id={def.id(`dragon-neck-cut-${k}`)}><path d={clip} /></clipPath>}
-                <g clipPath={clip && def.url(`dragon-neck-cut-${k}`)}>
-                  <Hide d={NECK_PATH} clip="dragon-neck-clip" fill={far} field={coat.neck} edge={NECK_EDGE} />
-                  {!plumed && <Plates part={THROAT_PLATES} fill={belly} />}
-                  {!plumed && <Ridge part={NECK_RIDGE} />}
-                </g>
-                {over}
-                {other && !headOff && (
-                  <g className="dragon-skull">
-                    <Swing deg={s < 4 ? sway * 1.4 : 0} origin={NAPE} dur={2.3 + k * 0.6} begin={0.4 + k}>
-                      <g transform={HEAD_FIT}><DragonHead s={s} look={other} fire={fire} fireBegin={lagged(lag)} jaw={jawAt(lagged(lag))} /></g>
-                    </Swing>
-                  </g>
-                )}
-              </Swing>
-              </g>
-            </Sag>
-            </g>
-          ))}
           <g className="dragon-head" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
           <Sag degs={sag ?? [0]}>
             {!bare && (
