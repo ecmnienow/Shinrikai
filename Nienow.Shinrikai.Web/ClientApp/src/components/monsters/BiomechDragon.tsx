@@ -1113,7 +1113,16 @@ function Torso({ n, s }: { n: number; s: number }) {
  * Asa: a membrana escura e lustrosa, e as nervuras feitas tubos (o contorno escuro, o metal e a sanfona riscada por
  * cima), com o fluido correndo por elas. O dano abre furos de borda esfiapada (RIPS) e rasgões compridos (SLASHES), de
  * fio claro na borda, em degraus diferentes; tudo em frações da caixa da membrana.
+ * O volume sai só das formas que batem com a asa (membrana, nervuras, ossos e o traço deles, juntas), para seguir a
+ * batida: a membrana cede entre os dedos (escura no meio de cada painel, onde corre a nervura, e clara rente aos
+ * ossos, onde estica, com o reflexo molhado correndo ao lado de cada um), é estriada, engrossa na borda em degraus,
+ * como pele dobrada, e tem a bainha costurada; as nervuras saltam em relevo, com nós; os ossos correm dentro de
+ * bainhas aneladas e as juntas têm coroa de dentes.
  */
+// Os degraus da borda da membrana, de fora para dentro: largura do traço (o dobro da distância à borda) e opacidade.
+const WING_FOLDS: [number, number][] = [[44, 0.07], [30, 0.08], [18, 0.1], [9, 0.16], [4, 0.3]]
+// As estrias da pele, num ladrilho de 5 x 3,6 (em centésimos da caixa da membrana): duas linhas onduladas.
+const WING_STRIAE = 'M0 0.9Q1.25 0.3 2.5 0.9T5 0.9M0 2.7Q1.25 2.1 2.5 2.7T5 2.7'
 const RIPS: [number, number, number, number, number][] = [[0.58, 0.52, 0.08, 0.07, 6], [0.36, 0.72, 0.07, 0.06, 12], [0.8, 0.34, 0.05, 0.08, 16], [0.5, 0.26, 0.06, 0.05, 21], [0.24, 0.5, 0.05, 0.05, 23]]
 const SLASHES: [Pt, Pt, number, number][] = [[[0.3, 0.38], [0.52, 0.62], 0.022, 10], [[0.62, 0.28], [0.76, 0.6], 0.02, 14], [[0.18, 0.72], [0.44, 0.84], 0.024, 19], [[0.7, 0.72], [0.9, 0.48], 0.018, 22]]
 // Rasgão de a até b (em 0 a 100) de meia-largura w: a lente torta, com a borda serrilhada.
@@ -1132,12 +1141,40 @@ function Wing({ id, far, n }: { id: string; far: boolean; n: number }) {
   const clip = `url(#${id}-clip)`
   const rips = RIPS.filter(([, , , , from]) => from <= n)
   const slashes = SLASHES.filter(([, , , from]) => from <= n)
+  const skin = `${id}-skin${far ? '-far' : ''}`
   return (
     <g>
+      <defs>
+        <pattern id={skin} patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width={0.05} height={0.036}>
+          <g transform="scale(.01)" fill="none">
+            <path d={WING_STRIAE} stroke="#000" strokeWidth={0.4} opacity={0.3} />
+            <path d={WING_STRIAE} stroke="#B8C6C4" strokeWidth={0.25} opacity={0.12} transform="translate(0 .5)" />
+          </g>
+        </pattern>
+      </defs>
       <use href={`#${id}-membrane`} fill={def.url('bio-membrane')} fillRule="evenodd" />
+      <use href={`#${id}-membrane`} fill={`url(#${skin})`} fillRule="evenodd" opacity={far ? 0.5 : 1} />
+      <g clipPath={clip} opacity={far ? 0.6 : 1}>
+        {[[30, 0.12], [18, 0.14], [9, 0.16]].map(([w, o]) => <use key={w} href={`#${id}-veins`} fill="none" stroke="#000" strokeWidth={w} strokeLinecap="round" opacity={o} />)}
+        {WING_FOLDS.map(([w, o]) => <use key={w} href={`#${id}-membrane`} fill="none" stroke="#000" strokeWidth={w} strokeLinejoin="round" opacity={o} />)}
+        {[[26, 0.05], [16, 0.06], [8, 0.08]].map(([w, o]) => <use key={w} href={`#${id}-shine`} fill="none" stroke="#B8C6C4" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" opacity={o} />)}
+        {[[5, 0.06], [1.6, 0.1]].map(([w, o]) => <use key={w} href={`#${id}-shine`} fill="none" stroke="#D8E4E2" strokeWidth={w} strokeLinecap="round" opacity={o} transform="translate(5 7)" />)}
+        <use href={`#${id}-membrane`} fill="none" stroke={METAL} strokeWidth={3.2} strokeDasharray="2.6 1.2" opacity={0.55} />
+        <use href={`#${id}-membrane`} fill="none" stroke={INK} strokeWidth={1.2} opacity={0.8} />
+      </g>
+      <use href={`#${id}-veins`} fill="none" stroke="#000" strokeWidth={4.4} opacity={0.45} clipPath={clip} transform="translate(1 1.3)" />
       <use href={`#${id}-veins`} fill="none" stroke={INK} strokeWidth={3.6} opacity={0.6} clipPath={clip} />
       <use href={`#${id}-veins`} fill="none" stroke={far ? '#3A4040' : METAL} strokeWidth={2.2} clipPath={clip} />
       <use href={`#${id}-veins`} fill="none" stroke={INK} strokeWidth={2.4} strokeDasharray="0.6 1.4" opacity={0.8} clipPath={clip} />
+      <use href={`#${id}-veins`} fill="none" stroke="#C8D4D2" strokeWidth={0.6} opacity={far ? 0.15 : 0.35} clipPath={clip} transform="translate(-0.6 -0.8)" />
+      <use href={`#${id}-veins`} fill="none" stroke="#6A7472" strokeWidth={2.6} strokeLinecap="round" strokeDasharray="0.1 15" opacity={far ? 0.4 : 0.75} clipPath={clip} />
+      <use href={`#${id}-shine`} fill="none" stroke="#000" strokeWidth={6.4} strokeLinejoin="round" opacity={0.5} transform="translate(1.2 1.6)" />
+      <use href={`#${id}-shine`} fill="none" stroke={INK} strokeWidth={6.6} strokeLinejoin="round" />
+      <use href={`#${id}-shine`} fill="none" stroke={far ? '#2E3434' : '#4A5452'} strokeWidth={5} strokeLinejoin="round" />
+      <use href={`#${id}-shine`} fill="none" stroke={INK} strokeWidth={5} strokeDasharray="0.6 3.4" opacity={0.55} />
+      <use href={`#${id}-shine`} fill="none" stroke="#C8D4D2" strokeWidth={0.8} opacity={far ? 0.15 : 0.4} transform="translate(-1.6 -1.8)" />
+      <use href={`#${id}-knuckles`} fill="none" stroke={INK} strokeWidth={5} />
+      <use href={`#${id}-knuckles`} fill="none" stroke={far ? '#3A4040' : METAL} strokeWidth={3.6} strokeDasharray="1.3 1.1" />
       <g opacity={chargeOf(n) * (far ? 0.25 : 0.5)}>
         <use className="bio-flow" href={`#${id}-veins`} fill="none" stroke={fluidOf(n).life} strokeWidth={0.6} clipPath={clip} />
       </g>
@@ -1201,12 +1238,15 @@ function Limb({ kind, n, s }: { kind: 'front' | 'hind'; n: number; s: number }) 
   const len = dist(a, b)
   const dir: Pt = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]
   const stub = add(mid(a, b, 0.7), [dir[1] * 3, -dir[0] * 3 + 4])
+  const limb = kind === 'hind' ? HIND_LIMB : FRONT_LIMB
   return (
     <g>
       <rect x={300} y={150} width={260} height={170} fill={SKIN[s]} opacity={0.78} />
       <rect x={300} y={150} width={260} height={170} fill={def.url('bio-leg')} />
+      <circle cx={mid(limb.rest[0], limb.rest[1], 0.3)[0]} cy={mid(limb.rest[0], limb.rest[1], 0.3)[1]} r={limb.half[0] * 0.75} fill={def.url('bio-haunch')} />
       <path d={THIGH_RINGS[kind]} fill="none" stroke={INK} strokeWidth={1.4} opacity={0.45} />
       <path d={THIGH_RINGS[kind]} fill="none" stroke={METAL_LIT} strokeWidth={0.5} opacity={0.25} transform="translate(-1.2 -0.6)" />
+      <HipDisc o={mid(limb.rest[0], limb.rest[1], kind === 'hind' ? 0.22 : 0.08)} r={limb.half[0] * (kind === 'hind' ? 0.42 : 0.5)} spin={!broken} turn={kind === 'hind' ? 1 : -1} />
       <Runs list={LEG_RUNS[kind]} n={n} />
       <Breaches list={LEG_BREACH[kind]} n={n} s={s} seed={kind === 'hind' ? 9740 : 9760} />
       <Gashes list={LEG_GASHES[kind]} n={n} seed={kind === 'hind' ? 10640 : 10660} />
@@ -1297,6 +1337,17 @@ function TailPiece({ k, s, n }: { k: number; s: number; n: number }) {
           <path d={`M${num(len * u - 1.4)} ${num(-h * 1.6)}Q${num(len * u + 2.6)} 0 ${num(len * u - 1.4)} ${num(h * 2.4)}`} fill="none" stroke={METAL_LIT} strokeWidth={0.4} opacity={0.3} />
         </g>
       ))}
+      {[0.3, 0.75].flatMap((u) => [-0.78, 0.42].map((v) => (
+        <g key={`${u}${v}`}>
+          <circle cx={len * u + 1.6} cy={h * v} r={0.5 + h * 0.05} fill={METAL} stroke={INK} strokeWidth={0.3} />
+          <circle cx={len * u + 1.4} cy={h * v - 0.2} r={0.2 + h * 0.02} fill={METAL_LIT} opacity={0.6} />
+        </g>
+      )))}
+      <path d={`M-1 ${num(h * 0.12)}H${num(len + 1)}`} stroke={INK} strokeWidth={1.4 + h * 0.2} />
+      <path d={`M-1 ${num(h * 0.12)}H${num(len + 1)}`} stroke="#3A4442" strokeWidth={0.8 + h * 0.15} />
+      <path d={`M-1 ${num(h * 0.12)}H${num(len + 1)}`} stroke={fluidOf(n).life} strokeWidth={0.3 + h * 0.04} opacity={chargeOf(n) * 0.6} className="bio-flow" style={vars({ '--d': `${num(-k * 0.3)}s` })} />
+      <path d={`M-1 ${num(h * 0.12 - 0.3 - h * 0.05)}H${num(len + 1)}`} stroke={METAL_LIT} strokeWidth={0.3} opacity={0.35} />
+      {[0.3, 0.75].map((u) => <path key={u} d={bar([len * u, h * 0.12], [len * u + 2 + h * 0.1, h * 0.12], 0.9 + h * 0.13)} fill={METAL} stroke={INK} strokeWidth={0.3} />)}
       {gone(wound, n) && <BreachArt b={{ c: [len * 0.52, h * 0.1], rx: len * 0.32, ry: h * 0.42, rot: 0, from: wound, kind: 'cables' }} n={n} seed={9820 + k * 7} />}
       <Gashes list={TAIL_CUTS[k] ?? []} n={n} seed={10760 + k * 9} />
       <g transform={`translate(${num(len * 0.5)} ${num(-h + 1.2 + h * 0.09)})`}>
@@ -1375,6 +1426,13 @@ function Defs({ n = 0 }: { n?: number }) {
         <stop offset=".35" stopColor="#DDE8E6" stopOpacity={0} />
         <stop offset="1" stopColor={INK} stopOpacity={0.6} />
       </linearGradient>
+      {/* O volume redondo do quadril e do ombro: aceso em cima, à frente, e afundando no escuro embaixo, atrás. */}
+      <radialGradient id={def.id('bio-haunch')} fx=".34" fy=".3" r=".55">
+        <stop offset="0" stopColor="#E8F2F0" stopOpacity={0.16} />
+        <stop offset=".45" stopColor="#E8F2F0" stopOpacity={0} />
+        <stop offset=".8" stopColor="#000" stopOpacity={0.22} />
+        <stop offset="1" stopColor="#000" stopOpacity={0.5} />
+      </radialGradient>
       <linearGradient id={def.id('bio-leg')} gradientUnits="userSpaceOnUse" x1="0" y1="170" x2="0" y2="310">
         <stop offset="0" stopColor="#DDE8E6" stopOpacity={0.25} />
         <stop offset=".4" stopColor={INK} stopOpacity={0.1} />
@@ -1804,25 +1862,25 @@ const NOSTRIL = lure([150, 97])
 const DUST = Array.from({ length: 14 }, (_, k): [number, number, number] => [180 + noise(k + 10300) * 420, noise(k + 10310) * 4, 0.6 + noise(k + 10320) * 1.2])
 /*
  * A montagem, ao acordar, uma parte depois da outra, cada uma saindo em start e chegando em start + dur (STAGE e
- * FLIGHT_CSS passam os tempos ao CSS): o tronco, a cauda, as patas (a da esquerda vai às da frente, a da direita às de
- * trás), o pescoço com a cabeça e, por último, as asas.
- *  - A gaiola e a cauda do relevo se arrancam e voam em arco (passando por arc, a meio caminho; o ponto o vai para at),
- *    crescendo e girando, até o núcleo aceso no peito, de onde o tronco e a cauda do corpo crescem (bio-grow).
- *  - As patas e as asas do corpo surgem por cima das do relevo, ainda na parede, e são elas que voam até o lugar delas
- *    (ver FLIGHTS); para elas, at é a raiz da parte do corpo.
+ * FLIGHT_CSS passam os tempos ao CSS): o tronco com a cauda, as patas (a da esquerda vai às da frente, a da direita às
+ * de trás), o pescoço com a cabeça e, por último, as asas.
+ *  - Cada parte do relevo, menos o pescoço e a cabeça, se arranca e é puxada por um tendão de fluido do núcleo aceso
+ *    no peito do corpo até o encaixe dela (o ponto o vai para at, passando por arc a meio caminho), encolhendo (scale)
+ *    e se desfazendo na metade do caminho (bio-tear).
+ *  - Do encaixe, a parte do corpo se forma: o tronco empina para fora da parede e cai para a frente (bio-rear); as
+ *    patas, as asas e o pescoço se desdobram em torno da própria junta (bio-unfold, ver FLIGHTS), sem voar soltos.
  *  - O pescoço e a cabeça do relevo se apagam na parede enquanto os do corpo se erguem da base do pescoço.
- * Cada uma, menos o pescoço e a cabeça, vem puxada por um tendão de fluido que sai do núcleo.
  */
 type Morph = { o: Pt; at: Pt; scale: number; turn: number; arc: Pt; start: number; dur: number }
 const MORPH = {
-  chest: { o: CHEST, at: [430, 212], scale: 1.15, turn: -75, arc: [0, -12], start: 1.2, dur: 1 },
-  tail: { o: [392, 270], at: [522, 222], scale: 1, turn: -10, arc: [10, -30], start: 1.45, dur: 0.95 },
-  leg0: { o: HIP, at: [356, 190], scale: 1, turn: 0, arc: [-10, -30], start: 1.65, dur: 0.95 },
-  leg1: { o: mirror(HIP), at: [488, 198], scale: 1, turn: 0, arc: [20, -30], start: 1.8, dur: 0.95 },
-  neck: { o: [AXIS, 96], at: [345, 195], scale: 0.65, turn: 103, arc: [-30, -20], start: 2, dur: 1 },
-  head: { o: lure([220, 95]), at: [202, 85], scale: 0.9, turn: -7, arc: [-20, -40], start: 2, dur: 1 },
-  wing0: { o: SHOULDER, at: [392, 160], scale: 1, turn: 0, arc: [0, -50], start: 2.35, dur: 1.1 },
-  wing1: { o: mirror(SHOULDER), at: [374, 166], scale: 1, turn: 0, arc: [10, -44], start: 2.45, dur: 1.1 },
+  chest: { o: CHEST, at: [430, 212], scale: 0.7, turn: -12, arc: [0, -6], start: 1.2, dur: 0.9 },
+  tail: { o: [392, 270], at: [522, 222], scale: 0.6, turn: -10, arc: [10, -20], start: 1.3, dur: 0.9 },
+  leg0: { o: HIP, at: [356, 190], scale: 0.45, turn: 0, arc: [-10, -20], start: 1.75, dur: 0.85 },
+  leg1: { o: mirror(HIP), at: [488, 198], scale: 0.45, turn: 0, arc: [20, -20], start: 1.9, dur: 0.85 },
+  neck: { o: [AXIS, 96], at: [345, 195], scale: 0.65, turn: 103, arc: [-30, -20], start: 2.1, dur: 0.95 },
+  head: { o: lure([220, 95]), at: [202, 85], scale: 0.9, turn: -7, arc: [-20, -40], start: 2.1, dur: 0.95 },
+  wing0: { o: SHOULDER, at: [392, 160], scale: 0.4, turn: 0, arc: [0, -30], start: 2.45, dur: 0.95 },
+  wing1: { o: mirror(SHOULDER), at: [374, 166], scale: 0.4, turn: 0, arc: [10, -26], start: 2.55, dur: 0.95 },
 } satisfies Record<string, Morph>
 type Part = keyof typeof MORPH
 const morph = ({ o, at: [x, y], scale, turn, arc, start, dur }: Morph) =>
@@ -1850,32 +1908,35 @@ const WELDS = ([['tail', [522, 222]], ['leg0', MORPH.leg0.at], ['leg1', MORPH.le
 // Onde as patas assentam ao chegar, levantando poeira.
 const STOMP: [Pt, number][] = [[[316, 306], arrival('leg0')], [[462, 306], arrival('leg1')]]
 /*
- * As partes do corpo que voam (bio-fly, no index.css), cada uma pelo seletor dela no corpo: a parte do relevo de onde
- * sai, a raiz dela no corpo (na tela; ROOT_X a leva para o desenho do corpo) e a pose em que surge sobre a do relevo,
- * [escala x, escala y, giro], de onde voa pelo arco do tendão até a raiz, desvirando e passando um pouco do ponto. A asa
- * de trás vai na asa esquerda do relevo e vira do avesso (escala x negativa); as patas surgem encolhidas e dobradas como
- * as do relevo. O pescoço não voa: surge abaixado, com a cabeça sobre a do relevo, deitada na laje, e se ergue em torno
- * da base (o é a própria raiz).
+ * As partes do corpo que se desdobram (bio-unfold, no index.css), cada uma pelo seletor dela no corpo: a parte do
+ * relevo que chega nela, a junta em torno da qual gira (na tela; ROOT_X a leva para o desenho do corpo) e a pose
+ * recolhida de onde parte, [escala x, escala y, giro]. As asas saem dobradas rente ao dorso (os dedos juntos, a escala x
+ * do desenho delas); as patas da frente saem esticadas para a frente, como quem cai sobre elas, e as de trás para trás,
+ * como quem tomou impulso. O pescoço surge abaixado, com a cabeça sobre a do relevo, deitada na laje, e se ergue.
  */
-const FLIGHTS: [string, Part, Pt, [number, number, number], Pt?][] = [
-  ['.dragon-wing:not(:has(> .dragon-wing-balance))', 'wing0', MORPH.wing0.at, [-0.66, 0.66, -55]],
-  ['.dragon-wing:has(> .dragon-wing-balance)', 'wing1', MORPH.wing1.at, [0.66, 0.66, 55]],
-  ['.dragon-leg.front.far', 'leg0', [368, 189], [0.6, 0.6, 60]],
-  ['.dragon-leg.front.near', 'leg0', [344, 192], [0.6, 0.6, 60]],
-  ['.dragon-leg.hind.far', 'leg1', [504, 196], [0.6, 0.6, -60]],
-  ['.dragon-leg.hind.near', 'leg1', [472, 200], [0.6, 0.6, -60]],
-  ['g.dragon-glide:has(> g.dragon-head)', 'neck', [360, 232], [0.7, 0.7, -55], [360, 232]],
+const FLIGHTS: [string, Part, Pt, [number, number, number]][] = [
+  ['.dragon-wing:not(:has(> .dragon-wing-balance))', 'wing0', MORPH.wing0.at, [0.3, 0.75, 50]],
+  ['.dragon-wing:has(> .dragon-wing-balance)', 'wing1', MORPH.wing1.at, [0.3, 0.75, 44]],
+  ['.dragon-leg.front.far', 'leg0', [368, 189], [0.8, 0.8, 42]],
+  ['.dragon-leg.front.near', 'leg0', [344, 192], [0.8, 0.8, 48]],
+  ['.dragon-leg.hind.far', 'leg1', [504, 196], [0.8, 0.8, -36]],
+  ['.dragon-leg.hind.near', 'leg1', [472, 200], [0.8, 0.8, -42]],
+  ['g.dragon-glide:has(> g.dragon-head)', 'neck', [360, 232], [0.7, 0.7, -55]],
 ]
 // O corpo é desenhado 24 para a esquerda (o translate(-24 0) do Dragon): somado a um ponto da tela, dá o do desenho.
 const ROOT_X = 24
+/*
+ * Cada parte se desdobra a partir de quando a do relevo, a 30% do caminho, começa a se desfazer, e assenta passando um
+ * pouco do ponto logo depois de chegar; o pescoço se ergue o tempo todo. O tronco empina vindo de mais perto do peito
+ * do relevo (--r-from, e --r-mid quando já à vista).
+ */
 const FLIGHT_CSS = [
-  ...FLIGHTS.map(([selector, part, root, [sx, sy, turn], o = MORPH[part].o]) => {
-    const { arc, start, dur } = MORPH[part]
-    const [x0, y0] = [o[0] - root[0], o[1] - root[1]]
-    const [x1, y1] = add(mid([x0, y0], [0, 0], 0.55), arc)
-    return `.bio-lair.wake ${selector} { transform-origin: ${root[0] + ROOT_X}px ${root[1]}px; --f-from: ${num(x0)}px ${num(y0)}px; --f-lift: ${num(x0)}px ${num(y0 - 8)}px; --f-mid: ${num(x1)}px ${num(y1)}px; --f-scale: ${sx} ${sy}; --f-turn: ${turn}deg; --f-start: ${start}s; --f-dur: ${dur}s; }`
+  ...FLIGHTS.map(([selector, part, root, [sx, sy, turn]]) => {
+    const { start, dur } = MORPH[part]
+    const [from, span] = part === 'neck' ? [start, dur + 0.2] : [start + dur * 0.3, dur * 0.7 + 0.2]
+    return `.bio-lair.wake ${selector} { transform-origin: ${root[0] + ROOT_X}px ${root[1]}px; --f-scale: ${sx} ${sy}; --f-turn: ${turn}deg; --f-start: ${num(from)}s; --f-dur: ${num(span)}s; }`
   }),
-  `.bio-lair.wake .dragon-hip-balance > g.dragon-glide:not(:has(.dragon-wing, .dragon-head, .dragon-leg)) { transform-origin: ${NUCLEUS[0] + ROOT_X}px ${NUCLEUS[1]}px; }`,
+  `.bio-lair.wake .dragon-hip-balance > g.dragon-glide:not(:has(.dragon-wing, .dragon-head, .dragon-leg)) { transform-origin: ${NUCLEUS[0] + ROOT_X}px ${NUCLEUS[1]}px; --r-from: ${num((CHEST[0] - NUCLEUS[0]) * 0.6)}px ${num((CHEST[1] - NUCLEUS[1]) * 0.6)}px; --r-mid: ${num((CHEST[0] - NUCLEUS[0]) * 0.42)}px ${num((CHEST[1] - NUCLEUS[1]) * 0.42)}px; }`,
 ].join('\n')
 // Quando ele ruge, logo depois de a última asa chegar.
 const ROAR = arrival('wing1') + 0.1
@@ -1913,6 +1974,31 @@ const cog = (p: Pt, r0: number, r1: number, n: number) =>
   }).join('')
 // n pontos em volta de p, no raio r, a partir do ângulo a0 (graus): onde vão os parafusos de uma junta.
 const around = (p: Pt, r: number, n: number, a0 = 0): Pt[] => samples(n).slice(0, -1).map((u) => ray(p, rad(a0 + u * 360), r))
+
+/*
+ * O disco de uma junta em o, de raio r: a tampa abaulada com a coroa de rebites, o anel do rolamento, o cubo dentado no
+ * eixo, girando no sentido turn enquanto spin, e o brilho na borda de cima: no alto da coxa, sobre a junta do ombro e
+ * do quadril.
+ */
+function HipDisc({ o, r, spin, turn }: { o: Pt; r: number; spin: boolean; turn: number }) {
+  const def = useDef()
+  const [x, y] = o
+  return (
+    <g>
+      <circle cx={x + 0.8} cy={y + 1.2} r={r} fill="#000" opacity={0.35} />
+      <circle cx={x} cy={y} r={r} fill={def.url('bio-metal')} stroke={INK} strokeWidth={0.8} />
+      <circle cx={x} cy={y} r={r * 0.62} fill="none" stroke={INK} strokeWidth={0.9} />
+      <circle cx={x} cy={y} r={r * 0.56} fill="none" stroke={METAL_LIT} strokeWidth={0.4} opacity={0.4} />
+      <Bolts list={around(o, r * 0.82, 10, 9)} r={r * 0.09} />
+      <g className={spin ? 'bio-spin' : undefined} style={vars({ '--t': `${num(r * 0.8)}s`, '--turn': `${turn * 360}deg`, transformOrigin: `${x}px ${y}px` })}>
+        <path d={cog(o, r * 0.26, r * 0.36, 9)} fill={METAL} stroke={INK} strokeWidth={0.4} />
+        <circle cx={x} cy={y} r={r * 0.27} fill={def.url('bio-metal')} stroke={INK} strokeWidth={0.5} />
+      </g>
+      <circle cx={x} cy={y} r={r * 0.1} fill={INK} />
+      <path d={`M${pt(ray(o, rad(200), r * 0.94))}A${num(r * 0.94)} ${num(r * 0.94)} 0 0 1 ${pt(ray(o, rad(320), r * 0.94))}`} fill="none" stroke={METAL_LIT} strokeWidth={0.7} strokeLinecap="round" opacity={0.5} />
+    </g>
+  )
+}
 // Lâmina de p na direção (dx, dy), com o comprimento len e a meia-largura w na base: ferrão, costela cervical, espinho.
 const blade = (p: Pt, [dx, dy]: Pt, len: number, w: number) =>
   `M${pt(add(p, [-dy * w, dx * w]))}Q${pt(add(p, [dx * len * 0.5 - dy * w * 1.2, dy * len * 0.5 + dx * w * 1.2]))} ${pt(add(p, [dx * len, dy * len]))}Q${pt(add(p, [dx * len * 0.5 + dy * w * 0.5, dy * len * 0.5 - dx * w * 0.5]))} ${pt(add(p, [dy * w, -dx * w]))}Z`
@@ -3503,7 +3589,7 @@ function Wall({ hp, max, entry, phase }: { hp: number; max: number; entry: Entry
         {/* O relevo dele: cada parte num grupo que se arranca da parede ao acordar (bio-part); o lado direito é o espelho. */}
         <g className={waking ? 'bio-convulse' : undefined}>
           {[0, 1].map((side) => (
-            <g key={side} className="bio-part shed" style={morph(MORPH[side ? 'wing1' : 'wing0'])}>
+            <g key={side} className="bio-part" style={morph(MORPH[side ? 'wing1' : 'wing0'])}>
               <g className={waking ? 'bio-thrash' : undefined} style={vars({ '--a': '2.4deg', transformOrigin: origin(side ? mirror(SHOULDER) : SHOULDER) })}>
                 <g transform={side ? MIRROR : undefined}>
                   <path d={MEMBRANE} fill="#1A2020" stroke={INK} strokeWidth={0.8} strokeLinejoin="round" />
@@ -3799,7 +3885,7 @@ function Wall({ hp, max, entry, phase }: { hp: number; max: number; entry: Entry
           </g>
           {/* As patas de trás dobradas, com os dedos abertos na laje, que se fecham na fase 2; cada uma vai a uma pata do corpo. */}
           {[0, 1].map((side) => (
-            <g key={side} className="bio-part shed" style={morph(MORPH[side ? 'leg1' : 'leg0'])}>
+            <g key={side} className="bio-part" style={morph(MORPH[side ? 'leg1' : 'leg0'])}>
               <g transform={side ? MIRROR : undefined}>
                 <Hose tube={GROIN} n={phase ? 0 : STEPS - 1} seed={11124 + side} />
                 <path d={TOE_WEB} fill="#161C1C" stroke={INK} strokeWidth={0.5} opacity={0.9} />

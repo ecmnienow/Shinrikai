@@ -2962,37 +2962,45 @@ details { margin-top: 0.75rem; }
 /*
  * Na isca, o corpo some (o SMIL é pausado no componente, e aqui a investida da cabeça) e só o cenário fica, parado; ao
  * acordar, ele se monta parte por parte (ver MORPH, no BiomechDragon, que põe os tempos nas variáveis --show-* do
- * .bio-lair e as do voo de cada parte em FLIGHT_CSS): o tronco e a cauda crescem do núcleo, as patas e as asas voam da
- * parede, o pescoço ergue a cabeça; a cada encaixe a nave dá um baque, e então ele ruge (--roar): ergue a cabeça, abre
+ * .bio-lair e as de cada parte em FLIGHT_CSS): o tronco empina para fora da parede e cai para a frente, as patas e as
+ * asas se desdobram das juntas, o pescoço ergue a cabeça; a cada encaixe a nave dá um baque, e então ele ruge (--roar): ergue a cabeça, abre
  * as asas e a nave treme.
  */
 .bio-lair.walled .dragon-head { animation-play-state: paused; }
 .bio-lair > svg.dragon:first-child > g.dragon-glide, .bio-lair > svg.dragon:first-child > ellipse { transition: rotate 0.8s ease-in-out, translate 0.8s ease-in-out, opacity 0s linear var(--assemble); }
 .bio-lair.walled > svg.dragon:first-child > g.dragon-glide, .bio-lair.walled > svg.dragon:first-child > ellipse { opacity: 0; transition: opacity 0.6s ease-in; }
-/* O tronco e a cauda crescem do núcleo aceso enquanto a gaiola do relevo chega nele. */
+/*
+ * O tronco com a cauda, enquanto a gaiola do relevo se desfaz a caminho dele: surge mais perto da parede (--r-from),
+ * empinado e um pouco menor, e cai para a frente até assentar, afundando com o peso e voltando.
+ */
 .bio-lair.wake .dragon-hip-balance > g.dragon-glide:not(:has(.dragon-wing, .dragon-head, .dragon-leg)) {
   transform-box: view-box;
-  animation: bio-grow 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.15) calc(var(--show-body) - 0.35s) backwards;
+  animation: bio-rear 0.85s linear calc(var(--show-body) - 0.45s) backwards;
 }
-@keyframes bio-grow { 0% { scale: 0.2; opacity: 0; } 25% { opacity: 1; } }
+@keyframes bio-rear {
+  0% { opacity: 0; translate: var(--r-from); rotate: 14deg; scale: 0.92; animation-timing-function: ease-out; }
+  20% { opacity: 1; translate: var(--r-mid); rotate: 15deg; scale: 0.95; animation-timing-function: ease-in; }
+  62% { translate: 0 3px; rotate: -1.5deg; scale: 1.01; animation-timing-function: ease-out; }
+  82% { translate: 0 -1px; rotate: 0.5deg; scale: 1; animation-timing-function: ease-in-out; }
+  100% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; }
+}
 .bio-lair.wake > svg.dragon:first-child { animation: barrow-shake 0.12s linear calc(var(--roar) + 0.25s) 6; }
 .bio-lair.wake { animation: bio-thump 0.25s ease-out calc(var(--show-body) + 0.15s), bio-thump 0.25s ease-out calc(var(--show-front) + 0.15s), bio-thump 0.25s ease-out calc(var(--show-hind) + 0.15s), bio-thump 0.25s ease-out calc(var(--show-neck) + 0.15s), bio-thump 0.25s ease-out calc(var(--show-wings) + 0.15s); }
 @keyframes bio-thump { 25% { translate: 0 2.5px; } 60% { translate: 0 -1px; } }
 .bio-lair.wake .dragon-skull { animation: bio-roar 1.3s ease-in-out var(--roar); }
 @keyframes bio-roar { 25%, 70% { rotate: 14deg; } }
 /*
- * As patas, as asas e o pescoço do corpo (as variáveis --f-* de cada um vêm de FLIGHT_CSS, no BiomechDragon): surgem por
- * cima dos do relevo, na pose deles, descolam, voam em arco desvirando e assentam passando um pouco do ponto.
+ * As patas, as asas e o pescoço do corpo (as variáveis --f-* de cada um vêm de FLIGHT_CSS, no BiomechDragon): surgem
+ * recolhidos na junta, já presos ao corpo, e se desdobram até a pose, passando um pouco dela e voltando.
  */
-.bio-lair.wake :is(.dragon-leg, .dragon-wing, g.dragon-glide:has(> g.dragon-head)) { transform-box: view-box; animation: bio-fly var(--f-dur) linear var(--f-start) backwards; }
-.bio-lair.wake .dragon-wing { animation: bio-fly var(--f-dur) linear var(--f-start) backwards, bio-spread 1.5s ease-in-out calc(var(--roar) + 0.15s); }
-@keyframes bio-fly {
-  0% { opacity: 0; translate: var(--f-from); scale: var(--f-scale); rotate: var(--f-turn); animation-timing-function: ease-out; }
-  8% { opacity: 0; }
-  20% { opacity: 1; translate: var(--f-lift); scale: var(--f-scale); rotate: var(--f-turn); animation-timing-function: ease-in; }
-  55% { translate: var(--f-mid); rotate: calc(var(--f-turn) * 0.4); animation-timing-function: ease-out; }
-  86% { translate: 0 0; scale: 1.04; rotate: calc(var(--f-turn) * -0.08); animation-timing-function: ease-in-out; }
-  100% { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; }
+.bio-lair.wake :is(.dragon-leg, .dragon-wing, g.dragon-glide:has(> g.dragon-head)) { transform-box: view-box; animation: bio-unfold var(--f-dur) linear var(--f-start) backwards; }
+.bio-lair.wake .dragon-wing { animation: bio-unfold var(--f-dur) linear var(--f-start) backwards, bio-spread 1.5s ease-in-out calc(var(--roar) + 0.15s); }
+@keyframes bio-unfold {
+  0% { opacity: 0; scale: var(--f-scale); rotate: var(--f-turn); animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.5); }
+  15% { opacity: 1; }
+  64% { scale: 1.03; rotate: calc(var(--f-turn) * -0.1); animation-timing-function: ease-in-out; }
+  82% { scale: 1; rotate: calc(var(--f-turn) * 0.04); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; scale: 1; rotate: 0deg; }
 }
 @keyframes bio-spread { 30%, 65% { rotate: 14deg; } }
 .bio-flow { animation: bio-flow 2.8s ease-in-out var(--d, 0s) infinite; }
@@ -3095,8 +3103,8 @@ details { margin-top: 0.75rem; }
 @keyframes bio-rupture { to { stroke-dashoffset: 0; } }
 .bio-part { transform-box: view-box; transform-origin: var(--ox) var(--oy); }
 /*
- * Força para os lados, arranca (vem para a frente, crescendo), voa em arco passando por --ax/--ay a meio caminho,
- * e assenta, apagando só no fim.
+ * Força para os lados, arranca (vem para a frente, crescendo) e é puxada em arco, passando por --ax/--ay a meio caminho
+ * e encolhendo para --ms, até se desfazer pouco depois da metade, quando a parte do corpo já se desdobra no encaixe.
  */
 .bio-wake .bio-part { animation: bio-tear var(--mt) linear var(--md) forwards; }
 @keyframes bio-tear {
@@ -3110,7 +3118,8 @@ details { margin-top: 0.75rem; }
     rotate: calc(var(--mr) * 0.6);
     animation-timing-function: ease-out;
   }
-  82% { opacity: 1; }
+  35% { opacity: 1; }
+  58% { opacity: 0; }
   100% { translate: var(--mx) var(--my); scale: var(--ms); rotate: var(--mr); opacity: 0; }
 }
 /* As partes do relevo que a do corpo substitui ali mesmo: forçam e, quando a do corpo surge por cima, se apagam. */
