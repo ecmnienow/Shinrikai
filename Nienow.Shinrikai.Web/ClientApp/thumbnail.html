@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Miniatura</title>
+    <!-- Bancada do scripts/thumbnails.mjs, fora do build: a arte na largura máxima da miniatura, sem o teto de altura da batalha. -->
+    <style>
+      body { margin: 0; background: none; }
+      .thumbnail { width: 512px; }
+      .thumbnail svg { max-height: none !important; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/thumbnail.tsx"></script>
+  </body>
+</html>

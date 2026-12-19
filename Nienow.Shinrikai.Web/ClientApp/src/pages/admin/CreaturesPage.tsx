@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, errorMessage } from '../../api/client'
 import type { BattleSetting, Response } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
@@ -126,22 +126,22 @@ function BattleSettings() {
   )
 }
 
-/** Miniatura parada: o CSS (classe paused) e o SMIL ficam congelados. Censurada, a 18+ não aparece. */
-function CreatureThumb({ creature, censored, active, onSelect }: { creature: Creature; censored: boolean; active: boolean; onSelect: () => void }) {
-  const { name, stages, rating } = CREATURES[creature]
-  const Art = artOf(creature)
-  const box = useRef<HTMLButtonElement>(null)
-  useLayoutEffect(() => {
-    // O oni e o dragão de ossos retomam o próprio SMIL depois de uma pausa sua; congelado, isso não vale.
-    box.current?.querySelectorAll('svg').forEach((s) => {
-      s.pauseAnimations()
-      s.unpauseAnimations = () => {}
-    })
-  }, [censored])
+// Primeiro quadro de cada criatura, gerado por `npm run thumbnails` (scripts/thumbnails.mjs).
+const THUMBNAILS = import.meta.glob<string>('../../assets/creatures/*.webp', { eager: true, query: '?url', import: 'default' })
+
+/**
+ * Miniatura: a imagem do primeiro quadro, sem montar a criatura. Montadas, mesmo pausadas, as criaturas seguiam pesando:
+ * o steadyLoops grava startTime nas animações sem fim, e aí o script manda nelas no lugar do CSS; há laços em
+ * requestAnimationFrame; e os milhares de elementos SVG de cada uma entravam na composição de todo quadro que o palco
+ * anima. É sempre a versão censurada, porque as imagens vão para o repositório: a sem censura só no palco.
+ */
+function CreatureThumb({ creature, active, onSelect }: { creature: Creature; active: boolean; onSelect: () => void }) {
+  const { name, rating } = CREATURES[creature]
+  const src = THUMBNAILS[`../../assets/creatures/${creature}.webp`]
   return (
-    <button ref={box} type="button" className={`card stack battle creature-card paused ${censored ? 'censored' : ''} ${active ? 'selected' : ''}`} aria-pressed={active} onClick={onSelect}>
+    <button type="button" className={`card stack creature-card ${active ? 'selected' : ''}`} aria-pressed={active} onClick={onSelect}>
       <span className="row"><strong>{name}</strong><RatingBadge rating={rating} /></span>
-      {shownCreature(creature, !censored) === creature ? <Art hp={stages} max={stages} event={null} censored={censored} /> : <span className="censored-art">Oculta pela classificação</span>}
+      {src == null ? <span className="censored-art">Sem miniatura: rode npm run thumbnails.</span> : <img src={src} alt="" />}
     </button>
   )
 }
@@ -179,7 +179,7 @@ export function CreaturesPage() {
       <BattleSettings />
       <CreatureStage key={`${selected}-${censored}`} creature={selected} censored={censored} />
       <div className="grid2">
-        {creatures.map((c) => <CreatureThumb key={c} creature={c} censored={censored} active={c === selected} onSelect={() => select(c)} />)}
+        {creatures.map((c) => <CreatureThumb key={c} creature={c} active={c === selected} onSelect={() => select(c)} />)}
       </div>
     </main>
   )
