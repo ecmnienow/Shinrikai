@@ -11,6 +11,7 @@ import { DemonicDragon } from '../monsters/DemonicDragon'
 import { Dracolich } from '../monsters/Dracolich'
 import type { DragonEvent } from '../monsters/Dragon'
 import { Gashadokuro } from '../monsters/Gashadokuro'
+import { Hitotsume } from '../monsters/Hitotsume'
 import { HoneOnna } from '../monsters/HoneOnna'
 import { Jorogumo } from '../monsters/Jorogumo'
 import { Kasha } from '../monsters/Kasha'
@@ -52,7 +53,7 @@ export interface ArtProps {
 
 // Criaturas da batalha, com o mesmo contrato de desenho (vida, máximo e último evento). stages: quantos pontos de
 // vida a prévia da página de criaturas dá a ela, um por estágio de dano (as 5 faixas, a isca e as faixas finais cabem
-// em 12; o dragão cibernético tem 20 degraus, o Zirnitra, o ancestral, o biomecânico, o a vapor, o cósmico e o da Cor 24 e o Abadom 28).
+// em 12; o Hitotsume tem 16, o dragão cibernético 20 degraus, o Zirnitra, o ancestral, o biomecânico, o a vapor, o cósmico e o da Cor 24 e o Abadom 28).
 export const CREATURES = {
   dragon: { name: 'Dragão (Beowulf)', Art: RedDragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.', stages: 12, rating: 'free' },
   dracolich: { name: 'Dracolich (Níðhöggr)', Art: Dracolich, of: 'do dracolich', won: 'Você derrotou o dracolich!', lost: 'O dracolich venceu esta rodada.', stages: 12, rating: 'scenes' },
@@ -82,6 +83,7 @@ export const CREATURES = {
   nureOnna: { name: 'Nure-onna', Art: NureOnna, of: 'da nure-onna', won: 'Você derrotou a nure-onna!', lost: 'A nure-onna venceu esta rodada.', stages: 12, rating: 'scenes' },
   honeOnna: { name: 'Hone-onna', Art: HoneOnna, of: 'da hone-onna', won: 'Você derrotou a hone-onna!', lost: 'A hone-onna venceu esta rodada.', stages: 12, rating: 'scenes' },
   ningyo: { name: 'Ningyo', Art: Ningyo, of: 'da ningyo', won: 'Você devolveu a ningyo ao mar!', lost: 'A ningyo venceu esta rodada.', stages: 12, rating: 'scenes' },
+  hitotsume: { name: 'Mecha (Hitotsume)', Art: Hitotsume, of: 'do Hitotsume', won: 'Você derrubou o Hitotsume!', lost: 'O Hitotsume venceu esta rodada.', stages: 16, rating: 'free' },
 } satisfies Record<string, { Art: ComponentType<ArtProps>; rating: Rating; [key: string]: unknown }>
 export type Creature = keyof typeof CREATURES
 
