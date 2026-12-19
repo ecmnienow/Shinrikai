@@ -1,9 +1,10 @@
 import type { ComponentType } from 'react'
 import { Kinkakuji } from './kinkakuji/Kinkakuji'
+import { Kiyomizu } from './kiyomizu/Kiyomizu'
 import { Sagano } from './sagano/Sagano'
 import type { Season } from './season'
 
-export type Place = 'kinkakuji' | 'sagano'
+export type Place = 'kinkakuji' | 'sagano' | 'kiyomizu'
 
 /** Lugares da página Lugares: o desenho, que recebe a estação, e o texto do "?" (a história e a paisagem). */
 export const PLACES: Record<Place, { name: string; local: string; Art: ComponentType<{ season: Season }>; history: string; landscape: string }> = {
@@ -50,5 +51,29 @@ export const PLACES: Record<Place, { name: string; local: string; Art: Component
       'governa na popa. As encostas são de cedro, hinoki e pinheiro-vermelho, com bordos ao longo da linha: as cerejeiras ' +
       'silvestres da primavera, o verde fundo do verão, o túnel de bordos vermelhos do outono e, em dezembro, às vezes, a ' +
       'neve.',
+  },
+  kiyomizu: {
+    name: 'Kiyomizu-dera',
+    local: '清水寺 · Higashiyama, Quioto',
+    Art: Kiyomizu,
+    history:
+      'O "templo da água pura" foi fundado em 778 pelo monge Enchin, que achou a nascente do monte Otowa, e ganhou o ' +
+      'primeiro salão em 798, do general Sakanoue no Tamuramaro. É dedicado a Kannon de onze rostos e mil braços e ' +
+      'pertence à escola Kita-Hossō. Queimou e foi refeito muitas vezes; quase tudo o que está de pé é de 1633, obra ' +
+      'do xogum Tokugawa Iemitsu. O Hondō, tesouro nacional, tem o telhado de casca de hinoki e, à frente, o palco ' +
+      '(butai) onde se dançava para Kannon: uns 190 m² de tábuas de hinoki a 13 m do chão, sobre pilares de keyaki ' +
+      'de mais de 400 anos travados por vigas que os atravessam, sem um prego (kakezukuri).\n\n' +
+      'Daí vem o ditado "saltar do palco de Kiyomizu", para uma decisão sem volta: no período Edo, 234 pessoas ' +
+      'pularam, na crença de que quem sobrevivesse teria o desejo atendido (a maioria sobreviveu; a prática foi ' +
+      'proibida em 1872). Faz parte dos Monumentos Históricos da Antiga Quioto, Patrimônio Mundial desde 1994.',
+    landscape:
+      'A vista é a do Okunoin, o salão de dentro. Ao pé do palco cai a Otowa-no-taki, a nascente que dá nome ao ' +
+      'templo, dividida em três fios: os visitantes fazem fila para colher a água com conchas de cabo comprido, e ' +
+      'cada fio traz um voto (vida longa, amor, estudo); beber dos três é ganância. À esquerda sobe o Sanjū-no-tō, ' +
+      'o pagode de três andares, de 31 m, vermelhão, um dos mais altos do Japão, com o portão oeste e os outros ' +
+      'salões entre as árvores; ao fundo, a bacia de Quioto com a torre, o pagode de Yasaka e as montanhas do ' +
+      'oeste, com o monte Atago. Atrás do salão fica a mata do monte Otowa. O vale embaixo do palco, o Kinunkei, ' +
+      'é de bordos, e o recinto tem cerca de 1500 cerejeiras: as nuvens de flores da primavera, o verde fundo do ' +
+      'verão, o mar vermelho e dourado do outono e, no inverno, a neve sobre o hinoki.',
   },
 }

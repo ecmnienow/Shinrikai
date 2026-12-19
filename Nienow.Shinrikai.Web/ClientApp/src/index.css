@@ -6126,6 +6126,327 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
 .kk-pav-star { transform-box: fill-box; transform-origin: center; animation: kk-pav-star 5s ease-in-out infinite; }
 @keyframes kk-pav-star { 0%, 100% { scale: 0.72; rotate: -4deg; opacity: 0.7; } 50% { scale: 1.06; rotate: 4deg; opacity: 1; } }
 /*
+ * Kiyomizu-dera: o céu embaixo e, por cima, o fundo (cidade, recinto, mata, salão e palco), os visitantes do palco, o
+ * meio (guarda-corpo, copas do vale e a clareira da cascata), a água e a fila da cascata, o primeiro plano e o clima,
+ * cada um no seu plano do compositor. As pessoas nunca são congeladas na troca de estação: as roupas mudam por transição.
+ */
+.kiyomizu { position: relative; }
+.kiyomizu svg { display: block; width: 100%; height: auto; will-change: transform; }
+.kiyomizu-layer { position: absolute; inset: 0; pointer-events: none; }
+.kiyomizu-moving *, .kiyomizu-weather * { transition: fill 4s ease, stroke 4s ease, opacity 4s ease, stop-color 4s ease, stop-opacity 4s ease; }
+/* Céu do Kiyomizu-dera (kiyomizu/Sky.tsx): nuvens que derivam devagar, raios, cortinas e auréola que respiram, e as aves
+   de cada estação. Só translate, rotate, scale e opacity. */
+.kz-sky-drift { animation: kz-sky-drift var(--dur) ease-in-out infinite alternate; }
+@keyframes kz-sky-drift { to { translate: var(--drift) 0; } }
+.kz-sky-breathe { animation: kz-sky-breathe var(--dur, 10s) ease-in-out infinite alternate; }
+@keyframes kz-sky-breathe { from { opacity: var(--low, 0.35); } to { opacity: 1; } }
+/* O topo do nyūdōgumo incha, preso pelo pé. */
+.kz-sky-swell { transform-box: fill-box; transform-origin: 50% 100%; animation: kz-sky-swell 16s ease-in-out infinite alternate; }
+@keyframes kz-sky-swell { from { scale: 0.94 0.86; } to { scale: 1.05 1.1; } }
+/* Relâmpago dentro da bigorna: quase sempre apagado, dois clarões seguidos de vez em quando. */
+.kz-sky-flash { opacity: 0; animation: kz-sky-flash 9s linear infinite; }
+@keyframes kz-sky-flash {
+  0%, 61%, 63.5%, 66%, 100% { opacity: 0; }
+  62% { opacity: 0.9; }
+  64.5% { opacity: 0.6; }
+}
+
+/* Andorinhas, andorinhões e o bando de pombos: volta fechada pelos oito pontos, virando o corpo no rumo de cada trecho. */
+.kz-sky-loop { animation: kz-sky-loop 7s linear infinite; }
+@keyframes kz-sky-loop {
+  0% { translate: var(--p0); rotate: var(--a0); }
+  12.5% { translate: var(--p1); rotate: var(--a1); }
+  25% { translate: var(--p2); rotate: var(--a2); }
+  37.5% { translate: var(--p3); rotate: var(--a3); }
+  50% { translate: var(--p4); rotate: var(--a4); }
+  62.5% { translate: var(--p5); rotate: var(--a5); }
+  75% { translate: var(--p6); rotate: var(--a6); }
+  87.5% { translate: var(--p7); rotate: var(--a7); }
+  100% { translate: var(--p0); rotate: var(--a8); }
+}
+/* Duas batidas rápidas e um planeio. */
+.kz-sky-beat { transform-box: fill-box; transform-origin: center; animation: kz-sky-beat 1.3s ease-in-out infinite; }
+@keyframes kz-sky-beat { 0%, 45%, 59%, 73%, 100% { scale: 1 1; } 52%, 66% { scale: 1 0.2; } }
+
+/* Voo em círculo (milhafres, a coluna de gaivotas): x e y em vaivém senoidal, defasados de um quarto; o corpo gira junto. */
+.kz-sky-orbit-x { animation: kz-sky-orbit-x 10s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+.kz-sky-orbit-y { animation: kz-sky-orbit-y 10s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+.kz-sky-turn { animation: kz-sky-turn 20s linear infinite; }
+@keyframes kz-sky-orbit-x { from { translate: calc(var(--r) * -1) 0; } to { translate: var(--r) 0; } }
+@keyframes kz-sky-orbit-y { from { translate: 0 calc(var(--r) * -1); } to { translate: 0 var(--r); } }
+@keyframes kz-sky-turn { from { rotate: var(--turn0); } to { rotate: var(--turn1); } }
+/* Quem plana inclina as asas na curva (a de dentro encurta); o milhafre torce a cauda em torno da raiz. */
+.kz-sky-bank { transform-box: fill-box; transform-origin: center; animation: kz-sky-bank 12s ease-in-out infinite alternate; }
+@keyframes kz-sky-bank { from { scale: 1 1; } to { scale: 1 0.8; } }
+.kz-sky-tail { transform-box: fill-box; transform-origin: 100% 50%; animation: kz-sky-tail 3.4s ease-in-out infinite alternate; }
+@keyframes kz-sky-tail { from { rotate: -10deg; } to { rotate: 10deg; } }
+
+/* Travessia de fora a fora (garças, corvos, gaivotas, patos, o avião) e a batida de asas. */
+.kz-sky-cross { animation: kz-sky-cross 40s linear infinite; }
+@keyframes kz-sky-cross { from { translate: var(--from); } to { translate: var(--to); } }
+.kz-sky-flap { transform-box: fill-box; transform-origin: center; animation: kz-sky-flap 0.5s ease-in-out infinite alternate; }
+@keyframes kz-sky-flap { to { scale: 1 var(--flap, 0.22); } }
+
+/* Sem movimento, nuvens, raios, milhafres e gaivotas da coluna ficam onde estão desenhados; as aves sem
+   posição fixa somem. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.kz-sky-drift, .kz-sky-breathe, .kz-sky-swell, .kz-sky-flash, .kz-sky-orbit-x, .kz-sky-orbit-y, .kz-sky-turn, .kz-sky-bank, .kz-sky-tail, .kz-sky-flap, .kz-sky-beat) { animation: none; }
+  .kz-sky-loop, .kz-sky-cross { visibility: hidden; }
+}
+/* Kiyomizu-dera: visitantes do palco, do raidō e do terraço (People.tsx). Só translate, rotate, scale e opacity. */
+
+/* Parados: o balanço do corpo em volta dos pés, a cabeça que vira de vez em quando, o pulo da criança. */
+.kz-people-sway { animation: kz-people-sway var(--dur, 4s) ease-in-out var(--delay, 0s) infinite alternate; }
+@keyframes kz-people-sway { from { rotate: calc(var(--amp, 1.2deg) * -1); } to { rotate: var(--amp, 1.2deg); } }
+.kz-people-look { animation: kz-people-look var(--dur, 9s) ease-in-out var(--delay, 0s) infinite; }
+@keyframes kz-people-look { 0%, 34%, 92%, 100% { translate: 0 0; } 42%, 84% { translate: var(--dx, 0.5px) 0; } }
+.kz-people-hop { animation: kz-people-hop 0.42s ease-out var(--delay, 0s) infinite alternate; }
+@keyframes kz-people-hop { from { translate: 0 0; } to { translate: 0 -2.2px; } }
+
+/* Gestos: o aceno no cotovelo, o braço que ergue o celular ou a câmera e baixa, o uchiwa, a reverência de quem reza. */
+.kz-people-wave { animation: kz-people-wave 0.5s ease-in-out var(--delay, 0s) infinite alternate; }
+@keyframes kz-people-wave { from { rotate: -16deg; } to { rotate: 18deg; } }
+.kz-people-raise { animation: kz-people-raise var(--dur, 9s) ease-in-out var(--delay, 0s) infinite; }
+@keyframes kz-people-raise { 0%, 16%, 90%, 100% { rotate: var(--amp, 40deg); } 26%, 80% { rotate: 0deg; } }
+.kz-people-fan { animation: kz-people-fan 0.4s ease-in-out var(--delay, 0s) infinite alternate; }
+@keyframes kz-people-fan { from { rotate: -20deg; } to { rotate: 16deg; } }
+.kz-people-bow { animation: kz-people-bow var(--dur, 9s) ease-in-out var(--delay, 0s) infinite; }
+@keyframes kz-people-bow { 0%, 28%, 46%, 76%, 100% { rotate: 0deg; } 36% { rotate: calc(var(--amp, 26deg) * 0.6); } 56%, 66% { rotate: var(--amp, 26deg); } }
+.kz-people-flash { opacity: 0; animation: kz-people-flash var(--dur, 12s) linear var(--delay, 0s) infinite; }
+@keyframes kz-people-flash { 0%, 48%, 52%, 100% { opacity: 0; } 49%, 50.5% { opacity: 1; } }
+
+/* A corda do waniguchi: o braço puxa e solta, a corda balança presa no alto. */
+.kz-people-pull { animation: kz-people-pull 1.6s ease-in-out infinite; }
+@keyframes kz-people-pull { 0%, 55%, 100% { translate: 0 0; } 25% { translate: 0.6px 1.8px; } }
+.kz-people-rope { animation: kz-people-rope 1.6s ease-in-out infinite; }
+@keyframes kz-people-rope { 0%, 100% { rotate: -1.6deg; } 25% { rotate: 2.6deg; } 60% { rotate: -2.4deg; } }
+
+/* Quem anda: vaivém entre duas pontas (espelhando na volta) ou só de ida, sumindo na ponta; pernas e braços no passo. */
+.kz-people-walk { animation: kz-people-walk var(--dur, 30s) linear var(--delay, 0s) infinite; }
+@keyframes kz-people-walk { 0%, 100% { translate: 0 0; } 50% { translate: var(--to); } }
+.kz-people-turn { animation: kz-people-turn var(--dur, 30s) step-end var(--delay, 0s) infinite; }
+@keyframes kz-people-turn { 0% { scale: 1 1; } 50%, 100% { scale: -1 1; } }
+.kz-people-pass { opacity: 0; animation: kz-people-pass var(--dur, 30s) linear var(--delay, 0s) infinite; }
+@keyframes kz-people-pass { 0% { translate: 0 0; opacity: 0; } 4%, 96% { opacity: 1; } 100% { translate: var(--to); opacity: 0; } }
+.kz-people-step { animation: kz-people-step var(--pace, 0.5s) ease-in-out var(--delay, 0s) infinite alternate; }
+@keyframes kz-people-step { from { rotate: calc(var(--amp, 22deg) * -1); } to { rotate: var(--amp, 22deg); } }
+.kz-people-bob { animation: kz-people-bob var(--pace, 0.5s) ease-in-out infinite alternate; }
+@keyframes kz-people-bob { from { translate: 0 0.25px; } to { translate: 0 -0.35px; } }
+
+/* Fumaça do incensário e o bafo no frio. */
+.kz-people-smoke { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: kz-people-smoke var(--dur, 6s) ease-out var(--delay, 0s) infinite; }
+@keyframes kz-people-smoke { 0% { translate: 0 3px; scale: 0.5 0.3; opacity: 0; } 22% { opacity: 0.6; } 100% { translate: var(--dx, 4px) -16px; scale: 1.4 1.2; opacity: 0; } }
+.kz-people-breath { opacity: 0; transform-box: fill-box; transform-origin: center; animation: kz-people-breath 4s ease-out var(--delay, 0s) infinite; }
+@keyframes kz-people-breath { 0%, 55% { translate: 0 0; scale: 0.4; opacity: 0; } 65% { opacity: 0.55; } 100% { translate: var(--dx, 2px) -2.5px; scale: 1.5; opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kz-people * { animation: none !important; }
+  .kz-people-pass { opacity: 1; }
+  .kz-people-smoke { opacity: 0.45; }
+}
+/* Kiyomizu-dera, cascata Otowa (Otowa.tsx, OtowaLife): só translate, rotate, scale e opacity. */
+
+/* Os três fios: o núcleo treme de leve; por ele escorrem traços que aceleram e esticam até o tanque. */
+.kz-otowa-stream { animation: kz-otowa-stream 0.7s ease-in-out infinite alternate; }
+@keyframes kz-otowa-stream { from { opacity: 0.86; scale: 0.92 1; } to { opacity: 1; scale: 1.12 1; } }
+.kz-otowa-drop { opacity: 0; animation: kz-otowa-drop 0.95s ease-in infinite; }
+@keyframes kz-otowa-drop {
+  0% { translate: 0 0; scale: 1 0.5; opacity: 0; }
+  15% { opacity: 0.95; }
+  85% { opacity: 0.95; }
+  100% { translate: 0 var(--fall); scale: 1 1.2; opacity: 0; }
+}
+/* No pé de cada fio: a espuma pulsa, os respingos saltam e os anéis se abrem na água. */
+.kz-otowa-splash { animation: kz-otowa-splash 0.7s ease-in-out infinite alternate; }
+@keyframes kz-otowa-splash { from { scale: 0.75 0.8; opacity: 0.7; } to { scale: 1.15 1.2; opacity: 1; } }
+.kz-otowa-spray { opacity: 0; animation: kz-otowa-spray 1.05s ease-out infinite; }
+@keyframes kz-otowa-spray { 0% { translate: 0 0; opacity: 0; } 20% { opacity: 1; } 100% { translate: var(--d); opacity: 0; } }
+.kz-otowa-ring { opacity: 0; animation: kz-otowa-ring 2.6s ease-out infinite; }
+@keyframes kz-otowa-ring { 0% { scale: 0.3; opacity: 0; } 15% { opacity: 0.85; } 100% { scale: 2; opacity: 0; } }
+
+/* A concha estendida até o fio: o braço sobe um pouco, enche e recolhe devagar. */
+.kz-otowa-reach { animation: kz-otowa-reach 5.2s ease-in-out infinite; }
+@keyframes kz-otowa-reach { 0%, 55%, 100% { rotate: 0deg; } 70%, 85% { rotate: 9deg; } }
+.kz-otowa-wave { animation: kz-otowa-wave 0.8s ease-in-out infinite alternate; }
+@keyframes kz-otowa-wave { from { rotate: -12deg; } to { rotate: 14deg; } }
+.kz-otowa-sip { animation: kz-otowa-sip 7s ease-in-out infinite; }
+@keyframes kz-otowa-sip { 0%, 60%, 100% { rotate: 14deg; } 70%, 88% { rotate: -6deg; } }
+/* Quem espera na fila troca o peso de um pé para o outro. */
+.kz-otowa-idle { animation: kz-otowa-idle 4s ease-in-out infinite alternate; }
+@keyframes kz-otowa-idle { from { rotate: -1.4deg; } to { rotate: 1.4deg; } }
+
+/* Escada: de nó em nó do perfil (lances e patamares), aparecendo no alto e sumindo ao chegar à fila; quem sobe faz o mesmo ao contrário. */
+.kz-otowa-climb { opacity: 0; animation: kz-otowa-climb 44s linear infinite; }
+@keyframes kz-otowa-climb {
+  0% { translate: var(--a0); opacity: 0; }
+  2% { opacity: 1; }
+  28% { translate: var(--a1); }
+  32% { translate: var(--a2); }
+  60% { translate: var(--a3); }
+  64% { translate: var(--a4); }
+  92% { translate: var(--a5); opacity: 1; }
+  100% { translate: var(--a6); opacity: 0; }
+}
+/* O balanço do passo, o joelho que dobra a cada degrau e a passada de quem anda de perfil. */
+.kz-otowa-step { animation: kz-otowa-step 0.5s ease-in-out infinite alternate; }
+@keyframes kz-otowa-step { from { translate: 0 0; } to { translate: 0 -0.8px; } }
+.kz-otowa-knee { animation: kz-otowa-knee 1s ease-in-out infinite; }
+@keyframes kz-otowa-knee { 0%, 100% { scale: 1 1; } 50% { scale: 1 0.78; } }
+.kz-otowa-stride { animation: kz-otowa-stride 1s ease-in-out infinite; }
+@keyframes kz-otowa-stride { 0%, 100% { rotate: -17deg; } 50% { rotate: 17deg; } }
+.kz-otowa-stroll { opacity: 0; animation: kz-otowa-stroll 50s linear infinite; }
+@keyframes kz-otowa-stroll { 0% { translate: var(--p0); opacity: 0; } 4%, 96% { opacity: 1; } 100% { translate: var(--p1); opacity: 0; } }
+
+/* Bandeiras nobori: o pano gira um pouco na travessa e encolhe quando o vento o dobra. */
+.kz-otowa-flag { animation: kz-otowa-flag 2.4s ease-in-out infinite alternate; }
+@keyframes kz-otowa-flag { from { rotate: -2deg; scale: 1 1; } to { rotate: 2.4deg; scale: 0.84 1.01; } }
+/* Vapor do chá e da chaleira, no inverno; chamas das velas. */
+.kz-otowa-steam { opacity: 0; animation: kz-otowa-steam 4.8s ease-out infinite; }
+@keyframes kz-otowa-steam { 0% { translate: 0 1px; scale: 0.5; opacity: 0; } 25% { opacity: 0.75; } 100% { translate: 3px -13px; scale: 1.7; opacity: 0; } }
+.kz-otowa-flame { animation: kz-otowa-flame 0.5s ease-in-out infinite alternate; }
+@keyframes kz-otowa-flame { from { scale: 0.8 0.85; opacity: 0.8; } to { scale: 1.1 1.2; opacity: 1; } }
+
+/* Pardais: dois pulinhos e uma pausa; a cabeça bica o chão. */
+.kz-otowa-hop { animation: kz-otowa-hop 4s ease-in-out infinite; }
+@keyframes kz-otowa-hop { 0%, 60%, 100% { translate: 0 0; } 68% { translate: 1.2px -1.4px; } 76% { translate: 2.4px 0; } 84% { translate: 3.4px -1.2px; } 92% { translate: 4.4px 0; } 96% { translate: 2px 0; } }
+.kz-otowa-peck { transform-box: fill-box; transform-origin: 0% 100%; animation: kz-otowa-peck 2.6s ease-in-out infinite; }
+@keyframes kz-otowa-peck { 0%, 40%, 100% { rotate: 0deg; } 48%, 60% { rotate: 38deg; } 54% { rotate: 20deg; } }
+
+/* Sem movimento: os fios ficam inteiros, cada um parado num ponto da escada ou do caminho. */
+@media (prefers-reduced-motion: reduce) {
+  .kz-otowa-life * { animation: none !important; }
+  .kz-otowa-climb, .kz-otowa-stroll { opacity: 1; translate: var(--rest); }
+  .kz-otowa-drop, .kz-otowa-spray, .kz-otowa-ring, .kz-otowa-steam { opacity: 0; }
+}
+/* Kiyomizu-dera, primeiro plano (Front.tsx): cada galho balança de leve em volta de onde entra no quadro, com duração e
+   atraso próprios (no style); as bifurcações, um pouco mais, em volta da própria base. */
+.kz-front-sway { animation: kz-front-sway 9s ease-in-out infinite alternate; }
+@keyframes kz-front-sway { from { rotate: -0.6deg; } to { rotate: 0.6deg; } }
+.kz-front-twig { animation: kz-front-twig 6s ease-in-out infinite alternate; }
+@keyframes kz-front-twig { from { rotate: -1.6deg; } to { rotate: 1.4deg; } }
+/* A nanten e a touceira de hagi vergam com o vento que sobe do vale. */
+.kz-front-nod { animation: kz-front-nod 5.5s ease-in-out infinite alternate; }
+@keyframes kz-front-nod { from { rotate: -1.4deg; } to { rotate: 1.2deg; } }
+/* A lanterna de bronze oscila na corrente. */
+.kz-front-swing { animation: kz-front-swing 4.6s ease-in-out infinite alternate; }
+@keyframes kz-front-swing { from { rotate: -2.2deg; } to { rotate: 2.2deg; } }
+/* O mejiro mergulha o bico nas flores; o yamagara e o pardal viram a cabeça. */
+.kz-front-dip { transform-box: fill-box; transform-origin: 70% 100%; animation: kz-front-dip 7s ease-in-out infinite; }
+@keyframes kz-front-dip { 0%, 58%, 100% { rotate: 0deg; } 64%, 76% { rotate: 32deg; } 70% { rotate: 24deg; } }
+.kz-front-peck { transform-box: fill-box; transform-origin: 80% 90%; animation: kz-front-peck 5s ease-in-out infinite; }
+@keyframes kz-front-peck { 0%, 64%, 100% { rotate: 0deg; } 70%, 80% { rotate: -16deg; } 75% { rotate: -8deg; } }
+/* O pardal do meio se sacode e incha as penas. */
+.kz-front-fluff { transform-box: fill-box; transform-origin: 50% 100%; animation: kz-front-fluff 6s ease-in-out infinite; }
+@keyframes kz-front-fluff { 0%, 80%, 100% { scale: 1; } 84%, 92% { scale: 1.08 1.05; } 88% { scale: 0.98 1.02; } }
+/* Abdômen da cigarra cantando; asas da libélula, que baixam e voltam. */
+.kz-front-pulse { transform-box: fill-box; transform-origin: 50% 0%; animation: kz-front-pulse 0.5s ease-in-out infinite alternate; }
+@keyframes kz-front-pulse { from { scale: 1; } to { scale: 1.08 0.96; } }
+.kz-front-wings { transform-box: fill-box; transform-origin: center; animation: kz-front-wings 5s ease-in-out infinite; }
+@keyframes kz-front-wings { 0%, 60%, 100% { scale: 1; } 70%, 85% { scale: 1 0.55; } }
+/* Pétala ou folha que se solta: cai em diagonal (dx e dy no style) e some antes de recomeçar, adejando e girando. */
+.kz-front-fall { animation: kz-front-fall 12s linear infinite; }
+@keyframes kz-front-fall {
+  0% { translate: 0 0; opacity: 0; }
+  5%, 80% { opacity: 1; }
+  100% { translate: var(--kz-front-dx) var(--kz-front-dy); opacity: 0; }
+}
+.kz-front-flutter { transform-box: fill-box; transform-origin: center; animation: kz-front-flutter 2.6s ease-in-out infinite alternate; }
+@keyframes kz-front-flutter { from { translate: -9px 0; rotate: -50deg; scale: 1 0.5; } to { translate: 9px 0; rotate: 70deg; scale: 1; } }
+/* Gota que pinga do pingente de gelo do beiral. */
+.kz-front-drip { animation: kz-front-drip 3.4s ease-in infinite; }
+@keyframes kz-front-drip { 0%, 40% { translate: 0 0; opacity: 0; } 46% { opacity: 0.9; } 100% { translate: 0 150px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .kz-front-sway, .kz-front-twig, .kz-front-nod, .kz-front-swing, .kz-front-dip, .kz-front-peck, .kz-front-fluff, .kz-front-pulse,
+  .kz-front-wings, .kz-front-fall, .kz-front-flutter, .kz-front-drip { animation: none; }
+  .kz-front-fall, .kz-front-drip { opacity: 0; }
+}
+/* Kiyomizu-dera, ar e partículas: a camada da estação que entra aparece por opacidade ao montar. */
+.kz-weather-in { animation: kz-weather-in 4s ease backwards; }
+@keyframes kz-weather-in { from { opacity: 0; } }
+
+/* Lençóis que descem um período e voltam sem emenda; partículas soltas que caem, balançam, giram e viram no ar. */
+.kz-weather-sheet { animation: kz-weather-sheet linear infinite; }
+@keyframes kz-weather-sheet { from { translate: 0 0; } to { translate: var(--dx) 720px; } }
+.kz-weather-sway { animation: kz-weather-sway ease-in-out infinite alternate; }
+@keyframes kz-weather-sway { from { translate: calc(var(--sway) * -1) 0; } to { translate: var(--sway) 0; } }
+.kz-weather-fall { animation: kz-weather-fall linear infinite; }
+@keyframes kz-weather-fall { from { translate: 0 var(--from); } to { translate: var(--dx) var(--to); } }
+.kz-weather-tumble {
+  transform-box: fill-box; transform-origin: center;
+  animation-name: kz-weather-spin, kz-weather-flip; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite;
+}
+@keyframes kz-weather-spin { to { rotate: 360deg; } }
+@keyframes kz-weather-flip { to { scale: 1 var(--flat); } }
+
+/* Rajadas (hanafubuki, folhas do kogarashi, pó de neve) que cruzam o quadro e esperam fora dele até a próxima. */
+.kz-weather-gust { animation: kz-weather-gust ease-in infinite; }
+@keyframes kz-weather-gust { 0% { translate: var(--from); } 30%, 100% { translate: var(--to); } }
+/* Bruma do vale, véu da pancada e fios de teia: vão e voltam devagar com o vento. */
+.kz-weather-drift { animation: kz-weather-drift ease-in-out infinite alternate; }
+@keyframes kz-weather-drift { to { translate: var(--dx) 0; } }
+/* Fiapos de névoa do vale e fumaça de neve da cumeeira: aparecem, sobem (ou correm com o vento) e se desfazem. */
+.kz-weather-rise { opacity: 0; animation: kz-weather-rise ease-in-out infinite; }
+@keyframes kz-weather-rise { 0% { opacity: 0; translate: 0 0; } 35%, 60% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+
+/* Libélulas e mamangavas: pairam, viram e disparam entre três pontos; as asas vibram e o corpo treme no ar parado. */
+.kz-weather-patrol { animation: kz-weather-patrol ease-in-out infinite; }
+@keyframes kz-weather-patrol {
+  0%, 20% { translate: var(--a); scale: var(--f3) 1; }
+  22% { translate: var(--a); scale: var(--f1) 1; }
+  28%, 46% { translate: var(--b); scale: var(--f1) 1; }
+  48% { translate: var(--b); scale: var(--f2) 1; }
+  54%, 72% { translate: var(--c); scale: var(--f2) 1; }
+  74% { translate: var(--c); scale: var(--f3) 1; }
+  80%, 100% { translate: var(--a); scale: var(--f3) 1; }
+}
+.kz-weather-hover { animation: kz-weather-hover ease-in-out infinite alternate; }
+@keyframes kz-weather-hover { to { translate: 0.6px -1.4px; } }
+.kz-weather-whir { animation: kz-weather-whir 0.07s linear infinite alternate; }
+@keyframes kz-weather-whir { to { scale: 1 0.6; } }
+
+/* Borboletas: batem as asas, sobem e descem a cada batida e vagueiam entre três pontos. */
+.kz-weather-beat { animation: kz-weather-beat ease-in-out infinite alternate; }
+@keyframes kz-weather-beat { to { scale: 0.2 1; } }
+.kz-weather-bob { animation: kz-weather-bob ease-in-out infinite alternate; }
+@keyframes kz-weather-bob { to { translate: 0 -3px; } }
+.kz-weather-flutter { animation: kz-weather-flutter ease-in-out infinite; }
+@keyframes kz-weather-flutter { 0%, 100% { translate: var(--a); } 36% { translate: var(--b); } 70% { translate: var(--c); } }
+/* Cigarras e andorinhas: um risco de uma beirada à outra; o resto da volta esperam fora do quadro. */
+.kz-weather-dash { animation: kz-weather-dash ease-in-out infinite; }
+@keyframes kz-weather-dash {
+  0% { translate: var(--a); rotate: var(--ra); }
+  8% { translate: var(--b); rotate: var(--rb); }
+  16%, 100% { translate: var(--c); rotate: var(--rc); }
+}
+
+/* Verão: o ofuscamento que pulsa, o ar quente que treme, os reflexos na cidade, os mosquitinhos e o relâmpago ao longe. */
+.kz-weather-breathe { animation: kz-weather-breathe ease-in-out infinite alternate; }
+@keyframes kz-weather-breathe { from { opacity: 0.45; } to { opacity: 1; } }
+.kz-weather-shimmer { animation: kz-weather-shimmer ease-in-out infinite alternate; }
+@keyframes kz-weather-shimmer { from { translate: -3px 0; opacity: 0.2; } to { translate: 3px -1.5px; opacity: 1; } }
+.kz-weather-glint { opacity: 0; animation: kz-weather-glint ease-in-out infinite; }
+@keyframes kz-weather-glint { 0%, 55%, 100% { opacity: 0; } 75% { opacity: 1; } }
+.kz-weather-midge { animation: kz-weather-midge linear infinite; }
+@keyframes kz-weather-midge { 25% { translate: 1.6px -2px; } 50% { translate: -1.2px 1px; } 75% { translate: 2px 1.6px; } }
+.kz-weather-flash { opacity: 0; animation: kz-weather-flash linear infinite; }
+@keyframes kz-weather-flash { 0%, 61%, 63.5%, 66%, 100% { opacity: 0; } 62%, 64.5% { opacity: 1; } }
+
+/* Raios de sol que respiram com as nuvens que passam, a poeira que acende dentro deles e os fios de teia. */
+.kz-weather-ray { animation: kz-weather-ray ease-in-out infinite alternate; }
+@keyframes kz-weather-ray { from { opacity: 0.45; } to { opacity: 1; } }
+.kz-weather-mote { animation: kz-weather-mote ease-in-out infinite; }
+@keyframes kz-weather-mote { 0%, 100% { translate: 0 0; opacity: 0.25; } 50% { translate: 14px -9px; opacity: 1; } }
+.kz-weather-silk { animation: kz-weather-silk ease-in-out infinite alternate; }
+@keyframes kz-weather-silk { from { opacity: 0.1; } to { opacity: 0.85; } }
+
+/* Sem movimento, as partículas ficam onde estão desenhadas; os bichos e as rajadas, sem posição fixa, somem. */
+@media (prefers-reduced-motion: reduce) {
+  .kz-weather * { animation: none !important; }
+  .kz-weather-patrol, .kz-weather-flutter, .kz-weather-dash, .kz-weather-gust, .kz-weather-flash { visibility: hidden; }
+  .kz-weather-rise { opacity: 0.6; }
+  .kz-weather-glint { opacity: 0.5; }
+}
+/*
  * Lugar em tela cheia: o desenho inteiro (16:9) no maior tamanho que cabe, centrado no preto. O botão de tela cheia
  * fica no canto do desenho e só aparece enquanto o mouse se mexe sobre ele (awake); em tela cheia o cursor some junto.
  */

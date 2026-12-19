@@ -21,7 +21,8 @@ if (vb) layers.forEach((svg) => svg.setAttribute('viewBox', vb))
 // hide: índices das camadas da cena (filhos do primeiro svg) a esconder; o Kinkaku-ji tem 1 céu, 2 água, 3 reflexo da
 // mata, 4 do pavilhão, 5 luz do ouro, 6 morros, 7 pavilhão, 8 lampejo no ouro, 9 lago, 10 ondas no ouro, 11 margens.
 query.get('hide')?.split(',').forEach((k) => layers[0]?.children[Number(k)]?.setAttribute('display', 'none'))
-// layers: svgs inteiros a esconder, pela ordem (no Sagano: 0 céu, 1 terra, 2 a 4 rio, 5 o que se move, 6 frente, 7 clima).
+// layers: svgs inteiros a esconder, pela ordem (no Sagano: 0 céu, 1 terra, 2 a 4 rio, 5 o que se move, 6 frente, 7 clima;
+// no Kiyomizu-dera: 0 céu, 1 fundo e salão, 2 visitantes, 3 vale e cascata, 4 água e fila, 5 primeiro plano, 6 clima).
 query.get('layers')?.split(',').forEach((k) => layers[Number(k)]?.style.setProperty('display', 'none'))
 const t = query.get('t')
 if (t != null) document.getAnimations().forEach((a) => {
