@@ -16,6 +16,7 @@ import { Jorogumo } from '../monsters/Jorogumo'
 import { Kasha } from '../monsters/Kasha'
 import { Kitsune } from '../monsters/Kitsune'
 import { Nekomata } from '../monsters/Nekomata'
+import { Ningyo } from '../monsters/Ningyo'
 import { Nue } from '../monsters/Nue'
 import { NureOnna } from '../monsters/NureOnna'
 import { Oni } from '../monsters/Oni'
@@ -80,6 +81,7 @@ export const CREATURES = {
   nekomata: { name: 'Nekomata (Totsuka)', Art: Nekomata, of: 'da nekomata', won: 'Você derrotou a nekomata!', lost: 'A nekomata venceu esta rodada.', stages: 12, rating: 'free' },
   nureOnna: { name: 'Nure-onna', Art: NureOnna, of: 'da nure-onna', won: 'Você derrotou a nure-onna!', lost: 'A nure-onna venceu esta rodada.', stages: 12, rating: 'scenes' },
   honeOnna: { name: 'Hone-onna', Art: HoneOnna, of: 'da hone-onna', won: 'Você derrotou a hone-onna!', lost: 'A hone-onna venceu esta rodada.', stages: 12, rating: 'scenes' },
+  ningyo: { name: 'Ningyo', Art: Ningyo, of: 'da ningyo', won: 'Você devolveu a ningyo ao mar!', lost: 'A ningyo venceu esta rodada.', stages: 12, rating: 'scenes' },
 } satisfies Record<string, { Art: ComponentType<ArtProps>; rating: Rating; [key: string]: unknown }>
 export type Creature = keyof typeof CREATURES
 

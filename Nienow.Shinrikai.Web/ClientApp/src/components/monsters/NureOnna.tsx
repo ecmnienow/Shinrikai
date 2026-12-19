@@ -501,7 +501,7 @@ function useTurnOn(on: boolean, ms: number) {
  * Troca de faixa por ms: 'worse' quando ela perde uma faixa e 'better' quando um erro do aluno a cura de volta para a
  * anterior. n muda a cada troca, para a animação recomeçar mesmo com duas trocas seguidas no mesmo sentido.
  */
-function useShift(s: number, ms: number) {
+export function useShift(s: number, ms: number) {
   const [seen, setSeen] = useState(s)
   const [shift, setShift] = useState<{ dir: 'worse' | 'better'; n: number } | null>(null)
   if (seen !== s) {
@@ -558,7 +558,7 @@ const sway = (k: number, lure: boolean, caress = true) => {
 }
 
 // Gota d'água parada na pele: a sombra que ela deita para baixo, o corpo translúcido e o ponto de luz em cima.
-function Droplet({ at: [x, y], r = 1 }: { at: Pt; r?: number }) {
+export function Droplet({ at: [x, y], r = 1 }: { at: Pt; r?: number }) {
   return (
     <g>
       <ellipse cx={x + 0.3 * r} cy={y + 0.6 * r} rx={0.8 * r} ry={1.1 * r} fill="#000000" opacity={0.05} />
@@ -617,7 +617,7 @@ function FaceWet({ lure, cold }: { lure: boolean; cold: boolean }) {
 // o seu atraso no ciclo de 5 s, para não piscarem juntas.
 const SPARKLE = 'M0 -1.8L0.28 -0.28L1.8 0L0.28 0.28L0 1.8L-0.28 0.28L-1.8 0L-0.28 -0.28Z'
 const TORSO_SPARKLES: [number, number, number][] = [[340, 127.4, 0], [384.6, 128.4, 1.7], [357.2, 186, 3.1], [379.2, 188.2, 4.2]]
-function Sparkle({ at: [x, y], delay }: { at: Pt; delay: number }) {
+export function Sparkle({ at: [x, y], delay }: { at: Pt; delay: number }) {
   if (STILL) return null
   const timing = { keyTimes: '0;0.08;0.16;1', dur: '5s', begin: `${delay}s`, repeatCount: 'indefinite' }
   return (
