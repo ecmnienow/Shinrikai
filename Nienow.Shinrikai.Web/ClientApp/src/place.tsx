@@ -15,14 +15,14 @@ const root = createRoot(document.getElementById('root')!)
 const show = (s: Season) => root.render(<Art season={s} />)
 Object.assign(window, { season: show })
 flushSync(() => show(Number(query.get('s') ?? 0) as Season))
-const layers = [...document.querySelectorAll('#root > div > svg')]
+const layers = [...document.querySelectorAll<SVGSVGElement>('#root > div > svg')]
 const vb = query.get('vb')
 if (vb) layers.forEach((svg) => svg.setAttribute('viewBox', vb))
 // hide: índices das camadas da cena (filhos do primeiro svg) a esconder; o Kinkaku-ji tem 1 céu, 2 água, 3 reflexo da
 // mata, 4 do pavilhão, 5 luz do ouro, 6 morros, 7 pavilhão, 8 lampejo no ouro, 9 lago, 10 ondas no ouro, 11 margens.
 query.get('hide')?.split(',').forEach((k) => layers[0]?.children[Number(k)]?.setAttribute('display', 'none'))
-// layers: svgs inteiros a esconder, pela ordem.
-query.get('layers')?.split(',').forEach((k) => layers[Number(k)]?.setAttribute('display', 'none'))
+// layers: svgs inteiros a esconder, pela ordem (no Sagano: 0 céu, 1 terra, 2 rio, 3 o que se move, 4 frente, 5 clima).
+query.get('layers')?.split(',').forEach((k) => layers[Number(k)]?.style.setProperty('display', 'none'))
 const t = query.get('t')
 if (t != null) document.getAnimations().forEach((a) => {
   a.pause()
