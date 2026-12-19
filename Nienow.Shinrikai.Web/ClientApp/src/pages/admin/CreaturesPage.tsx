@@ -149,16 +149,14 @@ function CreatureThumb({ creature, active, onSelect }: { creature: Creature; act
 export function CreaturesPage() {
   const creatures = Object.keys(CREATURES) as Creature[]
   const { user } = useAuth()
-  const seesSensitive = user?.seesSensitive ?? false
   const [selected, setSelected] = useState<Creature>(creatures[0])
-  // O "Ver como censurado" fica no localStorage, por usuário, para valer na próxima visita.
+  // O adm vê tudo; "Ver como censurado" é só a prévia do que vê quem tem censura, guardada por usuário.
   const previewKey = `shinrikai.creatures.preview.${user?.id}`
-  const [preview, setPreview] = useState(() => localStorage.getItem(previewKey) === 'true')
+  const [censored, setCensored] = useState(() => localStorage.getItem(previewKey) === 'true')
   const changePreview = (value: boolean) => {
-    setPreview(value)
+    setCensored(value)
     localStorage.setItem(previewKey, String(value))
   }
-  const censored = !seesSensitive || preview
   // O palco fica no topo: escolhida lá embaixo, a criatura só aparece animada se a página subir até ele.
   const select = (c: Creature) => {
     setSelected(c)
@@ -172,9 +170,7 @@ export function CreaturesPage() {
           <span key={r}><RatingBadge rating={r} /> {creatures.filter((c) => CREATURES[c].rating === r).length}</span>
         ))}
         <span className="spacer" />
-        {seesSensitive
-          ? <label className="inline"><input type="checkbox" checked={preview} onChange={(e) => changePreview(e.target.checked)} /> Ver como censurado</label>
-          : <span className="muted">Você vê a versão censurada (menor de 18 anos, sem data de nascimento, por escolha no perfil ou por bloqueio do administrador).</span>}
+        <label className="inline"><input type="checkbox" checked={censored} onChange={(e) => changePreview(e.target.checked)} /> Ver como censurado</label>
       </div>
       <BattleSettings />
       <CreatureStage key={`${selected}-${censored}`} creature={selected} censored={censored} />
