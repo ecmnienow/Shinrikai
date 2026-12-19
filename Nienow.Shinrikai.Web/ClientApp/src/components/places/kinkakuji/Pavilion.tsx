@@ -6,8 +6,8 @@ import { on, PALETTE, PAVILION, SNOW, SNOW_SHADE, type Season } from './layout'
  * Shariden, o Pavilhão Dourado do Rokuon-ji, de frente para o sul com a face leste fugindo para a direita. Três
  * andares em três estilos: o térreo Hōsui-in (shinden, de palácio), em madeira sem pintura e reboco branco, com as
  * venezianas de treliça (shitomido) erguidas e as persianas de bambu; o segundo andar Chōon-dō (buke, de casa de
- * guerreiro), folheado a ouro, com a varanda de guarda-corpo; o terceiro Kukkyō-chō (zen), ouro por dentro e por fora,
- * com as janelas em sino (katōmado). Os telhados são de kokera, tábuas finas de cipreste em camadas, com as pontas
+ * guerreiro), folheado a ouro, com a varanda de guarda-corpo em balanço e o cômodo recuado a oeste; o terceiro
+ * Kukkyō-chō (zen), ouro por dentro e por fora, com as janelas em sino (katōmado). São só dois telhados, de kokera, tábuas finas de cipreste em camadas, com as pontas
  * erguidas; no alto do telhado piramidal, a fênix de bronze dourado. A oeste, sobre a água, o Sōsei, o pavilhão de
  * pesca.
  *
@@ -15,7 +15,16 @@ import { on, PALETTE, PAVILION, SNOW, SNOW_SHADE, type Season } from './layout'
  * musgo das telhas, as folhas caídas, a neve nos telhados e nos guarda-corpos).
  */
 
-const { left: L, right: R, floor1, top1, eave1, top2, eave2, eave2Tip, floor3, top3, eave3, eave3Tip, phoenixTop } = PAVILION
+const { left: L, right: R, floor1, top1, top2, eave2, eave2Tip, floor3, top3, eave3, eave3Tip, phoenixTop } = PAVILION
+// Quanto a varanda do segundo andar e a plataforma do terceiro avançam da parede, e o balanço dos dois beirais: nas fotos
+// os beirais passam bem da varanda, mais de um vão para fora.
+const OUT2 = 22
+const EAVE2 = 50
+const OUT3 = 16
+const EAVE3 = 42
+// Terceiro andar: quadrado, três vãos por três, na largura e em profundidade.
+const X3: Pt = [PAVILION.left3, PAVILION.right3]
+const D3: Pt = [27, 125]
 
 /*
  * Projeção oblíqua: x ao longo da fachada sul, d em profundidade (0 na fachada, DEEP no fundo, em px do mundo) e y na
@@ -115,6 +124,7 @@ function edge(pts: Pt[], [r, f, t]: number[], step: number, seed: number) {
     ends: ends(0.2, r / 2 - 0.1, 0.5) + ends(r / 2 + 0.15, r - 0.15, 0),
     fascia: band(pts, r, f),
     fasciaLine: line(up(pts, r + 0.3)),
+    copper: line(up(pts, f + 0.25)),
     kokera: band(pts, f, t),
     layers: each(Math.floor((t - f) / 0.7), (k) => line(up(pts, f + 0.45 + k * 0.7).map(([x, y], i): Pt => [x, y + (noise(seed + k * 50 + i) - 0.5) * 0.3]))),
     lip: line(up(pts, t - 0.2)),
@@ -201,7 +211,7 @@ const DARK = ['#2A2118', '#221A12', '#2A1A10', '#24211F']
 const SHOJI = ['#E8DEC8', '#F0E8D2', '#EED8B4', '#DEE0E4']
 // Tom das faces na sombra (a leste e sob os beirais): azulado no inverno, quente no outono.
 const SHADE_TINT = ['#2C2638', '#1E2236', '#3A2216', '#283048']
-const EAST_DIM = [0.4, 0.44, 0.38, 0.36]
+const EAST_DIM = [0.48, 0.52, 0.46, 0.42]
 // Força dos reflexos no ouro, a sombra comprida do beiral (sol alto no verão) e a luz do lago nas paredes.
 const GLINT = [0.3, 0.55, 0.4, 0.42]
 const HIGH_SUN = [0.22, 0.45, 0.1, 0]
@@ -249,10 +259,12 @@ function Defs({ s }: { s: Season }) {
       {vertical('kk-pav-plaster', [[0, shade(PLASTER[s], 0.86)], [0.5, PLASTER[s]], [1, shade(PLASTER[s], 0.95)]])}
       {vertical('kk-pav-dark', [[0, shade(DARK[s], 0.7)], [0.7, DARK[s]], [1, shade(DARK[s], 1.5)]])}
       {vertical('kk-pav-under', [[0, shade(DARK[s], 0.6)], [1, shade(DARK[s], 1.2)]])}
-      {vertical('kk-pav-soffit', [[0, shade(wood, 0.32)], [0.7, shade(wood, 0.45)], [1, shade(gold, 0.55)]])}
+      {vertical('kk-pav-soffit', [[0, shade(gold, 0.86)], [0.45, shade(dim, 0.95)], [1, shade(dim, 0.42)]])}
+      {/* Sombra funda de cômodo dourado: âmbar, porque ali o ouro só devolve o ouro vizinho. */}
+      {vertical('kk-pav-deep', [[0, '#3E1C04', 0.88], [0.4, '#5A2C06', 0.5], [1, '#5A2C06', 0.14]])}
       {vertical('kk-pav-soffit-wood', [[0, shade(wood, 0.35)], [1, shade(wood, 0.6)]])}
-      {vertical('kk-pav-roof', [[0, shade(roof, 0.9)], [0.55, shade(roof, 1.25)], [1, shade(roof, 1.45)]])}
-      {vertical('kk-pav-roof-east', [[0, shade(roof, 0.62)], [1, shade(roof, 0.82)]])}
+      {vertical('kk-pav-roof', [[0, shade(roof, 0.68)], [0.5, shade(roof, 1.15)], [1, shade(roof, 1.55)]])}
+      {vertical('kk-pav-roof-east', [[0, shade(roof, 0.46)], [1, shade(roof, 0.78)]])}
       {vertical('kk-pav-kokera', [[0, shade(roof, 1.7)], [1, shade(roof, 1.15)]])}
       {vertical('kk-pav-shadow', [[0, SHADE_TINT[s], 0.9], [1, SHADE_TINT[s], 0]])}
       {vertical('kk-pav-snow', [[0, SNOW], [0.7, SNOW], [1, SNOW_SHADE]])}
@@ -275,10 +287,9 @@ function Defs({ s }: { s: Season }) {
         <stop offset="1" stopColor={dim} />
       </linearGradient>
       {sheen('kk-pav-sheen2', L, R)}
-      {sheen('kk-pav-sheen3', 688, 789)}
+      {sheen('kk-pav-sheen3', X3[0] + 7, X3[1] + 8)}
       <clipPath id={def.id('kk-pav-r2-soffit')}><path d={E2_SOFFIT} /></clipPath>
       <clipPath id={def.id('kk-pav-r3-soffit')}><path d={E3_SOFFIT} /></clipPath>
-      <clipPath id={def.id('kk-pav-e1-soffit')}><path d={E1_SOFFIT} /></clipPath>
       {R2.map((S, k) => <clipPath key={k} id={def.id(`kk-pav-r2-${k}`)}><path d={outline(S)} /></clipPath>)}
       {R3.map((S, k) => <clipPath key={k} id={def.id(`kk-pav-r3-${k}`)}><path d={outline(S)} /></clipPath>)}
       <clipPath id={def.id('kk-pav-sosei-roof')}><path d={outline(SOSEI_ROOF)} /></clipPath>
@@ -468,9 +479,10 @@ const shitomido = (f: Face, [a, b]: Pt, y0: number, y1: number) => ({
 })
 /*
  * Cada vão do térreo: shitomido com a metade de cima sempre erguida (o), erguida só no verão e no outono, quando o
- * pavilhão é aberto para ventilar (s), fechada (c), ou as portas de tábua de duas folhas (itado) da entrada leste (d).
+ * pavilhão é aberto para ventilar (s), fechada (c), as portas de tábua de duas folhas (itado) da entrada leste (d), ou a
+ * parede de reboco branco de alto a baixo do fundo da face leste (w).
  */
-type Bay = 'o' | 's' | 'c' | 'd'
+type Bay = 'o' | 's' | 'c' | 'd' | 'w'
 // Metade erguida da shitomido vista por baixo: o painel inclinado com a treliça e os ganchos de ferro que o seguram.
 const flapsOf = (f: Face, bays: Pt[]) => ({
   flaps: bays.map(([a, b]) => draw(f, ['M', [a - 0.4, 384], 'L', [b + 0.4, 384], 'L', [b + 1.8, 376.6], 'L', [a - 1.8, 376.6], 'Z'])).join(''),
@@ -496,7 +508,7 @@ function groundFace(f: Face, bays: number[], kinds: Bay[], seed: number, name: s
   const drops = open.map((bay, k) => (wide.includes(bay) ? 2 + noise(seed + k * 13) * 1.2 : 6 + noise(seed + k * 13) * 4))
   return {
     backing: quad(f, first, last, top1, DECK_TOP),
-    plaster: bayIn.map(([a, b]) => quad(f, a, b, 375, 381)).join(''),
+    plaster: bayIn.map(([a, b]) => quad(f, a, b, 375, 381)).join('') + pick('w').map(([a, b]) => quad(f, a, b, 384, SILL)).join(''),
     stains: bayIn.map(([a, b], k) => each(3, (i) => {
       const u = lerp(a + 2, b - 2, noise(seed + k * 9 + i))
       return seg(f, u, 375.4, u + (noise(seed + k * 9 + i + 3) - 0.5) * 0.8, 377 + noise(seed + k * 9 + i + 5) * 3.6)
@@ -565,7 +577,7 @@ const S0 = south(0)
 const E0 = east(R)
 const BAYS = samples(5).map((t) => lerp(L, R, t))
 const BAYS_E = samples(4).map((t) => t * DEEP)
-const GROUND = [groundFace(E0, BAYS_E, ['c', 'd', 's', 's'], 11, 'ground-e'), groundFace(S0, BAYS, ['s', 'o', 'o', 'o', 's'], 3, 'ground-s')]
+const GROUND = [groundFace(E0, BAYS_E, ['s', 'd', 'w', 'w'], 11, 'ground-e'), groundFace(S0, BAYS, ['s', 'o', 'o', 'o', 's'], 3, 'ground-s')]
 type Ground = ReturnType<typeof groundFace>
 
 /*
@@ -671,8 +683,8 @@ function GroundFloor({ s }: { s: Season }) {
         <Hall s={s} clip={GROUND[1].openings} />
       </GroundWall>
       {/* Sombra do beiral fino no alto da parede, a luz do sol na fachada e a do lago embaixo. */}
-      <path d={quad(S0, L, R, top1, 382)} fill={def.url('kk-pav-shadow')} opacity={0.75} />
-      <path d={quad(S0, L, R, top1, 392)} fill={def.url('kk-pav-shadow')} opacity={HIGH_SUN[s]} />
+      <path d={quad(S0, L, R, top1, 386)} fill={def.url('kk-pav-shadow')} opacity={0.8} />
+      <path d={quad(S0, L, R, top1, 398)} fill={def.url('kk-pav-shadow')} opacity={HIGH_SUN[s] + 0.08} />
       <path d={quad(S0, L, R, 384, DECK_TOP)} fill={def.url('kk-pav-sun')} />
       <path d={caustics(S0, L + 2, R - 2, 404, SILL + 2, 22, 61)} fill="none" stroke={PALETTE.light[s]} strokeWidth={0.35} opacity={CAUSTIC[s]} />
       <path d={caustics(E0, 2, DEEP - 2, 404, SILL + 2, 16, 63)} fill="none" stroke={PALETTE.light[s]} strokeWidth={0.3} opacity={CAUSTIC[s] * 0.5} />
@@ -717,46 +729,46 @@ function Veranda({ s }: { s: Season }) {
 }
 
 /*
- * Beiral fino entre o térreo e o segundo andar: o forro escuro com os caibros miúdos, a espessura em camadas e a água
- * curta de kokera que some sob o piso da varanda de cima.
+ * Entre o térreo e o segundo andar não há telhado: a varanda de cima avança em balanço sobre mãos-francesas de madeira
+ * escura em dois degraus (sashi-hijiki), com a ponta pintada de branco, que saem de cada pilar e do meio de cada vão.
+ * Atrás delas os pilares sobem até o piso da varanda, com o reboco branco entre eles.
  */
-const E1 = eave(L - 14, R + 14, -14, DEEP + 14, eave1 + 1.5, 3)
-const E1_LAYERS = [1.3, 2.3, 3.9]
-const E1_TOP = { front: up(E1.front, 3.9), east: up(E1.east, 3.9) }
 const LOW_DECK = 363.6
-const E1_SOFFIT = shape([...E1.front, ...E1.east.slice(1), P(R, DEEP, top1), P(R, 0, top1), P(L, 0, top1)])
-const E1_RAFTERS = samples(80).map((a) => line([along(E1.front, a), P(lerp(L - 14, R + 14, a), 0, top1)])).join('') +
-  samples(30).map((a) => line([along(E1.east, a), P(R, lerp(-14, DEEP + 14, a), top1)])).join('')
-const E1_SLOPE = shape([...E1_TOP.front, ...E1_TOP.east.slice(1), P(R + 10, DEEP + 10, LOW_DECK), P(R + 10, -10, LOW_DECK), P(L - 10, -10, LOW_DECK)])
-const E1_CORNERS = [[P(L, 0, top1), E1.front[0]], [P(R, 0, top1), E1.front[40]], [P(R, DEEP, top1), E1.east[24]]]
-const E1_EDGES = [edge(E1.east, E1_LAYERS, 1.6, 101), edge(E1.front, E1_LAYERS, 2.2, 103)]
+// Os pilares e o meio de cada vão.
+const mids = (bays: number[]) => bays.flatMap((u, i) => (i ? [(bays[i - 1] + u) / 2, u] : [u]))
+// Degraus de cada braço: [quanto avança, topo, base].
+const CORBEL_STEPS = [[10, 367, 369.6], [OUT2 - 3, 364.4, 367]]
+const CORBEL_E = mids(BAYS_E)
+const CORBEL_S = mids(BAYS)
+const CORBELS = {
+  plaster: [quad(E0, 0, DEEP, LOW_DECK, top1), quad(S0, L, R, LOW_DECK, top1)],
+  posts: [BAYS_E.map((d) => quad(E0, d - POST / 2, d + POST / 2, LOW_DECK, top1)).join(''), BAYS.map((u) => quad(S0, u - POST / 2, u + POST / 2, LOW_DECK, top1)).join('')],
+  // Na face leste os braços aparecem de perfil, com a barriga em barco; os do fundo ficam atrás dos da frente.
+  sideArms: CORBEL_E.map((d) => CORBEL_STEPS.map(([len, y0, y1]) => draw(south(d), ['M', [R, y0], 'L', [R + len, y0], 'L', [R + len, lerp(y0, y1, 0.55)], 'Q', [R + len * 0.55, y1], [R, y1], 'Z'])).join('')).reverse().join(''),
+  sideTips: CORBEL_E.map((d) => CORBEL_STEPS.map(([len, y0, y1]) => quad(south(d), R + len - 0.9, R + len, y0, lerp(y0, y1, 0.55))).join('')).reverse().join(''),
+  // Na frente eles vêm na direção de quem olha: a ponta branca e, à direita, a lateral escura.
+  frontSides: CORBEL_S.map((u) => CORBEL_STEPS.map(([len, y0, y1]) => shape([P(u + 1, -len, y0), P(u + 1, 0, y0), P(u + 1, 0, y1), P(u + 1, -len, y1)])).join('')).join(''),
+  frontTips: CORBEL_S.map((u) => CORBEL_STEPS.map(([len, y0, y1]) => quad(south(-len), u - 1, u + 1, y0, y1)).join('')).join(''),
+}
 
-function LowerEave({ s }: { s: Season }) {
+function Corbels({ s }: { s: Season }) {
   const def = useDef()
-  const roof = PALETTE.roof[s]
+  const wood = WOOD[s]
   return (
     <g>
-      <path d={E1_SOFFIT} fill={def.url('kk-pav-soffit-wood')} />
-      <SnowGlow d={E1_SOFFIT} s={s} />
-      <path d={E1_RAFTERS} stroke={shade(WOOD[s], 0.7)} strokeWidth={0.4} clipPath={def.url('kk-pav-e1-soffit')} />
-      <path d={E1_CORNERS.map(([a, b]) => capsule(a, b, 0.9, 0.7)).join('')} fill={shade(WOOD[s], 0.5)} />
-      <path d={E1_CORNERS.map(([a, b]) => capsule(mix(a, b, 0.82), b, 0.75, 0.7)).join('')} fill={PALETTE.goldShade[s]} />
-      <CornerPlates tips={E1_CORNERS.map(([, b]) => b)} k={0.7} s={s} />
-      <path d={E1_EDGES.map((e) => e.shadow).join('')} fill={shade(WOOD[s], 0.3)} opacity={0.6} />
-      <EaveEdge e={E1_EDGES[0]} s={s} dim={0.62} />
-      <EaveEdge e={E1_EDGES[1]} s={s} dim={1} />
-      <path d={E1_SLOPE} fill={shade(roof, 1.1)} />
-      {/* O ouro logo acima joga luz quente no beiral fino. */}
-      <path d={E1_SLOPE} fill={PALETTE.gold[s]} opacity={0.14} />
-      <path d={[0.7, 1.5].map((k) => line(up(E1_TOP.front, k)) + line(up(E1_TOP.east, k))).join('')} fill="none" stroke={shade(roof, 0.7)} strokeWidth={0.3} />
-      <path d={line(up(E1_TOP.front, 0.25))} fill="none" stroke={shade(roof, 1.6)} strokeWidth={0.3} />
-      {/* A varanda de cima cobre quase toda a água curta: fica na sombra, menos no inverno nublado. */}
-      <path d={E1_SLOPE} fill={SHADE_TINT[s]} opacity={CAST[s] * 0.8} />
-      <g opacity={on(s, 3)}>
-        <path d={snowBand(E1_TOP.east, 0.6, 2.2, 105)} fill={SNOW_SHADE} />
-        <path d={snowBand(E1_TOP.front, 1.2, 2.6, 107)} fill={def.url('kk-pav-snow')} />
-        <path d={icicles(up(E1.front, 2.3), 34, 2.4, 109)} fill={SNOW} opacity={0.8} />
-      </g>
+      <path d={CORBELS.plaster[0]} fill={def.url('kk-pav-plaster')} />
+      <path d={CORBELS.posts[0]} fill={shade(wood, 0.8)} />
+      <path d={CORBELS.plaster[0]} fill={SHADE_TINT[s]} opacity={EAST_DIM[s] + 0.2} />
+      <path d={CORBELS.sideArms} fill={shade(wood, 0.5)} stroke={shade(wood, 0.3)} strokeWidth={0.2} />
+      <path d={CORBELS.sideTips} fill={shade(PLASTER[s], 0.85)} />
+      <path d={CORBELS.plaster[1]} fill={def.url('kk-pav-plaster')} />
+      <path d={CORBELS.posts[1]} fill={def.url('kk-pav-post')} />
+      {/* A varanda cobre a faixa toda: sombra funda logo abaixo do piso, que afrouxa até a viga. */}
+      <path d={CORBELS.plaster[1]} fill={SHADE_TINT[s]} opacity={0.3} />
+      <path d={CORBELS.plaster[1]} fill={def.url('kk-pav-shadow')} opacity={0.7} />
+      <path d={CORBELS.frontSides} fill={shade(wood, 0.36)} />
+      <path d={CORBELS.frontTips} fill={shade(PLASTER[s], 0.94)} stroke={shade(wood, 0.4)} strokeWidth={0.25} />
+      <path d={caustics(S0, L + 2, R - 2, LOW_DECK + 1, top1 - 1, 12, 101)} fill="none" stroke={PALETTE.light[s]} strokeWidth={0.3} opacity={CAUSTIC[s] * 0.7} />
     </g>
   )
 }
@@ -764,19 +776,21 @@ function LowerEave({ s }: { s: Season }) {
 // No inverno a neve do chão e do lago joga luz para cima e clareia o forro dos beirais.
 const SnowGlow = ({ d, s }: { d: string; s: Season }) => <path d={d} fill={SNOW_SHADE} opacity={on(s, 3) * 0.3} />
 
-// Espessura de um beiral (de edge), pintada; dim < 1 escurece as faces voltadas para leste.
-function EaveEdge({ e, s, dim }: { e: Edge; s: Season; dim: number }) {
+// Espessura de um beiral (de edge), pintada; dim < 1 escurece as faces voltadas para leste. Nos beirais dos andares
+// dourados (gilt) os caibros e a testeira são de ouro, e entre ela e o kokera corre o filete de cobre.
+function EaveEdge({ e, s, dim, gilt = false }: { e: Edge; s: Season; dim: number; gilt?: boolean }) {
   const def = useDef()
-  const wood = WOOD[s]
+  const base = gilt ? PALETTE.gold[s] : WOOD[s]
   const roof = PALETTE.roof[s]
   return (
     <g>
-      <path d={e.shadow} fill={shade(wood, 0.3 * dim)} />
-      <path d={e.ends} fill={shade(wood, 1.15 * dim)} />
-      <path d={e.fascia} fill={shade(wood, 0.8 * dim)} />
-      <path d={e.fasciaLine} fill="none" stroke={shade(wood, 1.3 * dim)} strokeWidth={0.3} />
+      <path d={e.shadow} fill={shade(gilt ? PALETTE.goldShade[s] : base, (gilt ? 0.5 : 0.3) * dim)} />
+      <path d={e.ends} fill={shade(base, (gilt ? 1 : 1.15) * dim)} />
+      <path d={e.fascia} fill={shade(base, (gilt ? 0.9 : 0.8) * dim)} />
+      <path d={e.fasciaLine} fill="none" stroke={shade(gilt ? PALETTE.goldLight[s] : base, (gilt ? 1 : 1.3) * dim)} strokeWidth={0.3} />
       <path d={e.kokera} fill={dim < 1 ? shade(roof, 1.2 * dim) : def.url('kk-pav-kokera')} />
       <path d={e.layers} fill="none" stroke={shade(roof, 0.75 * dim)} strokeWidth={0.22} />
+      {gilt && <path d={e.copper} fill="none" stroke={shade('#B8562C', dim)} strokeWidth={0.55} />}
       <path d={e.lip} fill="none" stroke={shade(roof, 1.9 * dim)} strokeWidth={0.3} />
     </g>
   )
@@ -796,15 +810,16 @@ function ShingleLines({ g, s, dim }: { g: Shingles; s: Season; dim: number }) {
 
 /*
  * Guarda-corpo (kōran) numa face, de u0 a u1: postes a cada ~step, o corrimão (hoko) um pouco mais largo, a travessa do
- * meio, a de baixo (jifuku) e os pilaretes curtos entre as duas; rails = [corrimão, meio, baixo].
+ * meio, a de baixo (jifuku) e os pilaretes curtos entre as duas, nas frações struts de cada tramo; rails = [corrimão,
+ * meio, baixo].
  */
-function railing(f: Face, u0: number, u1: number, [top, mid, low]: number[], step: number) {
+function railing(f: Face, u0: number, u1: number, [top, mid, low]: number[], step: number, struts = [0.33, 0.67]) {
   const n = Math.max(1, Math.round((u1 - u0) / step))
   const posts = samples(n).map((t) => lerp(u0, u1, t))
   return {
     posts: posts.map((u) => quad(f, u - 0.7, u + 0.7, top, low + 1)).join(''),
     rails: [quad(f, u0 - 1, u1 + 1, top - 0.8, top + 0.7), quad(f, u0, u1, mid, mid + 0.8), quad(f, u0, u1, low, low + 1)].join(''),
-    struts: posts.slice(1).map((u, i) => [0.33, 0.67].map((k) => vline(f, lerp(posts[i], u, k), mid + 0.8, low)).join('')).join(''),
+    struts: posts.slice(1).map((u, i) => struts.map((k) => vline(f, lerp(posts[i], u, k), mid + 0.8, low)).join('')).join(''),
     light: [hline(f, u0 - 1, u1 + 1, top - 0.55), hline(f, u0, u1, mid + 0.15), ...posts.map((u) => vline(f, u - 0.4, top + 0.7, low))].join(''),
     shade: [hline(f, u0 - 1, u1 + 1, top + 0.9), hline(f, u0, u1, mid + 1), hline(f, u0, u1, low + 1.15)].join(''),
     snow: snowBand(samples(Math.max(8, n * 3)).map((t) => f(lerp(u0 - 1.2, u1 + 1.2, t), top - 0.8)), 0.3, 1.3, Math.round(u0 + top)),
@@ -829,55 +844,54 @@ function Railing({ r, s, tone, dim }: { r: Rail; s: Season; tone: 'gold' | 'wood
 
 /*
  * Segundo andar (Chōon-dō), numa face: tudo folheado a ouro. Pilares quadrados com os chanfros, a viga de cima, o
- * kokabe, a nageshi com as ferragens; nos vãos do meio as portas de correr de tábuas com ripas finas horizontais
- * (mairado), duas folhas por vão com o puxador; nos das pontas as janelas de grade (kōshi-mado) com o shōji atrás e o
- * painel almofadado embaixo.
+ * kokabe e a nageshi com as ferragens. Cada vão é de tábuas lisas (p), como a face leste inteira; de folhas de ripas
+ * finas horizontais, duas por vão (s), como os dois vãos do leste da frente; ou aberto (o): os três do oeste da frente
+ * não têm parede nem pilar no meio, é a varanda funda de Hiroen.
  */
 const POST2 = 3.4
-function upperFace(f: Face, bays: number[], doors: boolean[], seed: number, name: string) {
+type Bay2 = 'p' | 's' | 'o'
+function upperFace(f: Face, bays: number[], kinds: Bay2[], seed: number, name: string) {
   const first = bays[0]
   const last = bays[bays.length - 1]
   const bayIn = inner(bays, POST2)
-  const leaves = bayIn.filter((_, k) => doors[k]).flatMap(([a, b]): Pt[] => [[a, (a + b) / 2], [(a + b) / 2, b]])
-  const windows = bayIn.filter((_, k) => !doors[k])
+  const pick = (kind: Bay2) => bayIn.filter((_, i) => kinds[i] === kind)
+  const closed = bayIn.filter((_, i) => kinds[i] !== 'o')
+  // Pilar que encosta em parede; os dos cantos ficam mesmo entre vãos abertos.
+  const walled = bays.filter((_, i) => [kinds[i - 1], kinds[i]].some((kind) => kind === 'p' || kind === 's'))
+  const posts = bays.filter((u, i) => walled.includes(u) || i === 0 || i === bays.length - 1)
+  const nageshi = closed.map(([a, b]): Pt => [a - POST2 / 2 - 0.8, b + POST2 / 2 + 0.8])
+  const leaves = pick('s').flatMap(([a, b]): Pt[] => [[a, (a + b) / 2], [(a + b) / 2, b]])
   const slats = (g: Face) => leaves.map(([a, b]) => each(18, (i) => hline(g, a + 1.2, b - 1.2, 330 + i * 1.6))).join('')
-  const bars = (g: Face) => windows.map(([a, b]) => each(9, (i) => vline(g, lerp(a + 1, b - 1, (i + 1) / 10), 330.6, 344.4))).join('')
   return {
-    wall: quad(f, first, last, top2, 361),
-    kokabe: bayIn.map(([a, b]) => quad(f, a + 0.5, b - 0.5, 321.5, 325)).join(''),
-    beams: [quad(f, first - 2.4, last + 2.4, top2, 321), quad(f, first - 0.8, last + 0.8, 325.3, 328), quad(f, first, last, 358.6, 361)].join(''),
+    // Só o que é parede: nos vãos abertos sobra a viga de cima.
+    wall: kinds.map((kind, i) => quad(f, bays[i], bays[i + 1], top2, kind === 'o' ? 321 : 361)).join(''),
+    kokabe: closed.map(([a, b]) => quad(f, a + 0.5, b - 0.5, 321.5, 325)).join(''),
+    beams: [quad(f, first - 2.4, last + 2.4, top2, 321), ...nageshi.map(([a, b]) => quad(f, a, b, 325.3, 328)), quad(f, first, last, 358.6, 361)].join(''),
     kibana: [first - 2.4, last + 2.4].map((u, k) => {
       const s = k ? -1 : 1
       return draw(f, ['M', [u + s * 0.2, 320.2], 'Q', [u + s * 1.2, 321.8], [u + s * 2.2, 320.6], 'Q', [u + s * 1.4, 319.8], [u + s * 1, 320.8]])
     }).join(''),
-    beamLight: [hline(f, first - 0.8, last + 0.8, 325.6), hline(f, first, last, 358.9), hline(f, first, last, top2 + 0.4)].join(''),
-    beamShade: [hline(f, first, last, 321.3), hline(f, first - 0.8, last + 0.8, 328.35)].join(''),
-    posts: bays.map((u) => quad(f, u - POST2 / 2, u + POST2 / 2, top2, 361)).join(''),
-    chamferLight: bays.map((u) => vline(f, u - POST2 / 2 + 0.5, top2 + 0.5, 361)).join(''),
-    chamferShade: bays.map((u) => vline(f, u + POST2 / 2 - 0.45, top2 + 0.5, 361)).join(''),
-    nails: bays.map((u) => rosette(f, u, 326.6, 1)).join(''),
+    beamLight: [...nageshi.map(([a, b]) => hline(f, a, b, 325.6)), hline(f, first, last, 358.9), hline(f, first, last, top2 + 0.4)].join(''),
+    beamShade: [hline(f, first, last, 321.3), ...nageshi.map(([a, b]) => hline(f, a, b, 328.35))].join(''),
+    // Sombra que a viga de cima e a nageshi, salientes, deixam logo abaixo.
+    drop: [quad(f, first, last, 321, 322.6), ...nageshi.map(([a, b]) => quad(f, a, b, 328, 329.3))].join(''),
+    posts: posts.map((u) => quad(f, u - POST2 / 2, u + POST2 / 2, top2, 361)).join(''),
+    chamferLight: posts.map((u) => vline(f, u - POST2 / 2 + 0.5, top2 + 0.5, 361)).join(''),
+    chamferShade: posts.map((u) => vline(f, u + POST2 / 2 - 0.45, top2 + 0.5, 361)).join(''),
+    nails: walled.map((u) => rosette(f, u, 326.6, 1)).join(''),
     leafFrames: leaves.map(([a, b]) => quad(f, a + 0.55, b - 0.55, 328.6, 358.4)).join(''),
     slats: slats(f),
     slatShade: slats(nudge(f, 0, 0.5)),
     meet: leaves.map(([a, b], i) => vline(f, i % 2 ? a + 0.3 : b - 0.3, 328.6, 358.4)).join(''),
     pulls: leaves.map(([a, b], i) => rosette(f, i % 2 ? a + 1.8 : b - 1.8, 344, 0.55)).join(''),
-    // Dobradiças em L no alto e embaixo de cada folha, do lado do pilar, e o espelho da tranca no encontro das duas.
-    hinges: leaves.map(([a, b], i) => [330, 355.4].map((y) => i % 2 ? quad(f, b - 4.4, b - 0.6, y, y + 1.2) + quad(f, b - 1.6, b - 0.6, y + 1.2, y + 2.4) : quad(f, a + 0.6, a + 4.4, y, y + 1.2) + quad(f, a + 0.6, a + 1.6, y + 1.2, y + 2.4)).join('')).join(''),
-    lockPlates: leaves.filter((_, i) => i % 2).map(([a]) => quad(f, a - 1.3, a + 1.3, 341.6, 346.4)).join(''),
-    shoji: windows.map(([a, b]) => quad(f, a + 1, b - 1, 330.6, 344.4)).join(''),
+    // Tábuas lisas, com as juntas a prumo.
+    boards: pick('p').map(([a, b]) => quad(f, a + 0.7, b - 0.7, 329, 358)).join(''),
+    boardJoints: pick('p').map(([a, b]) => [0.25, 0.5, 0.75].map((t) => vline(f, lerp(a, b, t), 329, 358)).join('')).join(''),
     name,
     recess: [
-      { d: bayIn.filter((_, k) => doors[k]).map(([a, b]) => quad(f, a + 0.2, b - 0.2, 328.4, 358.6)).join(''), depth: 1.1 },
-      { d: windows.map(([a, b]) => quad(f, a + 1, b - 1, 330.6, 344.4)).join(''), depth: 0.9 },
-      { d: windows.map(([a, b]) => quad(f, a + 1.8, b - 1.8, 347.6, 356.8)).join(''), depth: 0.45 },
+      { d: pick('s').map(([a, b]) => quad(f, a + 0.2, b - 0.2, 328.4, 358.6)).join(''), depth: 2.2 },
+      { d: pick('p').map(([a, b]) => quad(f, a + 0.7, b - 0.7, 329, 358)).join(''), depth: 1.1 },
     ],
-    kumiko: windows.map(([a, b]) => lattice(f, a + 1, b - 1, 330.6, 344.4, 3.6)).join(''),
-    bars: bars(f),
-    barShade: bars(nudge(f, 0.45, 0)),
-    windowFrames: windows.map(([a, b]) => quad(f, a + 0.5, b - 0.5, 329.6, 345.4) + hline(f, a + 1, b - 1, 337.5)).join(''),
-    panels: windows.map(([a, b]) => quad(f, a + 1.8, b - 1.8, 347.6, 356.8)).join(''),
-    panelLight: windows.map(([a, b]) => draw(f, ['M', [a + 1.8, 356.8], 'L', [a + 1.8, 347.6], 'L', [b - 1.8, 347.6]])).join(''),
-    panelShade: windows.map(([a, b]) => draw(f, ['M', [b - 1.8, 347.6], 'L', [b - 1.8, 356.8], 'L', [a + 1.8, 356.8]])).join(''),
     wear: each(14, (i) => {
       const u = lerp(first + 2, last - 6, noise(seed + i))
       const y = lerp(321, 358, noise(seed + i * 3))
@@ -885,42 +899,87 @@ function upperFace(f: Face, bays: number[], doors: boolean[], seed: number, name
     }),
   }
 }
-const UPPER = [upperFace(E0, BAYS_E, [false, true, true, false], 21, 'upper-e'), upperFace(S0, BAYS, [false, true, true, true, false], 5, 'upper-s')]
+const UPPER = [upperFace(E0, BAYS_E, ['p', 'p', 'p', 'p'], 21, 'upper-e'), upperFace(S0, BAYS, ['o', 'o', 'o', 's', 's'], 5, 'upper-s')]
 type Upper = ReturnType<typeof upperFace>
+// Pilares que a frente do segundo andar tem de fato: os dos cantos e os dos dois vãos fechados.
+const POSTS2 = BAYS.filter((_, i) => i === 0 || i > 2)
 
 function UpperWall({ g, s }: { g: Upper; s: Season }) {
-  const def = useDef()
   const gold = PALETTE.gold[s]
   const light = PALETTE.goldLight[s]
   const dim = PALETTE.goldShade[s]
   return (
     <g>
-      <path d={g.wall} fill={def.url('kk-pav-gold')} />
       <path d={g.kokabe} fill="none" stroke={dim} strokeWidth={0.35} />
-      <path d={g.shoji} fill={SHOJI[s]} />
-      <path d={g.kumiko} stroke={shade(SHOJI[s], 0.75)} strokeWidth={0.2} />
-      <path d={g.barShade} stroke={shade(dim, 0.6)} strokeWidth={0.5} />
-      <path d={g.bars} stroke={gold} strokeWidth={0.7} />
-      <path d={g.windowFrames} fill="none" stroke={shade(gold, 1.05)} strokeWidth={1} />
-      <path d={g.panels} fill={shade(gold, 1.04)} />
-      <path d={g.panelLight} fill="none" stroke={light} strokeWidth={0.35} />
-      <path d={g.panelShade} fill="none" stroke={dim} strokeWidth={0.35} />
-      <path d={g.leafFrames} fill="none" stroke={shade(gold, 0.95)} strokeWidth={1.1} />
+      <path d={g.boards} fill="none" stroke={dim} strokeWidth={0.3} opacity={0.7} />
+      <path d={g.boardJoints} stroke={dim} strokeWidth={0.2} opacity={0.45} />
+      <path d={g.leafFrames} fill="none" stroke={shade(gold, 0.82)} strokeWidth={1.1} />
       <path d={g.slatShade} stroke={dim} strokeWidth={0.3} />
       <path d={g.slats} stroke={light} strokeWidth={0.32} />
       <path d={g.meet} stroke={dim} strokeWidth={0.5} />
       <path d={g.pulls} fill={shade(dim, 0.6)} />
-      <path d={g.hinges + g.lockPlates} fill={shade(gold, 0.86)} stroke={dim} strokeWidth={0.3} />
       <path d={g.beams} fill={gold} />
       <path d={g.beamLight} stroke={light} strokeWidth={0.4} />
       <path d={g.beamShade} stroke={dim} strokeWidth={0.5} />
       <path d={g.kibana} fill="none" stroke={dim} strokeWidth={0.35} />
       <path d={g.posts} fill={gold} />
-      <path d={g.chamferLight} stroke={light} strokeWidth={0.45} />
-      <path d={g.chamferShade} stroke={dim} strokeWidth={0.45} />
+      <path d={g.chamferLight} stroke={light} strokeWidth={0.6} />
+      <path d={g.chamferShade} stroke={shade(dim, 0.72)} strokeWidth={0.9} />
       <path d={g.nails} fill={shade(dim, 0.85)} />
       <path d={g.wear} stroke={dim} strokeWidth={0.25} opacity={0.35} />
+      <path d={g.drop} fill="#3E1C04" opacity={0.42} />
       <Recesses items={g.recess} s={s} name={g.name} tint="#3A2006" />
+    </g>
+  )
+}
+
+/*
+ * Varanda funda (hiroen) do Chōon-dō: nos três vãos do oeste da frente o cômodo recua um vão. Ao fundo, na sombra do
+ * beiral, a parede dourada com uma janela de grade (kōshi-mado) sobre almofada em cada ponta e quatro portas de correr
+ * lisas no meio; à esquerda, a parede do oeste vista por dentro.
+ */
+const HIROEN_DEPTH = 38
+const HIROEN_END = BAYS[3]
+const HB = south(HIROEN_DEPTH)
+const HIROEN_WINDOWS: Pt[] = [[L + 2, L + 19], [HIROEN_END - 19, HIROEN_END - 2]]
+const HIROEN_DOORS = samples(4).map((t) => lerp(L + 21, HIROEN_END - 21, t))
+const HIROEN = {
+  opening: quad(S0, L + POST2 / 2, HIROEN_END - POST2 / 2, 321, 358.6),
+  side: quad(east(L), 0, HIROEN_DEPTH, 321, 361),
+  back: quad(HB, L, HIROEN_END, 321, 361),
+  beams: quad(HB, L, HIROEN_END, 321, 323) + quad(HB, L, HIROEN_END, 326.4, 328.4) + [L + 20, HIROEN_END - 20].map((u) => quad(HB, u - 1, u + 1, 328.4, 361)).join(''),
+  beamShade: hline(HB, L, HIROEN_END, 323.2) + hline(HB, L, HIROEN_END, 328.6),
+  windows: HIROEN_WINDOWS.map(([a, b]) => quad(HB, a, b, 330, 348)).join(''),
+  lattice: HIROEN_WINDOWS.map(([a, b]) => lattice(HB, a, b, 330, 348, 1.9)).join(''),
+  panels: HIROEN_WINDOWS.map(([a, b]) => quad(HB, a, b, 349.6, 357.4)).join(''),
+  doors: HIROEN_DOORS.slice(1).map((b, i) => quad(HB, HIROEN_DOORS[i] + 0.5, b - 0.5, 329.4, 357.6)).join(''),
+  pulls: HIROEN_DOORS.slice(1).map((b, i) => rosette(HB, i % 2 ? HIROEN_DOORS[i] + 2.2 : b - 2.2, 344, 0.5)).join(''),
+  // O sol vem da esquerda: a parede do oeste e o pilar de canto deixam um trecho do fundo sem luz direta.
+  cast: draw(HB, ['M', [L, 321], 'L', [L + 30, 321], 'L', [L + 12, 361], 'L', [L, 361], 'Z']),
+  corner: quad(HB, L, L + 2.4, 321, 361) + quad(HB, HIROEN_END - 4, HIROEN_END, 321, 361),
+}
+
+function Hiroen({ s }: { s: Season }) {
+  const def = useDef()
+  const gold = PALETTE.gold[s]
+  const dim = PALETTE.goldShade[s]
+  return (
+    <g clipPath={def.url('kk-pav-hiroen')}>
+      <clipPath id={def.id('kk-pav-hiroen')}><path d={HIROEN.opening} /></clipPath>
+      <path d={HIROEN.back} fill={def.url('kk-pav-gold')} />
+      <path d={HIROEN.windows} fill={shade(dim, 0.62)} />
+      <path d={HIROEN.lattice} stroke={gold} strokeWidth={0.4} />
+      <path d={HIROEN.windows + HIROEN.panels + HIROEN.doors} fill="none" stroke={shade(dim, 0.6)} strokeWidth={0.55} />
+      <path d={HIROEN.pulls} fill={shade(dim, 0.6)} />
+      <path d={HIROEN.beams} fill={gold} />
+      <path d={HIROEN.beamShade} stroke={dim} strokeWidth={0.4} />
+      <path d={HIROEN.side} fill={shade(gold, 0.82)} />
+      <path d={HIROEN.side} fill="#3E1C04" opacity={0.5} />
+      {/* O cômodo recuado fica à sombra do beiral, mais funda no alto e nos cantos. */}
+      <path d={HIROEN.cast} fill="#3E1C04" opacity={0.3 + WALL_SHADE[s] * 0.3} />
+      <path d={HIROEN.corner} fill="#3E1C04" opacity={0.4} />
+      <path d={HIROEN.opening} fill="#5A2C06" opacity={0.66} />
+      <path d={HIROEN.opening} fill={def.url('kk-pav-deep')} />
     </g>
   )
 }
@@ -929,17 +988,20 @@ function UpperFloor({ s }: { s: Season }) {
   const def = useDef()
   return (
     <g>
+      <path d={UPPER.map((g) => g.wall).join('')} fill={def.url('kk-pav-gold')} />
+      <GoldSurface s={s} k={0} />
+      <GoldMirror s={s} k={0} />
+      <Hiroen s={s} />
+      {/* A estrutura vem por cima do espelho: senão pilares, vigas e folhas se apagam no reflexo. */}
       <UpperWall g={UPPER[0]} s={s} />
       <path d={quad(E0, 0, DEEP, top2, 361)} fill={SHADE_TINT[s]} opacity={EAST_DIM[s]} />
       <UpperWall g={UPPER[1]} s={s} />
-      <GoldSurface s={s} k={0} />
-      <GoldMirror s={s} k={0} />
       {/* Os reflexos verticais do ouro, a luz do sol, a sombra do telhado grande (mais comprida no verão) e o lago. */}
-      <path d={quad(S0, L, R, top2, 361)} fill={def.url('kk-pav-sheen2')} />
-      <path d={quad(S0, L, R, 330, 361)} fill={def.url('kk-pav-sun-gold')} />
-      <path d={quad(S0, L, R, top2, 328)} fill={def.url('kk-pav-shadow')} opacity={0.8} />
-      <path d={quad(S0, L, R, top2, 342)} fill={def.url('kk-pav-shadow')} opacity={HIGH_SUN[s]} />
-      <path d={quad(E0, 0, DEEP, top2, 332)} fill={def.url('kk-pav-shadow')} opacity={0.6} />
+      <path d={quad(S0, HIROEN_END, R, top2, 361)} fill={def.url('kk-pav-sheen2')} />
+      <path d={quad(S0, HIROEN_END, R, 330, 361)} fill={def.url('kk-pav-sun-gold')} />
+      <path d={quad(S0, L, R, top2, 331)} fill={def.url('kk-pav-deep')} opacity={0.85} />
+      <path d={quad(S0, L, R, top2, 344)} fill={def.url('kk-pav-shadow')} opacity={HIGH_SUN[s]} />
+      <path d={quad(E0, 0, DEEP, top2, 336)} fill={def.url('kk-pav-deep')} opacity={0.75} />
       <path d={caustics(S0, L + 2, R - 2, 338, 358, 24, 111)} fill="none" stroke={PALETTE.goldLight[s]} strokeWidth={0.4} opacity={CAUSTIC[s]} />
       <path d={caustics(E0, 2, DEEP - 2, 340, 358, 14, 113)} fill="none" stroke={PALETTE.goldLight[s]} strokeWidth={0.3} opacity={CAUSTIC[s] * 0.6} />
     </g>
@@ -947,13 +1009,15 @@ function UpperFloor({ s }: { s: Season }) {
 }
 
 /*
- * Varanda do segundo andar: a testa dourada do piso, as pontas das vigas que o sustentam sobre o beiral fino e o
- * guarda-corpo dourado na face leste e na frente.
+ * Varanda do segundo andar, em balanço: a testa dourada do piso, as pontas das vigas que o sustentam e o guarda-corpo
+ * dourado na face leste e na frente, com um pilarete curto no meio de cada tramo.
  */
-const DECK2_S = south(-10)
-const DECK2_E = east(R + 10)
-const RAILS2 = [railing(east(R + 9), -9, DEEP + 9, [352.6, 356.6, 359.2], 19), railing(south(-9), L - 9, R + 9, [352.6, 356.6, 359.2], 19)]
-const JOISTS = [...samples(20).map((t) => DECK2_S(lerp(L - 8, R + 8, t), 0)), ...samples(8).map((t) => DECK2_E(lerp(0, DEEP + 8, t), 0))]
+const DECK2_S = south(-OUT2)
+const DECK2_E = east(R + OUT2)
+const RAIL2 = [346.4, 352.8, 359.2]
+const RAIL2_S = south(1 - OUT2)
+const RAILS2 = [railing(east(R + OUT2 - 1), 1 - OUT2, DEEP + OUT2 - 1, RAIL2, 19, [0.5]), railing(RAIL2_S, L - OUT2 + 1, R + OUT2 - 1, RAIL2, 19, [0.5])]
+const JOISTS = [...samples(24).map((t) => DECK2_S(lerp(L - OUT2 + 2, R + OUT2 - 2, t), 0)), ...samples(8).map((t) => DECK2_E(lerp(0, DEEP + OUT2 - 2, t), 0))]
 
 function Balcony({ s }: { s: Season }) {
   const gold = PALETTE.gold[s]
@@ -963,15 +1027,16 @@ function Balcony({ s }: { s: Season }) {
       <path d={JOISTS.map(([x, y]) => `M${num(x - 0.4)} ${num(y + 365.2)}l1.4 0l1.2 1.6l-1.6 0Z`).join('')} fill={SHADE_TINT[s]} opacity={0.35} />
       <path d={JOISTS.map(([x, y]) => `M${num(x - 0.7)} ${num(y + 363.6)}h1.4v1.6h-1.4Z`).join('')} fill={shade(dim, 0.8)} />
       <Railing r={RAILS2[0]} s={s} tone="gold" dim={0.66} />
-      <path d={quad(DECK2_E, -10, DEEP + 10, 360, LOW_DECK)} fill={shade(dim, 0.85)} />
+      <path d={quad(DECK2_E, -OUT2, DEEP + OUT2, 360, LOW_DECK)} fill={shade(dim, 0.85)} />
       <Railing r={RAILS2[1]} s={s} tone="gold" dim={1} />
-      <path d={quad(DECK2_S, L - 10, R + 10, 360, LOW_DECK)} fill={gold} />
-      <path d={hline(DECK2_S, L - 10, R + 10, 360.3)} stroke={PALETTE.goldLight[s]} strokeWidth={0.45} />
-      <path d={hline(DECK2_S, L - 10, R + 10, LOW_DECK - 0.2)} stroke={dim} strokeWidth={0.4} />
-      <path d={caustics(DECK2_S, L - 8, R + 8, 361, 363, 14, 115)} fill="none" stroke={PALETTE.goldLight[s]} strokeWidth={0.3} opacity={CAUSTIC[s]} />
+      <path d={quad(DECK2_S, L - OUT2, R + OUT2, 360, LOW_DECK)} fill={gold} />
+      <path d={hline(DECK2_S, L - OUT2, R + OUT2, 360.3)} stroke={PALETTE.goldLight[s]} strokeWidth={0.45} />
+      <path d={hline(DECK2_S, L - OUT2, R + OUT2, LOW_DECK - 0.2)} stroke={dim} strokeWidth={0.4} />
+      <path d={hline(DECK2_S, L - OUT2, R + OUT2, LOW_DECK + 0.4) + hline(DECK2_E, -OUT2, DEEP + OUT2, LOW_DECK + 0.4)} stroke="#1A0E04" strokeWidth={0.8} opacity={0.55} />
+      <path d={caustics(DECK2_S, L - OUT2 + 2, R + OUT2 - 2, 361, 363, 14, 115)} fill="none" stroke={PALETTE.goldLight[s]} strokeWidth={0.3} opacity={CAUSTIC[s]} />
       <g opacity={on(s, 3)}>
-        <path d={snowBand(samples(20).map((t) => DECK2_E(lerp(-10, DEEP + 10, t), 360)), 0.3, 0.9, 117)} fill={SNOW_SHADE} />
-        <path d={snowBand(samples(40).map((t) => DECK2_S(lerp(L - 10, R + 10, t), 360)), 0.4, 1, 119)} fill={SNOW} />
+        <path d={snowBand(samples(20).map((t) => DECK2_E(lerp(-OUT2, DEEP + OUT2, t), 360)), 0.3, 0.9, 117)} fill={SNOW_SHADE} />
+        <path d={snowBand(samples(40).map((t) => DECK2_S(lerp(L - OUT2, R + OUT2, t), 360)), 0.4, 1, 119)} fill={SNOW} />
       </g>
     </g>
   )
@@ -982,14 +1047,16 @@ function Balcony({ s }: { s: Season }) {
  * fiadas com a peça que as separa, as mãos-francesas (funa-hijiki) no alto de cada pilar com a terça, e as vigas de
  * canto (sumigi) que sobem até as pontas, com as capas de metal.
  */
-const E2 = eave(L - 28, R + 28, -28, DEEP + 28, eave2, eave2 - eave2Tip)
+const E2 = eave(L - EAVE2, R + EAVE2, -EAVE2, DEEP + EAVE2, eave2, eave2 - eave2Tip)
 const E2_LAYERS = [2.8, 4.2, 8.2]
 const E2_TOP = { front: up(E2.front, 8.2), east: up(E2.east, 8.2) }
 const E2_SOFFIT = shape([...E2.front, ...E2.east.slice(1), P(R, DEEP, top2), P(R, 0, top2), P(L, 0, top2)])
-const E2_RAFTERS = samples(110).map((a) => line([along(E2.front, a), P(lerp(L - 28, R + 28, a), 0, top2)])).join('') +
-  samples(44).map((a) => line([along(E2.east, a), P(R, lerp(-28, DEEP + 28, a), top2)])).join('')
-const E2_KIOI = line(samples(40).map((a) => mix(along(E2.front, a), P(lerp(L - 28, R + 28, a), 0, top2), 0.42))) +
-  line(samples(24).map((a) => mix(along(E2.east, a), P(R, lerp(-28, DEEP + 28, a), top2), 0.42)))
+// Na frente os caibros vêm quase na direção de quem olha: o pé de cada um fica só um pouco para o lado da ponta.
+const rafterFoot = (a: number) => P(lerp(L - EAVE2, R + EAVE2, a) - EAVE2 * DX * 0.6, 0, top2)
+const E2_RAFTERS = samples(150).map((a) => line([along(E2.front, a), rafterFoot(a)])).join('') +
+  samples(60).map((a) => line([along(E2.east, a), P(R, lerp(-EAVE2, DEEP + EAVE2, a), top2)])).join('')
+const E2_KIOI = line(samples(40).map((a) => mix(along(E2.front, a), rafterFoot(a), 0.42))) +
+  line(samples(24).map((a) => mix(along(E2.east, a), P(R, lerp(-EAVE2, DEEP + EAVE2, a), top2), 0.42)))
 const E2_CORNERS = [[P(L, 0, top2), E2.front[0]], [P(R, 0, top2), E2.front[40]], [P(R, DEEP, top2), E2.east[24]]]
 // Mão-francesa de cada pilar: o bloco sobre o pilar, o braço em forma de barco e os blocos pequenos nas pontas.
 const bracket = (f: Face, u: number, y: number) => ({
@@ -999,8 +1066,8 @@ const bracket = (f: Face, u: number, y: number) => ({
 })
 // As da frente saem BRACKET_OUT px da parede: a face de trás, rente à parede, aparece como a espessura escura à direita.
 const BRACKET_OUT = 2.6
-const BRACKETS = [...BAYS_E.map((d) => bracket(E0, d, top2)), ...BAYS.map((u) => bracket(south(-BRACKET_OUT), u, top2))]
-const BRACKET_BACKS = BAYS.map((u) => bracket(S0, u, top2))
+const BRACKETS = [...BAYS_E.map((d) => bracket(E0, d, top2)), ...POSTS2.map((u) => bracket(south(-BRACKET_OUT), u, top2))]
+const BRACKET_BACKS = POSTS2.map((u) => bracket(S0, u, top2))
 const solid = (b: ReturnType<typeof bracket>) => b.arm + b.block + b.caps
 const PURLIN = quad(E0, -6, DEEP + 6, top2 - 6, top2 - 4.8) + quad(S0, L - 6, R + 6, top2 - 6, top2 - 4.8)
 const E2_EDGES = [edge(E2.east, E2_LAYERS, 1.8, 121), edge(E2.front, E2_LAYERS, 2.4, 123)]
@@ -1015,10 +1082,10 @@ function GreatEaves({ s }: { s: Season }) {
       <path d={E2_SOFFIT} fill={def.url('kk-pav-soffit')} />
       <SnowGlow d={E2_SOFFIT} s={s} />
       <g clipPath={def.url('kk-pav-r2-soffit')}>
-        <path d={E2_RAFTERS} stroke={shade(wood, 0.62)} strokeWidth={0.55} />
-        <path d={E2_RAFTERS} stroke={shade(wood, 0.25)} strokeWidth={0.25} transform="translate(0.45 0)" />
-        <path d={E2_KIOI} fill="none" stroke={shade(wood, 0.4)} strokeWidth={0.9} />
-        <path d={caustics(S0, L - 26, R + 26, top2 - 10, top2 - 1, 30, 125)} fill="none" stroke={PALETTE.goldLight[s]} strokeWidth={0.3} opacity={CAUSTIC[s] * 0.8} />
+        <path d={E2_RAFTERS} stroke={shade(gold, 0.74)} strokeWidth={0.55} />
+        <path d={E2_RAFTERS} stroke={shade(dim, 0.4)} strokeWidth={0.25} transform="translate(0.45 0)" />
+        <path d={E2_KIOI} fill="none" stroke={shade(dim, 0.6)} strokeWidth={0.9} />
+        <path d={caustics(S0, L - EAVE2 + 2, R + EAVE2 - 2, top2 - 10, top2 - 1, 30, 125)} fill="none" stroke={PALETTE.goldLight[s]} strokeWidth={0.3} opacity={CAUSTIC[s] * 0.8} />
       </g>
       <path d={E2_CORNERS.map(([a, b]) => capsule(a, b, 1.3, 0.8)).join('')} fill={shade(wood, 0.55)} />
       <path d={E2_CORNERS.map(([a, b]) => capsule(mix(a, b, 0.9), b, 0.8, 0.75)).join('')} fill={gold} />
@@ -1026,7 +1093,7 @@ function GreatEaves({ s }: { s: Season }) {
       <CornerPlates tips={E2_CORNERS.map(([, b]) => b)} k={1.2} s={s} />
       <path d={PURLIN} fill={shade(dim, 0.7)} />
       {/* A sombra de cada mão-francesa na terça e no alto da parede, e a espessura dela. */}
-      <path d={BAYS.map((u) => solid(bracket(onWall(S0, BRACKET_OUT, s), u, top2))).join('')} fill={SHADE_TINT[s]} opacity={WALL_SHADE[s] * 0.8} />
+      <path d={POSTS2.map((u) => solid(bracket(onWall(S0, BRACKET_OUT, s), u, top2))).join('')} fill={SHADE_TINT[s]} opacity={WALL_SHADE[s] * 0.8} />
       <path d={BRACKET_BACKS.map(solid).join('')} fill={shade(dim, 0.55)} />
       <path d={BRACKETS.map((b) => b.arm).join('')} fill={shade(gold, 0.72)} />
       <path d={BRACKETS.map((b) => b.block + b.caps).join('')} fill={shade(gold, 0.82)} />
@@ -1041,20 +1108,23 @@ function GreatEaves({ s }: { s: Season }) {
  * subindo côncavas até o pé do terceiro andar, as fiadas de kokera, as espigas cobertas, o musgo nos cantos, as folhas
  * de bordo no outono e, no inverno, o manto de neve com o beiço macio sobre a borda e os pingentes.
  */
-const BASE3 = 289.5
+const BASE3 = floor3 + 5
+// Plataforma do terceiro andar, onde as águas terminam: em x e em profundidade.
+const PX: Pt = [X3[0] - OUT3, X3[1] + OUT3]
+const PD: Pt = [D3[0] - OUT3, D3[1] + OUT3]
 const R2 = [
-  slope(E2_TOP.east, (a) => P(788, lerp(18, 130, a), BASE3), 1.35),
-  slope(E2_TOP.front, (a) => P(lerp(676, 788, a), 18, BASE3), 1.35),
+  slope(E2_TOP.east, (a) => P(PX[1], lerp(PD[0], PD[1], a), BASE3), 1.25),
+  slope(E2_TOP.front, (a) => P(lerp(PX[0], PX[1], a), PD[0], BASE3), 1.25),
 ]
-const R2_SHINGLES = [shingles(R2[0], 10, 30, 131), shingles(R2[1], 11, 90, 133)]
+const R2_SHINGLES = [shingles(R2[0], 10, 36, 131), shingles(R2[1], 11, 110, 133)]
 
 function GreatRoof({ s }: { s: Season }) {
   const def = useDef()
   const roof = PALETTE.roof[s]
   return (
     <g>
-      <EaveEdge e={E2_EDGES[0]} s={s} dim={0.62} />
-      <EaveEdge e={E2_EDGES[1]} s={s} dim={1} />
+      <EaveEdge e={E2_EDGES[0]} s={s} dim={0.62} gilt />
+      <EaveEdge e={E2_EDGES[1]} s={s} dim={1} gilt />
       <path d={outline(R2[0])} fill={def.url('kk-pav-roof-east')} />
       <ShingleLines g={R2_SHINGLES[0]} s={s} dim={0.7} />
       <path d={outline(R2[1])} fill={def.url('kk-pav-roof')} />
@@ -1074,9 +1144,9 @@ function GreatRoof({ s }: { s: Season }) {
       <path d={R2_RIDGE_JOINTS} fill="none" stroke={shade(roof, 0.35)} strokeWidth={0.7} />
       <HipEnds ends={R2_HIP_ENDS} k={1.2} s={s} />
       {/* O terceiro andar faz sombra no telhado grande, para o lado oposto ao sol da tarde. */}
-      <path d={R2_TOP_SHADOW} fill={SHADE_TINT[s]} opacity={CAST[s] * 0.9} />
-      <path d={R2_TOP_SHADOW_SOFT} fill={SHADE_TINT[s]} opacity={CAST[s] * 0.4} />
-      <path d={line(samples(16).map((t) => P(lerp(676, 788, t), 18, BASE3))) + line(samples(8).map((t) => P(788, lerp(18, 130, t), BASE3)))} fill="none" stroke={shade(roof, 0.45)} strokeWidth={1.2} />
+      <path d={R2_TOP_SHADOW} fill={SHADE_TINT[s]} opacity={CAST[s] * 1.4} />
+      <path d={R2_TOP_SHADOW_SOFT} fill={SHADE_TINT[s]} opacity={CAST[s] * 0.7} />
+      <path d={line([P(PX[0], PD[0], BASE3), P(PX[1], PD[0], BASE3), P(PX[1], PD[1], BASE3)])} fill="none" stroke={shade(roof, 0.45)} strokeWidth={1.2} />
       {/* O céu refletido no alto das águas e o brilho nas tábuas de baixo, que estão mais deitadas. */}
       <path d={outline(R2[1])} fill={def.url('kk-pav-sky')} />
       <path d={line(samples(40).map((a) => R2[1](a, 0.1)))} fill="none" stroke={PALETTE.light[s]} strokeWidth={1.2} opacity={GLINT[s] * 0.25} />
@@ -1093,116 +1163,142 @@ function GreatRoof({ s }: { s: Season }) {
 }
 
 /*
- * Terceiro andar (Kukkyō-chō), numa face: ouro por dentro e por fora. Em cima a viga com as pontas entalhadas (kibana)
- * que passam dos cantos e as bandeiras em arco (yumiranma) do estilo zen; nos vãos das pontas as janelas em sino
- * (katōmado) com a moldura dupla e o brilho do ouro lá dentro; no do meio a porta de almofadas (sankarado) de duas
- * folhas, com as ferragens.
+ * Terceiro andar (Kukkyō-chō), numa face: ouro por dentro e por fora, de parede lisa. Em cima a viga com as pontas
+ * entalhadas (kibana) que passam dos cantos e, logo abaixo, a nageshi. No vão do meio a porta de almofadas (sankarado)
+ * que toma o vão inteiro: duas folhas, cada uma com um montante no meio, a treliça fina sobre papel no alto e almofadas
+ * lisas embaixo, presa nos quatro blocos de gonzo (waraza). Nos vãos das pontas as janelas em sino (katōmado), estreitas
+ * e baixas, de arco redondo que fecha em ponta, com a grade dourada sobre o papel branco.
  */
 const POST3 = 2.8
-const bell = (c: number, yb: number, w: number, h: number): (string | Pt)[] => {
+const NAGESHI3 = top3 + 5.8
+const SILL3 = floor3 - 2.2
+const WINDOW3 = { w: 12.6, h: 19 }
+// Katōmado do Kinkaku: ombreiras quase a prumo, um pouco abertas embaixo, e o arco redondo que fecha em ponta.
+const katomado = (c: number, yb: number, w: number, h: number): (string | Pt)[] => {
   const x = w / 2
   return [
-    'M', [c - x, yb], 'L', [c - x, yb - h * 0.5],
-    'C', [c - x, yb - h * 0.62], [c - x * 1.14, yb - h * 0.64], [c - x * 1.06, yb - h * 0.73],
-    'C', [c - x * 0.96, yb - h * 0.81], [c - x * 0.56, yb - h * 0.74], [c - x * 0.44, yb - h * 0.85],
-    'C', [c - x * 0.32, yb - h * 0.93], [c - x * 0.12, yb - h * 0.9], [c, yb - h],
-    'C', [c + x * 0.12, yb - h * 0.9], [c + x * 0.32, yb - h * 0.93], [c + x * 0.44, yb - h * 0.85],
-    'C', [c + x * 0.56, yb - h * 0.74], [c + x * 0.96, yb - h * 0.81], [c + x * 1.06, yb - h * 0.73],
-    'C', [c + x * 1.14, yb - h * 0.64], [c + x, yb - h * 0.62], [c + x, yb - h * 0.5],
-    'L', [c + x, yb], 'Z',
+    'M', [c - x * 1.07, yb], 'L', [c - x, yb - h * 0.5],
+    'C', [c - x, yb - h * 0.86], [c - x * 0.42, yb - h * 0.9], [c, yb - h],
+    'C', [c + x * 0.42, yb - h * 0.9], [c + x, yb - h * 0.86], [c + x, yb - h * 0.5],
+    'L', [c + x * 1.07, yb], 'Z',
   ]
 }
-const DOOR_RAILS = [258.6, 264.2, 269.8, 275.4, 281, 285]
+// Almofadas de cada folha da porta, do alto para baixo, em px abaixo do topo dela: a primeira é a treliça.
+const DOOR_ROWS: Pt[] = [[0.7, 8.2], [9, 10.8], [11.6, 18.6], [19.4, 21.2], [22, 25.3]]
 function topFace(f: Face, bays: number[], seed: number, name: string) {
-  const bayIn = inner(bays, POST3)
-  const [w0, door, w1] = bayIn
+  const first = bays[0]
+  const last = bays[3]
+  const [w0, door, w1] = inner(bays, POST3)
   const c = (door[0] + door[1]) / 2
-  const hw = (door[1] - door[0]) / 2 - 2.6
+  const hw = (door[1] - door[0]) / 2 - 1.3
+  const y0 = NAGESHI3 + 1.6
   const leaves: Pt[] = [[c - hw, c], [c, c + hw]]
-  const panes = leaves.flatMap(([a, b]) => DOOR_RAILS.slice(1).map((y, i): [number, number, number, number] => [a + 1.4, b - 1.4, DOOR_RAILS[i] + 0.8, y - 0.6]))
+  const panes = leaves.flatMap(([a, b]) => DOOR_ROWS.flatMap(([r0, r1], row) =>
+    [[a + 0.8, (a + b) / 2 - 0.35], [(a + b) / 2 + 0.35, b - 0.8]].map(([u0, u1]) => ({ u0, u1, y0: y0 + r0, y1: y0 + r1, row }))))
+  const plain = panes.filter((p) => p.row > 0)
+  const grilles = panes.filter((p) => p.row === 0)
   const centers = [w0, w1].map(([a, b]) => (a + b) / 2)
-  const ww = (w0[1] - w0[0]) * 0.68
+  const { w, h } = WINDOW3
+  // O contorno da janela encolhido dw por dh, com a base dy acima do peitoril.
+  const arch = (dw: number, dh: number, dy = 0) => centers.map((u) => draw(f, katomado(u, SILL3 - dy, w - dw, h - dh))).join('')
+  const half = (w - 3) / 2
   return {
-    wall: quad(f, bays[0], bays[3], top3, floor3),
-    beams: [quad(f, bays[0] - 3, bays[3] + 3, top3, 252.6), quad(f, bays[0], bays[3], 257, 258.4), quad(f, bays[0], bays[3], 279.6, 281)].join(''),
-    beamLight: [hline(f, bays[0] - 3, bays[3] + 3, top3 + 0.4), hline(f, bays[0], bays[3], 257.3), hline(f, bays[0], bays[3], 279.9)].join(''),
-    beamShade: [hline(f, bays[0] - 3, bays[3] + 3, 252.8), hline(f, bays[0], bays[3], 258.6)].join(''),
-    kibana: [bays[0] - 3, bays[3] + 3].map((u, k) => {
+    wall: quad(f, first, last, top3, floor3),
+    beams: [quad(f, first - 3, last + 3, top3, top3 + 2.4), quad(f, first, last, NAGESHI3, NAGESHI3 + 1.5), quad(f, first, last, SILL3, floor3)].join(''),
+    beamLight: [hline(f, first - 3, last + 3, top3 + 0.4), hline(f, first, last, NAGESHI3 + 0.3), hline(f, first, last, SILL3 + 0.3)].join(''),
+    beamShade: [hline(f, first - 3, last + 3, top3 + 2.6), hline(f, first, last, NAGESHI3 + 1.7)].join(''),
+    drop: quad(f, first, last, top3 + 2.4, top3 + 3.8) + quad(f, first, last, NAGESHI3 + 1.5, NAGESHI3 + 2.6),
+    kibana: [first - 3, last + 3].map((u, k) => {
       const s = k ? -1 : 1
-      return draw(f, ['M', [u + s * 0.2, 251.8], 'Q', [u + s * 1.4, 253.6], [u + s * 2.6, 252.4], 'Q', [u + s * 1.6, 251.6], [u + s * 1.2, 252.6]])
+      return draw(f, ['M', [u + s * 0.2, top3 + 1.6], 'Q', [u + s * 1.4, top3 + 3.4], [u + s * 2.6, top3 + 2.2], 'Q', [u + s * 1.6, top3 + 1.4], [u + s * 1.2, top3 + 2.4]])
     }).join(''),
     posts: bays.map((u) => quad(f, u - POST3 / 2, u + POST3 / 2, top3, floor3)).join(''),
     postLight: bays.map((u) => vline(f, u - POST3 / 2 + 0.45, top3 + 2.6, floor3)).join(''),
     postShade: bays.map((u) => vline(f, u + POST3 / 2 - 0.4, top3 + 2.6, floor3)).join(''),
-    transoms: bayIn.map(([a, b]) => quad(f, a + 0.3, b - 0.3, 253, 256.8)).join(''),
-    bows: bayIn.map(([a, b]) => [253.9, 255, 256.1].map((y) => draw(f, ['M', [a + 0.5, y + 0.6], 'Q', [(a + b) / 2, y - 1.4], [b - 0.5, y + 0.6]])).join('') +
-      each(Math.round((b - a) / 3.4), (i) => vline(f, lerp(a, b, (i + 0.5) / Math.round((b - a) / 3.4)), 253.2, 256.6))).join(''),
-    bellOuter: centers.map((u) => draw(f, bell(u, 279.2, ww, 19.8))).join(''),
-    bellInner: centers.map((u) => draw(f, bell(u, 278.4, ww - 2.8, 17.6))).join(''),
-    bellCore: centers.map((u) => draw(f, bell(u, 278.4, ww - 4.6, 15.6))).join(''),
-    bellSill: centers.map((u) => quad(f, u - ww / 2 - 1, u + ww / 2 + 1, 279.2, 280)).join(''),
-    bellInside: centers.map((u) => vline(f, u + ww * 0.18, 268, 278.4) + hline(f, u - ww / 2 + 2, u + ww / 2 - 2, 270.6)).join(''),
-    bellBars: centers.map((u) => each(5, (i) => vline(f, u + (i - 2) * (ww / 7), 266, 278.4))).join(''),
-    sidePanels: [quad(f, door[0] + 0.3, c - hw - 0.4, 258.8, 279.4), quad(f, c + hw + 0.4, door[1] - 0.3, 258.8, 279.4)].join(''),
-    wallPanels: [w0, w1].map(([a, b]) => quad(f, a + 0.6, b - 0.6, 280.4, 285.6)).join(''),
-    leaves: leaves.map(([a, b]) => quad(f, a + 0.3, b - 0.3, 258.6, 285)).join(''),
-    rails: leaves.map(([a, b]) => DOOR_RAILS.map((y) => quad(f, a + 0.3, b - 0.3, y - 0.3, y + 0.5)).join('')).join(''),
-    paneLight: panes.map(([a, b, y0, y1]) => draw(f, ['M', [a, y1], 'L', [a, y0], 'L', [b, y0]])).join(''),
-    paneShade: panes.map(([a, b, y0, y1]) => draw(f, ['M', [b, y0], 'L', [b, y1], 'L', [a, y1]])).join(''),
-    meet: vline(f, c, 258.6, 285),
+    windowOuter: arch(0, 0),
+    windowFrame: arch(1.4, 0.8),
+    window: arch(3, 1.7, 0.5),
+    windowSill: centers.map((u) => quad(f, u - w / 2 - 1.2, u + w / 2 + 1.2, SILL3 - 0.6, SILL3 + 0.3)).join(''),
+    // Grade: os montantes sobem até o arco e as travessas ficam abaixo de onde ele nasce.
+    windowBars: centers.map((u) => [-0.6, -0.2, 0.2, 0.6].map((t) => vline(f, u + t * half, SILL3 - 0.5, SILL3 - 0.5 - (h - 1.7) * (0.5 + 0.44 * Math.sqrt(1 - t * t)))).join('') +
+      [0.18, 0.36, 0.54].map((k) => hline(f, u - half, u + half, SILL3 - 0.5 - (h - 1.7) * k)).join('')).join(''),
+    doorFrame: quad(f, c - hw - 0.7, c + hw + 0.7, y0 - 0.5, SILL3),
+    waraza: [c - hw - 0.9, c + hw + 0.9].flatMap((u) => [y0 + 0.4, SILL3 - 1.2].map((y) => quad(f, u - 0.9, u + 0.9, y - 0.8, y + 0.8))).join(''),
+    leaves: leaves.map(([a, b]) => quad(f, a + 0.25, b - 0.25, y0, SILL3)).join(''),
+    grilles: grilles.map((p) => quad(f, p.u0, p.u1, p.y0, p.y1)).join(''),
+    grilleBars: grilles.map((p) => lattice(f, p.u0, p.u1, p.y0, p.y1, 1.15)).join(''),
+    paneLight: plain.map((p) => draw(f, ['M', [p.u0, p.y1], 'L', [p.u0, p.y0], 'L', [p.u1, p.y0]])).join(''),
+    paneShade: plain.map((p) => draw(f, ['M', [p.u1, p.y0], 'L', [p.u1, p.y1], 'L', [p.u0, p.y1]])).join(''),
+    meet: vline(f, c, y0, SILL3),
+    pulls: rosette(f, c - 1.2, y0 + 15, 0.5) + rosette(f, c + 1.2, y0 + 15, 0.5),
     name,
     recess: [
-      { d: centers.map((u) => draw(f, bell(u, 278.4, ww - 2.8, 17.6))).join(''), depth: 0.9 },
-      { d: quad(f, c - hw, c + hw, 258.6, 285), depth: 0.9 },
-      { d: bayIn.map(([a, b]) => quad(f, a + 0.3, b - 0.3, 253, 256.8)).join(''), depth: 0.5 },
+      { d: arch(3, 1.7, 0.5), depth: 1.9 },
+      { d: quad(f, c - hw, c + hw, y0, SILL3), depth: 1.7 },
     ],
-    fittings: [rosette(f, c - 1.3, 270.2, 0.55), rosette(f, c + 1.3, 270.2, 0.55), ...leaves.flatMap(([a, b], k) => [260.6, 283].map((y) => quad(f, k ? b - 2.2 : a + 0.3, k ? b - 0.3 : a + 2.2, y - 0.5, y + 0.5)))].join(''),
     wear: each(8, (i) => {
-      const u = lerp(bays[0] + 2, bays[3] - 4, noise(seed + i))
-      return vline(f, u, lerp(259, 278, noise(seed + i * 3)), lerp(259, 278, noise(seed + i * 3)) + 2 + noise(seed + i * 5) * 4)
+      const u = lerp(first + 2, last - 4, noise(seed + i))
+      const y = lerp(NAGESHI3 + 3, SILL3 - 6, noise(seed + i * 3))
+      return vline(f, u, y, y + 2 + noise(seed + i * 5) * 4)
     }),
   }
 }
-const F3 = south(24)
-const F3E = east(782)
-const BAYS3 = samples(3).map((t) => lerp(682, 782, t))
-const BAYS3_E = samples(3).map((t) => lerp(24, 124, t))
+const F3 = south(D3[0])
+const F3E = east(X3[1])
+const BAYS3 = samples(3).map((t) => lerp(X3[0], X3[1], t))
+const BAYS3_E = samples(3).map((t) => lerp(D3[0], D3[1], t))
 const TOP = [topFace(F3E, BAYS3_E, 151, 'top-e'), topFace(F3, BAYS3, 153, 'top-s')]
 type Top = ReturnType<typeof topFace>
-const PLATFORM3 = [quad(east(788), 18, 130, floor3, BASE3), quad(south(18), 676, 788, floor3, BASE3)]
-const RAILS3 = [railing(east(787), 19, 129, [279.8, 282.8, 284.8], 14), railing(south(19), 677, 787, [279.8, 282.8, 284.8], 13.75)]
+/*
+ * Plataforma do terceiro andar, bem mais larga que o corpo: a tábua do piso, a testa com os conjuntos de blocos
+ * (koshigumi) e o guarda-corpo de estilo zen, alto, sem pilaretes, com os pilares de canto que passam do corrimão e
+ * terminam no lótus invertido (gyakuren).
+ */
+const PLAT_S = south(PD[0])
+const PLAT_E = east(PX[1])
+const PLATFORM3 = [quad(PLAT_E, PD[0], PD[1], floor3, BASE3), quad(PLAT_S, PX[0], PX[1], floor3, BASE3)]
+const koshigumi = (f: Face, u: number) => quad(f, u - 2.2, u + 2.2, floor3 + 2, floor3 + 2.8) + quad(f, u - 0.8, u + 0.8, floor3 + 2.8, floor3 + 4) +
+  [-1.7, 0, 1.7].map((k) => quad(f, u + k - 0.5, u + k + 0.5, floor3 + 1.2, floor3 + 2)).join('')
+const KOSHIGUMI = [samples(6).map((t) => koshigumi(PLAT_E, lerp(PD[0] + 8, PD[1] - 8, t))).join(''), samples(8).map((t) => koshigumi(PLAT_S, lerp(PX[0] + 6, PX[1] - 6, t))).join('')]
+const RAIL3 = [floor3 - 11.4, floor3 - 6, floor3 - 1.2]
+const RAIL3_S = south(PD[0] + 1)
+const RAIL3_E = east(PX[1] - 1)
+const RAILS3 = [railing(RAIL3_E, PD[0] + 1, PD[1] - 1, RAIL3, 12, []), railing(RAIL3_S, PX[0] + 1, PX[1] - 1, RAIL3, 12, [])]
+const NEWEL_TOP = RAIL3[0] - 5.4
+const newel = (f: Face, u: number) => draw(f, ['M', [u - 1, floor3], 'L', [u - 1, NEWEL_TOP + 2.4], 'L', [u - 1.4, NEWEL_TOP + 2], 'L', [u, NEWEL_TOP], 'L', [u + 1.4, NEWEL_TOP + 2], 'L', [u + 1, NEWEL_TOP + 2.4], 'L', [u + 1, floor3], 'Z'])
+const NEWELS3 = [newel(RAIL3_E, PD[1] - 1), newel(RAIL3_S, PX[0] + 1) + newel(RAIL3_S, PX[1] - 1)]
 
 function TopWall({ g, s }: { g: Top; s: Season }) {
-  const def = useDef()
   const gold = PALETTE.gold[s]
   const light = PALETTE.goldLight[s]
   const dim = PALETTE.goldShade[s]
   return (
     <g>
-      <path d={g.wall} fill={def.url('kk-pav-gold-top')} />
-      <path d={g.transoms} fill={shade(dim, 0.55)} />
-      <path d={g.bows} fill="none" stroke={gold} strokeWidth={0.4} />
-      <path d={g.bellOuter} fill={light} />
-      <path d={g.bellInner} fill={shade(dim, 0.8)} />
-      <path d={g.bellCore} fill={def.url('kk-pav-gold-in')} />
-      <path d={g.bellInside} stroke={shade(dim, 0.55)} strokeWidth={0.6} opacity={0.6} />
-      <path d={g.bellBars} stroke={shade(gold, 0.75)} strokeWidth={0.35} opacity={0.7} />
-      <path d={g.bellSill} fill={gold} />
-      <path d={g.sidePanels + g.wallPanels} fill="none" stroke={dim} strokeWidth={0.35} />
-      <path d={g.leaves} fill={shade(gold, 0.96)} />
-      <path d={g.rails} fill={shade(gold, 1.08)} />
-      <path d={g.paneLight} fill="none" stroke={light} strokeWidth={0.3} />
-      <path d={g.paneShade} fill="none" stroke={dim} strokeWidth={0.3} />
+      <path d={g.windowOuter} fill={shade(gold, 1.04)} stroke={light} strokeWidth={0.3} />
+      <path d={g.windowFrame} fill={shade(dim, 0.72)} />
+      <path d={g.window} fill={SHOJI[s]} />
+      <path d={g.windowBars} stroke={shade(dim, 0.7)} strokeWidth={0.45} transform="translate(0.3 0.2)" opacity={0.5} />
+      <path d={g.windowBars} stroke={gold} strokeWidth={0.45} />
+      <path d={g.windowSill} fill={gold} stroke={dim} strokeWidth={0.2} />
+      <path d={g.doorFrame} fill={shade(gold, 0.78)} stroke={shade(dim, 0.7)} strokeWidth={0.35} />
+      <path d={g.leaves} fill={shade(gold, 0.9)} />
+      <path d={g.grilles} fill={SHOJI[s]} />
+      <path d={g.grilleBars} stroke={shade(gold, 0.9)} strokeWidth={0.3} />
+      <path d={g.grilles} fill="none" stroke={dim} strokeWidth={0.25} />
+      <path d={g.paneLight} fill="none" stroke={shade(dim, 0.7)} strokeWidth={0.4} />
+      <path d={g.paneShade} fill="none" stroke={light} strokeWidth={0.3} />
       <path d={g.meet} stroke={shade(dim, 0.6)} strokeWidth={0.4} />
-      <path d={g.fittings} fill={shade(dim, 0.7)} />
+      <path d={g.pulls} fill={shade(dim, 0.7)} />
+      <path d={g.waraza} fill={gold} stroke={dim} strokeWidth={0.25} />
       <path d={g.beams} fill={gold} />
       <path d={g.beamLight} stroke={light} strokeWidth={0.35} />
       <path d={g.beamShade} stroke={dim} strokeWidth={0.45} />
       <path d={g.kibana} fill="none" stroke={dim} strokeWidth={0.35} />
       <path d={g.posts} fill={gold} />
-      <path d={g.postLight} stroke={light} strokeWidth={0.35} />
-      <path d={g.postShade} stroke={dim} strokeWidth={0.4} />
+      <path d={g.postLight} stroke={light} strokeWidth={0.5} />
+      <path d={g.postShade} stroke={shade(dim, 0.72)} strokeWidth={0.8} />
       <path d={g.wear} stroke={dim} strokeWidth={0.22} opacity={0.35} />
+      <path d={g.drop} fill="#3E1C04" opacity={0.42} />
       <Recesses items={g.recess} s={s} name={g.name} tint="#3A2006" />
     </g>
   )
@@ -1212,42 +1308,68 @@ function TopWall({ g, s }: { g: Top; s: Season }) {
 function TopFloor({ s }: { s: Season }) {
   const def = useDef()
   const gold = PALETTE.gold[s]
+  const light = PALETTE.goldLight[s]
+  const dim = PALETTE.goldShade[s]
+  const [x0, x1] = X3
   return (
     <g>
-      <path d={PLATFORM3[0]} fill={shade(PALETTE.goldShade[s], 0.8)} />
+      <path d={PLATFORM3[0]} fill={shade(dim, 0.8)} />
+      <path d={KOSHIGUMI[0]} fill={shade(dim, 0.55)} />
       <path d={PLATFORM3[1]} fill={gold} />
-      <path d={hline(south(18), 676, 788, floor3 + 0.3)} stroke={PALETTE.goldLight[s]} strokeWidth={0.4} />
-      <TopWall g={TOP[0]} s={s} />
-      <path d={quad(F3E, 24, 124, top3, floor3)} fill={SHADE_TINT[s]} opacity={EAST_DIM[s]} />
-      <TopWall g={TOP[1]} s={s} />
+      <path d={KOSHIGUMI[1]} fill={shade(gold, 0.8)} stroke={dim} strokeWidth={0.15} />
+      <path d={quad(PLAT_S, PX[0] - 0.6, PX[1] + 0.6, floor3, floor3 + 1.1)} fill={light} />
+      <path d={hline(PLAT_S, PX[0], PX[1], floor3 + 1.2) + hline(PLAT_S, PX[0], PX[1], BASE3 - 0.3)} stroke={dim} strokeWidth={0.3} />
+      <path d={quad(PLAT_S, PX[0], PX[1], floor3 + 1.1, floor3 + 2.6)} fill="#3E1C04" opacity={0.28} />
+      <path d={TOP.map((g) => g.wall).join('')} fill={def.url('kk-pav-gold-top')} />
       <GoldSurface s={s} k={1} />
       <GoldMirror s={s} k={1} />
-      <path d={quad(F3, 682, 782, top3, floor3)} fill={def.url('kk-pav-sheen3')} />
-      <path d={quad(F3, 682, 782, 262, floor3)} fill={def.url('kk-pav-sun-gold')} />
-      <path d={quad(F3, 682, 782, top3, 259)} fill={def.url('kk-pav-shadow')} opacity={0.75} />
-      <path d={quad(F3, 682, 782, top3, 268)} fill={def.url('kk-pav-shadow')} opacity={HIGH_SUN[s]} />
+      <TopWall g={TOP[0]} s={s} />
+      <path d={quad(F3E, D3[0], D3[1], top3, floor3)} fill={SHADE_TINT[s]} opacity={EAST_DIM[s]} />
+      <TopWall g={TOP[1]} s={s} />
+      <path d={quad(F3, x0, x1, top3, floor3)} fill={def.url('kk-pav-sheen3')} />
+      <path d={quad(F3, x0, x1, top3 + 12, floor3)} fill={def.url('kk-pav-sun-gold')} />
+      <path d={quad(F3, x0, x1, top3, top3 + 12)} fill={def.url('kk-pav-deep')} opacity={0.85} />
+      <path d={quad(F3E, D3[0], D3[1], top3, top3 + 14)} fill={def.url('kk-pav-deep')} opacity={0.7} />
+      <path d={quad(F3, x0, x1, top3, top3 + 18)} fill={def.url('kk-pav-shadow')} opacity={HIGH_SUN[s]} />
       <WallShadows s={s} k={1} />
       <Railing r={RAILS3[0]} s={s} tone="gold" dim={0.66} />
+      <path d={NEWELS3[0]} fill={shade(gold, 0.66)} />
       <Railing r={RAILS3[1]} s={s} tone="gold" dim={1} />
-      <path d={snowBand(samples(16).map((t) => south(18)(lerp(676, 788, t), floor3)), 0.3, 0.8, 155)} fill={SNOW} opacity={on(s, 3)} />
+      <path d={NEWELS3[1]} fill={gold} stroke={dim} strokeWidth={0.2} />
+      <path d={snowBand(samples(16).map((t) => PLAT_S(lerp(PX[0], PX[1], t), floor3)), 0.3, 0.8, 155)} fill={SNOW} opacity={on(s, 3)} />
     </g>
   )
 }
 
 /*
  * Telhado piramidal (hōgyō), por baixo: no estilo zen os caibros se abrem em leque (ōgi-daruki) junto dos cantos; os
- * blocos de apoio apertados (tsumegumi) correm ao longo da viga de cima; as vigas de canto com as capas de metal.
+ * conjuntos de blocos e braços em dois degraus (tsumegumi) ficam sobre cada pilar e também no meio de cada vão; as vigas
+ * de canto com as capas de metal. Sobre a porta do sul pende a tabuleta "Kukkyō-chō", preta de letras douradas,
+ * inclinada para a frente.
  */
-const E3 = eave(662, 802, 4, 144, eave3, eave3 - eave3Tip)
+const E3 = eave(X3[0] - EAVE3, X3[1] + EAVE3, D3[0] - EAVE3, D3[1] + EAVE3, eave3, eave3 - eave3Tip)
 const E3_LAYERS = [2.2, 3.4, 6.4]
 const E3_TOP = { front: up(E3.front, 6.4), east: up(E3.east, 6.4) }
-const E3_SOFFIT = shape([...E3.front, ...E3.east.slice(1), P(782, 124, top3), P(782, 24, top3), P(682, 24, top3)])
+const E3_SOFFIT = shape([...E3.front, ...E3.east.slice(1), P(X3[1], D3[1], top3), P(X3[1], D3[0], top3), P(X3[0], D3[0], top3)])
 const fan = (a: number) => clamp((a - 0.2) / 0.6)
-const E3_RAFTERS = samples(56).map((a) => line([along(E3.front, a), P(lerp(682, 782, fan(a)), 24, top3)])).join('') +
-  samples(40).map((a) => line([along(E3.east, a), P(782, lerp(24, 124, fan(a)), top3)])).join('')
-const E3_CORNERS = [[P(682, 24, top3), E3.front[0]], [P(782, 24, top3), E3.front[40]], [P(782, 124, top3), E3.east[24]]]
-const TSUMEGUMI = [...samples(20).map((t): [Face, number] => [F3, lerp(683, 781, t)]), ...samples(12).map((t): [Face, number] => [F3E, lerp(25, 123, t)])]
+const E3_RAFTERS = samples(80).map((a) => line([along(E3.front, a), P(lerp(X3[0], X3[1], fan(a)), D3[0], top3)])).join('') +
+  samples(56).map((a) => line([along(E3.east, a), P(X3[1], lerp(D3[0], D3[1], fan(a)), top3)])).join('')
+const E3_CORNERS = [[P(X3[0], D3[0], top3), E3.front[0]], [P(X3[1], D3[0], top3), E3.front[40]], [P(X3[1], D3[1], top3), E3.east[24]]]
+const kumimono = (f: Face, u: number) => ({
+  arms: quad(f, u - 3.2, u + 3.2, top3 - 2.5, top3 - 1.3) + quad(f, u - 4.7, u + 4.7, top3 - 4.7, top3 - 3.5),
+  blocks: quad(f, u - 1.1, u + 1.1, top3 - 1.3, top3) + [-2.4, 0, 2.4].map((k) => quad(f, u + k - 0.75, u + k + 0.75, top3 - 3.5, top3 - 2.5)).join('') +
+    [-3.9, 0, 3.9].map((k) => quad(f, u + k - 0.75, u + k + 0.75, top3 - 5.7, top3 - 4.7)).join(''),
+  shade: hline(f, u - 3.2, u + 3.2, top3 - 1.25) + hline(f, u - 4.7, u + 4.7, top3 - 3.45),
+})
+const KUMIMONO = [...mids(BAYS3_E).map((d) => kumimono(F3E, d)), ...mids(BAYS3).map((u) => kumimono(F3, u))]
 const E3_EDGES = [edge(E3.east, E3_LAYERS, 1.5, 161), edge(E3.front, E3_LAYERS, 2, 163)]
+const PLAQUE_X = (X3[0] + X3[1]) / 2
+const PLAQUE = {
+  board: draw(F3, ['M', [PLAQUE_X - 2.9, top3 - 1.6], 'L', [PLAQUE_X + 2.9, top3 - 1.6], 'L', [PLAQUE_X + 2.5, top3 + 4.2], 'L', [PLAQUE_X - 2.5, top3 + 4.2], 'Z']),
+  letters: [-1.45, 0, 1.45].map((k) => quad(F3, PLAQUE_X + k - 0.4, PLAQUE_X + k + 0.4, top3 - 0.2, top3 + 2.8)).join(''),
+  // A tabuleta pende para a frente e faz sombra na parede, para a direita e para baixo.
+  shadow: quad(F3, PLAQUE_X - 1.6, PLAQUE_X + 4.2, top3 + 1, top3 + 6),
+}
 
 function CrownEaves({ s }: { s: Season }) {
   const def = useDef()
@@ -1258,18 +1380,19 @@ function CrownEaves({ s }: { s: Season }) {
     <g>
       <path d={E3_SOFFIT} fill={def.url('kk-pav-soffit')} />
       <SnowGlow d={E3_SOFFIT} s={s} />
-      <path d={E3_RAFTERS} stroke={shade(gold, 0.6)} strokeWidth={0.45} clipPath={def.url('kk-pav-r3-soffit')} />
+      <path d={E3_RAFTERS} stroke={shade(gold, 0.72)} strokeWidth={0.45} clipPath={def.url('kk-pav-r3-soffit')} />
       <path d={E3_RAFTERS} stroke={shade(dim, 0.4)} strokeWidth={0.2} transform="translate(0.35 0)" clipPath={def.url('kk-pav-r3-soffit')} />
       <path d={E3_CORNERS.map(([a, b]) => capsule(a, b, 1, 0.65)).join('')} fill={shade(wood, 0.55)} />
       <path d={E3_CORNERS.map(([a, b]) => capsule(mix(a, b, 0.88), b, 0.65, 0.6)).join('')} fill={gold} />
       <CornerPlates tips={E3_CORNERS.map(([, b]) => b)} k={0.9} s={s} />
-      <path d={TSUMEGUMI.map(([f, u]) => quad(f, u - 1.9, u + 1.9, top3 - 2.6, top3 - 1.8)).join('')} fill={shade(gold, 0.78)} />
-      <path d={TSUMEGUMI.map(([f, u]) => quad(f, u - 0.9, u + 0.9, top3 - 1.8, top3) + quad(f, u - 1.1, u + 1.1, top3 - 3.6, top3 - 2.6)).join('')} fill={shade(gold, 0.9)} />
-      <path d={TSUMEGUMI.map(([f, u]) => hline(f, u - 1.9, u + 1.9, top3 - 1.75)).join('')} stroke={shade(dim, 0.5)} strokeWidth={0.25} />
-      {/* Segunda fiada de braços e blocos, que só aparece nos cantos, onde o beiral sobe. */}
-      <path d={TSUMEGUMI.map(([f, u]) => quad(f, u - 2.5, u + 2.5, top3 - 4.5, top3 - 3.7) + quad(f, u - 0.8, u + 0.8, top3 - 5.4, top3 - 4.5)).join('')} fill={shade(gold, 0.7)} />
-      <path d={TSUMEGUMI.map(([f, u]) => hline(f, u - 2.5, u + 2.5, top3 - 3.65)).join('')} stroke={shade(dim, 0.45)} strokeWidth={0.22} />
-      <path d={quad(F3E, 20, 128, top3 - 4, top3)} fill={SHADE_TINT[s]} opacity={EAST_DIM[s]} />
+      <path d={mids(BAYS3).map((u) => kumimono(onWall(F3, 2.4, s), u)).map((k) => k.arms + k.blocks).join('')} fill={SHADE_TINT[s]} opacity={WALL_SHADE[s]} />
+      <path d={KUMIMONO.map((k) => k.arms).join('')} fill={shade(gold, 0.74)} />
+      <path d={KUMIMONO.map((k) => k.blocks).join('')} fill={shade(gold, 0.92)} />
+      <path d={KUMIMONO.map((k) => k.shade).join('')} stroke={shade(dim, 0.5)} strokeWidth={0.25} />
+      <path d={quad(F3E, D3[0] - 5, D3[1] + 5, top3 - 6, top3)} fill={SHADE_TINT[s]} opacity={EAST_DIM[s]} />
+      <path d={PLAQUE.shadow} fill="#3E1C04" opacity={0.35} />
+      <path d={PLAQUE.board} fill="#1C1612" stroke={gold} strokeWidth={0.45} strokeLinejoin="round" />
+      <path d={PLAQUE.letters} fill={gold} />
     </g>
   )
 }
@@ -1278,17 +1401,17 @@ function CrownEaves({ s }: { s: Season }) {
  * Telhado piramidal por cima: as duas águas visíveis, côncavas, com as fiadas que se apertam e as juntas que convergem
  * para o ápice, as espigas, o musgo e a neve que cobre tudo no inverno.
  */
-const APEX = P(732, 74, 209)
-const R3 = [slope(E3_TOP.east, () => APEX, 1.9), slope(E3_TOP.front, () => APEX, 1.9)]
-const R3_SHINGLES = [shingles(R3[0], 15, 20, 171, 0.8), shingles(R3[1], 16, 60, 173, 0.8)]
+const APEX = P((X3[0] + X3[1]) / 2, (D3[0] + D3[1]) / 2, 206)
+const R3 = [slope(E3_TOP.east, () => APEX, 1.5), slope(E3_TOP.front, () => APEX, 1.5)]
+const R3_SHINGLES = [shingles(R3[0], 15, 28, 171, 0.8), shingles(R3[1], 16, 84, 173, 0.8)]
 
 function Crown({ s }: { s: Season }) {
   const def = useDef()
   const roof = PALETTE.roof[s]
   return (
     <g>
-      <EaveEdge e={E3_EDGES[0]} s={s} dim={0.62} />
-      <EaveEdge e={E3_EDGES[1]} s={s} dim={1} />
+      <EaveEdge e={E3_EDGES[0]} s={s} dim={0.62} gilt />
+      <EaveEdge e={E3_EDGES[1]} s={s} dim={1} gilt />
       <path d={outline(R3[0])} fill={def.url('kk-pav-roof-east')} />
       <ShingleLines g={R3_SHINGLES[0]} s={s} dim={0.7} />
       <path d={outline(R3[1])} fill={def.url('kk-pav-roof')} />
@@ -1425,22 +1548,22 @@ const SPARKLES: [Pt, number][] = [
   [E2_CORNERS[1][1], 2.6],
   [E3_CORNERS[0][1], 1.8],
   [E3_CORNERS[1][1], 2.2],
-  [south(-9)(L - 10, 352), 1.8],
-  [south(-9)(R + 10, 352), 2.4],
-  [south(19)(676, 279.2), 1.6],
-  [south(19)(788, 279.2), 2],
-  [south(-10)(L + 64, 360.2), 1.4],
-  [south(-10)(R - 40, 360.2), 1.6],
+  [RAIL2_S(L - OUT2, RAIL2[0] - 0.6), 1.8],
+  [RAIL2_S(R + OUT2, RAIL2[0] - 0.6), 2.4],
+  [RAIL3_S(PX[0] + 1, NEWEL_TOP), 1.6],
+  [RAIL3_S(PX[1] - 1, NEWEL_TOP), 2],
+  [DECK2_S(L + 64, 360.2), 1.4],
+  [DECK2_S(R - 40, 360.2), 1.6],
   [S0(L + 0.4, 330), 1.2],
   [S0(R, 340), 1.5],
-  [F3(BAYS3[1], 262), 1.2],
+  [F3(BAYS3[1], top3 + 12), 1.2],
 ]
 const RIM = [
-  ...BAYS.map((u) => vline(S0, u - POST2 / 2 + 0.2, top2 + 1, 352)),
-  ...BAYS3.map((u) => vline(F3, u - POST3 / 2 + 0.15, top3 + 3, 279)),
+  ...POSTS2.map((u) => vline(S0, u - POST2 / 2 + 0.2, top2 + 1, RAIL2[0])),
+  ...BAYS3.map((u) => vline(F3, u - POST3 / 2 + 0.15, top3 + 3, RAIL3[0])),
   ...BAYS.map((u) => vline(S0, u - POST / 2 + 0.25, top1 + 1, SILL)),
-  vline(south(-9), L - 9.7, 352, 360),
-  vline(south(19), 676.4, 280, 285.6),
+  vline(RAIL2_S, L - OUT2 + 0.3, RAIL2[0], 360),
+  vline(RAIL3_S, PX[0] + 0.3, NEWEL_TOP + 2, floor3),
 ].join('')
 const RIM_ROOF = hip(R2[1], 0) + hip(R3[1], 0) + line(up(E2.front.slice(0, 14), 8.2)) + line(E3_TOP.front.slice(0, 14))
 
@@ -1452,7 +1575,7 @@ function SeasonLight({ s }: { s: Season }) {
       <path d={RIM_ROOF} fill="none" stroke="#F4B070" strokeWidth={0.5} opacity={on(s, 2) * 0.6} transform="translate(-0.3 -0.4)" />
       <path d={SPARKLES.map(([p, r]) => sparkle(p, r * 0.7)).join('')} fill={PALETTE.light[s]} opacity={SPARKLE[s]} />
       <path d={SPARKLES.map(([p, r]) => blob(p, r * 0.35, r * 0.35, p[0], 0.1)).join('')} fill="#FFFFFF" opacity={SPARKLE[s]} />
-      <path d={quad(S0, L, R, top2, 361) + quad(F3, 682, 782, top3, floor3)} fill={def.url('kk-pav-sun-gold')} opacity={on(s, 1) * 0.5} />
+      <path d={quad(S0, L, R, top2, 361) + quad(F3, X3[0], X3[1], top3, floor3)} fill={def.url('kk-pav-sun-gold')} opacity={on(s, 1) * 0.5} />
     </g>
   )
 }
@@ -1477,7 +1600,7 @@ const goldFloor = (f: Face, g: Face, [u0, u1]: Pt, [e0, e1]: Pt, [y0, y1]: Pt, b
 })
 const GOLD_FLOORS = [
   goldFloor(S0, E0, [L, R], [0, DEEP], [top2, 361], inner(BAYS, POST2), inner(BAYS_E, POST2), 400),
-  goldFloor(F3, F3E, [682, 782], [24, 124], [top3, floor3], inner(BAYS3, POST3), inner(BAYS3_E, POST3), 440),
+  goldFloor(F3, F3E, X3, D3, [top3, floor3], inner(BAYS3, POST3), inner(BAYS3_E, POST3), 440),
 ]
 // O que o ouro reflete em cada estação.
 const ENV = (s: Season) => [PALETTE.pine[s], PALETTE.pine[s], PALETTE.maple[s], SNOW][s]
@@ -1500,14 +1623,14 @@ type MirrorFace = { f: Face; bays: Pt[]; x0: number; y: number; foot: number }
 const mirror = (faces: MirrorFace[], seed: number) => [false, true].map((broad) => faces.map(({ f, bays, x0, y, foot }, k) =>
   bays.map((bay, i) => treeline(f, bay, x0 + bay[0] + noise(seed + k * 10 + i) * 3, y + (noise(seed + k * 10 + i + 5) - 0.5) * 2.4, foot, broad)).join('')).join(''))
 const MIRRORS = [
-  { y0: top2, y1: 361, sky: 343, clip: UPPER.map((g) => g.wall + g.shoji).join(''),
+  { y0: top2, y1: 361, sky: 343, clip: UPPER.map((g) => g.wall).join(''),
     trees: mirror([{ f: S0, bays: inner(BAYS, POST2), x0: 0, y: 343, foot: 361 }, { f: E0, bays: inner(BAYS_E, POST2), x0: 200, y: 344, foot: 361 }], 720),
     amber: [quad(S0, L, R, top2, 336), quad(E0, 0, DEEP, top2, 361)].join(''),
-    glare: BAYS.map((u) => vline(S0, u - POST2 / 2 + 0.5, 334, 358)).join('') + hline(S0, L, R, 358.9) },
-  { y0: top3, y1: floor3, sky: 274, clip: TOP.map((g) => g.wall + g.bellInner + g.transoms).join(''),
-    trees: mirror([{ f: F3, bays: inner(BAYS3, POST3), x0: 40, y: 274, foot: floor3 }, { f: F3E, bays: inner(BAYS3_E, POST3), x0: 160, y: 275, foot: floor3 }], 760),
-    amber: [quad(F3, 682, 782, top3, 266), quad(F3E, 24, 124, top3, floor3)].join(''),
-    glare: BAYS3.map((u) => vline(F3, u - POST3 / 2 + 0.45, 264, 284)).join('') + hline(F3, 682, 782, 279.9) },
+    glare: POSTS2.map((u) => vline(S0, u - POST2 / 2 + 0.5, 334, 358)).join('') + hline(S0, L, R, 358.9) },
+  { y0: top3, y1: floor3, sky: floor3 - 12, clip: TOP.map((g) => g.wall + g.window).join(''),
+    trees: mirror([{ f: F3, bays: inner(BAYS3, POST3), x0: 40, y: floor3 - 12, foot: floor3 }, { f: F3E, bays: inner(BAYS3_E, POST3), x0: 160, y: floor3 - 11, foot: floor3 }], 760),
+    amber: [quad(F3, X3[0], X3[1], top3, top3 + 16), quad(F3E, D3[0], D3[1], top3, floor3)].join(''),
+    glare: BAYS3.map((u) => vline(F3, u - POST3 / 2 + 0.45, top3 + 14, floor3 - 2)).join('') + hline(F3, X3[0], X3[1], SILL3 + 0.3) },
 ]
 // Quanto o ouro espelha: a névoa da primavera abafa, o inverno devolve a neve e o céu branco. O ouro fundo satura a
 // folha, que de longe é laranja-dourada, não amarelo-claro; o claro fica só para o céu e os brilhos.
@@ -1719,7 +1842,7 @@ function Hall({ s, clip }: { s: Season; clip: string }) {
  * Bicho que pousa no pavilhão, um por estação: a alvéola (hakusekirei) na plataforma de pedra na primavera; a libélula
  * no corrimão do Sōsei, azul-acinzentada no verão (shiokara-tonbo) e vermelha no outono (aka-tonbo); e no inverno o
  * casal de pardais estufados de frio (fukura-suzume) no mesmo corrimão. No outono ainda uma teia com orvalho no canto
- * do beiral fino.
+ * sob a varanda de cima.
  */
 const WAGTAIL: Pt = SKIRT_S(L + 22, 427.7)
 const DRAGONFLY: Pt = south(39)(619, 416.6)
@@ -1862,11 +1985,11 @@ const lumps = (S: Surface, n: number, size: number, seed: number, reach = 1) => 
 })
 const SNOW_LUMPS = [lumps(R2[1], 18, 2.4, 320), lumps(R2[0], 6, 1.8, 330), lumps(R3[1], 10, 2, 340), lumps(R3[0], 4, 1.5, 350), lumps(SOSEI_ROOF, 4, 1.4, 360, 0.55)]
 const SNOW_UNDER = [E2_TOP.front, E3_TOP.front, up(ES.front.slice(0, 22), 3.6)].map((pts) => band(pts, 0.4, -1.4)).join('')
-const SNOW_JOINT = snowBand(samples(16).map((t) => P(lerp(676, 788, t), 18, BASE3)), 0.6, 2.2, 370) + snowBand(samples(10).map((t) => P(788, lerp(18, 130, t), BASE3)), 0.4, 1.6, 371)
-const SNOW_SILLS = ([[F3E, BAYS3_E], [F3, BAYS3]] as [Face, number[]][]).map(([f, bays], k) => [0, 1].map((w) => {
-  const c = lerp(bays[w * 2], bays[w * 2 + 1], 0.5)
-  const half = (bays[1] - bays[0]) * 0.34 + 1
-  return snowBand(samples(6).map((t) => f(lerp(c - half, c + half, t), 279.2)), 0.2, 0.7, k * 10 + w + 380)
+const SNOW_JOINT = snowBand(samples(16).map((t) => P(lerp(PX[0], PX[1], t), PD[0], BASE3)), 0.6, 2.2, 370) + snowBand(samples(10).map((t) => P(PX[1], lerp(PD[0], PD[1], t), BASE3)), 0.4, 1.6, 371)
+const SNOW_SILLS = ([[F3E, BAYS3_E], [F3, BAYS3]] as [Face, number[]][]).map(([f, bays], k) => [0, 2].map((w) => {
+  const c = (bays[w] + bays[w + 1]) / 2
+  const half = WINDOW3.w / 2 + 1
+  return snowBand(samples(6).map((t) => f(lerp(c - half, c + half, t), SILL3 - 0.6)), 0.2, 0.7, k * 10 + w + 380)
 }).join('')).join('')
 const SNOW_DRIFT = shape([...samples(30).map((t, i): Pt => SKIRT_S(lerp(L - 14, R + 17, t), 427.4 - noise(i + 390) * 1.4)), SKIRT_S(R + 17, 428.6), SKIRT_S(L - 14, 428.6)])
 
@@ -2024,14 +2147,14 @@ const onWall = (f: Face, gap: number, s: Season): Face => (u, y) => f(u + gap * 
 const postShadows = (f: Face, bays: number[], w: number, depth: number, y0: number, y1: number, s: Season) =>
   bays.map((u) => quad(f, u + w / 2, u + w / 2 + depth * SUN_SLIDE * 1.6, y0 + depth * SUN_DROP[s], y1)).join('')
 const FLOORS = [
-  { wall: quad(S0, L, R, top2, 361), rail: { at: -9, f: S0, from: L - 9, to: R + 9, ys: [352.6, 356.6, 359.2], step: 19 }, bays: BAYS, post: POST2, top: top2, base: 361 },
-  { wall: quad(F3, 682, 782, top3, floor3), rail: { at: 19 - 24, f: F3, from: 677, to: 787, ys: [279.8, 282.8, 284.8], step: 13.75 }, bays: BAYS3, post: POST3, top: top3, base: floor3 },
+  { wall: quad(S0, L, R, top2, 361), rail: { at: 1 - OUT2, f: S0, from: L - OUT2 + 1, to: R + OUT2 - 1, ys: RAIL2, step: 19, struts: [0.5] }, bays: POSTS2, post: POST2, top: top2, base: 361 },
+  { wall: quad(F3, X3[0], X3[1], top3, floor3), rail: { at: 1 - OUT3, f: F3, from: PX[0] + 1, to: PX[1] - 1, ys: RAIL3, step: 12, struts: [] }, bays: BAYS3, post: POST3, top: top3, base: floor3 },
 ]
 
 function WallShadows({ s, k }: { s: Season; k: 0 | 1 }) {
   const def = useDef()
   const { wall, rail, bays, post, top, base } = FLOORS[k]
-  const r = railing(onWall(rail.f, -rail.at, s), rail.from, rail.to, rail.ys, rail.step)
+  const r = railing(onWall(rail.f, -rail.at, s), rail.from, rail.to, rail.ys, rail.step, rail.struts)
   const tint = SHADE_TINT[s]
   return (
     <g clipPath={def.url(`kk-pav-wall-shadow-${k}`)}>
@@ -2046,7 +2169,7 @@ function WallShadows({ s, k }: { s: Season; k: 0 | 1 }) {
       <g opacity={WALL_SHADE[s]}>
         <path d={r.posts + r.rails} fill={tint} />
         <path d={r.struts} stroke={tint} strokeWidth={0.55} />
-        <path d={postShadows(rail.f, bays, post, 1.2, top, base, s)} fill={tint} opacity={0.7} />
+        <path d={postShadows(rail.f, bays, post, 2.2, top, base, s)} fill={tint} />
       </g>
       <path d={quad(rail.f, bays[0], bays[bays.length - 1], base - 5, base)} fill={def.url(`kk-pav-wall-ao-${k}`)} opacity={0.5} />
     </g>
@@ -2083,7 +2206,7 @@ export function Pavilion({ s }: { s: Season }) {
       <Footing s={s} />
       <GroundFloor s={s} />
       <Veranda s={s} />
-      <LowerEave s={s} />
+      <Corbels s={s} />
       <UpperFloor s={s} />
       <WallShadows s={s} k={0} />
       <Balcony s={s} />
@@ -2116,10 +2239,10 @@ const GLEAM_CLIP = MIRRORS.map((m) => m.clip).join('')
 const SUN_GLINTS: { at: Pt; r: number; shown: number[] }[] = [
   { at: add(FOOT, [10 * PHOENIX_K, -22.4 * PHOENIX_K]), r: 8, shown: [0.45, 1, 0.45, 0.12] },
   { at: E3_CORNERS[0][1], r: 6, shown: [0.35, 0.85, 0.3, 0.08] },
-  { at: south(19)(676, 279.2), r: 7, shown: [0.35, 0.75, 0.7, 0.08] },
-  { at: south(-9)(L - 10, 352), r: 10, shown: [0.45, 0.55, 1, 0.12] },
+  { at: RAIL3_S(PX[0] + 1, NEWEL_TOP), r: 7, shown: [0.35, 0.75, 0.7, 0.08] },
+  { at: RAIL2_S(L - OUT2, RAIL2[0] - 0.6), r: 10, shown: [0.45, 0.55, 1, 0.12] },
   { at: S0(L + 0.4, 330), r: 5, shown: [0.25, 0.45, 0.85, 0.06] },
-  { at: south(-10)(L + 64, 360.2), r: 4, shown: [0.2, 0.4, 0.75, 0.05] },
+  { at: DECK2_S(L + 64, 360.2), r: 4, shown: [0.2, 0.4, 0.75, 0.05] },
 ]
 const BLOOM = [0.22, 0.34, 0.36, 0.08]
 // Estrela: as pontas compridas na horizontal e na vertical, as curtas nas diagonais, finas como de um brilho na lente.

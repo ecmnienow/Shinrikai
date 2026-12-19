@@ -25,26 +25,23 @@ export const PAVILION = {
   // Térreo (Hōsui-in, madeira natural e reboco branco): piso da varanda e topo das paredes.
   floor1: 422,
   top1: 372,
-  // Beiral fino entre o térreo e o segundo andar.
-  eave1: 368,
-  // Segundo andar (Chōon-dō, folheado a ouro, com a varanda de guarda-corpo).
+  // Segundo andar (Chōon-dō, folheado a ouro): a varanda de guarda-corpo avança em balanço sobre o térreo, sem telhado
+  // entre os dois.
   floor2: 362,
   top2: 318,
-  // Telhado grande: beiral no meio da fachada e pontas que se erguem.
+  // Telhado grande: beiral fundo, no meio da fachada, e pontas que se erguem.
   eave2: 312,
-  eave2Tip: 300,
-  eave2Span: [600, 880] as Pt,
-  // Terceiro andar (Kukkyō-chō, ouro por dentro e por fora, com as janelas em sino), mais estreito.
-  floor3: 286,
-  top3: 250,
-  left3: 690,
-  right3: 790,
+  eave2Tip: 302,
+  // Terceiro andar (Kukkyō-chō, ouro por dentro e por fora, com as janelas em sino), com menos da metade da largura.
+  floor3: 283,
+  top3: 247,
+  left3: 687,
+  right3: 777,
   // Telhado piramidal (hōgyō) e a fênix dourada no topo.
-  eave3: 246,
-  eave3Tip: 236,
-  eave3Span: [664, 830] as Pt,
-  apex: [746, 206] as Pt,
-  phoenixTop: 178,
+  eave3: 240,
+  eave3Tip: 230,
+  apex: [752, 203] as Pt,
+  phoenixTop: 175,
   // Sōsei, o pavilhão de pesca a oeste, sobre a água.
   sosei: [588, 640] as Pt,
 }

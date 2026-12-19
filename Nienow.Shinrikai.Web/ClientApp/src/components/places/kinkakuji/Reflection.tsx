@@ -8,20 +8,20 @@ import { PALETTE, type Season } from './layout'
  * acende em riscos, os pontos mais claros se esticam para baixo e uns poucos cintilam com o sol.
  *
  * O reflexo espelha em torno de y = 864 - y (a margem em 432): as faixas abaixo são o 2º andar (318–362), o 3º
- * (250–286) e a fênix (178–206) espelhados, com a face leste à direita.
+ * (247–283) e a fênix (175–203) espelhados, com a face leste à direita.
  */
 type Band = { x0: number; x1: number; y0: number; y1: number }
 const BANDS: Band[] = [
   { x0: 642, x1: 868, y0: 503, y1: 546 },
-  { x0: 690, x1: 810, y0: 579, y1: 614 },
-  { x0: 740, x1: 766, y0: 659, y1: 685 },
+  { x0: 694, x1: 812, y0: 581, y1: 617 },
+  { x0: 746, x1: 772, y0: 661, y1: 689 },
 ]
 // Linhas dos guarda-corpos e das testeiras douradas espelhadas: onde a crista da onda acende mais.
 const RAILS: Band[] = [
-  { x0: 636, x1: 874, y0: 503, y1: 512 },
-  { x0: 684, x1: 814, y0: 579, y1: 585 },
-  { x0: 606, x1: 904, y0: 550, y1: 554 },
-  { x0: 666, x1: 840, y0: 616, y1: 620 },
+  { x0: 612, x1: 905, y0: 503, y1: 518 },
+  { x0: 674, x1: 828, y0: 581, y1: 592 },
+  { x0: 576, x1: 936, y0: 548, y1: 553 },
+  { x0: 633, x1: 862, y0: 621, y1: 626 },
 ]
 
 // Força de cada efeito por estação: a névoa da primavera abafa, o sol do verão e a luz rasante do outono acendem, e a
