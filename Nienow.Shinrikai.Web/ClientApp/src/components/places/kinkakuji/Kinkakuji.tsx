@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DefsScope, scoped, useScope } from '../../battle/art'
+import { useBake } from '../bake'
 import { freeze } from '../season'
 import { Hills } from './Hills'
 import { FADE_MS, H, SEASONS, SHORE, W, type Season } from './layout'
@@ -46,6 +47,8 @@ export function Kinkakuji({ season }: { season: Season }) {
   const [s, setS] = useState(season)
   const [prev, setPrev] = useState<Season | null>(null)
   const scene = useRef<SVGSVGElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  useBake(root)
   const [retry, setRetry] = useState(0)
   useLayoutEffect(() => {
     if (season === s || scene.current == null) return
@@ -65,7 +68,7 @@ export function Kinkakuji({ season }: { season: Season }) {
   }, [prev])
   return (
     <DefsScope.Provider value={scope}>
-      <div className="kinkakuji">
+      <div ref={root} className="kinkakuji">
         <svg ref={scene} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Kinkaku-ji, ${SEASONS[s].toLowerCase()}`}>
           <defs>
             <filter id={def.id('kk-ripple')} x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB">

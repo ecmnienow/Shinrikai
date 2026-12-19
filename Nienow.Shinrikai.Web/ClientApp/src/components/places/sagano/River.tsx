@@ -1393,8 +1393,26 @@ export function River({ s }: { s: Season }) {
       <Boil s={s} />
       <path d={PINNED.wood} fill="none" stroke={shade(WOOD[s], 0.7)} strokeWidth={1.1} strokeLinecap="round" />
       <path className="sg-river-froth" d={PINNED.foam} fill={PALETTE.foam[s]} />
+    </g>
+  )
+}
+
+/*
+ * Os redemoinhos e os insetos d'água têm traços non-scaling-stroke, e no Firefox um só deles tira do compositor todas as
+ * animações de movimento do mesmo svg; por isso vão num svg só deles, entre o rio e os bichos que ficam por cima.
+ */
+export function RiverSwirls({ s }: { s: Season }) {
+  return (
+    <>
       <Eddies s={s} />
       <Striders s={s} />
+    </>
+  )
+}
+
+export function RiverLife({ s }: { s: Season }) {
+  return (
+    <g>
       <Kingfisher s={s} />
       <Mandarins s={s} />
       <Ayu s={s} />

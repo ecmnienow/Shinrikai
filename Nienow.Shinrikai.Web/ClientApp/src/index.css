@@ -6106,6 +6106,8 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
  * places/season.ts), que some no compositor; só as camadas com poucos elementos (o clima, o que se move) trocam as
  * cores por transição.
  */
+/* Trechos parados que o useBake (places/bake.ts) trocou por uma imagem. */
+[data-baked] { display: none; }
 .place-leaving { position: absolute; inset: 0; pointer-events: none; will-change: opacity; animation: place-leaving 4s ease forwards; }
 @keyframes place-leaving { to { opacity: 0; } }
 .kinkakuji { position: relative; }
