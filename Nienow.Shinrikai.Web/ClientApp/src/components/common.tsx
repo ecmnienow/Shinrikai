@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LEVELS, type Jlpt } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
@@ -10,6 +11,31 @@ export function PageTitle({ children, help }: { children: ReactNode; help?: Reac
       {help}
     </div>
   )
+}
+
+/**
+ * Quadros por segundo que a página desenha, contados por requestAnimationFrame a cada meio segundo. Mede o ritmo da
+ * thread principal, onde corre o SVG animado; o que o compositor anima sozinho (transform, opacity) pode ir mais liso.
+ */
+export function FpsMeter() {
+  const [fps, setFps] = useState<number | null>(null)
+  useEffect(() => {
+    let frame = 0
+    let frames = 0
+    let start = performance.now()
+    const tick = (now: number) => {
+      frames++
+      if (now - start >= 500) {
+        setFps(Math.round((frames * 1000) / (now - start)))
+        frames = 0
+        start = now
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return <span className="muted fps" title="Quadros por segundo das animações">{fps ?? '–'} fps</span>
 }
 
 /** Radios "Nenhum / N5 … N1" usados nos cadastros ("Nível aconselhado"). */

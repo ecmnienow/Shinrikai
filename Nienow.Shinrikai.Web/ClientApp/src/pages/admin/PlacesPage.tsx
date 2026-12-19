@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { PageTitle } from '../../components/common'
+import { FpsMeter, PageTitle } from '../../components/common'
 import { Modal } from '../../components/Dialogs'
 import { SEASON_MS, SEASONS, type Season } from '../../components/places/season'
 import { PLACES, type Place } from '../../components/places/places'
@@ -99,6 +99,7 @@ export function PlacesPage() {
           <label className="inline">
             <input type="checkbox" checked={cycle} onChange={(e) => setCycle(e.target.checked)} /> Passar as estações
           </label>
+          <FpsMeter />
         </div>
         {/* Em tela cheia vai só o desenho, centrado no preto, e as estações seguem passando. */}
         <Stage>

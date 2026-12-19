@@ -6127,6 +6127,7 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
  * Lugar em tela cheia: o desenho inteiro (16:9) no maior tamanho que cabe, centrado no preto. O botão de tela cheia
  * fica no canto do desenho e só aparece enquanto o mouse se mexe sobre ele (awake); em tela cheia o cursor some junto.
  */
+.fps { min-width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .place-art { position: relative; }
 .place-art:fullscreen { display: flex; align-items: center; justify-content: center; background: #000; }
 .place-art:fullscreen > :not(.place-full) { width: min(100vw, 100vh * 16 / 9); }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, errorMessage } from '../../api/client'
 import type { BattleSetting, Response } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
-import { PageTitle } from '../../components/common'
+import { FpsMeter, PageTitle } from '../../components/common'
 import { artOf, CREATURES, MODALITIES, RATINGS, shownCreature, toCreature, type Creature, type Modality, type Rating } from '../../components/battle/creatures'
 import { Modal, useDialogs } from '../../components/Dialogs'
 import type { DragonEvent } from '../../components/monsters/Dragon'
@@ -73,6 +73,7 @@ function CreatureStage({ creature, censored }: { creature: Creature; censored: b
           </select>
         </label>
         <code className="muted">{creature}</code>
+        <FpsMeter />
       </div>
       {shown !== creature && <p className="notice">Criatura 18+: quem não pode ver conteúdo sensível enfrenta o {CREATURES[shown].name.toLowerCase()} no lugar dela.</p>}
       <p className="notice error unrated">Tem camadas marcadas como sensitive, mas está classificada como livre: classifique-a como "scenes" em creatures.ts.</p>
