@@ -16,9 +16,9 @@ import { H, PALETTE, W, type Season } from './layout'
  * - verão: azul fundo, cúmulos que brotam atrás das serras (o da esquerda com o capuz), cúmulos de base chata soltos no V;
  *   andorinhas-das-rochas (iwatsubame), que fazem ninho nos paredões da garganta, e a garça;
  * - outono: o céu de escamas (uroko-gumo) em perspectiva, cirros em gancho, altocúmulos em ondas, a luz dourada e os
- *   raios; gansos e corvos voltando ao pernoite;
+ *   raios; corvos voltando ao pernoite;
  * - inverno: teto baixo e cinzento em rolos, a claridade do sol do lado dele, as faixas de nuvem de neve com as cortinas
- *   caindo sobre as serras do fundo; corvos e o bando de atori.
+ *   caindo sobre as serras do fundo; corvos.
  * Os milhafres (tobi) rodam nas térmicas da garganta o ano inteiro.
  *
  * Nuvens de contorno firme (cúmulos) são caminhos; as macias (véus, escamas, teto, neve) são elipses com degradê radial
@@ -468,34 +468,6 @@ const HERON = {
   legs: 'M-9 -0.8L-21.5 -1.3M-9 0.8L-21.5 1.3',
 }
 
-// Ganso-de-testa-branca (magan), o kari dos poemas de outono: pescoço comprido, testa branca, barras escuras na barriga.
-const GOOSE = {
-  wings: pair([[3, -2.2], [2.6, -7], [1, -11.4], [-1.2, -15.6], [-3, -17.4], [-4, -15.8], [-4.6, -11.6], [-5, -7], [-4.8, -2.4]]),
-  body: 'M5 0C4 -2.4 -1.4 -3.2 -6.2 -2.6C-8.8 -2.2 -10.4 -1.1 -11 0C-10.4 1.1 -8.8 2.2 -6.2 2.6C-1.4 3.2 4 2.4 5 0Z',
-  bars: 'M-0.8 -2V2M-3 -2.2V2.2M-5 -1.8V1.8',
-  neck: 'M3.6 -1.1C6.8 -1 9.2 -0.9 10.6 -1.1C12 -1.2 13.2 -0.8 14 0C13.2 0.8 12 1.2 10.6 1.1C9.2 0.9 6.8 1 3.6 1.1Z',
-  blaze: 'M12.8 -0.8C13.4 -0.5 13.8 -0.2 14 0C13.8 0.2 13.4 0.5 12.8 0.8Z',
-}
-/*
- * Dois bandos de gansos rio abaixo, nas duas formas dos poemas ("sao ni nari, kagi ni nari", ora vara, ora gancho): o de
- * perto em V torto, um braço mais longo, e um longe em fila que ondula. Cada ganso bate as asas um pouco depois do da
- * frente.
- */
-const SKEINS = [
-  {
-    birds: [
-      [0, 0] as Pt,
-      ...[1, 2, 3, 4].map((k): Pt => [-17 * k + noise(k + 5200) * 4, -6.6 * k + noise(k + 5201) * 2]),
-      ...[1, 2, 3, 4, 5, 6].map((k): Pt => [-16 * k + noise(k + 5210) * 4, 6.8 * k + noise(k + 5211) * 2]),
-    ],
-    from: [1440, 64] as Pt, to: [-320, 128] as Pt, dur: 58, delay: 26, size: 0.7,
-  },
-  {
-    birds: Array.from({ length: 9 }, (_, k): Pt => [-15 * k + noise(k + 5220) * 3, 4.4 * k + Math.sin(k * 0.9) * 2.6]),
-    from: [1380, 136] as Pt, to: [-240, 160] as Pt, dur: 80, delay: 12, size: 0.38,
-  },
-]
-
 // Corvo-de-bico-grosso (hashibuto-garasu): bico pesado, asas largas de dedos abertos e a cauda em leque arredondado.
 const CROW = {
   wings: pair([
@@ -517,26 +489,6 @@ const CROW_CROSSINGS = [
     { from: [-80, 160] as Pt, to: [1380, 140] as Pt, dur: 44, delay: 30, size: 0.4 },
   ],
 ]
-/*
- * Bando de atori (tentilhão-montês), que no inverno anda em nuvens de centenas pelas matas de Kameoka: pontinhos que o
- * bando inteiro estica, achata e gira ao virar. Cada passarinho é um V miúdo de asas abertas e um traço de asas
- * fechadas, em duas camadas que se alternam (o pisca do bando batendo as asas, de longe). Duas metades em ritmos
- * diferentes deformam o bando.
- */
-const FLOCK = Array.from({ length: 90 }, (_, k): Pt => {
-  const a = noise(k + 5300) * 2 * Math.PI
-  const r = Math.sqrt(noise(k + 5301))
-  return [Math.cos(a) * r * 52 + Math.sin(a * 2) * 10, Math.sin(a) * r * 16 + Math.cos(a) * r * 6]
-})
-const flockPath = (birds: Pt[], lift: number) => birds.map(([x, y], k) => {
-  const s = 0.8 + noise(k + 5310) * 0.5
-  return `M${num(x - 2 * s)} ${num(y + lift * s)}L${num(x)} ${num(y)}L${num(x + 2 * s)} ${num(y + lift * s)}`
-}).join('')
-const FLOCKS = [0, 1].map((half) => {
-  const birds = FLOCK.filter((_, k) => k % 2 === half)
-  return { up: flockPath(birds, -1.3), down: flockPath(birds, 0.5) }
-})
-
 // Degradês radiais das bolotas esfumadas, por nome: cheio no meio, apagando para fora.
 const SOFT_FILLS = (s: Season): [string, string][] => [
   ['lit', LIT[s]], ['shade', SHADE[s]], ['belly', '#767E8A'],
@@ -968,29 +920,6 @@ function Heron() {
   )
 }
 
-// Gansos do outono, os dois bandos descendo o vale.
-function Geese() {
-  return (
-    <g>
-      {SKEINS.map(({ birds, size, ...cross }, j) => (
-        <Cross key={j} {...cross}>
-          <g transform={`scale(${size})`}>
-            {birds.map(([x, y], k) => (
-              <g key={k} transform={`translate(${pt([x, y])})`}>
-                <path className="sg-sky-flap" d={GOOSE.wings} fill="#4A4440" style={{ animationDuration: '0.46s', animationDelay: `${num(-Math.hypot(x, y) * 0.005 - j * 0.2)}s` }} />
-                <path d={GOOSE.body} fill="#3C3734" />
-                <path d={GOOSE.bars} fill="none" stroke="#24201E" strokeWidth={0.7} />
-                <path d={GOOSE.neck} fill="#36312E" />
-                <path d={GOOSE.blaze} fill="#EDE6DA" />
-              </g>
-            ))}
-          </g>
-        </Cross>
-      ))}
-    </g>
-  )
-}
-
 // Um corvo: asas que batem devagar e fundo, cauda em leque, corpo e o bico pesado.
 function Crow({ beat, delay }: { beat: number; delay: number }) {
   return (
@@ -1025,22 +954,6 @@ function Crows({ s }: { s: Season }) {
   )
 }
 
-// Bando de atori do inverno cruzando o vale: as duas metades deformam o bando, e as asas de cada uma piscam.
-function Flock() {
-  return (
-    <Cross from={[1460, 150]} to={[-260, 96]} dur={46} delay={18}>
-      {FLOCKS.map(({ up, down }, k) => (
-        <g key={k} className="sg-sky-swirl" style={{ animationDuration: `${7 + k * 2.6}s`, animationDelay: `${-k * 3}s` }}>
-          <g fill="none" stroke="#2A2626" strokeWidth={1.1} strokeLinecap="round">
-            <path className="sg-sky-wink" d={up} style={{ animationDelay: `${-k * 0.11}s` }} />
-            <path className="sg-sky-wink" d={down} style={{ animationDelay: `${-k * 0.11 - 0.14}s` }} />
-          </g>
-        </g>
-      ))}
-    </Cross>
-  )
-}
-
 /*
  * Céu inteiro, do fundo para a frente: a abóbada, as nuvens da estação, a névoa do horizonte por cima delas, os raios e,
  * na frente, as aves da estação e os milhafres.
@@ -1059,9 +972,7 @@ export function Sky({ s }: { s: Season }) {
       {s < 2 && <Swallows />}
       {s === 1 && <Martins />}
       {s < 3 && <Heron />}
-      {s === 2 && <Geese />}
       {s >= 2 && <Crows s={s} />}
-      {s === 3 && <Flock />}
       <Kites />
     </g>
   )

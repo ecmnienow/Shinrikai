@@ -6434,24 +6434,15 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
 .sg-sky-tail { transform-box: fill-box; transform-origin: 100% 50%; animation: sg-sky-tail 3.4s ease-in-out infinite alternate; }
 @keyframes sg-sky-tail { from { rotate: -10deg; } to { rotate: 10deg; } }
 
-/* Travessia de fora a fora (garça, gansos, corvos, o bando) e a batida de asas. */
+/* Travessia de fora a fora (garça, corvos) e a batida de asas. */
 .sg-sky-cross { animation: sg-sky-cross 40s linear infinite; }
 @keyframes sg-sky-cross { from { translate: var(--from); } to { translate: var(--to); } }
 .sg-sky-flap { transform-box: fill-box; transform-origin: center; animation: sg-sky-flap 0.5s ease-in-out infinite alternate; }
 @keyframes sg-sky-flap { to { scale: 1 var(--flap, 0.22); } }
-/* O bando de atori estica, achata e gira ao virar; as asas abertas e fechadas se alternam num pisca. */
-.sg-sky-swirl { transform-box: fill-box; transform-origin: center; animation: sg-sky-swirl 8s ease-in-out infinite; }
-@keyframes sg-sky-swirl {
-  0%, 100% { scale: 1 1; rotate: 0deg; }
-  30% { scale: 0.62 1.5; rotate: 9deg; }
-  62% { scale: 1.3 0.7; rotate: -7deg; }
-}
-.sg-sky-wink { animation: sg-sky-wink 0.28s steps(2, jump-none) infinite alternate; }
-@keyframes sg-sky-wink { from { opacity: 1; } to { opacity: 0.1; } }
 
 /* Sem movimento, nuvens, raios e milhafres ficam onde estão desenhados; as aves sem posição fixa somem. */
 @media (prefers-reduced-motion: reduce) {
-  :is(.sg-sky-drift, .sg-sky-breathe, .sg-sky-orbit-x, .sg-sky-orbit-y, .sg-sky-turn, .sg-sky-bank, .sg-sky-tail, .sg-sky-flap, .sg-sky-beat, .sg-sky-swirl, .sg-sky-wink) { animation: none; }
+  :is(.sg-sky-drift, .sg-sky-breathe, .sg-sky-orbit-x, .sg-sky-orbit-y, .sg-sky-turn, .sg-sky-bank, .sg-sky-tail, .sg-sky-flap, .sg-sky-beat) { animation: none; }
   .sg-sky-loop, .sg-sky-cross { visibility: hidden; }
 }
 /* Rio Hozu (sagano/River.tsx): a correnteza, as corredeiras, os remansos e os bichos. Só translate, rotate, scale e
