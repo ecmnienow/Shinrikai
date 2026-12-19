@@ -1,0 +1,31 @@
+import { flushSync } from 'react-dom'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import { PLACES, type Place } from './components/places/places'
+import type { Season } from './components/places/season'
+
+/*
+ * Bancada de place.html: o lugar p (padrão kinkakuji) na estação s (0 a 3), com o viewBox de todas as camadas trocado
+ * por vb ("x y w h") para ver um trecho de perto e, com t, parado t segundos dentro das animações; body ganha data-ready
+ * quando pronto. window.season(s) troca a estação, para medir a transição.
+ */
+const query = new URLSearchParams(location.search)
+const { Art } = PLACES[(query.get('p') ?? 'kinkakuji') as Place]
+const root = createRoot(document.getElementById('root')!)
+const show = (s: Season) => root.render(<Art season={s} />)
+Object.assign(window, { season: show })
+flushSync(() => show(Number(query.get('s') ?? 0) as Season))
+const layers = [...document.querySelectorAll('#root > div > svg')]
+const vb = query.get('vb')
+if (vb) layers.forEach((svg) => svg.setAttribute('viewBox', vb))
+// hide: índices das camadas da cena (filhos do primeiro svg) a esconder; o Kinkaku-ji tem 1 céu, 2 água, 3 reflexo da
+// mata, 4 do pavilhão, 5 luz do ouro, 6 morros, 7 pavilhão, 8 lampejo no ouro, 9 lago, 10 ondas no ouro, 11 margens.
+query.get('hide')?.split(',').forEach((k) => layers[0]?.children[Number(k)]?.setAttribute('display', 'none'))
+// layers: svgs inteiros a esconder, pela ordem.
+query.get('layers')?.split(',').forEach((k) => layers[Number(k)]?.setAttribute('display', 'none'))
+const t = query.get('t')
+if (t != null) document.getAnimations().forEach((a) => {
+  a.pause()
+  a.currentTime = Number(t) * 1000
+})
+requestAnimationFrame(() => requestAnimationFrame(() => (document.body.dataset.ready = 'true')))

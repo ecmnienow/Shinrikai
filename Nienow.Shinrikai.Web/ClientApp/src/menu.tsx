@@ -15,8 +15,9 @@ import { TextPage } from './pages/TextPage'
 import { TranscriptionPage } from './pages/TranscriptionPage'
 import { VocabularyPage } from './pages/VocabularyPage'
 
-// Sob demanda: o Recharts só é baixado por quem abre o Uso do sistema.
+// Sob demanda: o Recharts só é baixado por quem abre o Uso do sistema, e os desenhos dos lugares por quem abre Lugares.
 const UsagePage = lazy(() => import('./pages/admin/UsagePage').then((m) => ({ default: m.UsagePage })))
+const PlacesPage = lazy(() => import('./pages/admin/PlacesPage').then((m) => ({ default: m.PlacesPage })))
 
 /** Menus do _Layout.cshtml original ("Aluno" com separadores e "Professor"); também geram as rotas. */
 export interface MenuItem {
@@ -51,5 +52,6 @@ export const TEACHER_MENU: MenuItem[] = [
 export const ADMIN_MENU: MenuItem[] = [
   { to: '/admin/usuarios', label: 'Manutenção de usuários', page: UsersPage },
   { to: '/admin/criaturas', label: 'Criaturas', page: CreaturesPage },
+  { to: '/admin/lugares', label: 'Lugares', page: PlacesPage },
   { to: '/admin/uso', label: 'Uso do sistema', page: UsagePage },
 ]
