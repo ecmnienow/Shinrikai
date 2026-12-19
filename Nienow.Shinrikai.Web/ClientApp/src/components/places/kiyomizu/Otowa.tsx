@@ -1205,13 +1205,18 @@ const FLAMES: Pt[] = [-0.38, 0.38].map((u) => F(FUDO + u, WALL.n, WALL.h + 0.47)
 export function OtowaLife({ s }: { s: Season }) {
   return (
     <g className="kz-otowa-life" strokeLinecap="round" strokeLinejoin="round">
-      <Pieces list={CLIMBERS} s={s} />
+      <g className="place-day"><Pieces list={CLIMBERS} s={s} /></g>
       <Pieces list={RAIL} s={s} />
       {FLAMES.map((p, i) => <path key={i} className="kz-otowa-flame" transform={`translate(${pt(p)})`} d="M0 0q-1 -1.4 0 -2.8q1 1.4 0 2.8Z" fill="#FFD060" style={{ animationDelay: sec(-i * 0.4) }} />)}
-      <Pieces list={DECK_CAST} s={s} />
+      <g className="place-day"><Pieces list={DECK_CAST} s={s} /></g>
       <Pieces list={PILLARS} s={s} />
       <Falls s={s} />
-      <Pieces list={[FLAGS[0], ...ROPES[0], ...QUEUE_CAST[0], ...ROPES[1], ...QUEUE_CAST[1], ...ROPES[2], FLAGS[1], ...TEA_CAST]} s={s} />
+      <Pieces list={[FLAGS[0], ...ROPES[0]]} s={s} />
+      <g className="place-day"><Pieces list={QUEUE_CAST[0]} s={s} /></g>
+      <Pieces list={ROPES[1]} s={s} />
+      <g className="place-day"><Pieces list={QUEUE_CAST[1]} s={s} /></g>
+      <Pieces list={[...ROPES[2], FLAGS[1]]} s={s} />
+      <g className="place-day"><Pieces list={TEA_CAST} s={s} /></g>
       <g opacity={on(s, 3)}>
         {STEAM.flatMap((p, i) => [0, 1, 2].map((k) => (
           <g key={`${i}-${k}`} transform={`translate(${pt(p)})`}>
@@ -1225,8 +1230,11 @@ export function OtowaLife({ s }: { s: Season }) {
           <path className="kz-otowa-steam" d={blob([0, 0], 1.1, 1.5, 998 + k, 0.5)} fill="#E8E6EE" style={{ animationDelay: sec(-k * 1.6) }} />
         </g>
       ))}
-      {SPARROWS.map((p, k) => <Sparrow key={k} at={p} k={k} />)}
-      <Pieces list={[...FLAGS.slice(2), ...STROLLERS]} s={s} />
+      <Pieces list={FLAGS.slice(2)} s={s} />
+      <g className="place-day">
+        {SPARROWS.map((p, k) => <Sparrow key={k} at={p} k={k} />)}
+        <Pieces list={STROLLERS} s={s} />
+      </g>
     </g>
   )
 }

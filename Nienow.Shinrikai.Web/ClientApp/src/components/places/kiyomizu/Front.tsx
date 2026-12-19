@@ -465,8 +465,8 @@ function FrameMaple({ s, far }: { s: Season; far: boolean }) {
               <MapleArt m={m} s={s} b={MAPLE_BOUGHS[i]} />
             </g>
           ))}
-          {i === 2 && <g opacity={on(s, 2)}><Yamagara /></g>}
-          {i === 3 && <g opacity={on(s, 1)}><Cicada /></g>}
+          {i === 2 && <g className="place-day"><g opacity={on(s, 2)}><Yamagara /></g></g>}
+          {i === 3 && <g className="place-day"><g opacity={on(s, 1)}><Cicada /></g></g>}
         </g>
       ))}
     </g>
@@ -621,7 +621,7 @@ function FrameCherry({ s }: { s: Season }) {
               <CherryArt m={m} s={s} b={CHERRY_BOUGHS[i]} />
             </g>
           ))}
-          {i === 1 && <g opacity={on(s, 0)}><Mejiro /></g>}
+          {i === 1 && <g className="place-day"><g opacity={on(s, 0)}><Mejiro /></g></g>}
         </g>
       ))}
     </g>
@@ -955,8 +955,10 @@ function Railing({ s }: { s: Season }) {
           <path d="M-7.6 -108C-7 -112 -4.4 -115.4 -2 -117.6" fill="none" stroke={SNOW_SHADE} strokeWidth={0.8} strokeLinecap="round" />
         </g>
       </g>
-      <Dragonfly s={s} />
-      <g opacity={on(s, 3)}><Sparrows /></g>
+      <g className="place-day">
+        <Dragonfly s={s} />
+        <g opacity={on(s, 3)}><Sparrows /></g>
+      </g>
     </g>
   )
 }

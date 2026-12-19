@@ -1119,12 +1119,14 @@ export function Sky({ s }: { s: Season }) {
       <Sheep s={s} />
       <Kasumi s={s} />
       <Horizon s={s} />
-      <Swallows s={s} />
-      <Heron s={s} />
-      <Swifts s={s} />
-      <Kites s={s} />
-      <Geese s={s} />
-      <Crows s={s} />
+      <g className="place-day">
+        <Swallows s={s} />
+        <Heron s={s} />
+        <Swifts s={s} />
+        <Kites s={s} />
+        <Geese s={s} />
+        <Crows s={s} />
+      </g>
     </g>
   )
 }

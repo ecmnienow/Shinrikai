@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { DefsScope, scoped, useScope } from '../../battle/art'
 import { useBake } from '../bake'
-import { freeze } from '../season'
+import { useSeason } from '../season'
 import { Hills } from './Hills'
-import { FADE_MS, H, SEASONS, SHORE, W, type Season } from './layout'
+import { H, SEASONS, SHORE, W, type Season } from './layout'
+import { Lights, Tint } from './Night'
 import { Pavilion, PavilionGleam } from './Pavilion'
 import { Pond, PondSurface } from './Pond'
 import { GoldGlow, GoldRipples } from './Reflection'
@@ -17,26 +18,11 @@ const MIRROR = [0.72, 0.78, 0.82, 0.6]
 const GOLD_MIRROR = [0.88, 0.94, 0.95, 0.9]
 const FLIP = `matrix(1 0 0 -1 0 ${2 * SHORE})`
 
-/*
- * A faixa de sol que corre pelo ouro (kk-pav-gleam) passa no primeiro GLEAM_SWEEP de cada volta. Se a estação trocar
- * no meio dela, a cópia que sai congela a faixa enquanto a da cena nova segue correndo, e parece um travamento. Por
- * isso a troca espera a faixa passar e só começa quando o esmaecer inteiro cabe antes da próxima passada. Devolve
- * quantos ms ainda esperar.
- */
-const GLEAM_SWEEP = 0.24
-function gleamWait(scene: SVGSVGElement) {
-  const gleam = scene.getAnimations({ subtree: true }).find((a) => a instanceof CSSAnimation && a.animationName === 'kk-pav-gleam')
-  const timing = gleam?.effect?.getComputedTiming()
-  if (timing?.progress == null) return 0
-  const period = Number(timing.duration)
-  const t = timing.progress * period
-  return t >= GLEAM_SWEEP * period && t <= period - FADE_MS ? 0 : (GLEAM_SWEEP * period - t + period) % period
-}
-
 /**
  * Kinkaku-ji (Rokuon-ji), em Kitayama, Quioto: o pavilhão dourado sobre o Kyōko-chi, com o monte Kinugasa atrás, nas
  * quatro estações. Na troca de estação a cena muda de uma vez por baixo de uma cópia parada da anterior, que some em
  * FADE_MS; o clima fica num svg à parte, por cima das duas, e a sua camada da estação que sai continua caindo até sumir.
+ * A troca passa pela noite (useSeason), em dois svgs place-night: a tinta, que aqui escurece também o céu, e as luzes.
  *
  * O reflexo é o próprio fundo (morros e pavilhão) espelhado em torno da margem e ondulado por um filtro fixo. Por isso
  * nada dentro do fundo anima sem parar: cada quadro dele obrigaria a refazer o filtro do lago inteiro.
@@ -44,32 +30,13 @@ function gleamWait(scene: SVGSVGElement) {
 export function Kinkakuji({ season }: { season: Season }) {
   const scope = useScope()
   const def = scoped(scope)
-  const [s, setS] = useState(season)
-  const [prev, setPrev] = useState<Season | null>(null)
-  const scene = useRef<SVGSVGElement>(null)
   const root = useRef<HTMLDivElement>(null)
   useBake(root)
-  const [retry, setRetry] = useState(0)
-  useLayoutEffect(() => {
-    if (season === s || scene.current == null) return
-    const wait = gleamWait(scene.current)
-    if (wait > 0) {
-      const timer = setTimeout(() => setRetry((k) => k + 1), wait)
-      return () => clearTimeout(timer)
-    }
-    freeze(scene.current)
-    setPrev(s)
-    setS(season)
-  }, [season, s, retry])
-  useEffect(() => {
-    if (prev == null) return
-    const timer = setTimeout(() => setPrev(null), FADE_MS + 500)
-    return () => clearTimeout(timer)
-  }, [prev])
+  const { s, prev, night } = useSeason(season, root)
   return (
     <DefsScope.Provider value={scope}>
-      <div ref={root} className="kinkakuji">
-        <svg ref={scene} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Kinkaku-ji, ${SEASONS[s].toLowerCase()}`}>
+      <div ref={root} className={night ? 'kinkakuji night' : 'kinkakuji'}>
+        <svg data-freeze viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Kinkaku-ji, ${SEASONS[s].toLowerCase()}`}>
           <defs>
             <filter id={def.id('kk-ripple')} x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB">
               <feTurbulence type="fractalNoise" baseFrequency="0.003 0.09" numOctaves={2} seed={7} />
@@ -124,8 +91,14 @@ export function Kinkakuji({ season }: { season: Season }) {
           <GoldRipples s={s} />
           <Shore s={s} />
         </svg>
-        <svg className="kinkakuji-weather" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+        <svg className="kinkakuji-layer kinkakuji-weather" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
           <Weather s={s} prev={prev} />
+        </svg>
+        <svg className="kinkakuji-layer place-night place-night-tint" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+          <Tint />
+        </svg>
+        <svg className="kinkakuji-layer place-night place-night-lights" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+          <Lights s={s} />
         </svg>
       </div>
     </DefsScope.Provider>

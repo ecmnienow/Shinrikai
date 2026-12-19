@@ -1,9 +1,13 @@
+import { useEffect, useRef, useState, type RefObject } from 'react'
+
 /** Estações dos lugares e a troca entre elas, comuns a todos os desenhos da página Lugares. */
 export type Season = 0 | 1 | 2 | 3
 export const SEASONS = ['Primavera', 'Verão', 'Outono', 'Inverno']
-// Cada estação fica SEASON_MS na tela e passa à seguinte em FADE_MS (as transições de cor e opacidade do CSS). São 22 s,
-// meia volta do trem do Sagano: as duas janelas em que ele deixa trocar (parado e no túnel) ficam a essa distância.
+// Cada estação fica SEASON_MS na tela. Pedida outra, a cena anoitece em DUSK_MS, fica NIGHT_MS no escuro e passa à
+// seguinte em FADE_MS (as transições de cor e opacidade do CSS), já amanhecendo.
 export const SEASON_MS = 22000
+export const DUSK_MS = 5000
+export const NIGHT_MS = 3000
 export const FADE_MS = 4000
 
 // Opacidade de uma camada que só existe em algumas estações (ex.: on(s, 3) para a neve, on(s, 0, 1) para as folhas novas).
@@ -37,4 +41,33 @@ export function freeze(scene: SVGSVGElement) {
   })
   copy.classList.add('place-leaving')
   copy.addEventListener('animationend', (e) => e.target === copy && copy.remove())
+}
+
+/**
+ * Estação à mostra num lugar. Toda estação começa de dia e acaba de noite: pedida outra, night fica verdadeiro (a raiz
+ * ganha a classe night, que acende as camadas place-night e apaga o que é do dia, place-day) e só no fim da noite, com
+ * quase nada se mexendo, as camadas data-freeze são congeladas e a estação troca. A noite sai junto com as cópias, então
+ * a estação nova já aparece amanhecendo. prev é a estação que sai, enquanto o clima dela ainda some.
+ */
+export function useSeason(season: Season, root: RefObject<HTMLElement>) {
+  const [s, setS] = useState(season)
+  const [prev, setPrev] = useState<Season | null>(null)
+  const target = useRef(season)
+  target.current = season
+  const night = season !== s
+  useEffect(() => {
+    if (!night) return
+    const timer = setTimeout(() => {
+      root.current?.querySelectorAll<SVGSVGElement>(':scope > svg[data-freeze]:not(.place-leaving)').forEach((layer) => freeze(layer))
+      setPrev(s)
+      setS(target.current)
+    }, DUSK_MS + NIGHT_MS)
+    return () => clearTimeout(timer)
+  }, [night, s, root])
+  useEffect(() => {
+    if (prev == null) return
+    const timer = setTimeout(() => setPrev(null), FADE_MS + 500)
+    return () => clearTimeout(timer)
+  }, [prev])
+  return { s, prev, night }
 }

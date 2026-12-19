@@ -444,7 +444,7 @@ function Dragonfly({ kind, k }: { kind: DragonflyKind; k: number }) {
     </g>
   )
   return (
-    <g transform={`scale(${k})`}>
+    <g className="place-day" transform={`scale(${k})`}>
       <g transform="scale(1 -0.4)" opacity={0.85}>{wings}</g>
       <path d={DF.abdomen} fill={kind.body} />
       <path d={DF.tip} fill={kind.tip} />
@@ -468,7 +468,7 @@ const HAGURO_WING = 'M0 0C-1.4 -4.6 -4.8 -9.6 -8.6 -11.2C-10.2 -11.8 -11 -10.6 -
 
 function Haguro({ k }: { k: number }) {
   return (
-    <g transform={`scale(${k})`}>
+    <g className="place-day" transform={`scale(${k})`}>
       <g transform="translate(0.4 -1.2)">
         <g className="sg-weather-clap">
           <path d={HAGURO_WING} fill="#16120F" fillOpacity={0.9} />
@@ -589,7 +589,7 @@ function Butterfly({ kind, k, beat }: { kind: ButterflyKind; k: number; beat: nu
     </>
   )
   return (
-    <g transform={`scale(${k})`}>
+    <g className="place-day" transform={`scale(${k})`}>
       <g className="sg-weather-bob" style={{ animationDuration: `${num(beat * 2)}s` }}>
         <g className="sg-weather-beat" style={{ animationDuration: `${beat}s` }}>
           {side}
@@ -611,7 +611,7 @@ function Butterfly({ kind, k, beat }: { kind: ButterflyKind; k: number; beat: nu
  */
 function Kingfisher({ k, fish }: { k: number; fish?: boolean }) {
   return (
-    <g transform={`scale(${k})`}>
+    <g className="place-day" transform={`scale(${k})`}>
       {fish && (
         <g transform="translate(12 -0.6) rotate(84)">
           <path d="M-3.6 0C-2 -1.1 1 -1.2 3 -0.4L4.4 -1.2L4.2 1.2L3 0.4C1 1.2 -2 1.1 -3.6 0Z" fill="#B8C4C0" />
@@ -1084,7 +1084,7 @@ export function Weather({ s, prev }: { s: Season; prev: Season | null }) {
   const leaving = prev ?? (last.current === s ? null : last.current)
   return (
     <g className="sg-weather" pointerEvents="none">
-      <Light s={s} />
+      <g className="place-day"><Light s={s} /></g>
       {(leaving == null || leaving === s ? [s] : [leaving, s]).map((k) => <Layer key={k} k={k} shown={k === s} fade={born.current} />)}
       <Vignette s={s} />
     </g>

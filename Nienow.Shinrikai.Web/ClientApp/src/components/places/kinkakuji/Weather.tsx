@@ -218,7 +218,7 @@ const POLLEN = [0, 1].map((g) => Array.from({ length: 18 }, (_, i) => {
 // e as asas que zumbem.
 function Bee({ k }: { k: number }) {
   return (
-    <g transform={`scale(${k})`}>
+    <g className="place-day" transform={`scale(${k})`}>
       <path d="M-3 0C-3 -1.3 -1.4 -1.7 0 -1.4C0.9 -1.2 0.9 1.2 0 1.4C-1.4 1.7 -3 1.3 -3 0Z" fill="#C8902E" />
       <path d="M-2.2 -1.3V1.3M-1.2 -1.6V1.6M-0.3 -1.5V1.5" stroke="#2E2216" strokeWidth={0.45} />
       <circle cx={1.2} r={1} fill="#6A4A2A" />
@@ -345,7 +345,7 @@ function Dragonfly({ kind, k, still }: { kind: DragonflyKind; k: number; still?:
     </g>
   )
   return (
-    <g transform={`scale(${k})`}>
+    <g className="place-day" transform={`scale(${k})`}>
       <g transform="scale(1 -0.4)" opacity={0.85}>{wings}</g>
       <path d={DF.abdomen} fill={kind.body} />
       <path d={DF.tip} fill={kind.tip} />
@@ -457,7 +457,7 @@ function Butterfly({ kind, k, beat }: { kind: ButterflyKind; k: number; beat: nu
     </>
   )
   return (
-    <g transform={`scale(${k})`}>
+    <g className="place-day" transform={`scale(${k})`}>
       <g className="kk-weather-bob" style={{ animationDuration: `${num(beat * 2)}s` }}>
         <g className="kk-weather-beat" style={{ animationDuration: `${beat}s` }}>
           {side}
@@ -887,7 +887,7 @@ export function Weather({ s, prev }: { s: Season; prev: Season | null }) {
   const leaving = prev ?? (last.current === s ? null : last.current)
   return (
     <g className="kk-weather" pointerEvents="none">
-      <Light s={s} />
+      <g className="place-day"><Light s={s} /></g>
       {(leaving == null || leaving === s ? [s] : [leaving, s]).map((k) => <Layer key={k} k={k} shown={k === s} fade={born.current} />)}
       <Vignette s={s} />
     </g>

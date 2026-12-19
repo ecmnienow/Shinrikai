@@ -2256,7 +2256,7 @@ const star = (r: number) => ray(r * 3.2, r * 0.16, 0) + ray(r * 2.2, r * 0.14, 9
 export function PavilionGleam({ s }: { s: Season }) {
   const def = useDef()
   return (
-    <g pointerEvents="none">
+    <g className="place-day" pointerEvents="none">
       <defs>
         <clipPath id={def.id('kk-pav-gleam-clip')}><path d={GLEAM_CLIP} clipRule="evenodd" /></clipPath>
         <linearGradient id={def.id('kk-pav-gleam')} x1="0" y1="0" x2="1" y2="0">

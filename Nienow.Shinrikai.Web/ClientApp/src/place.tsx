@@ -7,7 +7,7 @@ import type { Season } from './components/places/season'
 /*
  * Bancada de place.html: o lugar p (padrão kinkakuji) na estação s (0 a 3), com o viewBox de todas as camadas trocado
  * por vb ("x y w h") para ver um trecho de perto e, com t, parado t segundos dentro das animações; body ganha data-ready
- * quando pronto. window.season(s) troca a estação, para medir a transição.
+ * quando pronto; night põe a classe night na raiz do lugar. window.season(s) troca a estação, para medir a transição.
  */
 const query = new URLSearchParams(location.search)
 const { Art } = PLACES[(query.get('p') ?? 'kinkakuji') as Place]
@@ -15,6 +15,7 @@ const root = createRoot(document.getElementById('root')!)
 const show = (s: Season) => root.render(<Art season={s} />)
 Object.assign(window, { season: show })
 flushSync(() => show(Number(query.get('s') ?? 0) as Season))
+if (query.has('night')) document.querySelector('#root > div')?.classList.add('night')
 const layers = [...document.querySelectorAll<SVGSVGElement>('#root > div > svg')]
 const vb = query.get('vb')
 if (vb) layers.forEach((svg) => svg.setAttribute('viewBox', vb))
@@ -22,7 +23,8 @@ if (vb) layers.forEach((svg) => svg.setAttribute('viewBox', vb))
 // mata, 4 do pavilhão, 5 luz do ouro, 6 morros, 7 pavilhão, 8 lampejo no ouro, 9 lago, 10 ondas no ouro, 11 margens.
 query.get('hide')?.split(',').forEach((k) => layers[0]?.children[Number(k)]?.setAttribute('display', 'none'))
 // layers: svgs inteiros a esconder, pela ordem (no Sagano: 0 céu, 1 terra, 2 a 4 rio, 5 o que se move, 6 frente, 7 clima;
-// no Kiyomizu-dera: 0 céu, 1 fundo e salão, 2 visitantes, 3 vale e cascata, 4 água e fila, 5 primeiro plano, 6 clima).
+// no Kiyomizu-dera: 0 céu, 1 céu da noite, 2 fundo e salão, 3 visitantes, 4 vale e cascata, 5 água e fila, 6 primeiro
+// plano, 7 clima, 8 tinta da noite, 9 luzes).
 query.get('layers')?.split(',').forEach((k) => layers[Number(k)]?.style.setProperty('display', 'none'))
 const t = query.get('t')
 if (t != null) document.getAnimations().forEach((a) => {

@@ -969,11 +969,13 @@ export function Sky({ s }: { s: Season }) {
       {s === 3 && <Winter />}
       <Horizon s={s} />
       <Rays s={s} />
-      {s < 2 && <Swallows />}
-      {s === 1 && <Martins />}
-      {s < 3 && <Heron />}
-      {s >= 2 && <Crows s={s} />}
-      <Kites />
+      <g className="place-day">
+        {s < 2 && <Swallows />}
+        {s === 1 && <Martins />}
+        {s < 3 && <Heron />}
+        {s >= 2 && <Crows s={s} />}
+        <Kites />
+      </g>
     </g>
   )
 }

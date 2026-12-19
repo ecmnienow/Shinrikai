@@ -687,8 +687,10 @@ function Spring() {
       {POLLEN.map((d, k) => (
         <path key={k} className="kz-weather-mote" d={d} fill="#F2E08A" style={{ animationDuration: `${11 + k * 4}s`, animationDelay: `${-k * 4}s` }} />
       ))}
-      {KUMABACHI_PATROLS.map((p, i) => <Patroller key={i} p={p} hover={0.5}><Kumabachi k={p.k} /></Patroller>)}
-      {SPRING_WANDERS.map((w, i) => <Wanderer key={i} w={w} />)}
+      <g className="place-day">
+        {KUMABACHI_PATROLS.map((p, i) => <Patroller key={i} p={p} hover={0.5}><Kumabachi k={p.k} /></Patroller>)}
+        {SPRING_WANDERS.map((w, i) => <Wanderer key={i} w={w} />)}
+      </g>
       {PETAL_FALLS.map((f, i) => (
         <Faller key={i} f={f}>
           <path d={petal([f.x, f.y], 5 + noise(i + 600) * 3.4)} fill={def.url('kz-weather-petal')} stroke="#E4B0C0" strokeWidth={0.3} />
@@ -856,13 +858,15 @@ function Summer() {
           {cloud.map((d, k) => <path key={k} className="kz-weather-midge" d={d} fill="#FFF6C8" opacity={0.85} style={{ animationDuration: `${0.5 + k * 0.23}s` }} />)}
         </g>
       ))}
-      {SUMMER_PATROLS.map(([p, kind], i) => <Patroller key={i} p={p}><Dragonfly kind={kind} k={p.k} /></Patroller>)}
-      {SUMMER_WANDERS.map((w, i) => <Wanderer key={i} w={w} />)}
-      {CICADAS.map(([d, kind, k], i) => (
-        <g key={i} className="kz-weather-dash" style={dashStyle(d)}>
-          <Cicada kind={kind} k={k} />
-        </g>
-      ))}
+      <g className="place-day">
+        {SUMMER_PATROLS.map(([p, kind], i) => <Patroller key={i} p={p}><Dragonfly kind={kind} k={p.k} /></Patroller>)}
+        {SUMMER_WANDERS.map((w, i) => <Wanderer key={i} w={w} />)}
+        {CICADAS.map(([d, kind, k], i) => (
+          <g key={i} className="kz-weather-dash" style={dashStyle(d)}>
+            <Cicada kind={kind} k={k} />
+          </g>
+        ))}
+      </g>
     </g>
   )
 }
@@ -1009,8 +1013,10 @@ function Autumn() {
           <path d={d} fill={color} opacity={0.82} />
         </Sheet>
       ))}
-      {AKA_PATROLS.map((p, i) => <Patroller key={i} p={p}><Dragonfly kind={AKA} k={p.k} /></Patroller>)}
-      {AUTUMN_WANDERS.map((w, i) => <Wanderer key={i} w={w} />)}
+      <g className="place-day">
+        {AKA_PATROLS.map((p, i) => <Patroller key={i} p={p}><Dragonfly kind={AKA} k={p.k} /></Patroller>)}
+        {AUTUMN_WANDERS.map((w, i) => <Wanderer key={i} w={w} />)}
+      </g>
       {GINKGO_FALLS.map((f, i) => {
         const leaf = ginkgo([f.x, f.y], 6 + noise(i + 2460) * 3)
         const color = GINKGO_COLORS[i % GINKGO_COLORS.length]
@@ -1193,7 +1199,7 @@ export function Weather({ s, prev }: { s: Season; prev: Season | null }) {
   const leaving = prev ?? (last.current === s ? null : last.current)
   return (
     <g className="kz-weather" pointerEvents="none">
-      <Light s={s} />
+      <g className="place-day"><Light s={s} /></g>
       {(leaving == null || leaving === s ? [s] : [leaving, s]).map((k) => <Layer key={k} k={k} shown={k === s} fade={born.current} />)}
       <Vignette s={s} />
     </g>

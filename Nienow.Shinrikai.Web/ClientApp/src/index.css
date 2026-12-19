@@ -6110,9 +6110,27 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
 [data-baked] { display: none; }
 .place-leaving { position: absolute; inset: 0; pointer-events: none; will-change: opacity; animation: place-leaving 4s ease forwards; }
 @keyframes place-leaving { to { opacity: 0; } }
-.kinkakuji { position: relative; }
+/*
+ * Noite dos lugares (places/night.tsx, useSeason): as camadas place-night acendem quando a raiz ganha night e somem com
+ * a troca de estação, em FADE_MS; as luzes vêm depois do escuro. O que é do dia (place-day: gente, aves, insetos, o sol
+ * no ar, o trem) apaga e deixa de ser pintado, e só volta com a manhã já clara; nas cópias paradas que saem não volta,
+ * senão reapareceria por cima da estação nova.
+ */
+.place-night { opacity: 0; visibility: hidden; transition: opacity 4s ease, visibility 0s 4s; }
+.place-night-tint { mix-blend-mode: multiply; }
+.night > .place-night { opacity: 1; visibility: visible; transition: opacity 5s ease; }
+.night > .place-night-lights { transition: opacity 3s ease 2s; }
+.place-day { transition: opacity 2s ease 2s, visibility 0s; }
+.night .place-day, .place-leaving .place-day, .place-leaving.place-day { opacity: 0; visibility: hidden; transition: opacity 3s ease, visibility 0s 3s; }
+.place-leaving .place-day, .place-leaving.place-day { transition: none; }
+.place-night-twinkle { animation: place-night-twinkle 4s ease-in-out infinite alternate; }
+@keyframes place-night-twinkle { from { opacity: 1; } to { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .place-night-twinkle { animation: none; }
+}
+.kinkakuji { position: relative; isolation: isolate; }
 .kinkakuji svg { display: block; width: 100%; height: auto; }
-.kinkakuji-weather { position: absolute; inset: 0; pointer-events: none; }
+.kinkakuji-layer { position: absolute; inset: 0; pointer-events: none; }
 .kinkakuji-weather * { transition: fill 4s ease, stroke 4s ease, opacity 4s ease, stop-color 4s ease, stop-opacity 4s ease; }
 /* Ouro do pavilhão na água: as cristas acesas piscam fora de passo e escorregam com a onda; as cintilas abrem e fecham. */
 .kk-gold-glint { animation: kk-gold-glint 3.6s ease-in-out infinite; }
@@ -6130,7 +6148,7 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
  * meio (guarda-corpo, copas do vale e a clareira da cascata), a água e a fila da cascata, o primeiro plano e o clima,
  * cada um no seu plano do compositor. As pessoas nunca são congeladas na troca de estação: as roupas mudam por transição.
  */
-.kiyomizu { position: relative; }
+.kiyomizu { position: relative; isolation: isolate; }
 .kiyomizu svg { display: block; width: 100%; height: auto; will-change: transform; }
 .kiyomizu-layer { position: absolute; inset: 0; pointer-events: none; }
 .kiyomizu-moving *, .kiyomizu-weather * { transition: fill 4s ease, stroke 4s ease, opacity 4s ease, stop-color 4s ease, stop-opacity 4s ease; }
@@ -6714,7 +6732,7 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
  * Sagano Torokko: o céu embaixo e, por cima, a terra, o rio, o que se move (trem e barcos, nunca congelados), a frente e
  * o clima, cada um no seu plano do compositor, para o que anima num não repintar a garganta pesada da terra.
  */
-.sagano { position: relative; }
+.sagano { position: relative; isolation: isolate; }
 .sagano svg { display: block; width: 100%; height: auto; will-change: transform; }
 .sagano-layer { position: absolute; inset: 0; pointer-events: none; }
 .sagano-moving *, .sagano-weather * { transition: fill 4s ease, stroke 4s ease, opacity 4s ease, stop-color 4s ease, stop-opacity 4s ease; }

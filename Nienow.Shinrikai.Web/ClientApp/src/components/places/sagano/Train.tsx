@@ -22,7 +22,7 @@ import { FLIP, H, on, RAIL, RIVER_D, SNOW, SNOW_SHADE, TRAIN, TRAIN_CLIP, TRAIN_
  * o resto da volta ele passa escondido. Freio e arrancada são de aceleração constante (o cubic-bezier do CSS é a parábola
  * exata), então a velocidade não salta em nenhuma emenda. Sai uns 70 px/s, os 25 km/h do trem na escala M.
  */
-export const TRAIN_KEYS = [0.29, 0.44, 0.59, 0.72, 0.94]
+const TRAIN_KEYS = [0.29, 0.44, 0.59, 0.72, 0.94]
 const [T1, T2, T3, T4, T5] = TRAIN_KEYS.map((k) => k * TRAIN_LOOP_S)
 const X0 = TRAIN_CLIP.x0
 const X5 = TRAIN_CLIP.x1 + TRAIN_LENGTH
