@@ -246,7 +246,7 @@ export const UPPER: Shape = {
     [[294, 101], [293, 96], [288, 92]],
   ],
 }
-const JAW: Shape = {
+export const JAW: Shape = {
   start: [153, 117],
   segs: [
     [[184, 120], [222, 121], [256, 120]],
@@ -276,10 +276,10 @@ const MOUTH = 'M150 112.5 C184 115.5 222 115.5 256 115.5 C270 115.5 282 112.5 29
 
 // Cauda: da garupa cai até o meio, perto do chão, e a ponta sobe de novo até a lâmina.
 const TAIL_SPINE: Pt[] = [[516, 192], [580, 288], [662, 286], [690, 190]]
-const tailHalf = (t: number) => 29 * Math.pow(1 - t, 0.75) + 2
+export const tailHalf = (t: number) => 29 * Math.pow(1 - t, 0.75) + 2
 // Lâmina da ponta da cauda, apontando para +x no sistema local, com farpas para trás e nervuras.
-const SPADE = 'M-3 -3.5 C4 -6 10 -13 14 -15 C15 -8 20 -3 28 0 C20 3 15 8 14 15 C10 13 4 6 -3 3.5Z'
-const SPADE_RIBS = 'M0 0 L25 0 M5 -1.5 Q10 -6 13 -12 M5 1.5 Q10 6 13 12'
+export const SPADE = 'M-3 -3.5 C4 -6 10 -13 14 -15 C15 -8 20 -3 28 0 C20 3 15 8 14 15 C10 13 4 6 -3 3.5Z'
+export const SPADE_RIBS = 'M0 0 L25 0 M5 -1.5 Q10 -6 13 -12 M5 1.5 Q10 6 13 12'
 
 const TORSO_SCALES = scaleField(328, 142, 552, 256, 9, (x, y) => (x < 350 ? 75 : clamp((y - 165) / 80) * 55), 1)
 const NECK_SCALES = scaleField(250, 84, 384, 240, 7, (_, y) => 28 + clamp((y - 100) / 120) * 30, 2)
@@ -312,7 +312,7 @@ const TORSO_DOWN_FIELD = scaleField(340, 212, 545, 258, 5, () => 0, 77, true)
  * Placas do ventre de escamas na faixa do emplumado: as placas atravessam a mesma faixa do peito até a anca, cada
  * emenda na perpendicular dela, com o brilho logo abaixo da borda de fora de cada placa.
  */
-const BELLY_PLATES = (() => {
+export const BELLY_PLATES = (() => {
   const cut = DOWN_ALONG.map(([e, t], k): [Pt, Pt] => [e(t, 0.4), e(t, -downDepth(k / (DOWN_ALONG.length - 1)))])
   return {
     band: TORSO_DOWN,
@@ -323,8 +323,8 @@ const BELLY_PLATES = (() => {
     }).join(''),
   }
 })()
-const THROAT_PLATES = join(plates(edgeOf(neck(3), 1), 9, () => 10), plates(edgeOf(neck(4), 1), 3, () => 10))
-const CHIN_PLATES = plates(edgeOf(curveOf(JAW, 3), -1), 7, () => 5)
+export const THROAT_PLATES = join(plates(edgeOf(neck(3), 1), 9, () => 10), plates(edgeOf(neck(4), 1), 3, () => 10))
+export const CHIN_PLATES = plates(edgeOf(curveOf(JAW, 3), -1), 7, () => 5)
 // Brilho no alto do dorso, um pouco para dentro da borda.
 const BACK_RIM = (() => {
   const pts = [...samples(10).map((t) => edgeOf(torso(0), -1)(t, -3)), ...samples(10).slice(1).map((t) => edgeOf(torso(1), -1)(t, -3))]
@@ -346,7 +346,7 @@ const LOWER_FANGS = LOWER_TEETH.map(([x, h]) => [x, Math.min(120.5, 117.4 + (x -
 
 // Baforada: a cada FIRE_EVERY[s] segundos (0: nunca) a boca abre e a labareda sai por cerca de um segundo. Cada vez
 // mais rara conforme apanha; da penúltima faixa em diante, nada.
-const FIRE_EVERY = [5, 8, 12, 0, 0]
+export const FIRE_EVERY = [5, 8, 12, 0, 0]
 // Instantes (s) de um ciclo de period segundos como keyTimes do SMIL.
 const beats = (period: number, marks: number[]) => [0, ...marks, period].map((t) => (t / period).toFixed(3)).join(';')
 
@@ -1054,7 +1054,7 @@ const lipOf = ([a, c, b]: Pt[], w: number) => {
   return { upper: `M${pt(a)}Q${pt(off(c, n, 2 * w))} ${pt(b)}`, lower: `M${pt(a)}Q${pt(off(c, n, -2 * w))} ${pt(b)}`, lens: `M${pt(a)}Q${pt(off(c, n, 2 * w))} ${pt(b)}Q${pt(off(c, n, -2 * w))} ${pt(a)}Z` }
 }
 
-function Wounds({ s }: { s: number }) {
+export function Wounds({ s }: { s: number }) {
   const def = useDef()
   const open = GASHES.map((g, k) => ({ g, w: GASH_W[s][k] })).filter(({ w }) => w > 0)
   // A 75% ainda são só as três garradas, riscadas.

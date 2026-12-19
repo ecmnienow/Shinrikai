@@ -418,6 +418,14 @@ details { margin-top: 0.75rem; }
 .barrow-sleep .barrow-flare { animation: barrow-flare 0.6s ease-in 0.9s reverse backwards; }
 .barrow-sleep .dragon-lid { animation: barrow-lid 0.5s ease-in 1.2s reverse backwards; }
 @keyframes barrow-in { from { opacity: 0; } }
+/* O bufo do carvalho morto levanta voo assim que o chão treme, e volta a pousar quando o dragão dorme de novo. */
+.barrow-wake .barrow-owl { animation: barrow-owl 0.9s ease-in 0.4s forwards; }
+.barrow-sleep .barrow-owl { animation: barrow-owl 1s ease-out 0.6s reverse backwards; }
+/* As moedas soltas pulam no ouro com o tremor do chão, cada uma no seu atraso (inline). */
+.barrow-hop { transform-box: fill-box; transform-origin: 50% 100%; }
+.barrow-wake .barrow-hop { animation: barrow-hop 0.4s ease-out 2 both; }
+@keyframes barrow-hop { 45% { translate: 0 -9px; rotate: 40deg; } }
+@keyframes barrow-owl { 30% { translate: -6px -8px; scale: 1.1; } to { translate: 70px -90px; scale: 0.5; opacity: 0; } }
 /* Gautlândia (Geatland): o fogo pega e cresce da base, brilho e buracos no colmo acendem devagar, a fumaça cresce, o
    colmo escurece, o teto em chamas desaba na ruína (a posição final, sumido, fica fora da animação) e o céu muda aos
    poucos de faixa a faixa. Ao acordar do túmulo, tudo isso espera o túmulo começar a se apagar. */
@@ -439,6 +447,33 @@ details { margin-top: 0.75rem; }
    cabeça e as asas baixam devagar. O cenário (svg interno) tem as transições dele. */
 .barrow-lair svg.dragon > g path { transition: fill 1.6s ease-in-out, stroke 1.6s ease-in-out; }
 .barrow-lair .dragon-head, .barrow-lair .dragon-wing { transition: transform 1.4s ease-in-out; }
+/* Detalhes do dragão vermelho (RedDragon): a brasa pulsando entre as placas, o brilho do ouro, o veneno pingando das
+   presas, o ar quente da narina, as peças que caem girando a cada golpe com o pó de ouro, as brasas da baforada na
+   urze, o fogo pingando da ferida do Wiglaf e a fumaça das brasas apagando na derrota. Só opacidade e transformações. */
+.red-furnace { animation: red-furnace 2.8s ease-in-out infinite; }
+@keyframes red-furnace { 50% { opacity: 0.45; } }
+.red-glint { transform-box: fill-box; transform-origin: center; opacity: 0; animation: red-glint 3.4s ease-in-out var(--d) infinite; }
+@keyframes red-glint { 0%, 70%, 100% { opacity: 0; scale: 0.2; } 82% { opacity: 1; scale: 1; } }
+.red-drip { opacity: 0; animation: red-drip var(--t) ease-in var(--d) infinite; }
+@keyframes red-drip { 0% { translate: 0 0; opacity: 1; } 55% { translate: 0 1px; opacity: 1; } 100% { translate: 0 var(--dy); opacity: 0; } }
+.red-shimmer { opacity: 0; animation: red-shimmer 1.6s ease-out var(--d) infinite; }
+@keyframes red-shimmer { 0% { translate: 0 2px; opacity: 0; } 40% { opacity: 0.5; } 100% { translate: -2px -7px; opacity: 0; } }
+.red-shed { transform-box: fill-box; transform-origin: center; animation: red-shed 0.9s cubic-bezier(0.45, 0, 1, 1) forwards; }
+@keyframes red-shed { 85% { opacity: 1; } 100% { translate: var(--dx) var(--dy); rotate: var(--spin); opacity: 0; } }
+.red-dust { opacity: 0; animation: red-dust 0.8s ease-out; }
+@keyframes red-dust { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.red-cinder { opacity: 0; animation: red-cinder 2.2s ease-out backwards; }
+@keyframes red-cinder { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+.red-fall { opacity: 0; animation: red-fall 3s ease-in infinite; }
+@keyframes red-fall { 0% { translate: 0 0; opacity: 1; } 25% { translate: 0 var(--dy); opacity: 1; } 32%, 100% { translate: 0 var(--dy); opacity: 0; } }
+.red-spark { opacity: 0; animation: red-spark 2.4s ease-out infinite; }
+@keyframes red-spark { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.red-sway { animation: red-sway 2.6s ease-in-out infinite; }
+@keyframes red-sway { 50% { rotate: 7deg; } }
+.red-flash { transform-box: fill-box; transform-origin: center; opacity: 0; animation: red-flash 0.7s ease-out; }
+@keyframes red-flash { 0% { opacity: 1; scale: 0.3; } 100% { opacity: 0; scale: 2.2; } }
+.red-wisp { transform-box: fill-box; transform-origin: center; opacity: 0; animation: red-wisp 4s ease-out infinite; }
+@keyframes red-wisp { 0% { translate: 0 0; scale: 0.5; opacity: 0; } 20% { opacity: 0.6; } 100% { translate: var(--dx) var(--dy); scale: 2.4; opacity: 0; } }
 /* Isca do dracolich: o Dragon parado, descido 190 de 330 sob a linha d'água (WATERLINE, 300) e recortado nela. Ao
    sair da isca (rise, 2,4 s = RISE_MS no Dracolich) os corvos voam, o morto afunda, o veneno espirra e o corpo sobe;
    curado de volta (sink), afunda e a isca reaparece. */
