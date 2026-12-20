@@ -9,6 +9,9 @@ WORKDIR /src/Nienow.Shinrikai.Web/ClientApp
 COPY Nienow.Shinrikai.Web/ClientApp/package.json Nienow.Shinrikai.Web/ClientApp/package-lock.json ./
 RUN npm ci
 COPY Nienow.Shinrikai.Web/ClientApp/ ./
+# O Node limita o heap a ~1/4 da memória da VM (~1 GB com o WSL em 2 GB), e o build das criaturas e
+# lugares em SVG passa disso.
+ENV NODE_OPTIONS=--max-old-space-size=1536
 RUN npm run build
 
 # 2. Publicação do host .NET, reaproveitando o wwwroot do estágio anterior (sem rodar o npm de novo).
