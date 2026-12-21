@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { add, angleOf, ik, noise, num, samples, STILL, wrap, type Pt } from '../battle/art'
 import { stageOf, type DragonEvent } from './Dragon'
-import { Colony } from '../scenes/Colony'
+import { Colony, Passersby } from '../scenes/Colony'
 
 /*
  * Hitotsume, o mecha de infantaria do inimigo (lenda e batalha em lore.ts): um ashigaru de aço feito em série, de
@@ -2032,39 +2032,56 @@ const Shichirin = () => (
   </g>
 )
 
-function Scaffold({ ground, sealed }: { ground: number; sealed: boolean }) {
+// Varas, travessas e tábuas do andaime em pé, no lugar em que encosta na mochila (dentro do translate(-12 0)).
+const Frame = ({ ground }: { ground: number }) => (
+  <>
+    {POLES.map((x) => (
+      <g key={x}>
+        <path d={`M${x} ${ground}L${x + 1} -96`} stroke="#8A9A4A" strokeWidth={2.2} strokeLinecap="round" />
+        {/* Nós do bambu, a cada gomo da vara. */}
+        <path d={Array.from({ length: 9 }, (_, i) => `M${num(x - 1.1 + i * 0.12)} ${num(ground - 8 - i * 18)}h2.2`).join('')} stroke="#5A6A2A" strokeWidth={0.6} />
+        <path d={`M${x - 0.5} ${ground}L${x + 0.5} -96`} stroke="#C8D88A" strokeWidth={0.4} strokeOpacity={0.6} />
+      </g>
+    ))}
+    {LEDGERS.map((y) => (
+      <g key={y}>
+        <path d={`M38 ${y}L80 ${y - 1}`} stroke="#8A9A4A" strokeWidth={1.8} strokeLinecap="round" />
+        {/* Amarras de shuro-nawa, a corda preta de fibra de palmeira, em cruz em cada encontro. */}
+        {POLES.map((x) => <path key={x} d={`M${x - 1.6} ${y - 1.6}l3.2 3.2M${x + 1.6} ${y - 1.6}l-3.2 3.2`} stroke="#14100C" strokeWidth={0.8} />)}
+      </g>
+    ))}
+    {/* Travessas em X, que seguram o andaime contra o vento do giro. */}
+    <path d={`M44 ${ground}L73 -14M44 -14L73 ${ground}`} stroke="#7A8A3A" strokeWidth={1.2} />
+    {[-14, -52].map((y) => <P key={y} d={`M36 ${y - 2.4}L82 ${y - 3.4}L82 ${y - 1}L36 ${y}Z`} fill="#8A6A3A" sw={0.4} />)}
+  </>
+)
+
+function Scaffold({ ground, sealed, waking }: { ground: number; sealed: boolean; waking: boolean }) {
   if (!sealed) {
     return (
       <g>
-        {/* Varas caídas, cruzadas no chão, e uma tábua solta. */}
-        <path d={`M30 ${ground - 1}L130 ${ground - 6}M60 ${ground}L150 ${ground - 2}M84 ${ground - 1}L118 ${ground - 12}`} stroke="#8A9A4A" strokeWidth={2} strokeLinecap="round" />
-        <path d={`M30 ${ground - 1}L130 ${ground - 6}M60 ${ground}L150 ${ground - 2}`} stroke="#B8C87A" strokeWidth={0.5} strokeDasharray="0.6 14" />
-        <P d={`M70 ${ground - 2}L100 ${ground - 4}L100 ${ground - 2}L70 ${ground}Z`} fill="#8A6A3A" sw={0.4} />
-        <circle cx={92} cy={ground - 7} r={1.2} fill="#1A1612" />
+        {/* No tranco do despertar, o andaime balança, tomba para trás em volta do pé da vara de lá e se desmancha na rua. */}
+        {waking && (
+          <g transform="translate(-12 0)">
+            <g className="hm-topple" style={{ transformOrigin: `72px ${ground}px` }}><Frame ground={ground} /></g>
+          </g>
+        )}
+        {/* Varas caídas, cruzadas no chão, e as tábuas soltas; ao cair, entram sob o pó do baque. */}
+        <g className={waking ? 'hm-pile' : undefined}>
+          <path d={`M58 ${ground - 1}L204 ${ground - 5}M64 ${ground}L192 ${ground - 2}M140 ${ground - 1}L170 ${ground - 12}`} stroke="#8A9A4A" strokeWidth={2} strokeLinecap="round" />
+          <path d={`M58 ${ground - 1}L204 ${ground - 5}M64 ${ground}L192 ${ground - 2}`} stroke="#B8C87A" strokeWidth={0.5} strokeDasharray="0.6 14" />
+          <P d={`M96 ${ground - 2}L128 ${ground - 4}L128 ${ground - 2}L96 ${ground}Z`} fill="#8A6A3A" sw={0.4} />
+          <P d={`M150 ${ground - 1}L178 ${ground - 3}L178 ${ground - 1}L150 ${ground + 1}Z`} fill="#7A5A2A" sw={0.4} />
+          <circle cx={152} cy={ground - 6} r={1.2} fill="#1A1612" />
+        </g>
+        {waking && [70, 100, 130, 160, 190].map((x, i) => <circle key={x} className="hm-pile-dust" cx={x} cy={ground - 4} r={6} fill="url(#hm-dust)" style={delay(i)} />)}
       </g>
     )
   }
   // Encostado na mochila: o maçarico do mecânico de cima toca a chapa do radiador.
   return (
     <g transform="translate(-12 0)">
-      {POLES.map((x) => (
-        <g key={x}>
-          <path d={`M${x} ${ground}L${x + 1} -96`} stroke="#8A9A4A" strokeWidth={2.2} strokeLinecap="round" />
-          {/* Nós do bambu, a cada gomo da vara. */}
-          <path d={Array.from({ length: 9 }, (_, i) => `M${num(x - 1.1 + i * 0.12)} ${num(ground - 8 - i * 18)}h2.2`).join('')} stroke="#5A6A2A" strokeWidth={0.6} />
-          <path d={`M${x - 0.5} ${ground}L${x + 0.5} -96`} stroke="#C8D88A" strokeWidth={0.4} strokeOpacity={0.6} />
-        </g>
-      ))}
-      {LEDGERS.map((y) => (
-        <g key={y}>
-          <path d={`M38 ${y}L80 ${y - 1}`} stroke="#8A9A4A" strokeWidth={1.8} strokeLinecap="round" />
-          {/* Amarras de shuro-nawa, a corda preta de fibra de palmeira, em cruz em cada encontro. */}
-          {POLES.map((x) => <path key={x} d={`M${x - 1.6} ${y - 1.6}l3.2 3.2M${x + 1.6} ${y - 1.6}l-3.2 3.2`} stroke="#14100C" strokeWidth={0.8} />)}
-        </g>
-      ))}
-      {/* Travessas em X, que seguram o andaime contra o vento do giro. */}
-      <path d={`M44 ${ground}L73 -14M44 -14L73 ${ground}`} stroke="#7A8A3A" strokeWidth={1.2} />
-      {[-14, -52].map((y) => <P key={y} d={`M36 ${y - 2.4}L82 ${y - 3.4}L82 ${y - 1}L36 ${y}Z`} fill="#8A6A3A" sw={0.4} />)}
+      <Frame ground={ground} />
       {/* Mecânico de máscara de solda, ajoelhado na tábua de cima, com o maçarico na mochila. */}
       <g transform="translate(52 -54) scale(0.9)">
         <Person suit="#3A5A7A" arm={110} fore={30}>
@@ -2768,6 +2785,11 @@ export function Hitotsume({ hp, max, event }: { hp: number; max: number; event: 
   // Pose da primeira pintura: a poeira só sobe quando ela muda.
   const first = useRef(name)
   const ground = GROUND - pose.hip[1]
+  const dock = GROUND - POSES.parked.hip[1]
+  // O andaime só volta a ficar de pé com a vida cheia: curado de 14 para 15, continua caído em vez de tombar de novo.
+  const [fell, setFell] = useState(!lure)
+  if (sealed && fell) setFell(false)
+  if (!lure && !fell) setFell(true)
   const knee = add(ik(pose.hip, pose.near.ankle, THIGH, SHIN, 1), [-pose.hip[0], -pose.hip[1]])
   const near = legJoints(pose.hip, pose.near)
   const far = legJoints(add(pose.hip, FAR_HIP), pose.far)
@@ -2798,6 +2820,9 @@ export function Hitotsume({ hp, max, event }: { hp: number; max: number; event: 
     </J>
   )
   const casings = lure ? 0 : Math.floor(Math.min(w, DMG.rifle) * 40)
+  // O que fica no chão dentro da junta do quadril: desfaz a altura dele com a mesma transição, para não subir nem afundar
+  // quando a pose muda.
+  const floor = (children: ReactNode) => <J at={[0, -pose.hip[1]]}>{children}</J>
   // O que o rádio diz: a derrota e o despertar valem mesmo sem golpe; o resto responde ao último evento.
   let say: string[] | null = null
   if (dead) say = RADIO.eject
@@ -2912,29 +2937,36 @@ export function Hitotsume({ hp, max, event }: { hp: number; max: number; event: 
         <ellipse {...shift(gait?.hip.map(([x]): Pt => [x, 0]))} className={gait ? 'hm-gait-t hm-shadow' : 'hm-shadow'} cx={pose.hip[0] + 2} cy={GROUND + 1} rx={dead ? 64 : 52} ry={4} fill="#000000" opacity={0.35} />
 
         <g ref={fx} className="hm-fx">
+          {/* O canteiro fica preso ao quadril estacionado, não à junta: na troca de pose, não sobe nem afunda com ele. */}
+          <g transform={`translate(${POSES.parked.hip.join(' ')})`}>
+            <Scaffold ground={dock} sealed={sealed} waking={lure && !sealed && !fell} />
+            <Crew ground={dock} sealed={sealed} waking={lure && !sealed} />
+            {lure && <Anzen ground={dock} fallen={!sealed} />}
+          </g>
           <J at={pose.hip}>
-            {!lure && s < 3 && <Footprints ground={ground} />}
-            {!lure && !dead && <Misses ground={ground} w={w} />}
             {!lure && !dead && <LockOn />}
-            {/* Luz do clarão da rajada, que pisca na rua molhada embaixo do cano. */}
-            {!axe && !lure && <ellipse className="hm-flashlight" cx={-96} cy={ground + 1} rx={36} ry={3} fill="#FFB050" fillOpacity={0.3} />}
-            {/* Sopro da rajada no chão embaixo da boca do cano, que levanta a poeira da rua. */}
-            {!axe && !lure && (
-              <g className="hm-blast" transform={`translate(-96 ${ground})`}>
-                {[-8, 0, 8].map((x, i) => <circle key={x} cx={x} cy={-3} r={5} fill="url(#hm-dust)" style={delay(i)} />)}
-              </g>
+            {floor(
+              <>
+                {!lure && s < 3 && <Footprints ground={GROUND} />}
+                {!lure && !dead && <Misses ground={GROUND} w={w} />}
+                {/* Luz do clarão da rajada, que pisca na rua molhada embaixo do cano. */}
+                {!axe && !lure && <ellipse className="hm-flashlight" cx={-96} cy={GROUND + 1} rx={36} ry={3} fill="#FFB050" fillOpacity={0.3} />}
+                {/* Sopro da rajada no chão embaixo da boca do cano, que levanta a poeira da rua. */}
+                {!axe && !lure && (
+                  <g className="hm-blast" transform={`translate(-96 ${GROUND})`}>
+                    {[-8, 0, 8].map((x, i) => <circle key={x} cx={x} cy={-3} r={5} fill="url(#hm-dust)" style={delay(i)} />)}
+                  </g>
+                )}
+                {/* Pó que o coice da rajada levanta embaixo de cada pé fincado no asfalto. */}
+                {!axe && !lure && !dead && [pose.near.ankle, pose.far.ankle].map(([x], i) => (
+                  <g key={i} className="hm-kick" transform={`translate(${num(x - pose.hip[0])} ${GROUND})`}>
+                    <circle cx={-6} cy={-2} r={3} fill="url(#hm-dust)" />
+                    <circle cx={6} cy={-2} r={3} fill="url(#hm-dust)" />
+                  </g>
+                ))}
+              </>,
             )}
-            {/* Pó que o coice da rajada levanta embaixo de cada pé fincado no asfalto. */}
-            {!axe && !lure && !dead && [pose.near.ankle, pose.far.ankle].map(([x], i) => (
-              <g key={i} className="hm-kick" transform={`translate(${num(x - pose.hip[0])} ${ground})`}>
-                <circle cx={-6} cy={-2} r={3} fill="url(#hm-dust)" />
-                <circle cx={6} cy={-2} r={3} fill="url(#hm-dust)" />
-              </g>
-            ))}
-            <Scaffold ground={ground} sealed={sealed} />
-            <Crew ground={ground} sealed={sealed} waking={lure && !sealed} />
             {lure && !sealed && <DustFall />}
-            {lure && <Anzen ground={ground} fallen={!sealed} />}
             <g {...shift(gait?.hip)}>
               {torso(
                 <>
@@ -3019,50 +3051,55 @@ export function Hitotsume({ hp, max, event }: { hp: number; max: number; event: 
                 </>,
               )}
             </g>
-            {/* Pó que cada pé levanta ao assentar no asfalto, no ponto e no instante do ciclo em que pisa. */}
-            {gait && PLANTS.map(([k, foot, at]) => {
-              const x = (foot ? pose.far.ankle : pose.near.ankle)[0] + GAIT[k][foot ? 2 : 1][0] * stride - pose.hip[0]
-              return (
-                <g key={at} className="hm-plant" transform={`translate(${num(x)} ${ground})`} style={{ '--at': at } as CSSProperties}>
-                  <circle cx={-10} cy={-2} r={3.4} fill="url(#hm-dust)" />
-                  <circle cx={8} cy={-2} r={3} fill="url(#hm-dust)" />
-                </g>
-              )
-            })}
-            {/* Óleo da junta do joelho de cá, que pinga desde a placa da coxa caída e empoça no chão. */}
-            {w >= DMG.thigh && (
-              <g>
-                <ellipse cx={knee[0] + 2} cy={ground} rx={6 + (w - DMG.thigh) * 30} ry={1.6} fill="#0A0A0C" opacity={0.85} />
-                {!dead && [0, 1, 2].map((i) => <circle key={i} className="hm-oil" cx={knee[0] + 2} cy={knee[1] + 6} r={0.9} fill="#14120E" style={{ ...delay(i / 3), '--fall': `${num(ground - knee[1] - 6)}px` } as CSSProperties} />)}
-              </g>
+            {floor(
+              <>
+                {/* Pó que cada pé levanta ao assentar no asfalto, no ponto e no instante do ciclo em que pisa. */}
+                {gait && PLANTS.map(([k, foot, at]) => {
+                  const x = (foot ? pose.far.ankle : pose.near.ankle)[0] + GAIT[k][foot ? 2 : 1][0] * stride - pose.hip[0]
+                  return (
+                    <g key={at} className="hm-plant" transform={`translate(${num(x)} ${GROUND})`} style={{ '--at': at } as CSSProperties}>
+                      <circle cx={-10} cy={-2} r={3.4} fill="url(#hm-dust)" />
+                      <circle cx={8} cy={-2} r={3} fill="url(#hm-dust)" />
+                    </g>
+                  )
+                })}
+                {/* Poça do óleo que pinga da junta do joelho de cá desde que a placa da coxa caiu. */}
+                {w >= DMG.thigh && <ellipse cx={knee[0] + 2} cy={GROUND} rx={6 + (w - DMG.thigh) * 30} ry={1.6} fill="#0A0A0C" opacity={0.85} />}
+                {/* Cratera onde o joelho de cá bateu no chão, com os cacos de pedra em volta. */}
+                {!lure && s >= 3 && (
+                  <g>
+                    <ellipse cx={knee[0]} cy={GROUND + 0.5} rx={14} ry={2.2} fill="#08090B" opacity={0.8} />
+                    <path d={`M${num(knee[0] - 14)} ${GROUND}l-8 2l-5 -1M${num(knee[0] + 13)} ${GROUND}l7 2.4l6 -1.2M${num(knee[0] - 4)} ${GROUND + 1}l-3 4`} fill="none" stroke="#08090B" strokeWidth={0.8} />
+                    {[-18, -11, 12, 19].map((dx) => <path key={dx} d={`M${num(knee[0] + dx)} ${GROUND - 1}l2 -1.6l2 1.2l-1 1.4Z`} fill="#3A3C42" />)}
+                  </g>
+                )}
+                {/* Rachaduras no asfalto sob os pés plantados. */}
+                {!lure && !dead && s < 3 && [pose.near.ankle[0], pose.far.ankle[0] + 4].map((x) => (
+                  <path key={x} d={`M${num(x - pose.hip[0] - 22)} ${GROUND}l6 1.6l5 -1l7 2.4M${num(x - pose.hip[0] + 6)} ${GROUND}l5 2l6 -0.6l4 1.8`} fill="none" stroke="#08090B" strokeWidth={0.8} />
+                ))}
+                {/* Mancando, a perna de cá arrasta: o risco claro no asfalto atrás da bota e as faíscas da ponta do pé. */}
+                {!lure && s === 2 && (
+                  <g>
+                    <path d={`M${num(pose.near.ankle[0] - pose.hip[0] + 4)} ${GROUND + 0.6}l46 1.2`} stroke="#8A8E96" strokeWidth={0.8} strokeOpacity={0.6} />
+                    <g className="hm-drag" transform={`translate(${num(pose.near.ankle[0] - pose.hip[0] - 30)} ${GROUND})`}>
+                      {[200, 230, 260].map((a, i) => <path key={a} d={`M0 0L${num(Math.cos((a * Math.PI) / 180) * 6)} ${num(Math.sin((a * Math.PI) / 180) * 6)}`} stroke="#FFE6A0" strokeWidth={0.6} strokeLinecap="round" style={delay(i)} />)}
+                    </g>
+                  </g>
+                )}
+                {/* Poeira que sobe a cada mudança de pose (levantar, ajoelhar, desabar). */}
+                {name !== first.current && (
+                  <g key={name} className="hm-dust">
+                    {samples(9).map((u, i) => <circle key={i} cx={num(-60 + u * 120)} cy={GROUND - 3} r={5 + noise(i + 900) * 5} fill="url(#hm-dust)" style={{ ...delay(i), '--dx': `${num((u - 0.5) * 40)}px` } as CSSProperties} />)}
+                  </g>
+                )}
+                {/* Reflexo vermelho do olho na pedra molhada diante dos pés. */}
+                <Puddle ground={GROUND} on={!sealed && !dead} dead={dead} />
+                {w >= DMG.hose && !dead && <ellipse className="hm-coolant" cx={-26} cy={GROUND + 1} rx={10} ry={1.2} fill="#5AB8C8" fillOpacity={0.35} />}
+                {!sealed && !dead && <ellipse className="hm-eye-glint" cx={-30} cy={GROUND + 1} rx={20} ry={1.6} fill="#FF2E3E" opacity={0.18} />}
+              </>,
             )}
-            {/* Cratera onde o joelho de cá bateu no chão, com os cacos de pedra em volta. */}
-            {!lure && s >= 3 && (
-              <g>
-                <ellipse cx={knee[0]} cy={ground + 0.5} rx={14} ry={2.2} fill="#08090B" opacity={0.8} />
-                <path d={`M${num(knee[0] - 14)} ${ground}l-8 2l-5 -1M${num(knee[0] + 13)} ${ground}l7 2.4l6 -1.2M${num(knee[0] - 4)} ${ground + 1}l-3 4`} fill="none" stroke="#08090B" strokeWidth={0.8} />
-                {[-18, -11, 12, 19].map((dx) => <path key={dx} d={`M${num(knee[0] + dx)} ${ground - 1}l2 -1.6l2 1.2l-1 1.4Z`} fill="#3A3C42" />)}
-              </g>
-            )}
-            {/* Rachaduras no asfalto sob os pés plantados. */}
-            {!lure && !dead && s < 3 && [pose.near.ankle[0], pose.far.ankle[0] + 4].map((x) => (
-              <path key={x} d={`M${num(x - pose.hip[0] - 22)} ${ground}l6 1.6l5 -1l7 2.4M${num(x - pose.hip[0] + 6)} ${ground}l5 2l6 -0.6l4 1.8`} fill="none" stroke="#08090B" strokeWidth={0.8} />
-            ))}
-            {/* Mancando, a perna de cá arrasta: o risco claro no asfalto atrás da bota e as faíscas da ponta do pé. */}
-            {!lure && s === 2 && (
-              <g>
-                <path d={`M${num(pose.near.ankle[0] - pose.hip[0] + 4)} ${ground + 0.6}l46 1.2`} stroke="#8A8E96" strokeWidth={0.8} strokeOpacity={0.6} />
-                <g className="hm-drag" transform={`translate(${num(pose.near.ankle[0] - pose.hip[0] - 30)} ${ground})`}>
-                  {[200, 230, 260].map((a, i) => <path key={a} d={`M0 0L${num(Math.cos((a * Math.PI) / 180) * 6)} ${num(Math.sin((a * Math.PI) / 180) * 6)}`} stroke="#FFE6A0" strokeWidth={0.6} strokeLinecap="round" style={delay(i)} />)}
-                </g>
-              </g>
-            )}
-            {/* Poeira que sobe a cada mudança de pose (levantar, ajoelhar, desabar). */}
-            {name !== first.current && (
-              <g key={name} className="hm-dust">
-                {samples(9).map((u, i) => <circle key={i} cx={num(-60 + u * 120)} cy={ground - 3} r={5 + noise(i + 900) * 5} fill="url(#hm-dust)" style={{ ...delay(i), '--dx': `${num((u - 0.5) * 40)}px` } as CSSProperties} />)}
-              </g>
-            )}
+            {/* Gotas de óleo que pingam do joelho de cá até a poça. */}
+            {w >= DMG.thigh && !dead && [0, 1, 2].map((i) => <circle key={i} className="hm-oil" cx={knee[0] + 2} cy={knee[1] + 6} r={0.9} fill="#14120E" style={{ ...delay(i / 3), '--fall': `${num(ground - knee[1] - 6)}px` } as CSSProperties} />)}
             {/* Estacionado, a escada de corda do piloto desce da escotilha até a rua; ao acordar, ela é recolhida. */}
             {sealed && (
               <g>
@@ -3078,10 +3115,6 @@ export function Hitotsume({ hp, max, event }: { hp: number; max: number; event: 
                 <path className="hm-ricochet" d="M-26 -58L40 -150" stroke="#FFE6A0" strokeWidth={0.8} strokeDasharray="10 200" />
               </g>
             )}
-            {/* Reflexo vermelho do olho na pedra molhada diante dos pés. */}
-            <Puddle ground={ground} on={!sealed && !dead} dead={dead} />
-            {w >= DMG.hose && !dead && <ellipse className="hm-coolant" cx={-26} cy={ground + 1} rx={10} ry={1.2} fill="#5AB8C8" fillOpacity={0.35} />}
-            {!sealed && !dead && <ellipse className="hm-eye-glint" cx={-30} cy={ground + 1} rx={20} ry={1.6} fill="#FF2E3E" opacity={0.18} />}
             {/* Facho do holofote da guarnição, que passa pelo corpo dele. */}
             {!lure && s >= 1 && s < 4 && <ellipse className="hm-spot" cx={0} cy={-50} rx={26} ry={34} fill="url(#hm-spot)" />}
             {/* Ao acordar, o vapor escapa do colar e das juntas antes de ele se levantar. */}
@@ -3118,6 +3151,7 @@ export function Hitotsume({ hp, max, event }: { hp: number; max: number; event: 
           </J>
         </g>
       </g>
+      <Passersby s={s} lure={lure} />
       {dead && <Ash />}
       {dead && <rect className="hm-whiteout" x={0} y={0} width={480} height={240} fill="#FFF4DC" />}
       {say && <CutIn key={`c-${event?.id}-${name}`} mood={MOOD.get(say) ?? 'hurt'} />}

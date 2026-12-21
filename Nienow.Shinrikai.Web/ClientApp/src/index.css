@@ -7358,3 +7358,13 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
 .fl-train-wheel { animation-play-state: var(--wheel, paused); }
 @keyframes fl-train-wheel { to { transform: rotate(-360deg); } }
 @media (prefers-reduced-motion: reduce) { .fl-train-spark, .fl-train-wheel { animation: none; } }
+/* Andaime do Hitotsume: treme no tranco do despertar e tomba acelerando; no baque, dá lugar às varas espalhadas sob o pó. */
+.hm-topple { animation: hm-topple 1.8s ease-in-out both; }
+@keyframes hm-topple {
+  0% { rotate: 0deg; } 12% { rotate: -2deg; } 24% { rotate: 2.4deg; } 34% { rotate: -0.6deg; animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  88% { rotate: 84deg; opacity: 1; } 100% { rotate: 86deg; opacity: 0; }
+}
+.hm-pile { animation: hm-pile 1.8s both; }
+@keyframes hm-pile { 0%, 86% { opacity: 0; } 100% { opacity: 1; } }
+.hm-pile-dust { opacity: 0; transform-box: fill-box; transform-origin: center; animation: hm-pile-dust 1.6s ease-out calc(1.5s + var(--i) * 0.06s) forwards; }
+@keyframes hm-pile-dust { from { opacity: 0.9; scale: 0.5; } to { opacity: 0; scale: 2.4; translate: 0 -6px; } }

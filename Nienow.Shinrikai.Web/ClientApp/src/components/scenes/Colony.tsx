@@ -111,13 +111,13 @@ const POLE_LEN = 128
 const WEAVE = Array.from({ length: 5 }, (_, i) => `M${-12 + i * 6} -9L${-9 + i * 6} 9M${-12 + i * 6} 9L${-9 + i * 6} -9`).join('') + 'M-15 -3H15M-14 3H14'
 
 // Quem foge: um de lanterna, uma de quimono com a trouxa, um menino, uma mãe com o bebê nas costas (onbu) e um velho de
-// bengala, mais devagar.
+// bengala, mais devagar. Em ordem de y, com a escala crescendo para a frente, para o mais perto passar por cima.
 const RUNNERS: { y: number; k: number; dur: number; coat: string; lantern?: boolean; bundle?: boolean; baby?: boolean; cane?: boolean }[] = [
-  { y: 222, k: 1.2, dur: 7, coat: '#3A2A4A', lantern: true },
-  { y: 226, k: 1.3, dur: 8.6, coat: '#6A2A2A', bundle: true },
-  { y: 220, k: 0.9, dur: 6.4, coat: '#2A3A4A' },
-  { y: 230, k: 1.35, dur: 9.4, coat: '#4A5A3A', baby: true },
-  { y: 218, k: 1.05, dur: 15, coat: '#3A3430', cane: true },
+  { y: 234, k: 1.25, dur: 6.4, coat: '#2A3A4A' },
+  { y: 235, k: 1.3, dur: 15, coat: '#3A3430', cane: true },
+  { y: 236.5, k: 1.35, dur: 7, coat: '#3A2A4A', lantern: true },
+  { y: 238, k: 1.42, dur: 8.6, coat: '#6A2A2A', bundle: true },
+  { y: 239.5, k: 1.5, dur: 9.4, coat: '#4A5A3A', baby: true },
 ]
 const FLAMES = (x: number, y: number, k: number) =>
   `M${x - 6 * k} ${y}Q${x - 7 * k} ${y - 10 * k} ${x - 2 * k} ${y - 14 * k}Q${x - 2 * k} ${y - 8 * k} ${x} ${y - 7 * k}Q${x + 1 * k} ${y - 16 * k} ${x + 5 * k} ${y - 20 * k}Q${x + 5 * k} ${y - 11 * k} ${x + 7 * k} ${y - 8 * k}Q${x + 9 * k} ${y - 4 * k} ${x + 7 * k} ${y}Z`
@@ -1249,6 +1249,36 @@ function TowerKeeper({ alarm }: { alarm: boolean }) {
 // Luzes de balizamento nas vigas das janelas, para as naves de serviço que passam por fora do vidro.
 const BEACONS = WINDOWS.flatMap(([a0, a1], k) => [48, 92, 185].map((r, j) => ({ p: at(r, (a0 + a1) / 2), i: k * 3 + j })))
 
+/**
+ * Quem passa no meio-fio de cá, desenhado por cima do mecha: o entregador na noite calma e, no alarme, os colonos fugindo
+ * para o abrigo para onde o guarda acena, na faixa mais perto da rua, onde nenhum pé, viatura ou destroço os cobre.
+ */
+export const Passersby = ({ s, lure }: { s: number; lure: boolean }) => (
+  <g>
+    {lure && <Demae />}
+    {!lure && s <= 2 && RUNNERS.map(({ y, k, dur, coat, lantern, bundle, baby, cane }, i) => (
+      <g key={i} className="colony-runner" style={{ ...delay(i), '--dur': `${dur}s` } as CSSProperties}>
+        <g transform={`translate(0 ${y}) scale(${k})`}>
+          <g className="colony-legs"><path d="M-1 -6L-4 0M1 -6L3 0" stroke="#14100C" strokeWidth={1.6} strokeLinecap="round" /></g>
+          <path d="M-3 -6L3 -6L2 -14L-2 -14Z" fill={coat} stroke="#0A0806" strokeWidth={0.4} />
+          <circle cx={-0.6} cy={-16} r={2} fill="#2A1E16" />
+          <path d="M-1 -12L-5 -9" stroke={coat} strokeWidth={1.4} strokeLinecap="round" />
+          {lantern && <ellipse cx={-6} cy={-8} rx={1.4} ry={2} fill="#FFB050" />}
+          {bundle && <path d="M1 -14L5 -13L5 -8L1 -9Z" fill="#6A5A3A" stroke="#0A0806" strokeWidth={0.3} />}
+          {baby && (
+            <g>
+              <path d="M1.6 -14.4Q5 -14 4.6 -9.6L2 -9Z" fill="#C8A86A" stroke="#0A0806" strokeWidth={0.3} />
+              <circle cx={3.4} cy={-15} r={1.3} fill="#2A1E16" />
+              <path d="M-2 -13.6L3 -9.6" stroke="#8A2A2A" strokeWidth={0.6} />
+            </g>
+          )}
+          {cane && <path d="M-4.6 -9L-6.4 0" stroke="#8A6A3A" strokeWidth={0.6} />}
+        </g>
+      </g>
+    ))}
+  </g>
+)
+
 export function Colony({ s, lure, sealed, w }: { s: number; lure: boolean; sealed: boolean; w: number }) {
   const alarm = !lure && s < 4
   const burning = (from: number) => !lure && w >= from
@@ -1720,28 +1750,6 @@ export function Colony({ s, lure, sealed, w }: { s: number; lure: boolean; seale
       <ellipse cx={120} cy={226} rx={34} ry={3} fill="#3A4050" opacity={0.6} />
       {!lure && w >= 0.25 && <ellipse className="colony-glow" cx={120} cy={226} rx={30} ry={2.4} fill="#FF8A2A" opacity={0.35} />}
 
-      {/* Colonos fugindo pela rua durante o alarme. */}
-      {alarm && s <= 2 && RUNNERS.map(({ y, k, dur, coat, lantern, bundle, baby, cane }, i) => (
-        <g key={i} className="colony-runner" style={{ ...delay(i), '--dur': `${dur}s` } as CSSProperties}>
-          <g transform={`translate(0 ${y}) scale(${k})`}>
-            <g className="colony-legs"><path d="M-1 -6L-4 0M1 -6L3 0" stroke="#14100C" strokeWidth={1.6} strokeLinecap="round" /></g>
-            <path d="M-3 -6L3 -6L2 -14L-2 -14Z" fill={coat} stroke="#0A0806" strokeWidth={0.4} />
-            <circle cx={-0.6} cy={-16} r={2} fill="#2A1E16" />
-            <path d="M-1 -12L-5 -9" stroke={coat} strokeWidth={1.4} strokeLinecap="round" />
-            {lantern && <ellipse cx={-6} cy={-8} rx={1.4} ry={2} fill="#FFB050" />}
-            {bundle && <path d="M1 -14L5 -13L5 -8L1 -9Z" fill="#6A5A3A" stroke="#0A0806" strokeWidth={0.3} />}
-            {baby && (
-              <g>
-                <path d="M1.6 -14.4Q5 -14 4.6 -9.6L2 -9Z" fill="#C8A86A" stroke="#0A0806" strokeWidth={0.3} />
-                <circle cx={3.4} cy={-15} r={1.3} fill="#2A1E16" />
-                <path d="M-2 -13.6L3 -9.6" stroke="#8A2A2A" strokeWidth={0.6} />
-              </g>
-            )}
-            {cane && <path d="M-4.6 -9L-6.4 0" stroke="#8A6A3A" strokeWidth={0.6} />}
-          </g>
-        </g>
-      ))}
-
       <g className="colony-mekago" style={{ transformOrigin: `${POLE_BASE[0]}px ${POLE_BASE[1]}px` }}>
         <path d={`M${POLE_BASE[0]} ${POLE_BASE[1]}L${POLE_BASE[0] - 4} ${POLE_BASE[1] - POLE_LEN}`} stroke="#7A8A4A" strokeWidth={2.4} strokeLinecap="round" />
         <path d={[0.2, 0.42, 0.64, 0.86].map((u) => `M${num(POLE_BASE[0] - 4 * u - 1.6)} ${num(POLE_BASE[1] - POLE_LEN * u)}h3.2`).join('')} stroke="#4A5A2A" strokeWidth={0.8} />
@@ -1795,7 +1803,6 @@ export function Colony({ s, lure, sealed, w }: { s: number; lure: boolean; seale
       {alarm && s >= 1 && <Officer />}
       {alarm && <Shiba alarm />}
       {alarm && s >= 1 && <KeiTruck />}
-      {lure && <Demae />}
       {/* De dia, o sol atravessa a névoa da mangueira e faz um arco-íris pequeno. */}
       {s === 4 && burning(0.45) && (
         <g className="colony-rainbow" fill="none" strokeWidth={0.9}>
