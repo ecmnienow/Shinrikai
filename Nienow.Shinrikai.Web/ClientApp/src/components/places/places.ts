@@ -1,10 +1,11 @@
 import type { ComponentType } from 'react'
+import { Fluelen } from './fluelen/Fluelen'
 import { Kinkakuji } from './kinkakuji/Kinkakuji'
 import { Kiyomizu } from './kiyomizu/Kiyomizu'
 import { Sagano } from './sagano/Sagano'
 import type { Season } from './season'
 
-export type Place = 'kinkakuji' | 'sagano' | 'kiyomizu'
+export type Place = 'kinkakuji' | 'sagano' | 'kiyomizu' | 'fluelen'
 
 /** Lugares da página Lugares: o desenho, que recebe a estação, e o texto do "?" (a história e a paisagem). */
 export const PLACES: Record<Place, { name: string; local: string; Art: ComponentType<{ season: Season }>; history: string; landscape: string }> = {
@@ -75,5 +76,29 @@ export const PLACES: Record<Place, { name: string; local: string; Art: Component
       'oeste, com o monte Atago. Atrás do salão fica a mata do monte Otowa. O vale embaixo do palco, o Kinunkei, ' +
       'é de bordos, e o recinto tem cerca de 1500 cerejeiras: as nuvens de flores da primavera, o verde fundo do ' +
       'verão, o mar vermelho e dourado do outono e, no inverno, a neve sobre o hinoki.',
+  },
+  fluelen: {
+    name: 'Flüelen',
+    local: 'Urnersee · Flüelen, Uri, Suíça',
+    Art: Fluelen,
+    history:
+      'Flüelen fica na ponta sul do lago dos Quatro Cantões, onde o caminho do Gotthard trocava o barco pela trilha da ' +
+      'montanha: durante séculos as mercadorias vinham de Lucerna pela água, eram descarregadas no porto de Flüelen e ' +
+      'seguiam por terra até o passo e a Itália. Em 1882 abriu a ferrovia do Gotthard, com o túnel de 15 km sob o ' +
+      'passo; a linha corre pela margem do Urnersee colada à água, em galerias e túneis cavados na rocha. Desde 2016 os ' +
+      'trens rápidos passam pelo túnel de base, de 57 km, e a linha velha ficou para os regionais e o Gotthard ' +
+      'Panorama Express, que junta o vapor de Lucerna a Flüelen e o trem de Flüelen ao Ticino.\n\n' +
+      'Os vapores de rodas do lago (Uri, de 1901, Unterwalden, Schiller, Gallia e Stadt Luzern) formam a maior frota ' +
+      'de vapores de rodas em serviço na Suíça; o cais de Flüelen fica do outro lado da rua da estação. Foi no ' +
+      'Urnersee que a lenda pôs Guilherme Tell saltando do barco de Gessler, e é no prado do Rütli, na margem oeste, ' +
+      'que a tradição põe o juramento de 1291 que deu origem à Suíça.',
+    landscape:
+      'O Urnersee é o braço mais estreito do lago, encaixado entre paredões de calcário: a água é de um turquesa ' +
+      'leitoso, tingida pelo pó de rocha que o Reuss traz das montanhas. Do outro lado da água sobe o Gitschen, de ' +
+      '2513 m, uma pirâmide de rocha cinza com abetos, faias e lariços na base e pastagens de verão nas cristas; à ' +
+      'esquerda, a planície do delta do Reuss com Altdorf e, ao fundo, as montanhas do vale. O föhn, vento quente e ' +
+      'seco que desce dos Alpes, é famoso em Uri: limpa o céu, empilha nuvens lenticulares sobre os cumes e arranca ' +
+      'as folhas do outono. Na primavera os pomares florescem e ainda há neve no alto; no verão o lago se enche de ' +
+      'veleiros; no outono as faias e os lariços douram a encosta; no inverno a neve desce até a água.',
   },
 }

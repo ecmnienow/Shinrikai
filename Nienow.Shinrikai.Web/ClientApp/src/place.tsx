@@ -24,7 +24,8 @@ if (vb) layers.forEach((svg) => svg.setAttribute('viewBox', vb))
 query.get('hide')?.split(',').forEach((k) => layers[0]?.children[Number(k)]?.setAttribute('display', 'none'))
 // layers: svgs inteiros a esconder, pela ordem (no Sagano: 0 céu, 1 terra, 2 a 4 rio, 5 o que se move, 6 frente, 7 clima;
 // no Kiyomizu-dera: 0 céu, 1 céu da noite, 2 fundo e salão, 3 visitantes, 4 vale e cascata, 5 água e fila, 6 primeiro
-// plano, 7 clima, 8 tinta da noite, 9 luzes).
+// plano, 7 clima, 8 tinta da noite, 9 luzes; em Flüelen: 0 céu, 1 céu da noite, 2 terra, 3 vida do lago, 4 vapor, 5 bosque
+// do cais, 6 trem, 7 frente, 8 clima, 9 tinta da noite, 10 luzes).
 query.get('layers')?.split(',').forEach((k) => layers[Number(k)]?.style.setProperty('display', 'none'))
 const t = query.get('t')
 if (t != null) document.getAnimations().forEach((a) => {
