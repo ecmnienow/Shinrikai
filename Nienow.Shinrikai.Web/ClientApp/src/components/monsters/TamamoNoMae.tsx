@@ -233,8 +233,8 @@ export const LEFT_CUFF_MOUTH = 'M394.6 147.6L389.4 163'
 const LEFT_SLEEVE = 'M396 149C408 156 418 170 422 190C425 206 424 220 419 230C412 235 402 235 393.6 230.8C388 207 387 180 391 157Z'
 const LEFT_SLEEVE_MOUTH = 'M396 149L391 157C387 180 388 207 393.6 230.8'
 // Na sexta puxada ela se esconde atrás do leque: a manga larga escorrega e o antebraço aparece despido, na linha do
-// cotovelo ao pulso, até a mão no rosto. A máscara (a manga, que sobe junto) esconde a parte que fica dentro dela. Em repouso é só o pulso, que sai da manga sob a mão. Fica
-// por cima das mechas da frente, que senão o cobririam.
+// cotovelo ao pulso, até a mão no rosto. Vai por baixo da manga, que sobe junto e cobre a parte dentro dela. Em repouso é só o
+// pulso, que sai da manga sob a mão. Os dois ficam por cima das mechas da frente, que senão cruzariam o braço.
 const FOREARM = 'M363 188L364 186Q366 184 368 185L368 192Z'
 const FOREARM_RAISED = 'M350 199L361 135Q365 132 369 139L362 201Z'
 // Guizo dourado com borla, preso por dentro da bainha da manga e pendendo dela.
@@ -678,12 +678,6 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
           <clipPath id={def.id('tamamo-body-clip')}><path d={KARAGINU_BODY} /></clipPath>
           <clipPath id={def.id('tamamo-sleeve-clip')}><path d={sleeve} /></clipPath>
           <clipPath id={def.id('tamamo-swing-clip')}><path d={SWING_SLEEVE} /></clipPath>
-          {bare && (
-            <mask id={def.id('tamamo-arm-mask')} maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="330">
-              <rect width="680" height="330" fill="#FFFFFF" />
-              <g className="tamamo-sleeve-swing"><path d={SWING_SLEEVE} fill="#000000" /></g>
-            </mask>
-          )}
           <clipPath id={def.id('tamamo-far-clip')}><path d={FAR_SLEEVE} /></clipPath>
           <clipPath id={def.id('tamamo-face-clip')}><path d={FACE} /></clipPath>
           <clipPath id={def.id('tamamo-neckline-clip')}><path d={BELOW_NECKLINE} /></clipPath>
@@ -928,6 +922,13 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
                 {!bare && <Kasane d={SLEEVE_MOUTH} dx={2.6} dy={0} />}
                 <rect x="292" y="124" width="84" height="134" fill={def.url('tamamo-sleeve')} />
               </g>
+              {/* Mecha da frente caindo sobre o ombro. */}
+              <g filter={def.url('tamamo-layer-shadow')}>
+                <path d={FRONT_LOCKS} fill={def.url('tamamo-hair-grad')} />
+                <path d={FRONT_SHEEN} fill="none" stroke="#857A94" strokeWidth={0.65} opacity={0.65} />
+                <path d={STRAYS} fill="none" stroke={HAIR} strokeWidth={0.4} strokeLinecap="round" opacity={0.8} />
+              </g>
+              {bare && <path d={FOREARM} fill={skin} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.4} className="tamamo-forearm" style={{ '--rest': `path('${FOREARM}')`, '--up': `path('${FOREARM_RAISED}')` } as CSSProperties} />}
               {bare && (
                 <g className="tamamo-sleeve-swing">
                   <g className="tamamo-dangle"><Bell /></g>
@@ -939,14 +940,6 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
                   </g>
                 </g>
               )}
-
-              {/* Mecha da frente caindo sobre o ombro. */}
-              <g filter={def.url('tamamo-layer-shadow')}>
-                <path d={FRONT_LOCKS} fill={def.url('tamamo-hair-grad')} />
-                <path d={FRONT_SHEEN} fill="none" stroke="#857A94" strokeWidth={0.65} opacity={0.65} />
-                <path d={STRAYS} fill="none" stroke={HAIR} strokeWidth={0.4} strokeLinecap="round" opacity={0.8} />
-              </g>
-              {bare && <path d={FOREARM} mask={def.url('tamamo-arm-mask')} fill={skin} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.4} className="tamamo-forearm" style={{ '--rest': `path('${FOREARM}')`, '--up': `path('${FOREARM_RAISED}')` } as CSSProperties} />}
               {!bare && <Bell />}
               {bare && (
                 <g className="tamamo-collar tamamo-grip">
