@@ -1,0 +1,10 @@
+// Cores da Tamamo-no-Mae, compartilhadas pelas partes do desenho.
+export const HAIR = '#141117'
+export const EDGE = '#5E4A52'
+export const GOLD = '#D9AE4E'
+export const FUR = '#D9952F'
+// Jūnihitoe em kasane de ouro, oliva, lavanda e carmim, de fora para dentro: as bordas das camadas aparecem em faixas na
+// gola, nas mangas e na barra.
+export const KASANE = ['#D4A53A', '#6B7A2E', '#E9E2F2', '#C7B8DE', '#8E1B2A', '#F5EFE3']
+export const UCHIKI = '#A797C6'
+export const KARAGINU = '#9C1C2C'
