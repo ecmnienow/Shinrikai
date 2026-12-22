@@ -162,8 +162,15 @@ namespace Nienow.Shinrikai.Monitoring
                 SELECT COUNT(*) FROM RDB$RELATION_CONSTRAINTS C
                 JOIN RDB$INDEX_SEGMENTS S ON S.RDB$INDEX_NAME = C.RDB$INDEX_NAME
                 WHERE C.RDB$CONSTRAINT_NAME = 'UQ_VOC_MONITOR'", ct));
-            if (uniqueColumns == 2)
-                await _db.ExecuteAsync("ALTER TABLE VOC_MONITOR DROP CONSTRAINT UQ_VOC_MONITOR", ct);
+            // A chave única antiga (usuário, palavra) barra a linha por modalidade. O nome varia: UQ_VOC_MONITOR no
+            // schema.sql anterior, UNQ_VOC_MONITOR_1 no banco do original.
+            var oldKeys = await _db.QueryAsync(@"
+                SELECT TRIM(C.RDB$CONSTRAINT_NAME) AS NAME FROM RDB$RELATION_CONSTRAINTS C
+                JOIN RDB$INDEX_SEGMENTS S ON S.RDB$INDEX_NAME = C.RDB$INDEX_NAME
+                WHERE C.RDB$RELATION_NAME = 'VOC_MONITOR' AND C.RDB$CONSTRAINT_TYPE = 'UNIQUE'
+                GROUP BY C.RDB$CONSTRAINT_NAME HAVING COUNT(*) = 2", r => r.GetNullableString("NAME"), ct);
+            foreach (var key in oldKeys)
+                await _db.ExecuteAsync($"ALTER TABLE VOC_MONITOR DROP CONSTRAINT {key}", ct);
 
             if (await _db.ScalarAsync("SELECT FIRST 1 1 FROM VOC_MONITOR WHERE VMN_MODE IS NULL", ct) != null)
             {

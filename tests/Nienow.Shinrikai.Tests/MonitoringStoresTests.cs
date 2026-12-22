@@ -53,7 +53,8 @@ namespace Nienow.Shinrikai.Tests
             await _db.ExecuteAsync($"DELETE FROM VOC_MONITOR WHERE VMN_MODE <> '{MonitorTables.VocabularyModes[0]}'");
             await _db.ExecuteAsync("ALTER TABLE VOC_MONITOR DROP CONSTRAINT UQ_VOC_MONITOR");
             await _db.ExecuteAsync("ALTER TABLE VOC_MONITOR DROP VMN_MODE");
-            await _db.ExecuteAsync("ALTER TABLE VOC_MONITOR ADD CONSTRAINT UQ_VOC_MONITOR UNIQUE (VMN_USR_ID, VMN_VCB_ID)");
+            // Com o nome do banco do original, não o do schema.sql.
+            await _db.ExecuteAsync("ALTER TABLE VOC_MONITOR ADD CONSTRAINT UNQ_VOC_MONITOR_1 UNIQUE (VMN_USR_ID, VMN_VCB_ID)");
             await _db.ExecuteAsync(@"
                 INSERT INTO VOC_MONITOR (VMN_ID, VMN_USR_ID, VMN_VCB_ID, VMN_COUNTER, VMN_FAILS, VMN_SUCCESSES)
                 VALUES (GEN_ID(VOCMONITOR_ID_GEN, 1), @USR, 3, 7, 2, 5)", default, ("@USR", _user));
