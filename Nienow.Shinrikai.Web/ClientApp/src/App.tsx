@@ -62,7 +62,7 @@ function Header() {
       {user && (
         <nav className="menus" aria-label="Menu principal">
           <Dropdown label="Aluno" groups={STUDENT_MENU} />
-          {isEditor && <Dropdown label="Professor" groups={[TEACHER_MENU]} />}
+          {isEditor && <Dropdown label="Professor" groups={TEACHER_MENU} />}
           {isAdmin && <Dropdown label="Administrador" groups={[ADMIN_MENU]} />}
         </nav>
       )}
@@ -96,7 +96,7 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/perfil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
               {routes(STUDENT_MENU.flat())}
-              {routes(TEACHER_MENU, true)}
+              {routes(TEACHER_MENU.flat(), true)}
               {routes(ADMIN_MENU, false, true)}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

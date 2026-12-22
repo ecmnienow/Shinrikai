@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Nienow.DataBaseConn;
@@ -9,8 +10,11 @@ namespace Nienow.Shinrikai.Battle
     {
         Task<IReadOnlyList<TBattle>> ListAsync(CancellationToken ct = default);
         Task SaveAsync(TBattle battle, CancellationToken ct = default);
-        /// <summary>Cria BATTLES quando falta (a base original não tinha).</summary>
-        Task EnsureTableAsync(CancellationToken ct = default);
+        Task<IReadOnlyList<TCreature>> ListCreaturesAsync(CancellationToken ct = default);
+        Task SaveForTeachersAsync(string creature, bool enabled, CancellationToken ct = default);
+        Task SaveOrderAsync(IReadOnlyList<string> creatures, CancellationToken ct = default);
+        /// <summary>Cria BATTLES e CREATURES quando faltam (a base original não tinha) e traz para CREATURES o que estava em TEACHER_CREATURES.</summary>
+        Task EnsureTablesAsync(CancellationToken ct = default);
     }
 
     public sealed class BattleRepository(IShinrikaiDb db) : IBattleRepository
@@ -26,17 +30,58 @@ namespace Nienow.Shinrikai.Battle
                 MATCHING (BAT_MODALITY)",
                 ct, ("@MOD", battle.Modality), ("@CRT", battle.Creature));
 
-        public async Task EnsureTableAsync(CancellationToken ct = default)
-        {
-            if (await _db.ScalarAsync("SELECT 1 FROM RDB$RELATIONS WHERE RDB$RELATION_NAME = 'BATTLES'", ct) != null)
-                return;
+        public Task<IReadOnlyList<TCreature>> ListCreaturesAsync(CancellationToken ct = default) =>
+            _db.QueryAsync(
+                "SELECT CRT_ID, CRT_TEACHERS, CRT_ORDER FROM CREATURES ORDER BY CRT_ORDER NULLS LAST, CRT_ID",
+                r => new TCreature(r.GetString(0), r.GetNullableString("CRT_TEACHERS") == "S", r.IsDBNull(2) ? null : r.GetInt32(2)), ct);
 
-            await _db.ExecuteAsync(@"
+        public Task SaveForTeachersAsync(string creature, bool enabled, CancellationToken ct = default) =>
+            _db.ExecuteAsync(
+                "UPDATE OR INSERT INTO CREATURES (CRT_ID, CRT_TEACHERS) VALUES (@CRT, @TCH) MATCHING (CRT_ID)",
+                ct, ("@CRT", creature), ("@TCH", enabled ? "S" : null));
+
+        /// <summary>Um MERGE só, para a ordem nunca ficar gravada pela metade.</summary>
+        public Task SaveOrderAsync(IReadOnlyList<string> creatures, CancellationToken ct = default)
+        {
+            var rows = creatures.Select((_, i) => $"SELECT CAST(@C{i} AS VARCHAR(30)) AS ID, {i} AS POS FROM RDB$DATABASE");
+            return _db.ExecuteAsync($@"
+                MERGE INTO CREATURES USING ({string.Join(" UNION ALL ", rows)}) N ON CRT_ID = N.ID
+                WHEN MATCHED THEN UPDATE SET CRT_ORDER = N.POS
+                WHEN NOT MATCHED THEN INSERT (CRT_ID, CRT_ORDER) VALUES (N.ID, N.POS)",
+                ct, creatures.Select((c, i) => ($"@C{i}", (object?)c)).ToArray());
+        }
+
+        public async Task EnsureTablesAsync(CancellationToken ct = default)
+        {
+            await EnsureTableAsync("BATTLES", @"
                 CREATE TABLE BATTLES (
                   BAT_MODALITY  VARCHAR(30) NOT NULL,
                   BAT_CREATURE  VARCHAR(30) NOT NULL,
                   CONSTRAINT PK_BATTLES PRIMARY KEY (BAT_MODALITY)
                 )", ct);
+            await EnsureTableAsync("CREATURES", @"
+                CREATE TABLE CREATURES (
+                  CRT_ID        VARCHAR(30) NOT NULL,
+                  CRT_TEACHERS  CHAR(1),
+                  CRT_ORDER     INTEGER,
+                  CONSTRAINT PK_CREATURES PRIMARY KEY (CRT_ID)
+                )", ct);
+            if (!await HasTableAsync("TEACHER_CREATURES", ct))
+                return;
+
+            await _db.ExecuteAsync(@"
+                MERGE INTO CREATURES USING TEACHER_CREATURES ON CRT_ID = TCR_CREATURE
+                WHEN NOT MATCHED THEN INSERT (CRT_ID, CRT_TEACHERS) VALUES (TCR_CREATURE, 'S')", ct);
+            await _db.ExecuteAsync("DROP TABLE TEACHER_CREATURES", ct);
         }
+
+        private async Task EnsureTableAsync(string table, string create, CancellationToken ct)
+        {
+            if (!await HasTableAsync(table, ct))
+                await _db.ExecuteAsync(create, ct);
+        }
+
+        private async Task<bool> HasTableAsync(string table, CancellationToken ct) =>
+            await _db.ScalarAsync("SELECT 1 FROM RDB$RELATIONS WHERE RDB$RELATION_NAME = @TBL", ct, ("@TBL", table)) != null;
     }
 }

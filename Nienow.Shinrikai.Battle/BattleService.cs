@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -8,8 +9,10 @@ using Nienow.Shinrikai.Core;
 namespace Nienow.Shinrikai.Battle
 {
     /// <summary>
-    /// Qual criatura cada modalidade de estudo desafia, escolhida pelo administrador. As criaturas existem só no
+    /// Qual criatura cada modalidade de estudo desafia, escolhida pelo professor. As criaturas existem só no
     /// cliente; aqui basta um identificador bem formado. Modalidade sem escolha gravada enfrenta o dragão.
+    /// O professor só escolhe entre as que o administrador liberou em CREATURES, que também guarda a ordem delas; vale para
+    /// todos, e criatura nova começa não liberada e no fim.
     /// </summary>
     public sealed class BattleService(IBattleRepository repository)
     {
@@ -32,13 +35,38 @@ namespace Nienow.Shinrikai.Battle
         {
             if (!Modalities.Contains(modality))
                 return Response.Fail("Modalidade inválida.");
-            if (creature == null || !CreatureId.IsMatch(creature))
+            if (!IsCreature(creature))
                 return Response.Fail("Criatura inválida.");
+            if (!(await _repository.ListCreaturesAsync(ct)).Any(c => c.Id == creature && c.ForTeachers))
+                return Response.Fail("Esta criatura não está habilitada para professores.");
 
             await _repository.SaveAsync(new TBattle(modality, creature), ct);
             return Response.Ok("Criatura salva.");
         }
 
-        public Task EnsureTableAsync(CancellationToken ct = default) => _repository.EnsureTableAsync(ct);
+        public Task<IReadOnlyList<TCreature>> ListCreaturesAsync(CancellationToken ct = default) => _repository.ListCreaturesAsync(ct);
+
+        public async Task<Response> SaveForTeachersAsync(string creature, bool enabled, CancellationToken ct = default)
+        {
+            if (!IsCreature(creature))
+                return Response.Fail("Criatura inválida.");
+
+            await _repository.SaveForTeachersAsync(creature, enabled, ct);
+            return Response.Ok(enabled ? "Criatura liberada aos professores." : "Criatura retirada dos professores.");
+        }
+
+        /// <summary>Grava a posição de cada criatura, na ordem da lista.</summary>
+        public async Task<Response> SaveOrderAsync(IReadOnlyList<string> creatures, CancellationToken ct = default)
+        {
+            if (creatures.Count == 0 || !creatures.All(IsCreature) || creatures.Distinct().Count() != creatures.Count)
+                return Response.Fail("Ordem inválida.");
+
+            await _repository.SaveOrderAsync(creatures, ct);
+            return Response.Ok("Ordem salva.");
+        }
+
+        public Task EnsureTablesAsync(CancellationToken ct = default) => _repository.EnsureTablesAsync(ct);
+
+        private static bool IsCreature([NotNullWhen(true)] string? creature) => creature != null && CreatureId.IsMatch(creature);
     }
 }

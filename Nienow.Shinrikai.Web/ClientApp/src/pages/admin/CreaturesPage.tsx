@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState, type DragEvent, type HTMLAttributes, type KeyboardEvent } from 'react'
 import LINES from 'virtual:creature-lines'
 import { api, errorMessage } from '../../api/client'
-import type { BattleSetting, Response } from '../../api/types'
+import type { CreatureSetting, Response } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { FpsMeter, PageTitle } from '../../components/common'
-import { artOf, CREATURES, MODALITIES, RATINGS, shownCreature, toCreature, type Creature, type Modality, type Rating } from '../../components/battle/creatures'
+import { artOf, CREATURES, orderedCreatures, RATINGS, shownCreature, type Creature, type Rating } from '../../components/battle/creatures'
 import { Modal, useDialogs } from '../../components/Dialogs'
 import type { DragonEvent } from '../../components/monsters/Dragon'
 import { SoundToggle } from '../../components/SoundToggle'
+import { useCensored } from '../../components/battle/useCensored'
 import { LORE } from '../../components/battle/lore'
 
 const RatingBadge = ({ rating }: { rating: Rating }) => <span className={`rating ${rating}`}>{RATINGS[rating]}</span>
@@ -41,9 +42,12 @@ function LoreButton({ creature }: { creature: Creature }) {
  * a vida é a quantidade de estágios dela (stages), para cada ponto mostrar um. "Roupa" esconde as camadas garment de
  * quem tem o corpo desenhado embaixo, para refinar a anatomia; "Corpo" troca, em quem tem os dois, o corpo SD pelo
  * realista (6,5 cabeças). Censurada, mostra o que vê quem não pode ver conteúdo sensível: a 18+ dá lugar ao dragão, a de
- * cenas censuradas recebe censored e as camadas sensitive somem.
+ * cenas censuradas recebe censored e as camadas sensitive somem. As ferramentas de desenho (roupa, id, quadros por
+ * segundo e o aviso de classificação) são só do administrador. memo: arrastar as miniaturas redesenha a página a cada
+ * troca, e a criatura do palco tem milhares de elementos.
  */
-function CreatureStage({ creature, censored }: { creature: Creature; censored: boolean }) {
+export const CreatureStage = memo(function CreatureStage({ creature, censored }: { creature: Creature; censored: boolean }) {
+  const { isAdmin } = useAuth()
   const { name, rating } = CREATURES[creature]
   const shown = shownCreature(creature, !censored)
   const { of, stages } = CREATURES[shown]
@@ -64,9 +68,11 @@ function CreatureStage({ creature, censored }: { creature: Creature; censored: b
         <RatingBadge rating={rating} />
         <LoreButton creature={creature} />
         <span className="spacer" />
-        <label className="inline dress">
-          <input type="checkbox" checked={dressed} onChange={(e) => setDressed(e.target.checked)} /> Roupa
-        </label>
+        {isAdmin && (
+          <label className="inline dress">
+            <input type="checkbox" checked={dressed} onChange={(e) => setDressed(e.target.checked)} /> Roupa
+          </label>
+        )}
         <label className="inline body-choice">
           Corpo
           <select value={real ? 'real' : 'sd'} onChange={(e) => setReal(e.target.value === 'real')}>
@@ -75,11 +81,11 @@ function CreatureStage({ creature, censored }: { creature: Creature; censored: b
           </select>
         </label>
         {'sound' in CREATURES[shown] && <SoundToggle />}
-        <code className="muted">{creature}</code>
-        <FpsMeter />
+        {isAdmin && <code className="muted">{creature}</code>}
+        {isAdmin && <FpsMeter />}
       </div>
       {shown !== creature && <p className="notice">Criatura 18+: quem não pode ver conteúdo sensível enfrenta o {CREATURES[shown].name.toLowerCase()} no lugar dela.</p>}
-      <p className="notice error unrated">Tem camadas marcadas como sensitive, mas está classificada como livre: classifique-a como "scenes" em creatures.ts.</p>
+      {isAdmin && <p className="notice error unrated">Tem camadas marcadas como sensitive, mas está classificada como livre: classifique-a como "scenes" em creatures.ts.</p>}
       <Art hp={hp} max={stages} event={event} real={real} censored={censored} />
       <div className="row controls">
         <label className="inline">
@@ -91,44 +97,7 @@ function CreatureStage({ creature, censored }: { creature: Creature; censored: b
       </div>
     </section>
   )
-}
-
-/** Qual criatura cada modalidade de estudo desafia: a escolha vale na hora, para todos os alunos. */
-function BattleSettings() {
-  const dialogs = useDialogs()
-  const [battles, setBattles] = useState<BattleSetting[] | null>(null)
-  useEffect(() => {
-    api<BattleSetting[]>('/battles').then(setBattles).catch((err) => dialogs.error(errorMessage(err, 'Não foi possível carregar as batalhas.')))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  async function change(modality: Modality, creature: Creature) {
-    try {
-      await api<Response>(`/battles/${modality}`, { method: 'PUT', json: { creature } })
-      setBattles((list) => list?.map((b) => (b.modality === modality ? { modality, creature } : b)) ?? null)
-    } catch (err) {
-      dialogs.error(errorMessage(err, 'Não foi possível salvar a criatura.'))
-    }
-  }
-
-  if (battles === null) return null
-  return (
-    <section className="card row battle-settings">
-      {(Object.keys(MODALITIES) as Modality[]).map((m) => {
-        const chosen = toCreature(battles.find((b) => b.modality === m)?.creature)
-        return (
-          <label key={m}>
-            {MODALITIES[m]}
-            <select value={chosen} onChange={(e) => change(m, e.target.value as Creature)}>
-              {(Object.keys(CREATURES) as Creature[]).map((c) => <option key={c} value={c}>{CREATURES[c].name} ({RATINGS[CREATURES[c].rating]})</option>)}
-            </select>
-            {shownCreature(chosen, false) !== chosen && <span className="muted hint">Quem não pode ver conteúdo sensível enfrenta o dragão.</span>}
-          </label>
-        )
-      })}
-    </section>
-  )
-}
+})
 
 // Primeiro quadro de cada criatura, gerado por `npm run thumbnails` (scripts/thumbnails.mjs).
 const THUMBNAILS = import.meta.glob<string>('../../assets/creatures/*.webp', { eager: true, query: '?url', import: 'default' })
@@ -138,36 +107,123 @@ const THUMBNAILS = import.meta.glob<string>('../../assets/creatures/*.webp', { e
  * o steadyLoops grava startTime nas animações sem fim, e aí o script manda nelas no lugar do CSS; há laços em
  * requestAnimationFrame; e os milhares de elementos SVG de cada uma entravam na composição de todo quadro que o palco
  * anima. É sempre a versão censurada, porque as imagens vão para o repositório: a sem censura só no palco.
- * lines mostra o tamanho do código da criatura e do cenário.
+ * onEnable põe embaixo a opção que libera a criatura aos professores; a liberada (enabled) ganha destaque. drag deixa
+ * arrastar o cartão, e onMove é a mesma coisa pelas setas do teclado, na alça. lines mostra o tamanho do código da
+ * criatura e do cenário.
  */
-function CreatureThumb({ creature, active, onSelect, lines }: { creature: Creature; active: boolean; onSelect: () => void; lines?: { creature: number; scene: number } }) {
+export function CreatureThumb({ creature, active, onSelect, enabled = false, onEnable, drag, onMove, lines }: {
+  creature: Creature
+  active: boolean
+  onSelect: () => void
+  enabled?: boolean
+  onEnable?: (enabled: boolean) => void
+  drag?: HTMLAttributes<HTMLDivElement>
+  onMove?: (delta: number) => void
+  lines?: { creature: number; scene: number }
+}) {
   const { name, rating } = CREATURES[creature]
+  const onKey = (e: KeyboardEvent) => {
+    const delta = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]
+    if (delta == null) return
+    e.preventDefault()
+    onMove?.(delta)
+  }
   const src = THUMBNAILS[`../../assets/creatures/${creature}.webp`]
   return (
-    <button type="button" className={`card stack creature-card ${active ? 'selected' : ''}`} aria-pressed={active} onClick={onSelect}>
-      <span className="row"><strong>{name}</strong><RatingBadge rating={rating} /></span>
-      {src == null ? <span className="censored-art">Sem miniatura: rode npm run thumbnails.</span> : <img src={src} alt="" />}
-      {lines && (
-        <span className="row muted creature-lines" title="Linhas de código, sem a base que as criaturas compartilham">
-          <span>Criatura: {lines.creature.toLocaleString('pt-BR')} linhas</span>
-          <span>{lines.scene === 0 ? 'Sem cenário próprio' : `Cenário: ${lines.scene.toLocaleString('pt-BR')} linhas`}</span>
-        </span>
+    <div className={`card creature-card ${active ? 'selected' : ''} ${enabled ? 'enabled' : ''}`} {...drag}>
+      <button type="button" className="stack" aria-pressed={active} onClick={onSelect}>
+        <span className="row"><strong>{name}</strong><RatingBadge rating={rating} /></span>
+        {src == null ? <span className="censored-art">Sem miniatura: rode npm run thumbnails.</span> : <img src={src} alt="" draggable={false} />}
+        {lines && (
+          <span className="row muted creature-lines" title="Linhas de código, sem a base que as criaturas compartilham">
+            <span>Criatura: {lines.creature.toLocaleString('pt-BR')} linhas</span>
+            <span>{lines.scene === 0 ? 'Sem cenário próprio' : `Cenário: ${lines.scene.toLocaleString('pt-BR')} linhas`}</span>
+          </span>
+        )}
+      </button>
+      {onEnable && (
+        <div className="row creature-options">
+          <label className="inline">
+            <input type="checkbox" checked={enabled} aria-label={`Habilitar ${name} para professores`} onChange={(e) => onEnable(e.target.checked)} />
+            {enabled ? 'Habilitada para professores' : 'Habilitar para professores'}
+          </label>
+          <span className="drag-handle" role="button" tabIndex={0} title="Arraste para mudar a ordem (ou use as setas)" aria-label={`Mover ${name}`} onKeyDown={onKey}>⠿</span>
+        </div>
       )}
-    </button>
+    </div>
   )
 }
 
 export function CreaturesPage() {
-  const creatures = Object.keys(CREATURES) as Creature[]
-  const { user } = useAuth()
-  const [selected, setSelected] = useState<Creature>(creatures[0])
-  // O adm vê tudo; "Ver como censurado" é só a prévia do que vê quem tem censura, guardada por usuário.
-  const previewKey = `shinrikai.creatures.preview.${user?.id}`
-  const [censored, setCensored] = useState(() => localStorage.getItem(previewKey) === 'true')
-  const changePreview = (value: boolean) => {
-    setCensored(value)
-    localStorage.setItem(previewKey, String(value))
+  const dialogs = useDialogs()
+  // null enquanto carrega (ou se falhou): sem saber o que está gravado, não há o que marcar nem ordenar.
+  const [settings, setSettings] = useState<CreatureSetting[] | null>(null)
+  // A ordem enquanto arrasta e até o servidor confirmar; null, vale a gravada.
+  const [draft, setDraft] = useState<Creature[] | null>(null)
+  const [dragged, setDragged] = useState<Creature | null>(null)
+  const saved = orderedCreatures(settings ?? [])
+  const creatures = draft ?? saved
+  const forTeachers = settings?.filter((s) => s.forTeachers).map((s) => s.id)
+  useEffect(() => {
+    api<CreatureSetting[]>('/battles/creatures').then(setSettings).catch((err) => dialogs.error(errorMessage(err, 'Não foi possível carregar as definições das criaturas.')))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  async function enable(id: Creature, forTeachers: boolean) {
+    try {
+      await api<Response>(`/battles/creatures/${id}`, { method: 'PUT', json: { forTeachers } })
+      setSettings((list) => [...(list ?? []).filter((s) => s.id !== id), { id, forTeachers, order: list?.find((s) => s.id === id)?.order ?? null }])
+    } catch (err) {
+      dialogs.error(errorMessage(err, 'Não foi possível salvar a criatura.'))
+    }
   }
+
+  const moved = (c: Creature, to: number) => {
+    const list = creatures.filter((x) => x !== c)
+    list.splice(to, 0, c)
+    return list
+  }
+
+  async function saveOrder(list: Creature[]) {
+    setDraft(list)
+    try {
+      if (list.join() !== saved.join()) {
+        await api<Response>('/battles/creatures', { method: 'PUT', json: { creatures: list } })
+        setSettings((old) => list.map((id, order) => ({ id, order, forTeachers: old?.find((s) => s.id === id)?.forTeachers ?? false })))
+      }
+    } catch (err) {
+      dialogs.error(errorMessage(err, 'Não foi possível salvar a ordem.'))
+    }
+    setDraft(null)
+  }
+
+  /** Arrastar e soltar: a miniatura já troca de lugar ao passar sobre as outras; solta fora da galeria, volta. */
+  const dragOf = (c: Creature) => ({
+    draggable: dragged !== null || draft === null,
+    'data-dragged': dragged === c || undefined,
+    onDragStart: (e: DragEvent) => {
+      e.dataTransfer.effectAllowed = 'move'
+      // Sem dado, o Firefox não começa a arrastar.
+      e.dataTransfer.setData('text/plain', c)
+      setDragged(c)
+    },
+    onDragEnter: () => dragged && dragged !== c && setDraft(moved(dragged, creatures.indexOf(c))),
+    onDragEnd: (e: DragEvent) => {
+      setDragged(null)
+      if (e.dataTransfer.dropEffect === 'none') setDraft(null)
+    },
+  })
+
+  const accept = (e: DragEvent) => {
+    if (dragged) e.preventDefault()
+  }
+  const drop = (e: DragEvent) => {
+    e.preventDefault()
+    if (dragged) saveOrder(creatures)
+  }
+
+  const [selected, setSelected] = useState<Creature>(saved[0])
+  const { censored, toggle } = useCensored()
   // O palco fica no topo: escolhida lá embaixo, a criatura só aparece animada se a página subir até ele.
   const select = (c: Creature) => {
     setSelected(c)
@@ -180,13 +236,25 @@ export function CreaturesPage() {
         {(Object.keys(RATINGS) as Rating[]).map((r) => (
           <span key={r}><RatingBadge rating={r} /> {creatures.filter((c) => CREATURES[c].rating === r).length}</span>
         ))}
+        {forTeachers && <span className="muted">Para professores: {creatures.filter((c) => forTeachers.includes(c)).length}</span>}
         <span className="spacer" />
-        <label className="inline"><input type="checkbox" checked={censored} onChange={(e) => changePreview(e.target.checked)} /> Ver como censurado</label>
+        {toggle}
       </div>
-      <BattleSettings />
       <CreatureStage key={`${selected}-${censored}`} creature={selected} censored={censored} />
-      <div className="grid2">
-        {creatures.map((c) => <CreatureThumb key={c} creature={c} active={c === selected} onSelect={() => select(c)} lines={LINES[c]} />)}
+      <div className="grid2" onDragEnter={accept} onDragOver={accept} onDrop={drop}>
+        {creatures.map((c, i) => (
+          <CreatureThumb
+            key={c}
+            creature={c}
+            active={c === selected}
+            onSelect={() => select(c)}
+            lines={LINES[c]}
+            enabled={forTeachers?.includes(c)}
+            onEnable={forTeachers && ((enabled) => enable(c, enabled))}
+            drag={forTeachers && dragOf(c)}
+            onMove={(delta) => draft === null && creatures[i + delta] && saveOrder(moved(c, i + delta))}
+          />
+        ))}
       </div>
     </main>
   )

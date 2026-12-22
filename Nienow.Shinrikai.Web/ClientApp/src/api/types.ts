@@ -51,10 +51,17 @@ export interface Response {
   message?: string
 }
 
-/** Criatura que uma modalidade de estudo desafia (escolhida pelo administrador). */
+/** Criatura que uma modalidade de estudo desafia (escolhida pelo professor). */
 export interface BattleSetting {
   modality: string
   creature: string
+}
+
+/** O que o administrador definiu para uma criatura, com efeito para todos. Sem order, vai depois das ordenadas. */
+export interface CreatureSetting {
+  id: string
+  forTeachers: boolean
+  order: number | null
 }
 
 export interface Subject {

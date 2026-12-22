@@ -79,7 +79,7 @@ Nienow.Shinrikai.Grammar/       mapa adaptativo
 Nienow.Shinrikai.Text/          leitura com stretchtext
 Nienow.Shinrikai.Exercises/     ordenação adaptativa
 Nienow.Shinrikai.Dictionary/    DictionaryService.cs — busca em memória sobre o vocabulário
-Nienow.Shinrikai.Battle/        criatura que cada modalidade de estudo desafia (tabela BATTLES)
+Nienow.Shinrikai.Battle/        criatura que cada modalidade de estudo desafia (BATTLES) e o que o administrador define para cada criatura (CREATURES: liberada aos professores e ordem)
 Nienow.Shinrikai.Monitoring/    log INTERACTIONS (dados da pesquisa) + MonitorStore e KnowledgeStore (tabelas *_MONITOR)
 Nienow.Shinrikai.Api/           API (só /api): Program.cs, Controllers/, Models/, Auth/, ApiExceptionHandler, appsettings*
 Nienow.Shinrikai.Web/           interface: Program.cs (arquivos estáticos + fallback + YARP), appsettings*
@@ -240,7 +240,7 @@ que são o que os testes cobrem.
 |---|---|---|
 | `Program.cs` | Kestrel (endpoints da config, 20 MB de corpo), proxy reverso opcional, DI, JWT, Swagger (só Development). Não serve o SPA | ~1.950 |
 | `ApiExceptionHandler.cs` | `DatabaseUnavailableException` → 503 com explicação; demais → 500 (detalhe só em Development) | 563 |
-| `DatabaseMigration.cs` | `BackgroundService` que, ao iniciar, cria `USERS.USR_CREATED`, `USR_DELETED` (exclusão lógica) e a tabela `BATTLES` se faltarem, separa o `VOC_MONITOR` por modalidade (cada linha antiga vira uma por modalidade, com os mesmos contadores), renomeia em `INTERACTIONS` o "Proxima anterior" do original para "Pagina anterior" e chama `UserService.HashPlainPasswordsAsync` (até 5 tentativas) | — |
+| `DatabaseMigration.cs` | `BackgroundService` que, ao iniciar, cria `USERS.USR_CREATED`, `USR_DELETED` (exclusão lógica) e as tabelas `BATTLES` e `CREATURES` se faltarem, separa o `VOC_MONITOR` por modalidade (cada linha antiga vira uma por modalidade, com os mesmos contadores), renomeia em `INTERACTIONS` o "Proxima anterior" do original para "Pagina anterior" e chama `UserService.HashPlainPasswordsAsync` (até 5 tentativas) | — |
 | `Auth/JwtTokenService.cs` | `JwtOptions`, emissão HMAC-SHA256 (480 min), claim `shinrikai_session`, `User.UserId()/SessionId()` e `User.Jlpt(users)` (nível lido do banco) | 874 |
 | `Models/*Model.cs` | Corpos de requisição e resposta da API, um arquivo por controller (`AuthModel.cs`: `LoginRequest`, `AuthenticatedUser`, `UserInfo`; `ProfileModel.cs`: `UserProfile`…), os formulários de cadastro (`KanjiForm`, `WordForm`) e `FormFileExtensions.ReadBytes` | — |
 | `Controllers/*.cs` | 11 controllers, 52 ações. Base `ShinrikaiController` (`[Authorize]`, `Log` em INTERACTIONS com o nome da tela, nível do usuário, `Result`); `StudyController` acrescenta `POST interactions` (vocabulário, transcrição, kanjis), que só aceita as ações de navegação e as que o controller declara | ~7.800 |
@@ -268,6 +268,7 @@ login; já o papel vem do JWT e exige novo login.
 | `exercises` | `GET ?grammarId=&textId=` (ids); `GET {id}`; `POST {id}/check`; Ed: `GET edit?id=&grammarId=&textId=`, `POST /` |
 | `dictionary` | `POST interactions`; `GET search?term=&type=General\|Japanese\|Portuguese` |
 | `notifications` | `GET {id}?force=`; `POST {id}/understood` (ids de ajuda: 1 transcrição, 3 gramática, 4 texto, 5 exercícios, 6 vocabulário, 7 kanji). Herda de `ControllerBase`, não registra em INTERACTIONS |
+| `battles` | `GET /`; `PUT {modality}` (Ed; só criatura liberada aos professores); definições das criaturas, para todos: `GET creatures` (Ed), `PUT creatures/{creature}` (`{forTeachers}`) e `PUT creatures` (`{creatures}`, a ordem), só Administrator |
 | `usage` | controller inteiro Administrator: `GET ?from=&until=&studentsOnly=` (datas `yyyy-mm-dd`, as duas inclusive; vazias deixam o período aberto). Não registra em INTERACTIONS, para o relatório não contar a si mesmo |
 
 `GET /api/grammar` e `GET /api/texts` devolvem `status` (`EStudyStatus`) em cada item.
@@ -296,7 +297,7 @@ Não referencia a API nem o domínio: a única ligação é o endereço HTTP do 
 
 **Rotas:** `/`, `/sobre`, `/login` (públicas, mas `/` sem login vai ao `/login`); `/perfil` (declarada
 direto no `App.tsx`), `/transcricao`, `/vocabulario`, `/kanjis`, `/gramatica`, `/textos`, `/exercicios`,
-`/dicionario` (autenticadas); `/professor/{gramatica,vocabulario,assuntos,kanjis,textos,exercicios}`
+`/dicionario` (autenticadas); `/professor/{gramatica,vocabulario,assuntos,kanjis,textos,exercicios,criaturas}`
 (Administrator ou Teacher; sem papel, a página mostra aviso em vez de redirecionar). `/admin/{usuarios,criaturas,uso}` só Administrator.
 
 **Estado persistido no cliente:** só o token (`sessionStorage["shinrikai.token"]`, por aba) e a escolha
@@ -544,6 +545,9 @@ Depois, `GET /{id}` devolve a pergunta sem a resposta, e o front embaralha as op
      professor). Página fora do menu, como `/perfil`, ganha `<Route>` direto no `App.tsx`.
   3. Formulário com dados pessoais reaproveita `components/UserFields.tsx`; mensagens usam `useDialogs()`.
   4. Ajuda: id em `components/Help.tsx` e linha em `NOTIFICATIONS` (`seed.sql`).
+- **Criaturas dos professores:** o administrador marca e ordena (arrastando) em `/admin/criaturas` (`pages/admin/CreaturesPage.tsx`) e o
+  professor vê em `/professor/criaturas` (`pages/TeacherCreaturesPage.tsx`); criatura nova começa não liberada e no fim.
+  É na tela do professor que se escolhe, entre as liberadas, a criatura da batalha de cada modalidade (vale para todos os alunos).
 - **Editor de texto:** `Nienow.Shinrikai.Web/ClientApp/src/editor/RichEditor.tsx` (barra e modos), `extensions.ts` (nós),
   `fidelity.ts` (checagem), `VocabularyPicker.tsx` (escolher a palavra).
 - **Autenticação/papéis:**

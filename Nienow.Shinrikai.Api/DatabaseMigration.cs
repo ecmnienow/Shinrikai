@@ -13,7 +13,7 @@ using Nienow.Shinrikai.User;
 namespace Nienow.Shinrikai.Api
 {
     /// <summary>
-    /// Ao iniciar a API, ajusta o banco ao que o código espera: cria USERS.USR_CREATED, USR_DELETED, USR_HIDE_SENSITIVE, USR_BLOCK_SENSITIVE e a tabela BATTLES se
+    /// Ao iniciar a API, ajusta o banco ao que o código espera: cria USERS.USR_CREATED, USR_DELETED, USR_HIDE_SENSITIVE, USR_BLOCK_SENSITIVE e as tabelas BATTLES e CREATURES se
     /// faltarem, separa VOC_MONITOR por modalidade (VMN_MODE), corrige em INTERACTIONS o "Proxima anterior" do original e troca por hash as senhas ainda em texto puro (herdadas da base original).
     /// Roda em segundo plano; enquanto isso, o login aceita a senha antiga e já a converte. Se o banco
     /// ainda não respondeu (a VM do Firebird pode subir depois), tenta de novo algumas vezes.
@@ -40,7 +40,7 @@ namespace Nienow.Shinrikai.Api
                     {
                         var users = scope.ServiceProvider.GetRequiredService<UserService>();
                         await users.EnsureUserColumnsAsync(stoppingToken);
-                        await scope.ServiceProvider.GetRequiredService<BattleService>().EnsureTableAsync(stoppingToken);
+                        await scope.ServiceProvider.GetRequiredService<BattleService>().EnsureTablesAsync(stoppingToken);
                         var db = scope.ServiceProvider.GetRequiredService<IShinrikaiDb>();
                         await new MonitorStore(db).EnsureVocabularyModesAsync(stoppingToken);
                         await new MonitoringRepository(db).RenamePreviousPageActionAsync(stoppingToken);

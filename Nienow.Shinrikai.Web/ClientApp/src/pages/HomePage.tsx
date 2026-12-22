@@ -30,7 +30,7 @@ export function HomePage() {
       </div>
 
       <Tiles title="Aluno" items={STUDENT_MENU.flat()} />
-      {isEditor && <Tiles title="Professor" items={TEACHER_MENU} />}
+      {isEditor && <Tiles title="Professor" items={TEACHER_MENU.flat()} />}
       {isAdmin && <Tiles title="Administrador" items={ADMIN_MENU} />}
     </main>
   )

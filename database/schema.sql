@@ -158,6 +158,15 @@ CREATE TABLE BATTLES (
   CONSTRAINT PK_BATTLES PRIMARY KEY (BAT_MODALITY)
 );
 
+/* O que o administrador define para cada criatura, com efeito para todos. As criaturas existem só no cliente
+   (creatures.ts): sem linha aqui, não está liberada aos professores e vai no fim da ordem. */
+CREATE TABLE CREATURES (
+  CRT_ID        VARCHAR(30) NOT NULL,
+  CRT_TEACHERS  CHAR(1),                          -- 'S': liberada aos professores
+  CRT_ORDER     INTEGER,
+  CONSTRAINT PK_CREATURES PRIMARY KEY (CRT_ID)
+);
+
 /* ---------------------------------------------------------------- Kanji (DBKanji) */
 
 CREATE TABLE KANJI (

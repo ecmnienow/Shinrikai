@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import type { CreatureSetting } from '../../api/types'
 import { Abaddon } from '../monsters/Abaddon'
 import { AncientDragon } from '../monsters/AncientDragon'
 import { BakeDanuki } from '../monsters/BakeDanuki'
@@ -90,8 +91,15 @@ export const CREATURES = {
 } satisfies Record<string, { Art: ComponentType<ArtProps>; rating: Rating; [key: string]: unknown }>
 export type Creature = keyof typeof CREATURES
 
-/** Modalidades de estudo com batalha; o administrador escolhe a criatura de cada uma. */
+/** Modalidades de estudo com batalha; o professor escolhe a criatura de cada uma. */
 export const MODALITIES = { vocabulary: 'Estudo de vocabulário', kanji: 'Leitura de kanjis' }
+/** Todas as criaturas, na ordem do administrador; as que ele ainda não ordenou vão no fim, na ordem do registro. */
+export function orderedCreatures(settings: CreatureSetting[]): Creature[] {
+  const order = new Map(settings.map((s) => [s.id, s.order]))
+  const at = (c: Creature) => order.get(c) ?? Number.MAX_SAFE_INTEGER
+  return (Object.keys(CREATURES) as Creature[]).sort((a, b) => at(a) - at(b))
+}
+
 export type Modality = keyof typeof MODALITIES
 
 /** Criatura gravada para a modalidade; uma que não existe mais no cliente vira o dragão. */
