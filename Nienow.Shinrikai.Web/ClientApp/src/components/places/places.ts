@@ -1,11 +1,12 @@
 import type { ComponentType } from 'react'
 import { Fluelen } from './fluelen/Fluelen'
+import { Fushimi } from './fushimi/Fushimi'
 import { Kinkakuji } from './kinkakuji/Kinkakuji'
 import { Kiyomizu } from './kiyomizu/Kiyomizu'
 import { Sagano } from './sagano/Sagano'
 import type { Season } from './season'
 
-export type Place = 'kinkakuji' | 'sagano' | 'kiyomizu' | 'fluelen'
+export type Place = 'kinkakuji' | 'sagano' | 'kiyomizu' | 'fushimi' | 'fluelen'
 
 /** Lugares da página Lugares: o desenho, que recebe a estação, e o texto do "?" (a história e a paisagem). */
 export const PLACES: Record<Place, { name: string; local: string; Art: ComponentType<{ season: Season }>; history: string; landscape: string }> = {
@@ -76,6 +77,30 @@ export const PLACES: Record<Place, { name: string; local: string; Art: Component
       'oeste, com o monte Atago. Atrás do salão fica a mata do monte Otowa. O vale embaixo do palco, o Kinunkei, ' +
       'é de bordos, e o recinto tem cerca de 1500 cerejeiras: as nuvens de flores da primavera, o verde fundo do ' +
       'verão, o mar vermelho e dourado do outono e, no inverno, a neve sobre o hinoki.',
+  },
+  fushimi: {
+    name: 'Fushimi Inari Taisha',
+    local: '伏見稲荷大社 · Fushimi, Quioto',
+    Art: Fushimi,
+    history:
+      'É o santuário principal dos cerca de 30 mil dedicados a Inari, a divindade do arroz, das boas colheitas e, com o ' +
+      'tempo, dos negócios. A tradição conta que Hata no Irogu a consagrou nos três picos do monte Inari em 711, antes ' +
+      'mesmo de Quioto ser a capital. O salão principal (honden), destruído na guerra de Ōnin, foi refeito em 1499 e ' +
+      'abriga cinco divindades. O Rōmon, o portão de dois andares, foi doado em 1589 por Toyotomi Hideyoshi, que rezou ' +
+      'aqui pela cura da mãe; o ano apareceu escrito a tinta na madeira quando o portão foi desmontado para restauro, em ' +
+      '1973.\n\n' +
+      'Os torii são ofertas de pessoas e empresas, em pedido ou em agradecimento, costume que se espalhou no período ' +
+      'Edo. São uns 10 mil no monte inteiro, cerca de 800 deles no Senbon Torii ("mil torii"): os velhos apodrecem e ' +
+      'saem, e outros entram no lugar. O nome do doador e a data ficam nas costas dos pilares, à vista de quem desce.',
+    landscape:
+      'A cena junta num quadro só o que no santuário fica em sequência: o Rōmon no alto da escadaria, com os corredores ' +
+      'dos lados e o telhado do honden atrás, e o Senbon Torii, que começa mais acima, subindo a mata do monte Inari, de ' +
+      '233 m. As raposas de pedra (kitsune) são as mensageiras de Inari, com o babador vermelho dos devotos; levam na ' +
+      'boca a espiga de arroz, a chave do celeiro ou a joia dos desejos. O vermelhão dos portais afasta o mal e, por ' +
+      'causa do mercúrio do pigmento, protegia a madeira. As cerejeiras florescem em volta do portão na primavera; em ' +
+      'julho, no Motomiya-sai, milhares de lanternas de papel iluminam o recinto; no outono os bordos acendem entre os ' +
+      'cedros; e, nos raros dias de neve, cada torii ganha a sua linha branca. O santuário não fecha à noite, e a ' +
+      'trilha segue acesa morro acima.',
   },
   fluelen: {
     name: 'Flüelen',
