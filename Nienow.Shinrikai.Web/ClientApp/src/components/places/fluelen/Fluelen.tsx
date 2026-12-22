@@ -17,14 +17,15 @@ import { Weather } from './Weather'
 
 /**
  * Flüelen, no Urnersee (o braço sul do lago dos Quatro Cantões), na Suíça, nas quatro estações: a linha do Gotthard na
- * margem, o vapor de rodas chegando ao cais e o Gitschen do outro lado da água.
+ * margem, o vapor de rodas cruzando o lago e o Gitschen do outro lado da água.
  *
  * Onze svgs empilhados, cada um um plano do compositor, para o que anima num não repintar a terra dos outros: o céu; a
  * terra (montanhas, vale, lago e reflexo, vila, porto e linha), que não anima; a vida do lago (brilho, veleiros, aves);
  * o vapor; o bosque da orla, que esconde o cais; o trem; a frente (as casas de cá da linha, a fileira de árvores e as
  * copas do primeiro plano) e o clima. Os de data-freeze trocam de estação por baixo de cópias paradas, que somem em
- * FADE_MS; o vapor e o trem nunca são congelados e passam em todas as estações. A troca passa pela noite (useSeason),
- * quando eles e os bichos somem; o véu do céu, a tinta e as luzes são os três svgs place-night.
+ * FADE_MS; o vapor e o trem nunca são congelados e passam em todas as estações, de dia e de noite (a tinta da noite os
+ * escurece e as luzes deles acendem por cima). A troca passa pela noite (useSeason), quando os bichos somem; o véu do
+ * céu, a tinta e as luzes são os três svgs place-night.
  */
 export function Fluelen({ season }: { season: Season }) {
   const scope = useScope()
@@ -49,13 +50,13 @@ export function Fluelen({ season }: { season: Season }) {
         <svg data-freeze className="fluelen-layer place-day" viewBox={view} aria-hidden="true">
           <LakeLife s={s} />
         </svg>
-        <svg className="fluelen-layer fluelen-moving place-day" viewBox={view} aria-hidden="true">
+        <svg className="fluelen-layer fluelen-moving" viewBox={view} aria-hidden="true">
           <Ship s={s} />
         </svg>
         <svg data-freeze className="fluelen-layer" viewBox={view} aria-hidden="true">
           <Grove s={s} />
         </svg>
-        <svg className="fluelen-layer fluelen-moving place-day" viewBox={view} aria-hidden="true">
+        <svg className="fluelen-layer fluelen-moving" viewBox={view} aria-hidden="true">
           <Train s={s} />
         </svg>
         <svg data-freeze className="fluelen-layer" viewBox={view} aria-hidden="true">

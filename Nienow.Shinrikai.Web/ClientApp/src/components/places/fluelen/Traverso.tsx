@@ -2,8 +2,8 @@ import type { Ref } from 'react'
 import { noise } from '../../battle/art'
 import { SNOW, SNOW_SHADE, type Season } from './layout'
 import { GAP } from './Coaches'
-import { Bogie, COLD, FrontDirt, GLASS, GLASS_LIT, Glow, Headlamps, IRON_LIT, Leaves, LitBays, Mirror, P, Racks, Riders, RoofSnow, Shadow, Spark, STEEL, Weather } from './trainParts'
-import { each, GLARE, GLARE_INK, GLOW, GRIME, HALF, type Kit, type P3, ROOF, shapes } from './trainKit'
+import { Bogie, COLD, FrontDirt, GLASS, GLASS_LIT, Glow, Headlamps, IRON_LIT, LitBays, Mirror, P, Riders, RoofSnow, Shadow, Spark, STEEL, Weather } from './trainParts'
+import { each, GLARE, GLARE_INK, GLOW, GRIME, HALF, type Kit, type P3, ROOF, shapes, usePaint } from './trainKit'
 
 /*
  * Traverso, o trem de seis carros da linha antiga do Gotthard (Treno Gottardo), descendo para quem olha: unidade
@@ -24,7 +24,6 @@ const COPPER = '#A8643A'
 const COPPER_LIT = '#C8885A'
 const COPPER_DARK = '#7A4426'
 const BAND = '#2A2826'
-const ROOF_GREY = '#8A8886'
 const FAIRING = '#9A6A4A'
 // Altura do peitoril e da verga das janelas, e o piso baixo das portas.
 const SILL = 1.75
@@ -132,10 +131,11 @@ function Pan({ k, a, s }: { k: Kit; a: number; s: Season }) {
  */
 function Door({ k, a, s }: { k: Kit; a: number; s: Season }) {
   const { face, post, rule, disc } = shapes(k)
+  const paint = usePaint()
   return (
     <g>
       <P d={face(a - 0.3, a + 8.3, LOW - 0.05, 3.05)} fill={COPPER_DARK} />
-      <P d={face(a, a + 4, LOW, 2.95) + face(a + 4.1, a + 8, LOW, 2.95)} fill={COPPER} />
+      <P d={face(a, a + 4, LOW, 2.95) + face(a + 4.1, a + 8, LOW, 2.95)} fill={paint('copper')} />
       <P d={post(a + 4.05, LOW, 2.95)} stroke="#1A1A1C" strokeWidth={0.5} />
       <P d={face(a + 0.6, a + 3.4, 1.3, 2.75) + face(a + 4.7, a + 7.4, 1.3, 2.75)} fill={GLASS} />
       <P d={face(a + 0.8, a + 1.6, 1.5, 2.6) + face(a + 4.9, a + 5.7, 1.5, 2.6)} fill={GLASS_LIT} opacity={GLARE[s]} />
@@ -176,6 +176,7 @@ function Cargo({ k, w, s }: { k: Kit; w: [number, number][]; s: Season }) {
 
 export function Flirt({ k, kind, n, s, glow }: { k: Kit; kind: TravKind; n: number; s: Season; glow?: Ref<SVGGElement> }) {
   const { face, top, front, post, rule, lid, ring, disc } = shapes(k)
+  const paint = usePaint()
   const L = lengthOf(kind)
   const { doors, windows } = layout(kind)
   const seed = 7100 + n * 41
@@ -209,9 +210,8 @@ export function Flirt({ k, kind, n, s, glow }: { k: Kit; kind: TravKind; n: numb
         <P d={face(head ? 22 : 10, L - 10, 0.4, LOW, -HALF + 0.1)} fill="#2E3034" />
         <P d={face(L / 2 - 12, L / 2 + 12, 0.36, 0.6, -HALF + 0.2)} fill="#3A3C40" />
         {/* Teto: o forro, as carenagens de cobre nas laterais e o ar-condicionado de cada carro. */}
-        <P d={top(head ? NOSE : 0, tail ? L - NOSE : L, ROOF)} fill={ROOF_GREY} />
-        <P d={top(head ? NOSE : 0, tail ? L - NOSE : L, ROOF, -HALF, -HALF + 0.3)} fill="#A6A4A2" />
-        <P d={top(L / 2 - 14, L / 2 + 2, ROOF + 0.4, -1.1, 1.1)} fill="#B0AEAC" />
+        <P d={top(head ? NOSE : 0, tail ? L - NOSE : L, ROOF)} fill={paint('roof')} />
+        <P d={top(L / 2 - 14, L / 2 + 2, ROOF + 0.4, -1.1, 1.1)} fill="#C4C6C6" />
         <P d={face(L / 2 - 14, L / 2 + 2, ROOF, ROOF + 0.4, -1.1)} fill="#8A8886" />
         <P d={each(6, (i) => post(L / 2 - 12 + i * 2.5, ROOF + 0.05, ROOF + 0.35, -1.11))} stroke="#6A6866" strokeWidth={0.35} />
         <P d={lid(L / 2 - 9, 0, ROOF + 0.41, 0.4) + lid(L / 2 - 3, 0, ROOF + 0.41, 0.4)} fill="#5A5856" />
@@ -224,27 +224,26 @@ export function Flirt({ k, kind, n, s, glow }: { k: Kit; kind: TravKind; n: numb
         {(head || tail) && <P d={top(head ? NOSE + 2 : L - NOSE - 22, head ? NOSE + 22 : L - NOSE - 2, ROOF + 0.3, -1.2, 1.2)} fill={FAIRING} />}
         {tail && <P d={k.poly([[L - NOSE, -HALF, ROOF], [L - 1.6, -HALF, 2.15], [L - 1.6, HALF, 2.15], [L - NOSE, HALF, ROOF]])} fill="#121418" />}
         {s === 3 && <RoofSnow k={k} spans={[[head ? NOSE + 1 : 2, L / 2 - 15], [L / 2 + 3, tail ? L - NOSE - 1 : L - 2]]} up={ROOF} seed={seed} />}
-        {s === 2 && <Leaves k={k} len={L} up={ROOF} seed={seed + 9} />}
 
         {head && <Nose k={k} s={s} />}
         {/* Lado: a caixa de cobre com a luz de cima, a faixa escura das janelas, a saia mais escura e as quinas. */}
-        <P d={k.poly(head ? [[0, -HALF, 0.35], [L, -HALF, 0.35], [L, -HALF, ROOF], [NOSE, -HALF, ROOF], [1.6, -HALF, 2.15], [0.6, -HALF, 1.9]] : tail ? [[0, -HALF, 0.35], [L, -HALF, 0.35], [L - 0.6, -HALF, 1.9], [L - 1.6, -HALF, 2.15], [L - NOSE, -HALF, ROOF], [0, -HALF, ROOF]] : [[0, -HALF, 0.35], [L, -HALF, 0.35], [L, -HALF, ROOF], [0, -HALF, ROOF]])} fill={COPPER} />
-        <P d={face(head ? 1.6 : 0, tail ? L - 1.6 : L, ROOF - 0.5, ROOF)} fill={COPPER_LIT} opacity={0.7} />
+        <P d={k.poly(head ? [[0, -HALF, 0.35], [L, -HALF, 0.35], [L, -HALF, ROOF], [NOSE, -HALF, ROOF], [1.6, -HALF, 2.15], [0.6, -HALF, 1.9]] : tail ? [[0, -HALF, 0.35], [L, -HALF, 0.35], [L - 0.6, -HALF, 1.9], [L - 1.6, -HALF, 2.15], [L - NOSE, -HALF, ROOF], [0, -HALF, ROOF]] : [[0, -HALF, 0.35], [L, -HALF, 0.35], [L, -HALF, ROOF], [0, -HALF, ROOF]])} fill={paint('copper')} />
+        <P d={face(head ? NOSE : 0, tail ? L - NOSE : L, ROOF - 0.12, ROOF)} fill="#F2C8A0" opacity={0.7} />
         <P d={face(0, L, 0.35, LOW + 0.1)} fill={COPPER_DARK} />
         {/* Respingo da linha na saia, em leque atrás de cada truque, e o sal do inverno esbranquiçado. */}
         <P d={[0, L - 15].map((a) => k.poly([[a + 2, -HALF - 0.01, 0.35], [a + 14, -HALF - 0.01, 0.35], [a + 18, -HALF - 0.01, LOW + 0.2], [a + 6, -HALF - 0.01, LOW + 0.05]])).join('')} fill={s === 3 ? '#E8ECEE' : '#4A3A28'} opacity={GRIME[s]} />
         <P d={face(head ? 13 : 0.5, tail ? L - 13 : L - 0.5, sill - 0.1, HEAD + 0.1)} fill={BAND} />
         {!head && <P d={face(0, 0.8, 0.35, ROOF)} fill={COPPER_DARK} opacity={0.6} />}
         {/* Janelas: vidros largos com o interior, a gente, o lago refletido e o céu. */}
-        <P d={windows.map(([a0, a1]) => face(a0 + 0.6, a1 - 0.6, sill, HEAD)).join('')} fill={GLASS} />
+        <P d={windows.map(([a0, a1]) => face(a0 + 0.6, a1 - 0.6, sill, HEAD)).join('')} fill={paint('glass')} />
         <P d={windows.map(([a0, a1]) => face(a0 + 1, a0 + 2.4, sill, sill + 0.55, -HALF + 0.3) + face(a1 - 2.4, a1 - 1, sill, sill + 0.55, -HALF + 0.3)).join('')} fill={kind === 'first' ? '#4A3A5A' : '#3A5A6A'} opacity={kind === 'bike' ? 0 : 0.8} />
         {kind === 'bike' ? <Cargo k={k} w={windows} s={s} /> : <Riders k={k} bays={windows} sill={sill} seed={seed} s={s} />}
-        {kind !== 'bike' && <Racks k={k} bays={windows} top={HEAD} seed={seed} s={s} />}
-        {windows.map(([a0, a1], i) => <Mirror key={i} k={k} a0={a0 + 0.6} a1={a1 - 0.6} u0={sill} u1={HEAD} seed={seed + i} s={s} />)}
+        <Mirror k={k} bays={windows.map(([a0, a1]): [number, number] => [a0 + 0.6, a1 - 0.6])} u0={sill} u1={HEAD} seed={seed} s={s} />
         <P d={windows.map(([a0, a1]) => k.poly([[a0 + 1.2, -HALF - 0.02, HEAD - 0.1], [a0 + 3.4, -HALF - 0.02, HEAD - 0.1], [a1 - 3, -HALF - 0.02, sill + 0.05], [a1 - 5.2, -HALF - 0.02, sill + 0.05]])).join('')} fill={GLARE_INK[s]} opacity={GLARE[s]} />
         {/* O tempo nos vidros de lado: riscos de chuva deitados pelo vento na primavera, geada embaixo no inverno. */}
         {s === 0 && <P d={windows.map(([a0, a1], i) => each(5, (j) => k.line([[a0 + 1.5 + noise(seed + i * 5 + j) * (a1 - a0 - 3), -HALF - 0.03, sill + 0.3 + noise(seed + i * 5 + j + 30) * 1.1], [a0 + 3.5 + noise(seed + i * 5 + j) * (a1 - a0 - 3), -HALF - 0.03, sill + 0.24 + noise(seed + i * 5 + j + 30) * 1.1]]))).join('')} stroke="#C8D8E8" strokeWidth={0.2} opacity={0.6} />}
-        {s === 3 && <P d={windows.map(([a0, a1]) => k.poly([[a0 + 0.6, -HALF - 0.03, sill], [a1 - 0.6, -HALF - 0.03, sill], [a1 - 0.6, -HALF - 0.03, sill + 0.25], [a1 - 3, -HALF - 0.03, sill + 0.12], [a0 + 2, -HALF - 0.03, sill + 0.3], [a0 + 0.6, -HALF - 0.03, sill + 0.5]])).join('')} fill="#E4EEF6" opacity={0.6} />}        <P d={windows.slice(1).map(([a0]) => face(a0 - 0.6, a0 + 0.6, sill - 0.1, HEAD + 0.1)).join('')} fill={BAND} />
+        {s === 3 && <P d={windows.map(([a0, a1]) => k.poly([[a0 + 0.6, -HALF - 0.03, sill], [a1 - 0.6, -HALF - 0.03, sill], [a1 - 0.6, -HALF - 0.03, sill + 0.25], [a1 - 3, -HALF - 0.03, sill + 0.12], [a0 + 2, -HALF - 0.03, sill + 0.3], [a0 + 0.6, -HALF - 0.03, sill + 0.5]])).join('')} fill="#E4EEF6" opacity={0.6} />}
+        <P d={windows.slice(1).map(([a0]) => face(a0 - 0.6, a0 + 0.6, sill - 0.1, HEAD + 0.1)).join('')} fill={BAND} />
         <P d={windows.map(([a0, a1]) => rule(a0 + 0.6, a1 - 0.6, HEAD - 0.4)).join('')} stroke="#3A4452" strokeWidth={0.35} />
         {s === 3 && <P d={windows.map(([a0, a1]) => k.poly([[a0 + 0.6, -HALF - 0.02, sill], [a0 + 3.2, -HALF - 0.02, sill], [a0 + 0.6, -HALF - 0.02, sill + 0.3]]) + k.poly([[a1 - 0.6, -HALF - 0.02, sill], [a1 - 2.8, -HALF - 0.02, sill], [a1 - 0.6, -HALF - 0.02, sill + 0.26]])).join('')} fill="#E4EEF8" opacity={0.55} />}
         {kind === 'first' && <P d={face(0.8, L - 0.8, HEAD + 0.18, HEAD + 0.28)} fill="#E8DCC8" />}
@@ -287,11 +286,11 @@ export function Flirt({ k, kind, n, s, glow }: { k: Kit; kind: TravKind; n: numb
       {head && (
         <g>
           <g ref={glow} opacity={GLOW[s]}>
-            <P d={k.poly([[-2, -1.1, 0.02], [-2, 1.1, 0.02], [-16, 2, 0.02], [-16, -2, 0.02]])} fill="#FFF6D8" opacity={0.3} />
-            <P d={k.poly([[-16, -2, 0.02], [-16, 2, 0.02], [-30, 2.8, 0.02], [-30, -2.8, 0.02]])} fill="#FFF6D8" opacity={0.15} />
-            {halo([0.33, -HALF + 0.42, 1.5], 6.5)}
-            {halo([0.33, HALF - 0.42, 1.5], 6.5)}
-            {halo([NOSE - 0.8, 0, ROOF - 0.3], 5.5)}
+            <P d={k.poly([[-2, -1.1, 0.02], [-2, 1.1, 0.02], [-16, 2, 0.02], [-16, -2, 0.02]])} fill="#FFF6D8" opacity={0.18} />
+            <P d={k.poly([[-16, -2, 0.02], [-16, 2, 0.02], [-30, 2.8, 0.02], [-30, -2.8, 0.02]])} fill="#FFF6D8" opacity={0.09} />
+            {halo([0.33, -HALF + 0.42, 1.5], 4.6)}
+            {halo([0.33, HALF - 0.42, 1.5], 4.6)}
+            {halo([NOSE - 0.8, 0, ROOF - 0.3], 4)}
           </g>
           {lamp([0.33, -HALF + 0.3, 1.5])}
           {lamp([0.33, HALF - 0.3, 1.5])}

@@ -1,7 +1,7 @@
 import type { ComponentType, CSSProperties, ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { noise, num, polar, pt, useDef, type Pt } from '../../battle/art'
-import { H, onLake, PALETTE, PEAK, SNOW, W, type Season } from './layout'
+import { H, PALETTE, PEAK, SNOW, W, type Season } from './layout'
 import { Chough, Circling } from './Sky'
 
 /**
@@ -9,17 +9,16 @@ import { Chough, Circling } from './Sky'
  * do sol à esquerda) e a vinheta ficam sempre montadas e trocam por opacidade e cor; o resto só existe na estação atual
  * e, na transição, na que sai.
  *
- * Em todas, o ar entre os planos: a bruma ao pé das montanhas e sobre a água da margem de lá, que afasta o Gitschen e as
- * serras do vale da vila e do primeiro plano. Tudo em elipses esfumadas, sem faixa que atravesse o quadro.
- * Primavera: a névoa da manhã deitada no lago e no delta, os raios do sol com o pólen aceso neles, as pétalas das
- * macieiras e cerejeiras dos pomares de Uri, a borboleta-limão e as andorinhas-dos-beirais rentes à água.
+ * O ar é limpo: de perspectiva aérea só um azulado discreto no fundo do vale do Reuss, à esquerda, em elipses esfumadas;
+ * o Gitschen e a margem de lá ficam com o contraste inteiro. Névoa só onde a estação pede.
+ * Primavera: a névoa rala da manhã no delta e na água de lá, as pétalas das macieiras e cerejeiras dos pomares de Uri, a
+ * borboleta-limão e as andorinhas-dos-beirais rentes à água.
  * Verão: o arco-íris da pancada da tarde sobre o lago, as plumas dos dentes-de-leão, a libélula-imperador patrulhando a
  * margem, a borboleta-cauda-de-andorinha e as andorinhas.
  * Outono: o föhn, o vento quente do sul que desce o vale do Reuss e arranca as folhas em rajadas lago abaixo (para a
- * direita): faia, bordo-sicômoro e as agulhas douradas dos lariços; os fiapos da muralha do föhn escorrendo pelas cristas;
- * a luz baixa e dourada nos raios e os fios do veranico brilhando nela; o almirante de passagem para o sul, o gaio levando
- * bolotas e a garça-real atravessando o lago devagar.
- * Inverno: o teto baixo que envolve os cumes, a neve em quatro profundidades (o pó miúdo e lento do fundo, dois planos no
+ * direita): faia, bordo-sicômoro e as agulhas douradas dos lariços; a bruma baixa da manhã em faixas finas rente à água;
+ * o almirante de passagem para o sul, o gaio levando bolotas e a garça-real atravessando o lago.
+ * Inverno: os farrapos do teto nos cumes, a neve em quatro profundidades (o pó miúdo e lento do fundo, dois planos no
  * meio e os flocos desfocados que passam rente à lente), as rajadas de pó, a névoa de vapor sobre a água mais quente que o
  * ar, a garça, duas gralhas que descem para a vila e os tordos-zornais de passagem.
  * As aves e os insetos voam baixo, na frente da paisagem, miúdos como a distância pede; os altos ficam no céu (Sky.tsx).
@@ -92,66 +91,13 @@ function Mist({ id, banks, color, alpha, dx, dur }: { id: string; banks: Bank[];
   )
 }
 
-/*
- * O ar entre os planos, por estação: a bruma ao pé do Gitschen e das serras do vale (y ~ 340 a 380), mais densa à direita,
- * longe da vila, e a que se deita na água da margem de lá. Leitosa na primavera, rala no verão, dourada no outono, densa e
- * azul-fria no inverno.
- */
-const AIR = ['#EEF3F6', '#DFECF4', '#FBE2B4', '#E2E8F0']
-const AIR_A = [0.3, 0.2, 0.28, 0.4]
-const FOOT: Bank[] = [[850, 362, 500, 40], [1000, 350, 240, 26], [640, 370, 300, 24], [240, 338, 430, 34], [60, 316, 280, 28]]
-const SHORE: Bank[] = [[860, 380, 400, 26], [660, 378, 240, 22]]
+// Perspectiva aérea: o azulado do ar no fundo do vale do Reuss, à esquerda, que afasta as serras de trás da vila.
+const AIR = ['#D4E4F2', '#C8DEF2', '#CCDEF0', '#D2DCE8']
+const AIR_A = [0.2, 0.14, 0.16, 0.26]
+const VALLEY: Bank[] = [[230, 336, 400, 30], [50, 312, 270, 26], [470, 356, 150, 14]]
 
 function Air({ s }: { s: Season }) {
-  return (
-    <g>
-      <Mist id={`fl-wx-foot-${s}`} banks={FOOT} color={AIR[s]} alpha={AIR_A[s]} dx={40} dur={50} />
-      <Mist id={`fl-wx-shore-${s}`} banks={SHORE} color={AIR[s]} alpha={AIR_A[s] * 0.8} dx={-50} dur={38} />
-    </g>
-  )
-}
-
-/*
- * Raios: fatias de luz que saem do sol, fora do quadro à esquerda; cada uma em três larguras empilhadas, a mais estreita
- * no meio, para a borda sair macia, e respirando no seu ritmo (uma nuvem passando na frente do sol).
- */
-type Ray = [number, number]
-function Rays({ id, sun, rays, color, alpha }: { id: string; sun: Pt; rays: Ray[]; color: string; alpha: number }) {
-  const def = useDef()
-  const wedge = (deg: number, width: number) => `M${pt(sun)}L${pt(polar(1500, deg - width).map((v, k) => v + sun[k]) as Pt)}L${pt(polar(1500, deg + width).map((v, k) => v + sun[k]) as Pt)}Z`
-  return (
-    <g>
-      <radialGradient id={def.id(id)} cx={sun[0]} cy={sun[1]} r="1200" gradientUnits="userSpaceOnUse">
-        <stop offset="0.15" stopColor={color} stopOpacity={alpha} />
-        <stop offset="0.6" stopColor={color} stopOpacity={alpha * 0.4} />
-        <stop offset="1" stopColor={color} stopOpacity="0" />
-      </radialGradient>
-      {rays.map(([deg, width], i) => (
-        <g key={i} className="fl-sky-breathe" style={vars({ '--dur': `${7 + i * 1.7}s`, '--low': 0.3, animationDelay: `${-i * 2.3}s` })} fill={def.url(id)}>
-          {[1, 0.62, 0.3].map((f) => <path key={f} d={wedge(deg, (width / 2) * f)} />)}
-        </g>
-      ))}
-    </g>
-  )
-}
-
-// Motas acesas no raio: grãos de pólen e poeira que derivam e piscam quando cruzam a luz, dentro da faixa dos raios.
-const motes = (n: number, seed: number, sun: Pt, rays: Ray[]) => Array.from({ length: n }, (_, i): Pt => {
-  const [deg, width] = rays[i % rays.length]
-  const [x, y] = polar(300 + noise(seed + i) * 600, deg + (noise(seed + i + 1) - 0.5) * width)
-  return [sun[0] + x, sun[1] + y]
-}).filter(([x, y]) => x > 0 && y > 0 && x < W && y < H)
-
-function Motes({ pts, color }: { pts: Pt[]; color: string }) {
-  return (
-    <g>
-      {[0, 1].map((g) => (
-        <g key={g} className="fl-wx-drift" style={vars({ '--dx': `${14 + g * 8}px`, animationDuration: `${6 + g * 2}s`, animationDelay: `${-g * 1.7}s` })}>
-          <path className="fl-lake-glint" style={vars({ animationDuration: `${2 + g * 0.8}s` })} d={pts.filter((_, i) => i % 2 === g).map((p) => `M${pt(p)}h.01`).join('')} stroke={color} strokeWidth={1.1 + g * 0.5} strokeLinecap="round" opacity={0.8} />
-        </g>
-      ))}
-    </g>
-  )
+  return <Mist id={`fl-wx-air-${s}`} banks={VALLEY} color={AIR[s]} alpha={AIR_A[s]} dx={30} dur={50} />
 }
 
 /*
@@ -292,22 +238,17 @@ const APPLE = 'M0 -2.6C1.8 -2.6 2.6 -0.6 2 0.8C1.4 2 0.4 2.4 0 2.2C-0.4 2.4 -1.4
 const APPLE_BLUSH = 'M0 2.2C0.6 1.4 0.8 0.4 0 -0.4C-0.8 0.4 -0.6 1.4 0 2.2Z'
 const CHERRY = 'M0 2.4C-1.6 1.6 -2.2 -0.6 -1.4 -2.2L0 -1.6L1.4 -2.2C2.2 -0.6 1.6 1.6 0 2.4Z'
 const PETALS = falls(14, 100, [[-60, 60], [420, 360]], [[420, 560], [1100, 760]], [14, 22], [0.55, 1.1])
-// Névoa da manhã deitada na água, longe do cais, e a névoa rasa do delta do Reuss, entre os campos e os choupos.
-const LAKE_MIST: Bank[] = [[640, 388], [880, 384], [1110, 390], [760, 398], [1010, 402], [1240, 396]].map(([x, y], i) => [x, y, 170 + noise(i + 200) * 80, 7 + noise(i + 201) * 6])
+// Névoa da manhã em faixas finas rente à água da margem de lá, e a névoa rasa do delta do Reuss, entre os campos e os choupos.
+const LAKE_MIST: Bank[] = [[640, 384], [860, 381], [760, 392], [940, 396]].map(([x, y], i) => [x, y, 110 + noise(i + 200) * 60, 3 + noise(i + 201) * 3])
 const DELTA_MIST: Bank[] = [[120, 352, 170, 9], [330, 360, 160, 8], [480, 368, 90, 6]]
-const HIGH_SUN: Pt = [-140, -180]
-const SPRING_RAYS: Ray[] = [[30, 4], [41, 2.6], [52, 3.4]]
-const POLLEN = motes(26, 1200, HIGH_SUN, SPRING_RAYS)
 
 function Spring() {
   return (
     <g>
       <Air s={0} />
-      <Mist id="fl-wx-lake-mist" banks={LAKE_MIST} color="#F4F8FA" alpha={0.55} dx={60} dur={30} />
-      <Mist id="fl-wx-delta-mist" banks={DELTA_MIST} color="#F6F8F8" alpha={0.55} dx={30} dur={26} />
+      <Mist id="fl-wx-lake-mist" banks={LAKE_MIST} color="#EEF6FA" alpha={0.28} dx={60} dur={30} />
+      <Mist id="fl-wx-delta-mist" banks={DELTA_MIST} color="#F2F8FA" alpha={0.4} dx={30} dur={26} />
       <g className="place-day">
-        <Rays id="fl-wx-spring-rays" sun={HIGH_SUN} rays={SPRING_RAYS} color="#FFFCEE" alpha={0.075} />
-        <Motes pts={POLLEN} color="#FFF4C0" />
         {PETALS.map((f, i) => (
           <Faller key={i} f={f}>
             {i % 3 ? (
@@ -368,17 +309,13 @@ function Rainbow() {
 // Pluma de dente-de-leão: o aquênio pardo, o bico fino e o pára-quedas de cerdas abertas.
 const PAPPUS = `M0 0V-5${Array.from({ length: 11 }, (_, i) => `M0 -5l${pt(polar(3, 180 + i * 18))}`).join('')}`
 const SEEDS = falls(7, 300, [[-40, 340], [200, 640]], [[700, 160], [1300, 420]], [20, 30], [0.6, 1])
-const SUMMER_RAYS: Ray[] = [[36, 3], [50, 2]]
-const SUMMER_MOTES = motes(14, 1400, HIGH_SUN, SUMMER_RAYS)
 
 function Summer() {
   return (
     <g>
       <Air s={1} />
       <g className="place-day">
-        <Rays id="fl-wx-summer-rays" sun={HIGH_SUN} rays={SUMMER_RAYS} color="#FFFFF4" alpha={0.045} />
         <Rainbow />
-        <Motes pts={SUMMER_MOTES} color="#FFFDE8" />
         {SEEDS.map((f, i) => (
           <Faller key={i} f={{ ...f, spin: 0, flip: 2.4 }}>
             <path d={PAPPUS} stroke="#FFFFFF" strokeWidth={0.45} fill="none" opacity={0.9} />
@@ -395,15 +332,6 @@ function Summer() {
 
 /* -------------------------------------------------------------- Outono -------------------------------------------------------------- */
 
-/*
- * Fios do veranico (Altweibersommer): as aranhas jovens soltam um fio e vão com o vento; contra o sol baixo os fios
- * brilham em curvas longas. Cada fio deriva e ondula devagar.
- */
-const GOSSAMER = falls(5, 2200, [[-100, 200], [300, 560]], [[900, 100], [1400, 400]], [28, 40], [0.9, 1.4])
-const thread = (i: number) => {
-  const [a, b] = [10 + noise(i + 2250) * 14, (noise(i + 2251) - 0.5) * 10]
-  return `M0 0Q${num(a)} ${num(b)} ${num(a * 2.2)} ${num(b * 0.4 - 4)}T${num(a * 4)} ${num(-6 - noise(i + 2252) * 6)}`
-}
 // Gaio (Eichelhäher) com a bolota no bico, levando-a para enterrar: corpo rosado, asa preta com o espelho azul e o
 // uropígio branco; voo lento. Cabeça para +x.
 function Jay() {
@@ -437,27 +365,14 @@ const LARCH = falls(8, 600, [[-60, 240], [460, 600]], [[700, 340], [1350, 700]],
 // Rajadas: folhas pequenas e riscos de poeira que passam juntos, rápidos, de tempos em tempos.
 const GUST = falls(8, 700, [[-60, 440], [80, 640]], [[1300, 320], [1400, 540]], [4, 5], [0.6, 1]).map((f) => ({ ...f, lag: noise(f.from[0]) * 2 }))
 const DUST = Array.from({ length: 30 }, (_, i) => `M${num(noise(i + 800) * 600)} ${num(440 + noise(i + 801) * 240)}h${num(6 + noise(i + 810) * 14)}`).join('')
-// O sol do outono vem baixo: os raios deitam quase de lado sobre a vila e o lago.
-const LOW_SUN: Pt = [-150, 90]
-const AUTUMN_RAYS: Ray[] = [[10, 4], [20, 5], [32, 3]]
-const AUTUMN_MOTES = motes(24, 1600, LOW_SUN, AUTUMN_RAYS)
-// Fiapos da muralha do föhn que escorrem pelas cristas da esquerda e se desfazem no ar que desce e esquenta.
-const SPILL: Bank[] = [[90, 214, 170, 15], [300, 226, 140, 13], [20, 240, 110, 12], [210, 252, 150, 10], [400, 250, 80, 9]]
 
 function Autumn() {
   return (
     <g>
       <Air s={2} />
-      <Mist id="fl-wx-spill" banks={SPILL} color="#FFF0D4" alpha={0.55} dx={26} dur={14} />
+      <Mist id="fl-wx-morning-mist" banks={LAKE_MIST} color="#EAF4F8" alpha={0.34} dx={50} dur={34} />
       <g className="place-day">
-        <Rays id="fl-wx-autumn-rays" sun={LOW_SUN} rays={AUTUMN_RAYS} color="#FFD890" alpha={0.085} />
-        <Motes pts={AUTUMN_MOTES} color="#FFE4A0" />
         <Cross {...HERON}><Heron /></Cross>
-        {GOSSAMER.map((f, i) => (
-          <Faller key={`g${i}`} f={{ ...f, spin: 18 + i, flip: 5 + (i % 3) }}>
-            <path d={thread(i)} stroke="#FFF8E0" strokeWidth={0.35} fill="none" opacity={0.7} />
-          </Faller>
-        ))}
         <Hover c={[240, 560]} r={36} flat={0.5} dur={9} lag={3} k={0.6}><Butterfly w={RED_ADMIRAL} beat={0.2} /></Hover>
         <Cross from={[-30, 470]} to={[620, 420]} dur={18} lag={6} k={0.6}><Jay /></Cross>
       </g>
@@ -485,7 +400,7 @@ function Autumn() {
           </Faller>
         ))}
         <g className="fl-wx-drift" style={vars({ '--dx': '700px', animationDuration: '3s' })}>
-          <path d={DUST} stroke="#E8D8B0" strokeWidth={0.6} opacity={0.4} strokeLinecap="round" />
+          <path d={DUST} stroke="#E8E0C8" strokeWidth={0.6} opacity={0.3} strokeLinecap="round" />
         </g>
       </g>
     </g>
@@ -524,22 +439,18 @@ const CRYSTAL = [0, 60, 120, 180, 240, 300].map((deg) => turn('M0 0L0 -5M0 -2L-1
 const CRYSTALS = falls(4, 950, [[100, -40], [1200, 0]], [[0, 760], [1100, 760]], [14, 20], [0.9, 1.4])
 // Rajada de pó: neve fina varrida de lado, num feixe.
 const POWDER = Array.from({ length: 70 }, (_, i) => `M${num(noise(i + 1000) * 400)} ${num(300 + noise(i + 1001) * 200 + noise(i + 1002) * 40)}h3`).join('')
-/*
- * Teto baixo: a nuvem que envolve o cume do Gitschen e as cristas, com a barriga mais escura, deixando ver as paredes por
- * baixo; e a neve que cai longe, que apaga as serras do fundo.
- */
-const CEILING: Bank[] = [[PEAK[0] + 10, 66, 260, 46], [PEAK[0] - 180, 122, 200, 30], [1000, 118, 290, 44], [1210, 150, 230, 40], [170, 196, 330, 34], [430, 232, 190, 22]]
-const SNOW_VEIL: Bank[] = [[340, 250, 460, 110], [1000, 220, 480, 130], [680, 150, 360, 120]]
+// Farrapos do teto presos ao cume do Gitschen e às cristas, finos, deixando ver as paredes; e a neve que cai longe, no vale.
+const CEILING: Bank[] = [[PEAK[0] + 30, 58, 190, 20], [1040, 104, 230, 22], [1230, 140, 200, 24], [150, 200, 300, 22]]
+const SNOW_VEIL: Bank[] = [[200, 262, 420, 80]]
 
 function Winter() {
   const def = useDef()
   return (
     <g>
-      <Mist id="fl-wx-snow-veil" banks={SNOW_VEIL} color="#C9D1DC" alpha={0.2} dx={-30} dur={46} />
-      <Mist id="fl-wx-ceiling-belly" banks={CEILING.map(([x, y, rx, ry]): Bank => [x + 20, y + ry * 0.55, rx * 0.8, ry * 0.7])} color="#6C778A" alpha={0.4} dx={40} dur={40} />
-      <Mist id="fl-wx-ceiling" banks={CEILING} color="#96A0B0" alpha={0.75} dx={40} dur={40} />
+      <Mist id="fl-wx-snow-veil" banks={SNOW_VEIL} color="#C4CEDC" alpha={0.22} dx={-30} dur={46} />
+      <Mist id="fl-wx-ceiling" banks={CEILING} color="#8E9AAC" alpha={0.6} dx={40} dur={40} />
       <Air s={3} />
-      <Mist id="fl-wx-sea-smoke" banks={LAKE_MIST.map(([x, y, rx, ry]): Bank => [x, y + 2, rx, ry * 0.7])} color="#EEF2F6" alpha={0.45} dx={-50} dur={34} />
+      <Mist id="fl-wx-sea-smoke" banks={LAKE_MIST} color="#EAF0F6" alpha={0.3} dx={-50} dur={34} />
       <g className="place-day">
         <Cross {...HERON} lag={20}><Heron /></Cross>
         <Circling b={{ c: [150, 306], r: 26, dur: 7, k: 0.42, lag: 0 }}><Chough /></Circling>
@@ -580,13 +491,10 @@ function Winter() {
 
 /* -------------------------------------------------------------- Luz -------------------------------------------------------------- */
 
-// Tom do ar por cima de tudo: rosado na primavera, quente no verão, dourado no outono, azul-frio no inverno.
-const WASH: [string, number][] = [['#FFE8F0', 0.06], ['#FFF4D0', 0.07], ['#FFC870', 0.14], ['#BCD0F4', 0.12]]
-const GLARE = [0.25, 0.4, 0.3, 0.1]
+// Tom do ar por cima de tudo, quase nada: a cena é limpa. Só o inverno esfria de verdade.
+const WASH: [string, number][] = [['#F4F8FF', 0.04], ['#FFF8E4', 0.04], ['#FFEFD6', 0.06], ['#BCD0F4', 0.12]]
+const GLARE = [0.14, 0.18, 0.16, 0.06]
 const VIGNETTE: [string, number][] = [['#2A3430', 0.22], ['#16261A', 0.28], ['#2E2010', 0.26], ['#2A323E', 0.22]]
-// Ofuscamento do sol na água, na direção dele (à esquerda): o clarão que se deita no lago perto do cais.
-const WATER_GLARE = [0.3, 0.45, 0.4, 0.1]
-const GLARE_SPOT = onLake(4400, 420, 470)
 
 function Light({ s }: { s: Season }) {
   const def = useDef()
@@ -596,20 +504,8 @@ function Light({ s }: { s: Season }) {
         <stop offset="0" stopColor={PALETTE.light[s]} stopOpacity={GLARE[s]} />
         <stop offset="1" stopColor={PALETTE.light[s]} stopOpacity="0" />
       </radialGradient>
-      <radialGradient id={def.id('fl-wx-water-glare')}>
-        <stop offset="0" stopColor="#FFFFF4" stopOpacity={WATER_GLARE[s]} />
-        <stop offset="1" stopColor="#FFFFF4" stopOpacity="0" />
-      </radialGradient>
-      {/* Outono: o ouro do sol baixo entra de lado e banha a vila e a margem. */}
-      <radialGradient id={def.id('fl-wx-low-sun')} cx="0" cy="0.5" r="1">
-        <stop offset="0" stopColor="#FFC064" stopOpacity="0.34" />
-        <stop offset="0.5" stopColor="#FFC878" stopOpacity="0.12" />
-        <stop offset="1" stopColor="#FFC878" stopOpacity="0" />
-      </radialGradient>
       <rect width={W} height={H} fill={WASH[s][0]} opacity={WASH[s][1]} style={{ mixBlendMode: 'multiply' }} />
-      <ellipse cx="0" cy="0" rx="640" ry="480" fill={def.url('fl-wx-glare')} />
-      {s === 2 && <rect x="0" y="40" width="1000" height="600" fill={def.url('fl-wx-low-sun')} />}
-      <ellipse cx={Math.min(GLARE_SPOT[0], 640)} cy={GLARE_SPOT[1]} rx="180" ry="26" fill={def.url('fl-wx-water-glare')} />
+      <ellipse cx="0" cy="0" rx="560" ry="400" fill={def.url('fl-wx-glare')} />
     </g>
   )
 }

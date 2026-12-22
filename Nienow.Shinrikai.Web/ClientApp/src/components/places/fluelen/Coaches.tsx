@@ -1,12 +1,12 @@
 import { noise } from '../../battle/art'
 import { SNOW, SNOW_SHADE, type Season } from './layout'
-import { Bogie, Conductor, GLASS, GLASS_LIT, Glow, IRON, Leaves, LitBays, Mirror, P, Racks, Riders, RoofSnow, RUST, Shadow, STEEL, WARM } from './trainParts'
-import { each, FLOOR, GLARE, GLARE_INK, GRIME, HALF, type Kit, ROOF, shapes } from './trainKit'
+import { Bogie, Conductor, GLASS, GLASS_LIT, Glow, IRON, LitBays, Mirror, P, Riders, RoofSnow, RUST, Shadow, STEEL, WARM } from './trainParts'
+import { each, FLOOR, GLARE, GLARE_INK, GRIME, HALF, type Kit, ROOF, shapes, usePaint } from './trainKit'
 
 /*
  * Carro EW IV das InterRegio, com a cabeceira da frente em a = 0 e o fole da intercirculação para trás dela (até -GAP),
- * ligando ao veículo da frente: caixa branca de cantos arredondados com a saia cinza e o equipamento pendurado entre os
- * truques, a faixa escura das janelas (largas, com caixilho e a bandeira basculante em cima), as portas vermelhas de
+ * ligando ao veículo da frente: caixa branca de cantos arredondados com a saia grafite e o equipamento pendurado entre
+ * os truques, a faixa preta e contínua das janelas (largas, com a bandeira basculante em cima), as portas vermelhas de
  * dobrar nas pontas com a janelinha, o botão, o degrau de borda amarela e a luz da porta, o número da classe e o
  * letreiro de destino; o teto cinza com a calha, os ventiladores e o ar-condicionado nas pontas.
  *
@@ -16,9 +16,9 @@ import { each, FLOOR, GLARE, GLARE_INK, GRIME, HALF, type Kit, ROOF, shapes } fr
 export const COACH = 140
 export const GAP = 3
 const L = COACH
-const BODY = '#F2F2EE'
-const BODY_SHADE = '#DADCDA'
-const SKIRT = '#8A9096'
+const BODY_SHADE = '#D2D6D8'
+const SKIRT = '#4E545B'
+const BAND = '#1A1F27'
 const DOOR = '#C8202A'
 const DOOR_DARK = '#8A121A'
 const W0 = 18
@@ -34,13 +34,14 @@ export type CoachKind = keyof typeof BAYS
 
 function Windows({ k, kind, n, s, seed }: { k: Kit; kind: CoachKind; n: number; s: Season; seed: number }) {
   const { face, post, rule, ring } = shapes(k)
+  const paint = usePaint()
   const list = BAYS[kind]
   const glass = (fn: (a0: number, a1: number, i: number) => string) => list.map(([a0, a1], i) => fn(a0, a1, i)).join('')
   const bistro = (i: number) => kind === 'WR' && i < 4
   return (
     <g>
-      <P d={face(W0, L - W0, 2.0, 3.24)} fill="#2C3440" />
-      <P d={glass((a0, a1) => face(a0 + 0.9, a1 - 0.9, SILL, HEAD))} fill={GLASS} />
+      <P d={face(W0, L - W0, 2.0, 3.24)} fill={BAND} />
+      <P d={glass((a0, a1) => face(a0 + 0.9, a1 - 0.9, SILL, HEAD))} fill={paint('glass')} />
       {/* Interior: encostos das poltronas com o apoio de cabeça, o bagageiro e, no bistrô, as mesas e os abajures. */}
       <P d={glass((a0, a1, i) => (bistro(i) ? '' : face(a0 + 1.4, a0 + 3, SILL, 2.62, -HALF + 0.3) + face(a1 - 3, a1 - 1.4, SILL, 2.62, -HALF + 0.3)))} fill={kind === 'A' ? '#5A3A3A' : '#3A4A6A'} opacity={0.8} />
       <P d={glass((a0, a1, i) => (bistro(i) ? '' : face(a0 + 1.6, a0 + 2.8, 2.56, 2.66, -HALF + 0.29) + face(a1 - 2.8, a1 - 1.6, 2.56, 2.66, -HALF + 0.29)))} fill="#E8E8E4" opacity={0.6} />
@@ -75,22 +76,18 @@ function Windows({ k, kind, n, s, seed }: { k: Kit; kind: CoachKind; n: number; 
           <P d={ring(L - W0 - 6, 2.3, 0.18, -HALF + 0.3, 8) + ring(L - W0 - 1.5, 2.3, 0.18, -HALF + 0.3, 8)} fill="none" stroke="#1A1A1C" strokeWidth={0.3} />
         </g>
       )}
-      <Racks k={k} bays={list.filter((_, i) => !bistro(i))} top={HEAD} seed={seed} s={s} />
       <Riders k={k} bays={list.filter((_, i) => !bistro(i))} sill={SILL} seed={seed} s={s} />
       {kind === 'A' && <Conductor k={k} a={list[2][1] - 1.6} sill={SILL} />}
       <Riders k={k} bays={list.filter((_, i) => bistro(i)).map(([a0]): [number, number] => [a0 + 0.5, a0 + 2.5])} sill={SILL} seed={seed + 77} s={s} />
-      {/* Colunas entre as janelas, a bandeira basculante e os cantos arredondados do caixilho. */}
-      <P d={each(list.length - 1, (i) => face(list[i][1] - 0.5, list[i][1] + 0.5, 2.0, 3.24))} fill="#E4E6E4" />
-      <P d={glass((a0, a1) => face(a0 + 0.9, a1 - 0.9, 2.86, 2.92))} fill="#3A4452" />
-      <P d={glass((a0, a1) => post(a0 + 0.9, SILL, HEAD) + post(a1 - 0.9, SILL, HEAD))} stroke="#141A22" strokeWidth={0.5} />
-      <P d={glass((a0, a1) => face(a0 + 0.9, a0 + 1.4, HEAD - 0.08, HEAD) + face(a1 - 1.4, a1 - 0.9, HEAD - 0.08, HEAD) + face(a0 + 0.9, a0 + 1.4, SILL, SILL + 0.08) + face(a1 - 1.4, a1 - 0.9, SILL, SILL + 0.08))} fill="#2C3440" />
+      {/* A bandeira basculante; as colunas entre os vidros são da cor da faixa, que assim corre contínua. */}
+      <P d={glass((a0, a1) => face(a0 + 0.9, a1 - 0.9, 2.86, 2.92))} fill={BAND} />
       {/* Cortinas meio baixadas contra o sol no verão. */}
       {s === 1 && <P d={glass((a0, a1, i) => (noise(seed + i + 300) < 0.35 ? face(a0 + 0.9, a1 - 0.9, 2.62 + noise(seed + i) * 0.2, 2.86, -HALF - 0.005) : ''))} fill="#D8CCAA" opacity={0.9} />}
       {/* O lago e a montanha refletidos nos vidros, por baixo do céu. */}
-      {list.map(([a0, a1], i) => <Mirror key={i} k={k} a0={a0 + 0.9} a1={a1 - 0.9} u0={SILL} u1={HEAD} seed={seed + i} s={s} />)}
+      <Mirror k={k} bays={list.map(([a0, a1]): [number, number] => [a0 + 0.9, a1 - 0.9])} u0={SILL} u1={HEAD} seed={seed} s={s} />
       {/* Reflexo do céu em faixa diagonal. */}
       <P d={glass((a0, a1) => k.poly([[a0 + 1.4, -HALF - 0.02, 3.1], [a0 + 4, -HALF - 0.02, 3.1], [a1 - 4, -HALF - 0.02, 2.16], [a1 - 6.6, -HALF - 0.02, 2.16]]))} fill={GLARE_INK[s]} opacity={GLARE[s]} />
-      <P d={glass((a0, a1) => face(a0 + 1, a1 - 1, HEAD - 0.06, HEAD - 0.02, -HALF - 0.02))} fill="#FFFFFF" opacity={GLARE[s] * 0.5} />
+      <P d={face(W0, L - W0, 3.2, 3.24, -HALF - 0.02)} fill="#FFFFFF" opacity={GLARE[s]} />
       {/* Chuva de primavera: gotas escorridas nos vidros. */}
       {s === 0 && <P d={glass((a0, a1, i) => each(4, (j) => k.line([[a0 + 2 + noise(seed + i * 9 + j) * (a1 - a0 - 4), -HALF - 0.025, 3.0 - noise(seed + i * 9 + j + 4) * 0.5], [a0 + 2.6 + noise(seed + i * 9 + j) * (a1 - a0 - 4), -HALF - 0.025, 2.8 - noise(seed + i * 9 + j + 4) * 0.5]])))} stroke="#DCE8F0" strokeWidth={0.3} opacity={0.6} />}
       {/* Geada nos cantos de baixo no inverno. */}
@@ -108,13 +105,14 @@ function Windows({ k, kind, n, s, seed }: { k: Kit; kind: CoachKind; n: number; 
 
 function Doors({ k, kind, s }: { k: Kit; kind: CoachKind; s: Season }) {
   const { face, post, disc, rule } = shapes(k)
+  const paint = usePaint()
   const mark = kind === 'A' ? '#F2C81E' : '#2E3E5A'
   return (
     <g>
       {DOORS.map((a) => (
         <g key={a}>
           <P d={face(a - 0.3, a + 11.3, FLOOR - 0.15, 3.36)} fill="#9A1018" />
-          <P d={face(a, a + 11, FLOOR - 0.1, 3.3)} fill={DOOR} />
+          <P d={face(a, a + 11, FLOOR - 0.1, 3.3)} fill={paint('red')} />
           <P d={post(a + 5.5, FLOOR - 0.1, 3.3)} stroke={DOOR_DARK} strokeWidth={0.4} />
           <P d={face(a + 1.2, a + 4.8, 2.2, 3.0) + face(a + 6.2, a + 9.8, 2.2, 3.0)} fill={GLASS} />
           <P d={face(a + 1.4, a + 2.4, 2.3, 2.9) + face(a + 6.4, a + 7.4, 2.3, 2.9)} fill={GLASS_LIT} opacity={GLARE[s]} />
@@ -141,18 +139,14 @@ function Doors({ k, kind, s }: { k: Kit; kind: CoachKind; s: Season }) {
 }
 
 /*
- * Miudezas da caixa: as tampas de inspeção da saia com as dobradiças, as grades de ar sob as janelas das pontas, a
+ * Miudezas da caixa: as grades de ar ao lado das janelas das pontas, a
  * tabela UIC com os dados do carro, o número grande do carro na composição junto à porta, a alça de emergência
  * vermelha, os pegadores dos manobristas nas quinas e a calha que escorre a chuva do teto pelas pontas.
  */
 function Fittings({ k, n }: { k: Kit; n: number }) {
   const { face, post, rule, disc } = shapes(k)
-  const hatches = [32, 44, 60, 72, 92, 104]
   return (
     <g>
-      <P d={hatches.map((a) => face(a, a + 8, FLOOR - 0.12, FLOOR + 0.34, -HALF - 0.005)).join('')} fill="#7E848A" />
-      <P d={hatches.map((a) => post(a, FLOOR - 0.12, FLOOR + 0.34) + post(a + 8, FLOOR - 0.12, FLOOR + 0.34)).join('')} stroke="#5E646A" strokeWidth={0.3} />
-      <P d={hatches.map((a) => face(a + 3.4, a + 4.6, FLOOR + 0.08, FLOOR + 0.16, -HALF - 0.01)).join('')} fill="#4A5056" />
       <P d={[W0 - 2.6, L - W0 + 0.6].map((a) => face(a, a + 2, 2.2, 3.0)).join('')} fill="#D0D2D0" />
       <P d={[W0 - 2.6, L - W0 + 0.6].map((a) => each(6, (i) => rule(a + 0.2, a + 1.8, 2.3 + i * 0.12))).join('')} stroke="#8A8E92" strokeWidth={0.22} />
       <P d={face(L - 30, L - 24, 1.62, 1.92)} fill="#FFFFFF" />
@@ -170,6 +164,7 @@ function Fittings({ k, n }: { k: Kit; n: number }) {
 
 export function Coach({ k, kind, n, s }: { k: Kit; kind: CoachKind; n: number; s: Season }) {
   const { face, top, front, disc, lid, post, rule, ring } = shapes(k)
+  const paint = usePaint()
   const seed = 3000 + n * 37
   return (
     <g>
@@ -198,12 +193,10 @@ export function Coach({ k, kind, n, s }: { k: Kit; kind: CoachKind; n: number; s
         <P d={rule(108, 118, 0.75, -HALF + 0.34)} stroke="#3A3C3E" strokeWidth={0.4} />
         <P d={face(32, 118, 0.5, FLOOR - 0.2, -HALF + 0.3)} fill={RUST} opacity={GRIME[s] * 0.5} />
 
-        {/* Teto: forro, curva clara do lado, calha, ventiladores no meio e o ar-condicionado nas pontas. */}
-        <P d={top(1, L - 1, ROOF)} fill="#A4A8AC" />
-        <P d={top(1, L - 1, ROOF, -HALF, -HALF + 0.35)} fill="#BEC2C4" />
-        <P d={top(1, L - 1, ROOF, HALF - 0.3, HALF)} fill="#8A8E92" />
-        <P d={top(4, L - 4, ROOF + 0.12, -0.6, 0.6)} fill="#8A8E92" />
-        <P d={[10, L - 30].map((a) => top(a, a + 20, ROOF + 0.32, -0.9, 0.9)).join('')} fill="#B4B8BA" />
+        {/* Teto: forro com a luz na curva de cá, calha, ventiladores no meio e o ar-condicionado nas pontas. */}
+        <P d={top(1, L - 1, ROOF)} fill={paint('roof')} />
+        <P d={top(4, L - 4, ROOF + 0.12, -0.6, 0.6)} fill="#8E9296" />
+        <P d={[10, L - 30].map((a) => top(a, a + 20, ROOF + 0.32, -0.9, 0.9)).join('')} fill="#C2C6C8" />
         <P d={[10, L - 30].map((a) => face(a, a + 20, ROOF, ROOF + 0.32, -0.9)).join('')} fill="#8E9294" />
         <P d={[10, L - 30].map((a) => each(6, (i) => post(a + 2 + i * 3, ROOF + 0.05, ROOF + 0.27, -0.91))).join('')} stroke="#6A6E70" strokeWidth={0.35} />
         <P d={[10, L - 30].map((a) => lid(a + 6, 0, ROOF + 0.33, 0.3) + lid(a + 14, 0, ROOF + 0.33, 0.3)).join('')} fill="#5A5E62" />
@@ -214,16 +207,15 @@ export function Coach({ k, kind, n, s }: { k: Kit; kind: CoachKind; n: number; s
         <P d={top(68, 72, ROOF + 0.14, -0.2, 0.2)} fill="#2A2C30" />
         {s === 3 && <RoofSnow k={k} spans={[[2, 9], [31, L - 31], [L - 9, L - 2]]} up={ROOF} seed={seed + 500} />}
         {s === 3 && <P d={[10, L - 30].map((a) => top(a, a + 20, ROOF + 0.34, -0.8, 0.8)).join('')} fill={SNOW} opacity={0.85} />}
-        {s === 2 && <Leaves k={k} len={L} up={ROOF} seed={seed + 600} />}
 
         {/* Cabeceira e o lado da caixa: saia, faixa baixa, sombra sob o teto. */}
         <P d={front(0, FLOOR - 0.2, ROOF)} fill={BODY_SHADE} />
-        <P d={front(0, FLOOR - 0.2, FLOOR + 0.4)} fill="#7A8086" />
-        <P d={front(0.01, 2.0, 3.24, -HALF, -1.1) + front(0.01, 2.0, 3.24, 1.1, HALF)} fill="#2C3440" />
-        <P d={face(0, L, FLOOR - 0.2, ROOF)} fill={BODY} />
-        <P d={face(0, L, FLOOR - 0.2, FLOOR + 0.4)} fill={SKIRT} />
-        <P d={face(0, L, FLOOR + 0.4, FLOOR + 0.48)} fill="#6A7076" />
-        <P d={face(0, L, ROOF - 0.18, ROOF)} fill="#C8CACC" />
+        <P d={front(0, FLOOR - 0.2, FLOOR + 0.14)} fill="#3E4349" />
+        <P d={front(0.01, 2.0, 3.24, -HALF, -1.1) + front(0.01, 2.0, 3.24, 1.1, HALF)} fill={BAND} />
+        <P d={face(0, L, FLOOR - 0.2, ROOF)} fill={paint('white')} />
+        <P d={face(0, L, FLOOR - 0.2, FLOOR + 0.14)} fill={SKIRT} />
+        {/* A curva do teto descendo para o lado: o cinza do forro dá a volta na quina. */}
+        <P d={face(0, L, ROOF - 0.16, ROOF)} fill="#B4B9BD" />
         <P d={face(0, 1.2, FLOOR - 0.2, ROOF) + face(L - 1.2, L, FLOOR - 0.2, ROOF)} fill={BODY_SHADE} />
         {/* Sujeira da estrada na saia, subindo em leque atrás das rodas. */}
         <P d={[13, L - 28].map((a) => k.poly([[a - 1, -HALF - 0.01, FLOOR - 0.2], [a + 17, -HALF - 0.01, FLOOR - 0.2], [a + 15, -HALF - 0.01, FLOOR + 0.3], [a + 1, -HALF - 0.01, FLOOR + 0.2]])).join('')} fill={RUST} opacity={GRIME[s]} />

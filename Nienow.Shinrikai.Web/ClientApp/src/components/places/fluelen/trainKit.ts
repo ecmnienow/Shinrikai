@@ -1,4 +1,4 @@
-import { pt, type Pt } from '../../battle/art'
+import { pt, type Pt, useDef } from '../../battle/art'
 import { MPX, track } from './layout'
 
 /*
@@ -27,14 +27,30 @@ export const FLOOR = 1.15
 export const ROOF = 3.95
 
 // Reflexo do céu nos vidros por estação (o sol baixo do outono e a neve do inverno acendem mais).
-export const GLARE = [0.32, 0.26, 0.42, 0.5]
-export const GLARE_INK = ['#E6F0F8', '#F4FAFF', '#FFE2B8', '#EEF4FF']
+export const GLARE = [0.34, 0.3, 0.36, 0.46]
+export const GLARE_INK = ['#E6F0F8', '#F4FAFF', '#F2F6FA', '#EEF4FF']
+// Céu que os vidros deitados (para-brisas, quina dos panorâmicos) devolvem.
+export const SKY = ['#8FB2D8', '#78A8E0', '#86A8D6', '#B4C2D4']
 // Sujeira de freio e de estrada embaixo: as folhas molhadas do outono e o sal do inverno sujam mais.
-export const GRIME = [0.2, 0.14, 0.32, 0.28]
+export const GRIME = [0.1, 0.06, 0.14, 0.16]
 // Brilho dos faróis por estação (mais forte no inverno, no céu baixo e branco).
 export const GLOW = [0.42, 0.24, 0.5, 0.6]
 
 const project = (base: number, [a, side, up]: P3): Pt => [(a - base) * DIR[0] + side * MPX, (a - base) * DIR[1] - up * MPX]
+/*
+ * Eixo de um degradê entre dois pontos da seção do veículo (o a não conta): sai perpendicular à linha, então as faixas
+ * de mesma cor correm ao longo do trem e o mesmo degradê serve a todos os trechos, sem degrau nas emendas.
+ */
+export const axis = ([, s0, u0]: P3, [, s1, u1]: P3) => {
+  const d = (s0 - s1) * MPX * DIR[1] + (u0 - u1) * MPX * DIR[0]
+  return { x1: s0 * MPX, y1: -u0 * MPX, x2: s0 * MPX - DIR[1] * d, y2: -u0 * MPX + DIR[0] * d }
+}
+// Os degradês de trainParts (Paints), pelo nome: devolve quem dá o fill de cada um.
+export type Paint = 'red' | 'white' | 'copper' | 'shade' | 'roof' | 'glass'
+export function usePaint() {
+  const { url } = useDef()
+  return (name: Paint) => url(`fl-train-${name}`)
+}
 const cut = (p: P3, q: P3, a: number): P3 => {
   const t = (a - p[0]) / (q[0] - p[0])
   return [a, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]

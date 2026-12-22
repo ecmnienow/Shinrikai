@@ -2,12 +2,12 @@ import { blob, noise, num, pt, shade, type Pt } from '../../battle/art'
 import { depth, seg } from './draw'
 import { HouseBox, type House } from './Houses'
 import { MPX, ROAD, scale, SNOW, track, type Season } from './layout'
-import { Crown, Hedge } from './Village'
+import { Crown } from './Village'
 
 /**
  * Prado de cá, entre a encosta de onde se olha e a estrada (o chão dele, com os talhões, é de Lawn.tsx): o paiol de
- * feno de madeira (o Gaden de Uri) no fim do caminho da roça, a sebe que separa o feno do pomar, as duas fileiras de
- * macieiras de tronco alto e a cerca de mourões ao longo da estrada. As vacas pastam embaixo, perto do paiol: três no
+ * feno de madeira (o Gaden de Uri) no fim do caminho da roça, o maciço de nogueiras e tílias na beira do talhão por
+ * ceifar e a cerca de mourões ao longo da estrada. As vacas pastam embaixo, perto do paiol: três no
  * verão, duas na primavera e no outono; no verão o feno seca também nos cavaletes.
  */
 
@@ -15,8 +15,8 @@ import { Crown, Hedge } from './Village'
 const FENCE_SIDE = ROAD[0] - 3.9
 const FENCE: [number, number][] = [[-60, 156], [182, 560]]
 const GADEN: House = { p: [250, 626], w: 38, d: 34, h: 22, roof: 13, wall: '#E0D6C4', kind: 'barn', rows: 1, door: false, tone: '#6E5A4E' }
-// Pomar: duas fileiras paralelas à estrada, do fundo para cá (q, lado).
-const ORCHARD: [number, number][] = [536, 484, 432, 384].flatMap((q): [number, number][] => [[q + 14, -42], [q, -27]])
+// Maciço da beira do talhão, do fundo para cá (q, lado, raio da copa em metros, tom): longe da linha, para não tapar o trem.
+const STAND = [[560, -40, 5, 0], [520, -52, 4.4, 1], [478, -37, 5.6, 1], [436, -50, 4.6, 0]]
 // Cavaletes do feno (Heinzen), no talhão das leiras.
 const RACKS: [number, number][] = [[326, -27], [286, -41], [236, -31]]
 
@@ -61,17 +61,13 @@ function Cow({ p, left, graze, spotted, seed }: CowSpec) {
 export function Farm({ s }: { s: Season }) {
   const winter = s === 3
   const posts = (q0: number, q1: number) => Array.from({ length: Math.floor((q1 - q0) / 14) + 1 }, (_, i) => q0 + i * 14)
-  const tree = ([q, side]: [number, number], i: number) => {
-    const [x, y] = track(q, side)
-    const r = (12 + noise(i + 7400) * 4) * scale(q)
-    return <Crown key={i} c={[x, y - r * 1.1]} r={r} seed={7401 + i * 13} s={s} blossom trunk={1.3} />
-  }
   return (
     <g>
-      <Hedge a={track(560, -52)} b={track(560, -30)} h={8} seed={7300} s={s} />
-      {ORCHARD.slice(0, 6).map(tree)}
-      <Hedge a={track(360, -58)} b={track(360, -19)} h={11} seed={7340} s={s} />
-      {ORCHARD.slice(6).map((o, i) => tree(o, i + 6))}
+      {STAND.map(([q, side, m, tint], i) => {
+        const [x, y] = track(q, side)
+        const r = m * MPX * scale(q)
+        return <Crown key={q} c={[x, y - r * 1.1]} r={r} seed={7401 + i * 13} s={s} tint={tint} trunk={1.2} />
+      })}
 
       {/* Cavaletes no verão: a vara com as travessas carregadas de capim seco, o lado da esquerda ao sol. */}
       {s === 1 && RACKS.map(([q, side]) => {

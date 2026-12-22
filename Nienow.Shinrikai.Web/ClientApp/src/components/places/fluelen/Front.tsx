@@ -2,8 +2,8 @@ import { noise, num, pt, shade, useDef, type Pt } from '../../battle/art'
 import { PALETTE, ROAD, scale, SNOW, SNOW_SHADE, track, TREE_ROW, type Season } from './layout'
 import { add, arch, DIR, dot, H, lerp, on, poly, quad, seg } from './draw'
 import { Farm } from './Farm'
-import { Bank, Tuft } from './Flora'
-import { Balcony, Birch, Firs, Sway } from './Frame'
+import { Bank, Canopy, CanopyShade, Tuft } from './Flora'
+import { Balcony, Birch, Firs, FrameShade, Sway } from './Frame'
 import { HouseBox, type House } from './Houses'
 import { Crown, Spruce } from './Village'
 
@@ -11,8 +11,8 @@ import { Crown, Spruce } from './Village'
  * Primeiro plano, na frente do trem: as casas da vila do lado de cá da linha, que escondem a ponta dela onde o trem
  * entra na estação; a igreja velha de São Jorge e São Nicolau, branca, com a torre de agulha de ardósia que é o marco
  * da vila, e o cemitério murado; a fileira de árvores entre a estrada e a linha e o muro de pedra; e a moldura de quem
- * olha (Frame.tsx e Flora.tsx): a bétula à esquerda, os abetos e a quina da sacada com a floreira à direita, o barranco
- * de capim, pedras e flores embaixo.
+ * olha (Frame.tsx e Flora.tsx): a bétula à esquerda, os abetos e o corrimão da sacada com a floreira à direita, as copas
+ * escuras da encosta embaixo.
  */
 const HOUSES: House[] = [
   { p: [0, 446], w: 46, d: 40, h: 48, roof: 10, wall: '#F2EEE4', rows: 5, shutters: '#2E5A34', flowers: true, shop: '#2E5A8A', bracket: true, dormers: 2 },
@@ -200,8 +200,8 @@ function Cemetery({ s }: { s: Season }) {
   )
 }
 
-// Fileira de árvores entre a estrada e a linha (bordos e tílias novos), na frente do trem.
-const ROW = Array.from({ length: 13 }, (_, i) => 30 + i * 72)
+// Árvores entre a estrada e a linha, só no trecho do fundo e espaçadas: de perto tapavam o trem.
+const ROW = [330, 474, 618, 762, 906]
 // Bolas vermelhas e douradas da árvore de Natal do adro.
 const BAUBLES: Pt[] = [[166, 466], [173, 462], [168, 458], [172, 470], [164, 472], [175, 467], [170, 455]]
 const GOLD: Pt[] = [[169, 466], [166, 461], [174, 459], [171, 473]]
@@ -219,6 +219,21 @@ function RoadLamp({ q }: { q: number }) {
     </g>
   )
 }
+
+/**
+ * Silhueta do que a frente tapa, em preto. As luzes da noite ficam acima da tinta e, portanto, acima da frente toda; a
+ * máscara com esta silhueta as devolve para trás da sacada, dos abetos e das copas da beira da estrada.
+ */
+export const FrontShade = ({ s }: { s: Season }) => (
+  <g fill="#000000">
+    <FrameShade s={s} />
+    <CanopyShade s={s} />
+    {s < 3 && ROW.map((q) => {
+      const [k, [x, y]] = [scale(q), track(q, TREE_ROW)]
+      return <circle key={q} cx={num(x)} cy={num(y - 21 * k)} r={num(16 * k)} />
+    })}
+  </g>
+)
 
 export function Front({ s }: { s: Season }) {
   const winter = s === 3
@@ -264,16 +279,25 @@ export function Front({ s }: { s: Season }) {
 
       <Farm s={s} />
 
-      {/* Moldura: os abetos, a bétula, o barranco com o capim que balança em três grupos e a sacada. */}
+      {/* Moldura: os abetos, as copas do pé do quadro (a bétula sai do meio delas), o capim e a sacada. */}
       <Firs s={s} />
-      <Birch s={s} />
       <Bank s={s} />
+      <Canopy s={s} band={0} />
+      <Birch s={s} />
+      {[1, 2].map((band) => (
+        <Sway key={`c${band}`} at={[300, 1500]} dur={6 + band * 1.6} deg={0.1} lag={band * 1.7}>
+          <Canopy s={s} band={band} />
+        </Sway>
+      ))}
       {[1, 2, 3].map((g) => (
         <Sway key={g} at={[480, 740]} dur={4.4 + g * 0.8} deg={0.3} lag={g * 1.3}>
           <Tuft s={s} group={g} />
         </Sway>
       ))}
-      <Balcony s={s} />
+      {/* Da sacada só entram no quadro o corrimão, o remate do pilar e a floreira. */}
+      <g transform="translate(0 44)">
+        <Balcony s={s} />
+      </g>
     </g>
   )
 }

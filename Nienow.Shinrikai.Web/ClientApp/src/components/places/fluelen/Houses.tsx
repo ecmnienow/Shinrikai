@@ -5,7 +5,7 @@ import { PALETTE, SNOW, SNOW_SHADE, type Season } from './layout'
 /**
  * Casas de Flüelen, usadas pela vila (atrás do trem) e pelo primeiro plano: a caixa de paredes e telhado de duas águas
  * alinhada à linha. O sol vem da esquerda, um pouco por trás: a parede da esquerda e a água da esquerda do telhado
- * ficam acesas, a frente fica na sombra clara e a casa joga a sombra no chão para a direita e para a frente. O detalhe
+ * ficam acesas, a frente fica na sombra e a casa joga a sombra no chão para a direita e para a frente. O detalhe
  * acompanha o tamanho (as casas pequenas do fundo só têm os vãos escuros) e as de cima, mais longe, esmaecem na bruma.
  */
 
@@ -68,7 +68,7 @@ export type House = {
 }
 const WOOD = ['#8A5A38', '#845434', '#7E5030', '#6E4C38']
 const BARN = ['#7E5638', '#724E32', '#6E4A32', '#624838']
-const ROOFS = ['#8E4E3C', '#A65E44', '#74483A', '#716D6C', '#98644A']
+const ROOFS = ['#6E3C30', '#7C4636', '#58382E', '#56545A', '#6C4A3A']
 const GLASS = ['#4E5C6C', '#465868', '#50525C', '#5A6676']
 const STONE = '#A8A094'
 const COOL = '#56688A'
@@ -91,13 +91,13 @@ export function HouseBox({ house, s }: { house: House; s: Season }) {
     ? [add(t0, [-over * 0.5, over * 0.35]), e1, add(apex, [-over * 0.5, 0]), add(apex, [w + over, 0])]
     : [add(t0, eave), add(add(t0, eave), DIR, d + over), add(apex, DIR, -over * 0.4), add(apex, DIR, d + over)]
   const verge = turn ? [a0, b0, add(t3, [-over * 0.5, over * 0.35])] : [a0, b0, e1]
-  const roofColor = tone ?? ROOFS[Math.abs(Math.round(p[0] * 0.37 + p[1] * 0.61 + w)) % ROOFS.length]
+  const roofColor = tone != null ? shade(tone, 0.8) : ROOFS[Math.abs(Math.round(p[0] * 0.37 + p[1] * 0.61 + w)) % ROOFS.length]
   const lit = winter ? (turn ? '#E2E9F3' : SNOW) : shade(roofColor, turn ? 0.94 : 1.16)
   const dark = winter ? SNOW_SHADE : shade(roofColor, 0.56)
   const sun = mix(wall, '#FFF4D8', 0.45)
-  const face = mix(shade(wall, 0.86), COOL, winter ? 0.2 : 0.13)
+  const face = mix(shade(wall, 0.74), COOL, winter ? 0.26 : 0.2)
   const wood = chalet ? WOOD[s] : BARN[s]
-  const woodFace = mix(shade(wood, 0.8), COOL, 0.12)
+  const woodFace = mix(shade(wood, 0.68), COOL, 0.16)
   const socle = barn ? h * 0.4 : Math.min(2.4, h * 0.1)
   const timber = chalet ? h * 0.52 : socle
   const nf = Math.max(2, Math.round(w / 7))
@@ -108,12 +108,12 @@ export function HouseBox({ house, s }: { house: House; s: Season }) {
   // Ponto da água que se vê: u ao longo do beiral, t do beiral (0) à cumeeira (1).
   const slope = (u: number, t: number) => lerp(lerp(a0, a1, u), lerp(b0, b1, u), t)
   const chim = slope(0.42 + noise(w + p[0]) * 0.2, 0.62)
-  const fade = Math.max(0, Math.min(0.36, (428 - p[1]) / 110))
+  const fade = Math.max(0, Math.min(0.18, (428 - p[1]) / 220))
   const cast: Pt = [h * 0.5, h * 0.13]
   return (
     <g>
       {/* Sombra no chão, para a direita e para a frente. */}
-      <path d={poly([p, add(p, cast), add(p1, cast), add(add(p1, DIR, d), cast), add(p1, DIR, d)])} fill={winter ? '#6A84B0' : '#16261C'} opacity={winter ? 0.34 : 0.24} />
+      <path d={poly([p, add(p, cast), add(p1, cast), add(add(p1, DIR, d), cast), add(p1, DIR, d)])} fill={winter ? '#6A84B0' : '#0C2016'} opacity={winter ? 0.36 : 0.38} />
 
       {/* Paredes: o lado esquerdo ao sol, a frente na sombra clara, o soco de pedra. */}
       <path d={poly([p, back, t3, t0])} fill={sun} />

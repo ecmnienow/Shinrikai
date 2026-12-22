@@ -7241,8 +7241,6 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
 @keyframes fl-sky-drift { to { translate: var(--drift) 0; } }
 .fl-sky-breathe { animation: fl-sky-breathe var(--dur, 10s) ease-in-out infinite alternate; }
 @keyframes fl-sky-breathe { from { opacity: var(--low, 0.4); } to { opacity: 1; } }
-.fl-sky-swell { animation: fl-sky-swell 18s ease-in-out infinite alternate; }
-@keyframes fl-sky-swell { from { scale: 0.95 0.88; } to { scale: 1.04 1.08; } }
 /* Voo em círculo: x e y em vaivém senoidal, defasados de um quarto; o corpo gira junto e as asas inclinam. */
 .fl-sky-orbit-x { animation: fl-sky-orbit-x 10s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
 .fl-sky-orbit-y { animation: fl-sky-orbit-y 10s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
@@ -7268,19 +7266,13 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
 @keyframes fl-lake-bob { to { translate: 0 0.8px; } }
 .fl-lake-cross { animation: fl-lake-cross 24s linear infinite; }
 @keyframes fl-lake-cross { from { translate: var(--from); } to { translate: var(--to); } }
-/* Vapor (fluelen/Ship.tsx): vem da direita ao cais, freando, e some atrás do bosque; fumaça, rodas e bandeiras. */
-.fl-ship-run { opacity: 0; animation: fl-ship-run 84s linear infinite; }
-@keyframes fl-ship-run {
-  0% { translate: var(--from); scale: var(--k0); opacity: 0; animation-timing-function: cubic-bezier(0.25, 0.3, 0.55, 1); }
-  2%, 60% { opacity: 1; }
-  68%, 100% { translate: var(--to); scale: var(--k1); opacity: 0; }
-}
+/* Vapor (fluelen/Ship.tsx): o percurso é Web Animations; aqui a fumaça que fica para trás (--dx, --dy), a espuma e a bandeira. */
 .fl-ship-smoke { transform-box: fill-box; transform-origin: center; animation: fl-ship-smoke 6.3s ease-out infinite; }
-@keyframes fl-ship-smoke { from { translate: 0 0; scale: 0.6; opacity: 0.85; } to { translate: 46px -34px; scale: 3.4; opacity: 0; } }
+@keyframes fl-ship-smoke { from { translate: 0 0; scale: 0.5; opacity: 0.8; } to { translate: var(--dx) var(--dy); scale: 3.6; opacity: 0; } }
 .fl-ship-churn { transform-box: fill-box; transform-origin: center; animation: fl-ship-churn 0.5s ease-in-out infinite alternate; }
-@keyframes fl-ship-churn { from { scale: 0.85 0.7; opacity: 0.6; } to { scale: 1.08 1.1; opacity: 1; } }
+@keyframes fl-ship-churn { from { scale: 0.94 0.88; opacity: 0.7; } to { scale: 1.04 1.06; opacity: 1; } }
 .fl-ship-flag { animation: fl-ship-flag 0.7s ease-in-out infinite alternate; }
-@keyframes fl-ship-flag { to { scale: 0.82 1; } }
+@keyframes fl-ship-flag { from { transform: skewY(-5deg); } to { transform: scale(0.86, 1) skewY(5deg); } }
 /* Frente (fluelen/Front.tsx): cada copa balança em volta da base. */
 .fl-front-sway { animation: fl-front-sway 6s ease-in-out infinite alternate; }
 @keyframes fl-front-sway { from { rotate: calc(var(--deg) * -1); } to { rotate: var(--deg); } }
@@ -7304,22 +7296,19 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
 @media (prefers-reduced-motion: reduce) {
   .fluelen-layer *, .fluelen svg * { animation: none !important; }
   .fl-sky-cross, .fl-lake-cross, .fl-wx-fall, .fl-wx-gust { visibility: hidden; }
-  .fl-ship-run { opacity: 1; translate: 900px 450px; scale: 0.8; }
 }
-/* Vapor: faixas de espuma da esteira que se afastam e somem; jato do apito de tempos em tempos. */
-.fl-ship-wake { transform-box: fill-box; transform-origin: 0 50%; animation: fl-ship-wake 4s linear infinite; }
-@keyframes fl-ship-wake { from { translate: 0 0; scale: 0.6 1; opacity: 0.85; } to { translate: 60px 3px; scale: 1.6 1.4; opacity: 0; } }
-.fl-ship-whistle { opacity: 0; transform-box: fill-box; transform-origin: center; animation: fl-ship-whistle 9s ease-out infinite; }
-@keyframes fl-ship-whistle { 0%, 80% { opacity: 0; translate: 0 0; scale: 0.5; } 82% { opacity: 0.95; } 100% { opacity: 0; translate: 4px -9px; scale: 3.2; } }
+/* Vapor: flocos de espuma que saem das rodas e ficam para trás, no rumo da esteira (--dx, --dy). */
+.fl-ship-wake { transform-box: fill-box; transform-origin: center; animation: fl-ship-wake 4.2s linear infinite; }
+@keyframes fl-ship-wake { from { translate: 0 0; scale: 0.6; opacity: 0.9; } to { translate: var(--dx) var(--dy); scale: 1.9; opacity: 0; } }
 /* Anéis de onda em volta das aves pousadas no lago. */
 .fl-lake-ring { transform-box: fill-box; transform-origin: center; animation: fl-lake-ring 3.2s ease-out infinite; }
 @keyframes fl-lake-ring { from { scale: 0.3; opacity: 0.7; } to { scale: 1.6; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .fl-ship-wake, .fl-ship-whistle, .fl-lake-ring { visibility: hidden; }
+  .fl-ship-wake, .fl-lake-ring { visibility: hidden; }
 }
-/* Roda do vapor: gira para trás de quem anda para a esquerda. */
-.fl-ship-wheel { animation: fl-ship-wheel 2.4s linear infinite; }
-@keyframes fl-ship-wheel { to { rotate: -360deg; } }
+/* Roda do vapor: as pás passam pela boca da caixa rumo à popa, um passo de pá por volta (--dx, --dy). */
+.fl-ship-wheel { animation: fl-ship-wheel 0.55s linear infinite; }
+@keyframes fl-ship-wheel { to { translate: var(--dx) var(--dy); } }
 /* Noite (fluelen/Night.tsx): carros na estrada crescendo ao chegar, televisões tremendo, vaga-lumes piscando, pisca do avião. */
 .fl-night-drive { opacity: 0; animation: fl-night-drive 10s linear infinite; }
 @keyframes fl-night-drive {
@@ -7344,12 +7333,6 @@ button.bar-row:hover, .bar-row:focus-visible, .bar-row[aria-pressed='true'] { ba
 .fl-train-bob { animation: fl-train-bob 0.8s ease-in-out infinite alternate; animation-delay: var(--bob, 0s); }
 @keyframes fl-train-bob { to { transform: translateY(-0.22px); } }
 @media (prefers-reduced-motion: reduce) { .fl-train-bob { animation: none; } }
-/* Vapor (fluelen/Ship.tsx): bandeiras em onda e gaivotas no vaivém atrás da popa. */
-.fl-ship-ripple { animation: fl-ship-ripple 0.9s ease-in-out infinite alternate; }
-@keyframes fl-ship-ripple { from { skew: 0 -4deg; } to { skew: 0 4deg; } }
-.fl-ship-gull { animation: fl-ship-gull 6s ease-in-out infinite; }
-@keyframes fl-ship-gull { 33% { translate: -6px -3px; } 66% { translate: 4px 2px; } }
-@media (prefers-reduced-motion: reduce) { .fl-ship-ripple, .fl-ship-gull { animation: none; } }
 /* Trem: faísca do pantógrafo na chuva e na neve e o giro das rodas (--spin inverte no trem que se afasta). */
 .fl-train-spark { opacity: 0; animation: fl-train-spark 2.6s steps(1) infinite; }
 @keyframes fl-train-spark { 0% { opacity: 0 } 6% { opacity: 1 } 8% { opacity: 0 } 52% { opacity: 1 } 53% { opacity: 0 } }

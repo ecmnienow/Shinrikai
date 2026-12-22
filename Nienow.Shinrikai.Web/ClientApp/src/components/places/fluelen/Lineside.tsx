@@ -36,7 +36,9 @@ function Signal({ q, s, lit }: { q: number; s: Season; lit: (red: boolean, q: nu
   const [g, r] = [at(0, 4.55), at(0, 4.1)]
   return (
     <g>
-      <path d={`M${pt(at(0.1, 0))}L${pt(at(0.1, 4.9))}`} stroke="#5A5E62" strokeWidth={Math.max(0.5, 1.6 * k)} />
+      {/* A sombra do mastro no chão, curta: para antes do trilho, senão riscaria as rodas do trem que passa. */}
+      <path d={`M${pt(at(0.1, 0))}L${pt(at(1.5, 0))}`} stroke="#0C120E" strokeWidth={Math.max(0.6, 2 * k)} opacity={0.3} />
+      <path d={`M${pt(at(0.1, 0))}L${pt(at(0.1, 4.9))}`} stroke="#4A4E54" strokeWidth={Math.max(0.5, 1.6 * k)} />
       <path d={`M${pt(at(-0.4, 0.1))}L${pt(at(0.6, 0.1))}`} stroke="#3A3C40" strokeWidth={Math.max(0.6, 2 * k)} />
       {/* Escudo preto com a borda branca, os dois faróis com a pala e a placa do número embaixo. */}
       <path d={box(-0.35, 0.35, 3.8, 4.9)} fill="#F2F2EE" />

@@ -8,6 +8,7 @@ import { Re460, RE460, Re460Lights } from './Re460'
 import { Flirt, FlirtLights, TRAV_END, TRAV_MID, type TravKind } from './Traverso'
 import { Balises, Lineside } from './Lineside'
 import { DIR, GLOW, kit, type Kit } from './trainKit'
+import { Paints } from './trainParts'
 
 /**
  * Os trens da margem do Urnersee. Primeiro a InterRegio do Gotthard desce da estação de Flüelen para quem olha (Re 460
@@ -185,6 +186,7 @@ export function Train({ s }: { s: Season }) {
   }, [list, s])
   return (
     <g>
+      <Paints />
       <Balises />
       {list.map((m, i) => ({ m, i })).sort((a, b) => b.m.g - a.m.g).map(({ m, i }) => (
         // O balanço da caixa (fl-train-bob) é o mesmo em todos os trechos de um veículo, para não abrir as emendas;

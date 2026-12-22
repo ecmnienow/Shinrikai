@@ -1,16 +1,16 @@
-import type { ReactNode } from 'react'
-import { blob, noise, num, pt, shade, useDef, type Pt } from '../../battle/art'
-import { PALETTE, PEAK, SNOW, SNOW_SHADE, WATER, type Season } from './layout'
+import { blob, noise, num, pt, useDef, type Pt } from '../../battle/art'
+import { PALETTE, PEAK, SNOW, WATER, type Season } from './layout'
 
 /**
- * Montanhas, vale e margem de lá. No meio, o Gitschen (2513 m), pirâmide de calcário que sobe da água, com as cristas
- * para o Urirotstock à direita; à esquerda, os planos do vale do Reuss (o Bristen no fundo, o Bälmeten e o Hoch Fulen
- * azulados, os Eggberge, o contraforte de Bürglen) e, ao pé deles, a planície com Altdorf.
+ * Montanhas, vale e margem de lá. No meio, o Gitschen (2513 m), que sobe direto da água: mata escura em dois terços da
+ * encosta, clareiras de pasto, e o terço de cima em calcário fendido; atrás do flanco direito dele, as cristas do
+ * Isenthal. À esquerda, o vale do Reuss em planos (o contraforte de mata, a crista do Bälmeten, o Bristen no fundo), cada
+ * um mais claro e mais azul que o da frente, e ao pé deles a planície com Altdorf.
  *
- * O relevo não é desenhado a traço: cada maciço tem um campo de alturas (contrafortes que descem da crista, estratos
- * dobrados em degraus, ruído) iluminado por um sol só, no alto e à esquerda, e o que se pinta são as regiões desse campo
- * (sombra, sombra funda, luz, sombra projetada), recortadas por marching squares. A neve, o cascalho, o capim e a orla da
- * mata saem do mesmo campo, então assentam no relevo: a neve nos patamares e nos sulcos, a mata subindo pelos barrancos.
+ * Cada maciço é um campo de alturas (costelas que descem em leque do cume e se bifurcam encosta abaixo, as copas da
+ * mata, as fendas da rocha) iluminado por um sol só, no alto e à esquerda. O que se pinta são as curvas de nível da luz:
+ * cinco tons por material (mata, pasto, relva alpina, rocha, neve), cada um recortado dentro da máscara do material, que
+ * sai do mesmo campo. Assim a mata é massa com lado de luz e de sombra, e a neve assenta onde o relevo a segura.
  *
  * Nada anima: a camada da terra é congelada na troca de estação, e o lago espelha o grupo fl-mountains.
  */
@@ -23,24 +23,27 @@ const ease = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a))
   return t * t * (3 - 2 * t)
 }
-const frac = (v: number) => v - Math.floor(v)
 
-// Ruído contínuo em duas dimensões (0 a 1), as oitavas somadas e a versão em cristas (1 no fio, 0 nos vales).
+// Sorteio por nó da grade (0 a 1), em contas de inteiro: os campos pedem milhões deles, e o seno de noise pesa.
+const hash = (n: number) => {
+  let h = Math.imul(n ^ (n >>> 16), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+// Ruído contínuo em duas dimensões (0 a 1) e duas oitavas dele somadas.
 const smooth2 = (x: number, y: number, seed: number) => {
   const i = Math.floor(x)
   const j = Math.floor(y)
   const u = ease(0, 1, x - i)
   const v = ease(0, 1, y - j)
   const k = seed + i + j * 1013
-  return (noise(k) * (1 - u) + noise(k + 1) * u) * (1 - v) + (noise(k + 1013) * (1 - u) + noise(k + 1014) * u) * v
+  return (hash(k) * (1 - u) + hash(k + 1) * u) * (1 - v) + (hash(k + 1013) * (1 - u) + hash(k + 1014) * u) * v
 }
 const fbm = (x: number, y: number, seed: number) => (smooth2(x, y, seed) + smooth2(x * 2, y * 2, seed + 97) / 2) / 1.5
 
 const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 // Contorno aberto e macio: cada ponto vira o controle de uma quadrática entre os meios dos vizinhos.
 const soft = (p: Pt[]) => `M${pt(p[0])}${p.slice(1, -1).map((q, i) => `Q${pt(q)} ${pt(mid(q, p[i + 2]))}`).join('')}L${pt(p[p.length - 1])}`
-// Serra: a crista p fechada até a base y.
-const range = (p: Pt[], y: number) => `${soft(p)}L${num(p[p.length - 1][0])} ${y}L${num(p[0][0])} ${y}Z`
 const poly = (p: Pt[]) => `M${p.map(pt).join('L')}Z`
 // Altura da polilinha em x.
 const lineAt = (l: Pt[], x: number) => {
@@ -49,10 +52,6 @@ const lineAt = (l: Pt[], x: number) => {
   const [[x0, y0], [x1, y1]] = [l[k - 1], l[k]]
   return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0)
 }
-// Copas de longe, de pé em p: a redonda de raio r, o abeto de altura h e a metade dele voltada para o sol.
-const dome = ([x, y]: Pt, r: number) => `M${num(x - r)} ${num(y)}a${num(r)} ${num(r * 1.15)} 0 1 1 ${num(r * 2)} 0Z`
-const cone = ([x, y]: Pt, h: number) => `M${num(x)} ${num(y - h)}l${num(h * 0.28)} ${num(h)}h${num(-h * 0.56)}Z`
-const half = ([x, y]: Pt, h: number) => `M${num(x)} ${num(y - h)}v${num(h)}h${num(-h * 0.28)}Z`
 // Casinha de longe, de pé em p: a parede, a face dela na sombra e o telhado em duas águas.
 const wall = ([x, y]: Pt, w: number, h: number) => `M${num(x)} ${num(y)}h${num(w)}v${num(-h)}h${num(-w)}Z`
 const side = ([x, y]: Pt, w: number, h: number) => wall([x + w * 0.62, y], w * 0.38, h)
@@ -67,9 +66,7 @@ const field = (x0: number, y0: number, x1: number, y1: number, g: number, f: (x:
   const ny = Math.ceil((y1 - y0) / g) + 1
   return { x0, y0, g, nx, ny, v: Float32Array.from({ length: nx * ny }, (_, k) => f(x0 + (k % nx) * g, y0 + Math.floor(k / nx) * g)) }
 }
-const derive = (F: Field, f: (v: number, x: number, y: number, k: number) => number): Field => ({ ...F, v: F.v.map((v, k) => f(v, F.x0 + (k % F.nx) * F.g, F.y0 + Math.floor(k / F.nx) * F.g, k)) })
-// Média com os quatro vizinhos: tira as ilhas de uma célula e arredonda a borda do que for recortado depois.
-const blur = (F: Field) => derive(F, (v, _x, _y, k) => (4 * v + (F.v[k - 1] ?? v) + (F.v[k + 1] ?? v) + (F.v[k - F.nx] ?? v) + (F.v[k + F.nx] ?? v)) / 8)
+const derive = (F: Field, f: (v: number, k: number, x: number, y: number) => number): Field => ({ ...F, v: F.v.map((v, k) => f(v, k, F.x0 + (k % F.nx) * F.g, F.y0 + Math.floor(k / F.nx) * F.g)) })
 const sample = ({ x0, y0, g, nx, ny, v }: Field, x: number, y: number) => {
   const fx = clamp((x - x0) / g, 0, nx - 1.001)
   const fy = clamp((y - y0) / g, 0, ny - 1.001)
@@ -80,101 +77,289 @@ const sample = ({ x0, y0, g, nx, ny, v }: Field, x: number, y: number) => {
 }
 
 /*
- * Região do campo acima de t (ou abaixo, com dir = -1), por marching squares: as células cheias viram faixas por linha e
- * as de borda, o polígono cortado onde o campo cruza t. Tudo num caminho só, no mesmo sentido, para não sobrar fresta
- * entre células vizinhas.
+ * Região onde o campo é positivo, em contornos fechados (marching squares com os trechos encadeados): cada célula de
+ * borda dá um trecho, do lado em que o contorno sai da região ao lado em que entra, e o lado de chegada de um é o de
+ * partida do vizinho. Fora da grade o campo vale como negativo, então todo contorno fecha. Ilhas de menos de min pontos
+ * ficam de fora: é o que impede a mata de virar pontilhado.
  */
 const CORNERS: Pt[] = [[0, 0], [1, 0], [1, 1], [0, 1]]
-function region({ x0, y0, g, nx, ny, v }: Field, t: number, dir = 1) {
-  const out: string[] = []
-  for (let j = 0; j < ny - 1; j++) {
-    const y = y0 + j * g
-    let run = -1
-    for (let i = 0; i < nx; i++) {
-      const k = j * nx + i
-      const c = i < nx - 1 ? [(v[k] - t) * dir, (v[k + 1] - t) * dir, (v[k + nx + 1] - t) * dir, (v[k + nx] - t) * dir] : [-1, -1, -1, -1]
-      const full = c[0] >= 0 && c[1] >= 0 && c[2] >= 0 && c[3] >= 0
-      if (full && run < 0) run = i
-      if (full) continue
-      if (run >= 0) out.push(`M${x0 + run * g} ${y}h${(i - run) * g}v${g}h${(run - i) * g}Z`)
-      run = -1
-      if (c[0] < 0 && c[1] < 0 && c[2] < 0 && c[3] < 0) continue
-      const p: Pt[] = []
-      c.forEach((a, n) => {
-        const b = c[(n + 1) % 4]
-        const [ax, ay] = CORNERS[n]
-        const [bx, by] = CORNERS[(n + 1) % 4]
-        if (a >= 0) p.push([x0 + (i + ax) * g, y + ay * g])
-        if ((a >= 0) !== (b >= 0)) p.push([Math.round((x0 + (i + ax + ((bx - ax) * a) / (a - b)) * g) * 2) / 2, Math.round((y + (ay + ((by - ay) * a) / (a - b)) * g) * 2) / 2])
-      })
-      // Lasca de canto, menor que um vigésimo da célula: só pesa no caminho.
-      if (Math.abs(p.reduce((sum, [px, py], n) => sum + px * p[(n + 1) % p.length][1] - py * p[(n + 1) % p.length][0], 0)) < g * g * 0.1) continue
-      out.push(`M${p[0][0]} ${p[0][1]}l${p.slice(1).map(([px, py], n) => `${px - p[n][0]} ${py - p[n][1]}`).join(' ')}z`)
+function contour({ x0, y0, g, nx, ny, v }: Field, min = 6) {
+  const at = (i: number, j: number) => (i < 0 || j < 0 || i >= nx || j >= ny ? -1e6 : v[j * nx + i])
+  const w = nx + 2
+  const next = new Map<number, [number, number, number]>()
+  for (let j = -1; j < ny; j++) {
+    for (let i = -1; i < nx; i++) {
+      const inside = at(i, j) >= 0
+      if (at(i + 1, j) >= 0 === inside && at(i + 1, j + 1) >= 0 === inside && at(i, j + 1) >= 0 === inside) continue
+      const c = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]
+      // Lados da célula no sentido horário (de cima, da direita, de baixo, da esquerda), com o número que têm na grade.
+      const node = (j + 1) * w + i + 1
+      const id = [2 * node, 2 * node + 3, 2 * (node + w), 2 * node + 1]
+      for (let n = 0; n < 4; n++) {
+        const [a, b] = [c[n], c[(n + 1) % 4]]
+        if (a < 0 || b >= 0) continue
+        let m = n
+        while (c[(m + 3) % 4] >= 0) m = (m + 3) % 4
+        const f = a / (a - b)
+        const [[ax, ay], [bx, by]] = [CORNERS[n], CORNERS[(n + 1) % 4]]
+        next.set(id[n], [id[(m + 3) % 4], Math.round((x0 + (i + ax + (bx - ax) * f) * g) * 2) / 2, Math.round((y0 + (j + ay + (by - ay) * f) * g) * 2) / 2])
+      }
     }
+  }
+  const out: string[] = []
+  for (const start of next.keys()) {
+    const loop: Pt[] = []
+    let e = start
+    for (let hop = next.get(e); hop; hop = next.get(e)) {
+      next.delete(e)
+      e = hop[0]
+      if (hop[1] !== loop[loop.length - 1]?.[0] || hop[2] !== loop[loop.length - 1]?.[1]) loop.push([hop[1], hop[2]])
+    }
+    if (loop.length < min) continue
+    // Sai o ponto que está quase na reta entre o último que ficou e o seguinte: metade do caminho, sem mudar o desenho.
+    const path = loop.slice(0, 1)
+    loop.slice(1).forEach(([x, y], n) => {
+      const [[ax, ay], [bx, by]] = [path[path.length - 1], loop[n + 2] ?? loop[0]]
+      if (Math.abs((bx - ax) * (y - ay) - (by - ay) * (x - ax)) > 0.35 * Math.hypot(bx - ax, by - ay)) path.push([x, y])
+    })
+    // Laço que a simplificação reduziu a menos de um triângulo não tem área (e "l" sem números é caminho inválido).
+    if (path.length < 3) continue
+    out.push(`M${path[0][0]} ${path[0][1]}l${path.slice(1).map(([x, y], n) => `${x - path[n][0]} ${y - path[n][1]}`).join(' ')}z`)
   }
   return out.join('')
 }
 
+/* ------------------------------------------------------------ Maciços ------------------------------------------------------------ */
+
+const BASE = WATER + 8
 // O sol, no alto e à esquerda: quanto de luz pega a superfície de inclinações hx e hy (a altura cresce para quem olha).
-const lit = (hx: number, hy: number) => (0.62 * hx + 0.48 * hy + 0.62) / Math.hypot(hx, hy, 1)
+const sun = (hx: number, hy: number) => (0.62 * hx + 0.48 * hy + 0.62) / Math.hypot(hx, hy, 1)
+// Limiares de luz dos tons: sombra, sombra funda, luz e luz cheia (o tom de base fica entre a sombra e a luz).
+const LEVELS = [0.56, 0.4, -0.72, -0.86]
 
-/* ------------------------------------------------------- Planos do fundo ------------------------------------------------------- */
+// Clareira de pasto: centro e raios.
+type Glade = [x: number, y: number, rx: number, ry: number]
+type Spec = {
+  crest: Pt[]
+  base?: number
+  // De onde as costelas descem em leque, quantas cabem num radiano e o passo da grade.
+  apex: Pt
+  ribs: number
+  g: number
+  seed: number
+  // Orla de cima da mata (acima dela é rocha), altura dos dentes da crista e tamanho das copas ao pé (0: longe demais).
+  tree: Pt[]
+  jag: number
+  grain: number
+  form?: (x: number, y: number) => number
+  glades?: Glade[]
+  // Até onde (em y) a neve desce, por estação.
+  snow: number[]
+}
 
-/*
- * Serra de longe: a crista, e o relevo de costelas que descem dela (ruído em cristas esticado encosta abaixo), já
- * recortado em sombra, sombra funda e luz.
- */
-type Plane = { ridge: Pt[]; base: number; d: string; shade: Field; dark: string; lit: string }
-// De longe só se leem as faces grandes: três ou quatro nervuras desiguais, de duas águas, da crista ao pé.
-function plane(ridge: Pt[], base: number, seed: number, scale: number, lean = 0.25): Plane {
-  const h = (x: number, y: number) => {
-    const u = frac((x + lean * y) / (scale * 2.6) + 0.6 * smooth2(x / (scale * 3), 0, seed) + noise(seed))
-    return 0.4 * scale * (u < 0.36 ? u / 0.36 : (1 - u) / 0.64) * (0.4 + smooth2(x / (scale * 2), 0, seed + 9)) + 0.12 * y
+function massif({ crest, base = BASE, apex, ribs, g, seed, tree, jag, grain, form, glades = [], snow }: Spec) {
+  const [x0, x1] = [crest[0][0], crest[crest.length - 1][0]]
+  const y0 = Math.min(...crest.map(([, y]) => y)) - jag - 4
+  const edge = (x: number) => lineAt(tree, x) + 44 * (smooth2(x / 60, 0, seed + 1) - 0.5)
+  // Contra o céu a rocha sai em dentes desiguais e a mata, em copas miúdas.
+  const top = (x: number) => lineAt(crest, x) - jag * ease(0, 24, edge(x) - lineAt(crest, x)) * (smooth2(x / 13, 0, seed + 2) + 0.5 * smooth2(x / 4, 0, seed + 3) - 0.75) - 1.6 * smooth2(x / 3.5, 0, seed + 4) - 7 * (smooth2(x / 34, 0, seed + 18) - 0.5)
+  const tops = Float32Array.from({ length: x1 - x0 + 1 }, (_, i) => top(x0 + i))
+  const body = `M${x0} ${base}${Array.from(tops, (y, i) => (i % 2 ? '' : `L${x0 + i} ${num(y)}`)).join('')}L${x1} ${base}Z`
+
+  /*
+   * Costelas em coordenadas polares em volta do ápice: ruído em cristas ao longo do ângulo, esticado no raio; cada oitava
+   * tem o dobro de costelas e só entra onde elas já têm largura para aparecer, então o relevo se bifurca encosta abaixo.
+   * O ângulo vem torto pelo ruído, para nenhuma descer reta como prega de saia. ridges devolve a altura de cada oitava
+   * (cheia no fio, zero no sulco).
+   */
+  const ridges = (x: number, y: number) => {
+    const d = Math.hypot(x - apex[0], y - apex[1])
+    const ln = Math.log(d)
+    const th = Math.atan2(x - apex[0], y - apex[1]) + (1.3 / ribs) * (fbm(ln * 1.7, (x + y) / 170, seed + 15) - 0.5)
+    return Array.from({ length: 5 }, (_, k) => {
+      const f = ribs * 2.1 ** k
+      if (d / f <= 2 * g) return 0
+      const fold = 1 - Math.abs(2 * smooth2(th * f + k * 3, (ln * f) / 2.6, seed + k * 37 + 20) - 1)
+      return (d / f) * clamp((d / f - 2 * g) / (2 * g)) * (0.3 + 1.4 * smooth2(th * f * 0.5 + 9, (ln * f) / 6, seed + k * 37 + 21)) * fold
+    })
   }
-  const light = blur(field(ridge[0][0], Math.min(...ridge.map(([, y]) => y)) - 4, ridge[ridge.length - 1][0], base, 5, (x, y) => lit((h(x + 2, y) - h(x, y)) / 2, (h(x, y + 2) - h(x, y)) / 2)))
-  return { ridge, base, d: range(ridge, base), shade: light, dark: region(light, 0.56, -1), lit: region(light, 0.76) }
-}
-// Faixa de prado ou de campo na encosta: entre d0 e d1 px abaixo da crista, de x0 a x1, com as divisas em fuga.
-type Strip = [x0: number, x1: number, d0: number, d1: number, skew: number]
-const strip = (ridge: Pt[], [x0, x1, d0, d1, skew]: Strip) => {
-  const xs = Array.from({ length: 7 }, (_, i) => x0 + ((x1 - x0) * i) / 6)
-  return poly([...xs.map((x): Pt => [x, lineAt(ridge, x) + d0]), ...xs.reverse().map((x): Pt => [x + skew, lineAt(ridge, x + skew) + d1])])
-}
-// O que cobre a serra onde f é positivo (neve, mata, prado).
-const cover = (p: Plane, f: (x: number, y: number, v: number) => number) => region(derive(p.shade, (v, x, y) => f(x, y, v)), 0)
-// Neve até depth px abaixo da crista, mais baixa na sombra e rasgada pelo ruído.
-const snowOn = (p: Plane, depth: number, seed: number) => cover(p, (x, y, v) => (lineAt(p.ridge, x) + depth - y) / 18 + 2 * (fbm(x / 26, y / 14, seed) - 0.5) + (0.62 - v) * 1.5)
+  // Copas: bossas do tamanho de uma árvore ao pé da encosta, mais miúdas para cima, que é mais longe (dois ruídos de
+  // tamanho fixo misturados: esticar um só pela altura inclina tudo em leque).
+  const far = (y: number) => clamp((base - y) / (base - y0))
+  const size = (y: number) => grain * (1 - 0.45 * far(y))
+  const crown = (x: number, y: number) => far(y) * smooth2(x / (grain * 0.55), y / (grain * 0.44), seed + 7) + (1 - far(y)) * smooth2(x / grain, y / (grain * 0.8), seed + 13)
+  // Rocha: positivo acima da orla da mata, que sobe pelos sulcos, recua nos contrafortes e se desfaz em manchas.
+  const hill = (base - y0) / 5
+  const grid = field(x0, y0, x1, base, g, () => 0)
+  const [wide, thin] = [new Float32Array(grid.v.length), new Float32Array(grid.v.length)]
+  const rock = derive(grid, (_v, k, x, y) => {
+    const [a, b, c, d, e] = ridges(x, y)
+    wide[k] = a + b
+    thin[k] = c + d + e
+    return (edge(x) - y) / 14 + (2.4 * (a + b)) / hill - 1.2 + 3.4 * (fbm(x / 26, y / 14, seed + 5) - 0.5) + 3 * (fbm(x / 7, y / 5, seed + 6) - 0.5)
+  })
+  /*
+   * Altura: as costelas (na rocha as miúdas pesam mais, são as fendas), os morros largos que as desalinham, os estratos
+   * do calcário (patamar curto que pega luz, paredão comprido na sombra, em blocos que somem e voltam) e as copas da mata.
+   */
+  const height = derive(rock, (r, k, x, y) => {
+    const bare = ease(-0.6, 0.8, r)
+    const q = (y - 0.14 * (x - apex[0]) + 12 * Math.sin(x / 70 + seed) + 14 * smooth2(x / 50, y / 50, seed + 30)) / (10 * g)
+    const step = q - Math.floor(q)
+    return (form?.(x, y) ?? 0) + 0.12 * y + 0.3 * hill * fbm(x / hill, y / hill, seed + 16) +
+      0.5 * (wide[k] * (1 + 0.2 * bare) + thin[k] * (0.3 + 0.9 * bare)) +
+      bare * 1.5 * g * clamp(3 * smooth2(x / 40, Math.floor(q) * 7.3, seed + 31) - 0.8) * (step < 0.25 ? step * 4 : (1 - step) / 0.75) +
+      (grain ? (1 - bare) * 0.24 * size(y) * crown(x, y) : 0)
+  })
+  // light: a luz em cada ponto, com a sombra que o relevo projeta; steep: a inclinação.
+  const steep = new Float32Array(height.v.length)
+  const light = derive(height, (h, k, x, y) => {
+    const hx = (k % height.nx < height.nx - 1 ? height.v[k + 1] - h : h - height.v[k - 1]) / g
+    const hy = (k + height.nx < height.v.length ? height.v[k + height.nx] - h : h - height.v[k - height.nx]) / g
+    steep[k] = Math.hypot(hx, hy - 0.12)
+    let cast = 0
+    for (let s = 4; s <= 36 && y - 0.61 * s > tops[Math.max(0, Math.round(x - 0.79 * s - x0))]; s += 4) {
+      cast = Math.max(cast, sample(height, x - 0.79 * s, y - 0.61 * s) - 0.75 * s - h)
+    }
+    return sun(hx, hy) - 0.3 * clamp(cast / 4)
+  })
 
-// O Bristen (3073 m), que fecha o vale lá no fundo, com o firn branco o ano todo, e os picos ao lado dele.
-const BACK = plane([[250, 300], [300, 262], [340, 246], [372, 236], [404, 226], [430, 228], [452, 208], [470, 192], [478, 186], [490, 196], [508, 212], [530, 232], [556, 256], [580, 280], [610, 300]], 332, 3000, 46, 0.1)
-// Bälmeten e Hoch Fulen, as cristas azuladas do vale do Reuss.
-const LEFT = plane([[-20, 236], [30, 220], [76, 206], [120, 194], [150, 190], [186, 200], [226, 214], [262, 222], [300, 214], [336, 202], [362, 198], [392, 210], [424, 236], [460, 266], [496, 296], [530, 322], [560, 352]], 382, 2000, 74)
-// Eggberge: o plano do meio, de mata e prados em patamares.
-const MID = plane([[-20, 244], [40, 236], [100, 238], [170, 250], [240, 266], [310, 288], [380, 312], [440, 334], [500, 354], [540, 368]], 382, 2100, 56)
-// Contraforte de Bürglen, o mais perto, que desce para Altdorf.
-const NEAR = plane([[-20, 290], [40, 276], [96, 262], [150, 258], [206, 270], [262, 292], [320, 318], [380, 340], [430, 350]], 382, 2200, 44)
-// Urirotstock (2928 m) e o Blüemlisalpfirn, atrás das cristas da direita.
-const URI = plane([[1020, 176], [1060, 146], [1100, 122], [1136, 106], [1166, 96], [1192, 86], [1214, 80], [1232, 88], [1254, 98], [1276, 94], [1300, 102]], 200, 3100, 50, 0.1)
+  // Os quatro tons de sombra e de luz dentro de uma máscara (sem ela, no maciço todo); up empurra os de luz para cima.
+  const tones = (mask?: Field, up = 0) => LEVELS.map((t) => contour(derive(light, (v, k) => Math.min(mask?.v[k] ?? 1, (t > 0 ? t - v : v + t - up) * 8))))
+  const material = (mask: Field) => [contour(mask, 10), ...tones(mask)]
 
-// Quanto a neve desce de cada crista, por estação.
-const BACK_SNOW = [70, 40, 52, 200]
-const LEFT_SNOW = [26, -40, -12, 200]
-const URI_SNOW = [56, 30, 44, 200]
-// Mata da base das cristas da esquerda (a orla sobe e desce) e os prados abertos nos dois planos de mata.
-const LEFT_WOOD = cover(LEFT, (x, y) => (y - lineAt(LEFT.ridge, x) - 50 - 36 * smooth2(x / 45, 0, 2010)) / 10 + 2.4 * (fbm(x / 18, y / 10, 2020) - 0.5))
-const MID_STRIPS: Strip[] = [[20, 130, 8, 20, 10], [150, 250, 12, 26, 12], [270, 350, 8, 20, 10], [60, 190, 30, 44, 14]]
-const NEAR_STRIPS: Strip[] = [[-10, 80, 7, 20, 8], [96, 200, 16, 30, 10], [214, 300, 7, 19, 8], [10, 120, 30, 46, 12], [316, 400, 6, 16, 6]]
-const MID_OPEN = MID_STRIPS.map((t) => strip(MID.ridge, t)).join('')
-const NEAR_OPEN = NEAR_STRIPS.map((t) => strip(NEAR.ridge, t)).join('')
-const open = (x: number, y: number) => NEAR_STRIPS.some(([x0, x1, d0, d1, skew]) => x > x0 - 2 && x < x1 + skew + 2 && y - lineAt(NEAR.ridge, x) > d0 - 2 && y - lineAt(NEAR.ridge, x) < d1 + 2)
-// As copas do contraforte de Bürglen, que passam da crista e desmancham a silhueta lisa.
-const NEAR_TREES = Array.from({ length: 560 }, (_, i): [Pt, number] => {
-  const x = -10 + noise(i + 2230) * 450
-  return [[x, lineAt(NEAR.ridge, x) + 1 + noise(i + 2231) ** 1.3 * 46], 1.6 + noise(i + 2232) * 1.7]
-}).filter(([[x, y]]) => !open(x, y)).sort((a, b) => a[0][1] - b[0][1])
-const NEAR_DARK = NEAR_TREES.map(([p, r]) => dome(p, r)).join('')
-const NEAR_LIT = NEAR_TREES.filter(([[x, y]]) => sample(NEAR.shade, x, y) > 0.56).map(([[x, y], r]) => dome([x - r * 0.3, y - r * 0.5], r * 0.6)).join('')
-const BURGLEN = Array.from({ length: 9 }, (_, i) => ({ p: [118 + noise(i + 2300) * 60, 291 + noise(i + 2301) * 10] as Pt, w: 3 + noise(i + 2302) * 2, h: 2.2 + noise(i + 2303) * 1.4 }))
+  const depth = (x: number, y: number) => clamp((y - edge(x)) / (base - edge(x)))
+  const meadow = derive(rock, (r, _k, x, y) => {
+    const near = glades.reduce((m, [gx, gy, rx, ry]) => Math.max(m, 1 - ((x - gx) / rx) ** 2 - ((y - gy) / ry) ** 2), -3)
+    return near < -2 ? -1 : Math.min(-0.5 - r, near + 2.4 * (fbm(x / 11, y / 5, seed + 8) - 0.5) + 1.8 * (fbm(x / 4, y / 3, seed + 14) - 0.5))
+  })
+  // Relva alpina: a faixa entre a mata e a rocha, nos patamares.
+  const alp = derive(rock, (r, k, x, y) => (r < -0.5 ? -1 : Math.min(r + 0.5, 1.6 - 0.5 * r + 4 * (fbm(x / 18, y / 8, seed + 9) - 0.5) - 1.6 * steep[k])))
+  // Faias do pé da encosta: grupos soltos, mais juntos para a água; o segundo é o das que já passaram do dourado ao cobre.
+  const beech = [11, 12].map((n) => derive(rock, (r, k, x, y) => (r > -1 ? -1 : Math.min(-1 - r, 4 * (fbm(x / 15, y / 8, seed + n) - 0.5) + 1.2 * depth(x, y) - 1.5 - 9 * clamp(meadow.v[k] + 0.3)))))
+  const leaf = [
+    contour(derive(light, (v, k) => Math.min(beech[0].v[k], (v - 0.7) * 8))),
+    contour(derive(light, (v, k) => Math.min(beech[0].v[k] - 0.2, (v - 0.84) * 8))),
+    contour(derive(light, (v, k) => Math.min(beech[1].v[k] - 0.45, (v - 0.66) * 8))),
+  ]
+
+  /*
+   * O grão da mata, numa grade mais fina que a da luz: os vãos escuros entre as copas e o topo delas do lado do sol.
+   * Só onde é mata, e o topo claro só onde a encosta pega luz.
+   */
+  let canopy: string[] = []
+  if (grain) {
+    const wood = field(x0, y0, x1, base, grain / 4, (x, y) => (y < tops[Math.round(x - x0)] ? -1 : Math.min(-0.3 - sample(rock, x, y), -0.3 - sample(meadow, x, y))))
+    canopy = [
+      contour(derive(wood, (v, _k, x, y) => (v < 0 ? v : Math.min(v, (0.36 - crown(x, y)) * 5))), 5),
+      contour(derive(wood, (v, _k, x, y) => (v < 0 ? v : Math.min(v, (crown(x + 0.3 * size(y), y + 0.25 * size(y)) - 0.64) * 5, (sample(light, x, y) - 0.52) * 8))), 5),
+    ]
+  }
+
+  const snows: string[][] = []
+  // A neve fica no que está aberto, mais na sombra e nos sulcos, e não se segura nos paredões.
+  const snowAt = (s: Season) => (snows[s] ??= material(derive(rock, (r, k, x, y) => {
+    const open = 3 * Math.max(r, meadow.v[k], alp.v[k])
+    return open < 0 || y > snow[s] + 80 ? -1 : Math.min(open, Math.min(1.2, (snow[s] - y) / 36) + 2.4 * (fbm(x / 26, y / 12, seed + 10) - 0.5) + 1.2 * (0.6 - light.v[k]) - 2.6 * clamp(steep[k] - 0.5))
+  })))
+
+  return { body, x0, x1, y0, base, forest: [body, ...tones(undefined, 0.08)], rock: material(rock), meadow: material(meadow), alp: material(alp), leaf, canopy, snowAt }
+}
+type Massif = ReturnType<typeof massif>
+
+const under = (crest: Pt[], d: number) => crest.map(([x, y]): Pt => [x, y + d])
+const all = (y: number): Pt[] => [[-99, y], [1400, y]]
+
+// O Bristen (3073 m), que fecha o vale lá no fundo, com o firn branco o ano todo.
+const FAR = massif({
+  crest: [[330, 270], [380, 236], [420, 216], [452, 201], [474, 190], [490, 197], [520, 216], [560, 240], [600, 264], [640, 292]],
+  base: 340, apex: [474, -200], ribs: 11, g: 4, seed: 3000, tree: all(999), jag: 3, grain: 0, snow: [250, 214, 224, 900],
+})
+// Bälmeten e Hoch Fulen, a crista do vale do Reuss.
+const RIDGE_CREST: Pt[] = [[-20, 214], [40, 204], [90, 190], [130, 180], [170, 188], [220, 194], [280, 198], [330, 210], [380, 236], [430, 268], [480, 300], [530, 330], [570, 362]]
+const RIDGE = massif({ crest: RIDGE_CREST, base: 382, apex: [150, -500], ribs: 11, g: 4, seed: 2000, tree: under(RIDGE_CREST, 30), jag: 4, grain: 0, snow: [206, 0, 0, 900] })
+// O contraforte de mata que desce para Altdorf, o plano mais perto do lado de cá do vale.
+const SPUR = massif({
+  crest: [[-20, 252], [40, 240], [96, 230], [150, 212], [200, 202], [240, 200], [280, 206], [320, 228], [352, 254], [384, 281], [424, 319], [460, 350], [490, 374]],
+  base: 382, apex: [240, -250], ribs: 8, g: 3, seed: 2200, tree: all(-99), jag: 0, grain: 7, snow: [0, 0, 0, 900],
+  glades: [[336, 322, 18, 5], [296, 296, 14, 4], [120, 288, 22, 6], [200, 266, 16, 5]],
+})
+// As cristas do Isenthal, atrás do flanco direito do Gitschen.
+const EAST_CREST: Pt[] = [[960, 240], [1000, 200], [1040, 184], [1088, 186], [1130, 176], [1160, 168], [1200, 162], [1240, 156], [1280, 150], [1310, 146]]
+const EAST = massif({
+  crest: EAST_CREST, apex: [1250, -40], ribs: 3.6, g: 3, seed: 3100, tree: under(EAST_CREST, 12), jag: 5, grain: 6, snow: [186, 0, 0, 900],
+  glades: [[1236, 344, 20, 6], [1166, 300, 16, 5], [1268, 296, 18, 6], [1244, 240, 14, 5]],
+})
+/*
+ * Gitschen: o bloco do cume, de paredes quase a prumo, a encosta longa e côncava da esquerda até a planície e o flanco
+ * direito, que desce até a água na boca do Isenthal. A aresta que desce do cume separa a face oeste, acesa, da norte.
+ */
+const GITSCHEN = massif({
+  crest: [
+    [384, 346], [400, 331], [440, 300], [480, 269], [520, 238], [560, 206], [592, 187], [632, 158], [656, 134], [688, 122], [712, 107],
+    [728, 84], [744, 74], PEAK, [772, 72], [784, 79], [796, 92], [808, 100], [832, 108], [872, 115], [896, 131], [928, 144], [960, 156],
+    [992, 170], [1024, 187], [1052, 204], [1080, 234], [1112, 256], [1138, 290], [1170, 316], [1194, 350], [1218, 378],
+  ],
+  apex: [772, 24], ribs: 4.2, g: 2.5, seed: 1000, jag: 6, grain: 8.5, snow: [150, 0, 0, 900],
+  tree: [[384, 150], [520, 190], [600, 204], [660, 214], [720, 226], [780, 230], [840, 220], [900, 206], [960, 200], [1024, 204], [1100, 214], [1218, 224]],
+  form: (x, y) => {
+    const d = x - 772 - 0.2 * (y - 70)
+    return d < 0 ? 0.2 * Math.max(d, -160) + 0.06 * Math.min(0, d + 160) : -0.36 * Math.min(d, 130) - 0.05 * Math.max(0, d - 130)
+  },
+  glades: [[640, 270, 30, 9], [726, 246, 18, 6], [690, 340, 26, 6], [600, 316, 14, 4], [850, 298, 20, 6], [968, 328, 24, 6], [1118, 300, 16, 5]],
+})
+
+// Tons por estação, na ordem em que são pintados: base, sombra, sombra funda, luz, luz cheia.
+const FOREST = [
+  ['#2E5238', '#223E3A', '#193038', '#3F6A3C', '#5E8C44'],
+  ['#264A36', '#1C3A38', '#152C38', '#335E38', '#4C7A3E'],
+  ['#274440', '#1F3740', '#172A3A', '#345440', '#4C6840'],
+  ['#2F424A', '#243642', '#1A2836', '#4C606C', '#8A9EB2'],
+]
+const ROCK = [
+  ['#7E878C', '#58646F', '#3A4452', '#A6AAA6', '#C6C6BE'],
+  ['#80888A', '#58646E', '#3A4450', '#A8ABA4', '#CAC8BC'],
+  ['#7C8086', '#586270', '#3A4452', '#A29F98', '#C4BDAC'],
+  ['#566070', '#3E4858', '#2C3442', '#74808E', '#94A0AE'],
+]
+const MEADOW = [
+  ['#86B552', '#5E8E44', '#3E6A3C', '#A4CA62', '#BCDA78'],
+  ['#6FA048', '#52843E', '#36603A', '#8AB656', '#A2C866'],
+  ['#7E9048', '#5E7440', '#445A3A', '#96A452', '#AEB260'],
+]
+const SNOWS = ['#C3CFE0', '#8EA3C6', '#5F78A4', '#E2E9F2', '#F2F6FA']
+// Faias: a folha nova na primavera; no outono o dourado, o dourado aceso e o cobre.
+const LEAF = [['#5E8E44', '#86B052', '#4E8440'], [], ['#7A7A3A', '#AA8E3A', '#7A5A3A'], []]
+// A cor do ar entre quem olha e a montanha: cada plano leva mais dela quanto mais longe está.
+const AIR = ['#6A8EB8', '#5C86B8', '#5F82AE', '#7C90AC']
+const PALE = ['#C8D8E8', '#BCD2E8', '#C4D4E4', '#D2DCE8']
+
+function Tones({ d, c }: { d: string[]; c: string[] }) {
+  return <>{d.map((p, i) => <path key={i} d={p} fill={c[i]} />)}</>
+}
+
+// Um maciço: a mata no corpo todo e, por cima, o que a máscara de cada material deixa; air é a distância.
+function Range({ m, s, id, air, mist = 0.3 }: { m: Massif; s: Season; id: string; air: number; mist?: number }) {
+  const def = useDef()
+  const far = (c: string[]) => c.map((v) => mix(mix(v, AIR[s], air), PALE[s], air * air * 0.7))
+  return (
+    <>
+      <clipPath id={def.id(id)}>
+        <path d={m.body} />
+      </clipPath>
+      <g clipPath={def.url(id)}>
+        <Tones d={m.forest} c={far(FOREST[s])} />
+        {m.canopy.map((d, i) => <path key={i} d={d} fill={far(FOREST[s])[i ? 4 : 2]} opacity={i ? 0.4 : 0.5} />)}
+        {LEAF[s].length > 0 && <Tones d={m.leaf} c={far(LEAF[s])} />}
+        {s < 3 && <Tones d={m.meadow} c={far(MEADOW[s])} />}
+        {s < 3 && <Tones d={m.alp} c={far(MEADOW[s].map((c, i) => mix(c, ROCK[s][i], 0.55)))} />}
+        <Tones d={m.rock} c={far(ROCK[s])} />
+        <Tones d={m.snowAt(s)} c={far(SNOWS)} />
+        <rect x={m.x0} y={m.y0} width={m.x1 - m.x0} height={m.base - m.y0} fill={def.url('fl-mt-mist')} opacity={mist} />
+      </g>
+    </>
+  )
+}
 
 /* ------------------------------------------------------------- Planície ------------------------------------------------------------- */
 
@@ -196,451 +381,119 @@ const FIELDS = ROWS.slice(0, -1).flatMap((y0, r) => {
 })
 // A cor da maioria dos campos primeiro; a última é a da lavoura que destoa (colza, trigo, terra arada).
 const FIELD_COLORS = [
-  ['#8CBE52', '#9CC85C', '#7EB04C', '#D8D25E'],
-  ['#6FA646', '#7FB04C', '#94B656', '#D2C272'],
-  ['#9EAA52', '#AEA458', '#8C9A4A', '#8A6E4C'],
-  ['#E6ECF2', '#EEF2F6', '#DDE4EC', '#E9EEF4'],
+  ['#6E9E4A', '#7CAA50', '#628E44', '#B4B45A'],
+  ['#58883E', '#669444', '#4E7C3C', '#A8A25E'],
+  ['#74864A', '#828A4C', '#667A44', '#7A6448'],
+  ['#CBD6E4', '#D6DEEA', '#C0CCDC', '#D0DAE6'],
 ]
-// O Reuss canalizado, da garganta de Erstfeld ao delta, com a mata ciliar; as sebes nas divisas dos campos.
+// O Reuss canalizado, da garganta de Erstfeld ao delta, com a mata ciliar; os renques de árvores nas divisas dos campos.
 const REUSS: Pt[] = [[-10, 316], [50, 320], [110, 326], [170, 332], [230, 338], [290, 344], [350, 350], [410, 356], [462, 362], [506, 368], [540, 374]]
 const HEDGES = [
   ...[-2.2, 2.4].flatMap((dy, k) => Array.from({ length: 12 }, (_, i) => {
     const x = -8 + i * 46 + noise(i + k * 20 + 1600) * 14
     return soft(Array.from({ length: 5 }, (_, j): Pt => [x + j * (5 + noise(i + k * 20 + 1620) * 4), lineAt(REUSS, x + j * 7) + dy + (noise(i * 5 + j + k * 90 + 1640) - 0.5) * 1.4]))
   })),
-  ...Array.from({ length: 10 }, (_, i) => {
-    const y = ROWS[1 + (i % 4)]
-    const x = noise(i + 1550) * 440
-    return soft(Array.from({ length: 4 + Math.round(noise(i + 1551) * 5) }, (_, j): Pt => [x + j * 8, y + (noise(i * 40 + j + 1552) - 0.5) * 1.6]))
+  ...Array.from({ length: 14 }, (_, i) => {
+    const y = ROWS[1 + (i % 5)]
+    const x = noise(i + 1550) * 480
+    return soft(Array.from({ length: 5 + Math.round(noise(i + 1551) * 7) }, (_, j): Pt => [x + j * 8, y + (noise(i * 40 + j + 1552) - 0.5) * 1.6]))
   }),
 ].join('')
-// Altdorf: o miolo denso e as casas mais soltas em volta, com a igreja de São Martinho; sítios espalhados pela planície.
-const TOWN = [
-  ...Array.from({ length: 54 }, (_, i) => {
-    const x = 200 + (noise(i + 1700) + noise(i + 1701) - 1) * 90
-    return { p: [x, 312 + x * 0.035 + noise(i + 1702) * 13] as Pt, w: 3.2 + noise(i + 1703) * 3.2, h: 2.4 + noise(i + 1704) * 2 }
-  }),
-  ...([[30, 318], [72, 331], [112, 336], [304, 323], [336, 332], [382, 339], [424, 347]] as Pt[]).map((p) => ({ p, w: 5, h: 3 })),
-].sort((a, b) => a.p[1] - b.p[1])
-
-/* ------------------------------------------------------------ Gitschen ------------------------------------------------------------ */
-
-// O contorno contra o céu, da planície à borda direita, antes dos dentes que os contrafortes põem nele.
-const GITSCHEN: Pt[] = [
-  [470, 340], [500, 312], [530, 284], [560, 252], [592, 222], [622, 194], [650, 168], [676, 144], [700, 118], [722, 96], [740, 80],
-  PEAK, [776, 68], [790, 78], [804, 94], [820, 108], [842, 122], [868, 134], [900, 142], [936, 148], [972, 152], [1008, 158],
-  [1040, 160], [1070, 150], [1100, 142], [1136, 136], [1168, 134], [1196, 140], [1220, 148], [1246, 140], [1270, 144], [1300, 152],
-]
-const crest = (x: number) => lineAt(GITSCHEN, x)
-// A aresta que desce do cume e separa a face oeste, acesa, da norte; e a do segundo maciço.
-const SPUR: Pt[] = [PEAK, ...Array.from({ length: 30 }, (_, i): Pt => [763 + i * 3.05 + (noise(Math.floor(i / 3) + 340) - 0.5) * 9 + (noise(i + 350) - 0.5) * 3, 80 + i * 10]), [852, 380]]
-const RIGHT_SPUR: Pt[] = [[1168, 134], ...Array.from({ length: 23 }, (_, i): Pt => [1164 - i * 3.3 + (noise(Math.floor(i / 3) + 360) - 0.5) * 9, 144 + i * 10]), [1090, 380]]
-// Linha das árvores: mais alta na encosta abrigada da esquerda, baixa sob o paredão do cume.
-const TREELINE: Pt[] = [
-  [470, 300], [540, 262], [600, 236], [650, 232], [700, 250], [740, 266], [780, 276], [820, 270], [860, 250], [900, 226], [960, 214],
-  [1020, 210], [1080, 200], [1140, 196], [1200, 200], [1290, 206],
-]
-const X0 = 466
-
-/*
- * Contrafortes: cada um nasce em (u, y0) e desce pela linha de maior declive (para a esquerda na face oeste, quase a
- * prumo na norte), alargando; o perfil é um telhado de duas águas, a da esquerda acesa e a da direita na sombra. Os
- * primeiros MAIN nascem na crista e vão até a água; os outros são pilares curtos no meio da parede.
- */
-type Rib = { u: number; y0: number; slant: number; w: number; a: number; k: number; len: number }
-const rib = (u: number, w: number, a: number, k: number, y0 = crest(u) - 8, slant = (u < PEAK[0] ? -0.95 + ((u - 470) / 290) * 1.1 : Math.max(0.1, 0.32 - (u - PEAK[0]) * 0.0016)) + (noise(k + 1600) - 0.5) * 0.3): Rib => ({ u, y0, slant, w, a, k, len: k < 10 ? 1e4 : 36 + noise(k + 1500) * (k < 60 ? 190 : 90) })
-const RIBS = [
-  rib(PEAK[0], 30, 9, 1, PEAK[1] - 8, 0.3),
-  rib(640, 60, 12, 2),
-  rib(905, 56, 13, 3),
-  rib(1168, 70, 16, 4, 126, -0.33),
-  rib(1262, 50, 10, 5),
-  ...Array.from({ length: 9 }, (_, i) => rib(490 + i * 88 + noise(i + 400) * 70, 14 + noise(i + 401) * 44, 4 + noise(i + 402) * 8, i + 10)),
-]
-const MAIN = RIBS.length
-RIBS.push(...Array.from({ length: 24 }, (_, i) => {
-  const u = 540 + noise(i + 1400) * 750
-  return rib(u, 6 + noise(i + 1401) ** 2 * 26, 2 + noise(i + 1402) * 5, i + 60, crest(u) + 14 + noise(i + 1403) * (lineAt(TREELINE, u) - crest(u)) * 0.8)
-}))
-// A água da direita, na sombra, é mais curta e íngreme que a da esquerda: uma face escura de borda nítida no fio.
-const tent = (r: Rib, x: number, y: number, rock = 1) => {
-  const d = y - r.y0
-  const dx = x - r.u - r.slant * d
-  const w = r.w * (0.4 + 0.6 * clamp(d / 110)) * (1.5 - 0.5 * rock)
-  if (d < 0 || d > r.len || Math.abs(dx) > w + 5) return 0
-  return clamp(1 - (dx < 0 ? -dx / w : dx / (w * (1 - 0.4 * rock)))) * clamp(d / 10) * clamp((r.len - d) / 14)
-}
-// 1 no fundo dos sulcos entre os contrafortes grandes, 0 no fio deles.
-const valley = (x: number, y: number) => {
-  let m = 0
-  for (let i = 0; i < MAIN; i++) m = Math.max(m, tent(RIBS[i], x, y))
-  return 1 - m
-}
-
-// O contorno de verdade: cada contraforte grande acaba numa torre na crista; o cume fica onde está.
-const TOP = Float32Array.from({ length: 419 }, (_, i) => {
-  const x = X0 + i * 2
-  const tower = RIBS.slice(0, MAIN).reduce((m, r) => Math.max(m, (1.5 + r.a * 0.25) * clamp(1 - Math.abs(x - r.u) / (r.w * 0.3))), 0)
-  return crest(x) - clamp(Math.abs(x - PEAK[0]) / 24) * (tower + 1.6 * smooth2(x / 5, 0, 33))
-})
-const top = (x: number) => {
-  const f = clamp((x - X0) / 2, 0, 417.99)
-  const i = Math.floor(f)
-  return TOP[i] + (TOP[i + 1] - TOP[i]) * (f - i)
-}
-const BODY = `M${X0} ${WATER + 8}${Array.from(TOP, (y, i) => `L${X0 + i * 2} ${num(y)}`).join('')}L1302 ${WATER + 8}Z`
-
-/*
- * Estratos do calcário: camadas que mergulham para a direita e dobram. q é a posição dentro da pilha de camadas.
- */
-const strata = (x: number, y: number) => {
-  const q = y - (x - PEAK[0]) * 0.14 - 16 * Math.sin(x / 95 + 0.6) - 7 * Math.sin(x / 41 + 2) + 9 * (smooth2(x / 50, y / 50, 71) - 0.5)
-  return q + 12 * Math.sin(q / 47) + 8 * Math.sin(q / 31 + x / 200)
-}
-const rocky = (x: number, y: number) => ease(-10, 20, lineAt(TREELINE, x) - y)
-// O campo de alturas só leva os contrafortes: os paredões são desenhados, para saírem de borda nítida.
-const height = (x: number, y: number) => {
-  const rock = rocky(x, y)
-  let h = 6 * smooth2(x / 70, y / 60, 85) + 0.1 * y
-  for (const r of RIBS) {
-    h += r.a * tent(r, x, y, rock)
-  }
-  return h
-}
-// Altura em que a coluna x cruza a posição q da pilha de camadas (q cresce para baixo).
-const layerY = (x: number, q: number) => {
-  let [a, b] = [0, 420]
-  for (let i = 0; i < 12; i++) {
-    const m = (a + b) / 2
-    if (strata(x, m) < q) a = m
-    else b = m
-  }
-  return a
-}
-/*
- * Cinturões de paredão: poucos, mais juntos perto do cume, cada um [q do lábio, altura]. A camada vem quebrada em
- * blocos, que sobem, descem, engrossam, afinam nas pontas ou somem, então nenhum atravessa a montanha inteira; à direita do cume, na face
- * norte, eles se juntam no paredão grande. Por coluna da grade (passo 4): [y do lábio, altura do paredão].
- */
-const BELTS = [[98, 6], [122, 11], [170, 22], [234, 13]].map(([q, h], n) => Array.from({ length: 210 }, (_, i) => {
-  const x = X0 + i * 4
-  const c = x / 78 + 1.8 * smooth2(x / 150, n, 75)
-  const block = Math.floor(c) * 13 + n * 101
-  const y = layerY(x, q) + 12 * (noise(block) - 0.5)
-  const north = ease(PEAK[0] - 6, PEAK[0] + 40, x) * ease(1040, 960, x)
-  return [y, noise(block + 5) < 0.34 - 0.34 * north ? 0 : h * (0.5 + 0.8 * noise(block + 7) + 0.7 * north) * clamp(1.8 * Math.sin(Math.PI * frac(c)) + north) * rocky(x, y)]
-}))
-const band = (up: (t: number) => number, down: (t: number, k: number) => number) => BELTS.map((b, n) => poly([...b.map(([y, t], i): Pt => [X0 + i * 4, y - up(t)]), ...b.map(([y, t], i): Pt => [X0 + i * 4, y + down(t, i * 7 + n * 131)]).reverse()])).join('')
-// O patamar que pega luz em cima do lábio, o paredão a prumo e a sombra da cornija no alto dele.
-const LEDGES = band((t) => 2.4 * clamp(t / 4), () => 0)
-const WALLS = band(() => 0, (t, k) => t && t + 3 * noise(k))
-const UNDER = band(() => 0, (t) => Math.min(4, t * 0.3))
-const steep = (x: number, y: number) => BELTS.some((b) => y > b[(x - X0) >> 2][0] && y - b[(x - X0) >> 2][0] < b[(x - X0) >> 2][1])
-// Patamar logo acima de um paredão: é onde a erva e a neve se seguram.
-const shelf = (x: number, y: number) => BELTS.some((b) => b[(x - X0) >> 2][1] > 0 && y <= b[(x - X0) >> 2][0] && b[(x - X0) >> 2][0] - y < 9)
-
-// SHADE: a luz em cada ponto, com a sombra que os contrafortes projetam; HOLD: quanto a neve se segura ali.
-const GRID = field(X0, 62, 1302, WATER + 6, 4, height)
-const RAW: Field = { ...GRID, v: new Float32Array(GRID.v.length) }
-const HOLD: Field = { ...GRID, v: new Float32Array(GRID.v.length) }
-GRID.v.forEach((h, k) => {
-  const x = X0 + (k % GRID.nx) * 4
-  const y = 62 + Math.floor(k / GRID.nx) * 4
-  let cast = 0
-  for (let s = 3; s <= 36 && y - 0.61 * s > top(x - 0.79 * s); s += 3) {
-    cast = Math.max(cast, sample(GRID, x - 0.79 * s, y - 0.61 * s) - 0.75 * s - h)
-  }
-  RAW.v[k] = lit(height(x + 1, y) - h, height(x, y + 1) - h) - 0.3 * clamp(cast / 4)
-  // A neve fica nos patamares e nos sulcos, mais na sombra, e não se segura nos paredões.
-  HOLD.v[k] = (shelf(x, y) ? 0.8 : 0) - (steep(x, y) ? 2 : 0) + 0.7 * valley(x, y) + 0.7 * (fbm(x / 30, y / 18, 88) - 0.5) + 0.6 * (0.6 - RAW.v[k])
-})
-const SHADE = blur(RAW)
-const DARK = [0.52, 0.36].map((t) => region(SHADE, t, -1))
-const LIT = [0.74, 0.84].map((t) => region(SHADE, t))
-
-// Orla da mata: sobe pelos sulcos, onde a terra e a sombra seguram a árvore, e recua nos contrafortes.
-const EDGE: Pt[] = Array.from({ length: 141 }, (_, i) => {
-  const x = X0 + i * 6
-  const y = lineAt(TREELINE, x)
-  return [x, Math.max(top(x) + 10, y - 18 * (valley(x, y) - 0.55) - 18 * (smooth2(x / 70, 0, 301) - 0.5) + (noise(i + 320) - 0.5) * 6)]
-})
-const edge = (x: number) => lineAt(EDGE, x)
-const depth = (x: number, y: number) => clamp((y - edge(x)) / (WATER - edge(x)))
-// Capim acima da orla: nos patamares das cristas da direita e na encosta abrigada da esquerda, fora dos paredões.
-const GRASS = region(field(X0, 100, 1302, 300, 4, (x, y) => 1 - (edge(x) - y) / (14 + 34 * ease(880, 1000, x) + 14 * ease(640, 540, x)) + 0.7 * (fbm(x / 24, y / 12, 61) - 0.5) + (shelf(x, y) ? 0.9 * ease(110, 160, y) : 0) - (steep(x, y) ? 0.8 : 0)), 0.5)
-// Leques de cascalho ao pé dos sulcos, abertos sobre a orla da mata.
-const SCREE = region(field(X0, 100, 1302, 300, 4, (x, y) => 1.2 * valley(x, y) - Math.abs(y - edge(x) + 16) / 20 - (steep(x, y) ? 0.5 : 0)), 0.3)
-
-/*
- * Mata: abetos escuros no alto e nos contrafortes, faias em manchas que engrossam para a água e pelos sulcos, lariços na
- * orla de cima. O ruído contínuo decide a mancha e cada árvore só desvia um pouco dele, então as espécies se entremeiam
- * na borda sem virar confete.
- */
-const BEECH = field(X0, 190, 1302, WATER + 4, 4, (x, y) => fbm(x / 60, y / 28, 91) + 0.6 * depth(x, y) + 0.2 * valley(x, y) - 0.55)
-const LARCH = field(X0, 190, 1302, WATER + 4, 4, (x, y) => 1.4 * fbm(x / 45, y / 22, 95) - 2.5 * depth(x, y) - 0.35)
-const BEECH_D = region(BEECH, 0.3)
-const LARCH_D = region(LARCH, 0.3)
-const FOREST_D = `${soft(EDGE)}L1302 ${WATER + 10}L${X0} ${WATER + 10}Z`
-// Onde o paredão cai direto no lago, a estrada de Seedorf passa em galeria.
-const GALLERIES = [[892, 958], [1148, 1236]]
-
-// kind: 0 abeto, 1 e 2 faias (no outono, a dourada e a de cobre), 3 lariço; tone: 0 na sombra, 1 meia-luz, 2 ao sol.
-type Tree = { p: Pt; h: number; kind: number; tone: number; band: number }
-const species = (x: number, y: number, i: number) => {
-  if (sample(BEECH, x, y) + (noise(i + 1004) - 0.5) * 0.5 > 0.3) return smooth2(x / 26, y / 14, 99) + (noise(i + 1005) - 0.5) * 0.4 > 0.5 ? 2 : 1
-  return sample(LARCH, x, y) + (noise(i + 1006) - 0.5) * 0.3 > 0.3 ? 3 : 0
-}
-const TREES = Array.from({ length: 7200 }, (_, i): Tree => {
-  const x = 468 + ((i % 240) + noise(i + 1000)) * (830 / 240)
-  const e = edge(x)
-  const row = (Math.floor(i / 240) + noise(i + 1001)) / 30
-  const y = e - 4 + row * (WATER - e + 1)
-  const h = (3.4 + 3.2 * clamp((y - 220) / 150) + noise(i + 1002) * 1.6) * (noise(i + 1003) > 0.92 ? 1.35 : 1)
-  const v = sample(SHADE, x, y - h / 2) + (noise(i + 1007) - 0.5) * 0.06
-  return { p: [x, y], h, kind: species(x, y, i), tone: v < 0.52 ? 0 : v > 0.74 ? 2 : 1, band: Math.min(3, Math.floor(row * 4)) }
-}).filter(({ p: [x, y] }, i) => y > top(x) + 1 && (y > edge(x) || noise(i + 1008) < 0.35) && !GALLERIES.some(([a, b]) => x > a - 2 && x < b + 2 && y > WATER - 9))
-const round = (t: Tree) => t.kind === 1 || t.kind === 2
-const crown = (t: Tree) => (round(t) ? dome(t.p, t.h * 0.64) : cone(t.p, t.h))
-const cap = (t: Tree) => (round(t) ? dome([t.p[0] - t.h * 0.14, t.p[1] - t.h * 0.24], t.h * 0.34) : half(t.p, t.h))
-// Em quatro faixas de distância, da orla à água, para as de baixo cobrirem as de cima.
-const BANDS = [0, 1, 2, 3].map((band) => ({
-  crowns: [0, 1, 2, 3].map((kind) => [0, 1, 2].map((tone) => TREES.filter((t) => t.band === band && t.kind === kind && t.tone === tone).map(crown).join(''))),
-  caps: [0, 1, 2, 3].map((kind) => TREES.filter((t) => t.band === band && t.kind === kind && t.tone > (round(t) ? 1 : 0)).map(cap).join('')),
-}))
-const LEAF = [
-  [...PALETTE.forest.slice(0, 3), '#2E4038'],
-  ['#86B84C', '#4C8638', '#D8A030', '#76665C'],
-  ['#A4CC5C', '#5C9440', '#B8642C', '#847266'],
-  ['#9CC65C', '#5E9440', '#E8A632', '#8A7860'],
-]
-const TONE = [0.7, 0.88, 1.04]
+// Altdorf: o miolo junto à igreja de São Martinho, meio escondido nas árvores.
+const TOWN = Array.from({ length: 26 }, (_, i) => {
+  const x = 236 + (noise(i + 1700) + noise(i + 1701) - 1) * 54
+  return { p: [x, 316 + x * 0.035 + noise(i + 1702) * 8] as Pt, w: 3.2 + noise(i + 1703) * 2.6, h: 2.2 + noise(i + 1704) * 1.6 }
+}).sort((a, b) => a.p[1] - b.p[1])
+const TOWN_TREES = Array.from({ length: 30 }, (_, i) => blob([170 + noise(i + 1720) * 150, 322 + noise(i + 1721) * 16], 4 + noise(i + 1722) * 5, 2 + noise(i + 1723) * 1.6, i + 1724, 0.4)).join('')
 
 /* ------------------------------------------------------------ Margem de lá ------------------------------------------------------------ */
 
 const SHORE = WATER - 3
+// Onde o paredão cai direto no lago, a estrada de Seedorf passa em galeria.
+const GALLERIES = [[892, 958], [1068, 1126]]
 // Isleten, no leque do Isitalerbach: as casas e a velha fábrica junto ao cais. Seedorf, no canto do delta.
 const ISLETEN = Array.from({ length: 6 }, (_, i) => ({ p: [704 + i * 9 + noise(i + 6200) * 4, SHORE - noise(i + 6201) * 3] as Pt, w: 4 + noise(i + 6202) * 2, h: 3 + noise(i + 6203) * 1.4 }))
 const SEEDORF = Array.from({ length: 6 }, (_, i) => ({ p: [540 + i * 11 + noise(i + 3700) * 4, SHORE + 1 - noise(i + 3701) * 4] as Pt, w: 4 + noise(i + 3702) * 2, h: 3 + noise(i + 3703) * 1.4 }))
   .filter(({ p: [x] }) => Math.abs(x - 560) > 7 && Math.abs(x - 586) > 9)
 const houses = (list: { p: Pt; w: number; h: number }[], f: (p: Pt, w: number, h: number) => string) => list.map(({ p, w, h }) => f(p, w, h)).join('')
 
-/* ------------------------------------------------------------- Estações ------------------------------------------------------------- */
-
-// Altura (em y) até onde a neve desce no Gitschen; no verão sobram restos junto do cume.
-const SNOWLINE = [186, 26, 112, 900]
-function seasonal(s: Season) {
-  const snow = derive(HOLD, (hold, _x, y) => clamp((SNOWLINE[s] - y) / 45, -3, 1) + hold - 0.3)
-  return {
-    snow: region(snow, 0),
-    snowShade: region(derive(snow, (v, _x, _y, k) => Math.min(v, (0.56 - SHADE.v[k]) * 4)), 0),
-    back: snowOn(BACK, BACK_SNOW[s], 3010),
-    left: LEFT_SNOW[s] > -40 ? snowOn(LEFT, LEFT_SNOW[s], 2030) : '',
-    uri: snowOn(URI, URI_SNOW[s], 3110),
-  }
-}
-const SEASONAL: ReturnType<typeof seasonal>[] = []
-
-// Um plano do fundo: a cor, o que o cobre (neve, mata), o relevo em sombra e luz e a névoa que sobe da base.
-function Range({ p, id, fill, dark, light, mist, children }: { p: Plane; id: string; fill: string; dark: string; light: string; mist: [number, number]; children?: ReactNode }) {
-  const def = useDef()
-  return (
-    <>
-      <clipPath id={def.id(id)}>
-        <path d={p.d} />
-      </clipPath>
-      <g clipPath={def.url(id)}>
-        <path d={p.d} fill={fill} />
-        {children}
-        <path d={p.dark} fill={dark} opacity={0.28} />
-        <path d={p.lit} fill={light} opacity={0.22} />
-        <rect x={p.ridge[0][0]} y={p.base - mist[0]} width={p.ridge[p.ridge.length - 1][0] - p.ridge[0][0]} height={mist[0]} fill={def.url('fl-mt-mist')} opacity={mist[1]} />
-      </g>
-    </>
-  )
-}
-
 export function Mountains({ s }: { s: Season }) {
   const def = useDef()
   const winter = s === 3
-  const k = (SEASONAL[s] ??= seasonal(s))
-  const [far, farLit, haze, light] = [PALETTE.far[s], PALETTE.farLit[s], PALETTE.haze[s], PALETTE.light[s]]
-  const farShade = shade(far, 0.72)
-  // Sobre a neve a sombra é azul e leve; cinza escuro vira mancha de sujeira.
-  const snowDark = winter ? '#8FA4C8' : farShade
-  const wood = winter ? '#8894A6' : mix(PALETTE.forest[s], far, 0.5)
-  const rockShade = mix(PALETTE.rockShade[s], '#243250', 0.4)
-  const faceShade = winter ? '#44609A' : rockShade
-  const rock = winter ? shade(PALETTE.rockShade[s], 0.9) : PALETTE.rock[s]
-  const roof = winter ? SNOW : PALETTE.roof[s]
-  const tree = winter ? '#7E8892' : mix(PALETTE.forest[s], far, 0.2)
+  const air = mix(AIR[s], PALE[s], 0.5)
+  const roof = winter ? SNOW : mix(PALETTE.roof[s], air, 0.25)
+  const plaster = mix('#E6DFD0', air, 0.2)
+  const shadow = mix('#8E8C8C', air, 0.3)
+  const wood = mix(FOREST[s][1], air, 0.22)
   return (
     <g id={def.id('fl-mountains')}>
       <defs>
         <linearGradient id={def.id('fl-mt-mist')} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={haze} stopOpacity="0" />
-          <stop offset="1" stopColor={haze} />
-        </linearGradient>
-        <linearGradient id={def.id('fl-mt-far')} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={farLit} />
-          <stop offset="0.5" stopColor={far} />
-          <stop offset="1" stopColor={mix(far, haze, 0.5)} />
-        </linearGradient>
-        <linearGradient id={def.id('fl-mt-rock')} x1="0" y1={PEAK[1]} x2="0" y2={WATER} gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={winter ? PALETTE.rock[s] : PALETTE.rockLit[s]} />
-          <stop offset="0.45" stopColor={rock} />
-          <stop offset="1" stopColor={shade(rock, 0.82)} />
-        </linearGradient>
-        {/* A face oeste acesa clareia para a aresta; a norte escurece a partir dela e vai abrindo para as cristas. */}
-        <linearGradient id={def.id('fl-mt-sun')} x1="500" y1="0" x2="800" y2="0" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={light} stopOpacity="0.1" />
-          <stop offset="1" stopColor={light} stopOpacity="0.45" />
-        </linearGradient>
-        <linearGradient id={def.id('fl-mt-north')} x1="770" y1="0" x2="1100" y2="70" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={faceShade} stopOpacity="0.78" />
-          <stop offset="0.4" stopColor={faceShade} stopOpacity="0.62" />
-          <stop offset="1" stopColor={faceShade} stopOpacity="0.22" />
-        </linearGradient>
-        <linearGradient id={def.id('fl-mt-east')} x1="1140" y1="0" x2="1290" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={faceShade} stopOpacity="0.5" />
-          <stop offset="1" stopColor={faceShade} stopOpacity="0.1" />
-        </linearGradient>
-        <linearGradient id={def.id('fl-mt-forest')} x1="0" y1="200" x2="0" y2={WATER} gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={mix(PALETTE.forest[s], haze, winter ? 0.3 : 0.1)} />
-          <stop offset="1" stopColor={shade(PALETTE.forest[s], 0.78)} />
-        </linearGradient>
-        <linearGradient id={def.id('fl-mt-air')} x1="0" y1={PEAK[1]} x2="0" y2={WATER + 8} gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={haze} stopOpacity="0" />
-          <stop offset="0.6" stopColor={haze} stopOpacity="0.08" />
-          <stop offset="1" stopColor={haze} stopOpacity={winter ? 0.18 : 0.38} />
+          <stop offset="0.35" stopColor={air} stopOpacity="0" />
+          <stop offset="1" stopColor={air} />
         </linearGradient>
         <radialGradient id={def.id('fl-mt-fog')}>
-          <stop offset="0" stopColor={haze} stopOpacity="0.8" />
-          <stop offset="1" stopColor={haze} stopOpacity="0" />
+          <stop offset="0" stopColor={air} stopOpacity="0.55" />
+          <stop offset="1" stopColor={air} stopOpacity="0" />
         </radialGradient>
-        <clipPath id={def.id('fl-mt-body')}>
-          <path d={BODY} />
-        </clipPath>
-        {/* A sombra do relevo serve à rocha e à mata, cada uma com a sua cor. */}
-        {DARK.map((d, i) => <path key={i} id={def.id(`fl-mt-dark${i}`)} d={d} />)}
-        <clipPath id={def.id('fl-mt-wood')}>
-          <path d={FOREST_D} />
-        </clipPath>
         <clipPath id={def.id('fl-mt-plain')}>
           <path d={PLAIN} />
         </clipPath>
       </defs>
 
-      {/* Vale do Reuss, do fundo para cá: cada plano mais escuro e mais nítido, com a névoa deitada no pé do anterior. */}
-      <Range p={BACK} id="fl-mt-back" fill={mix(farLit, haze, 0.45)} dark={far} light="#FFFFFF" mist={[70, 0.9]}>
-        <path d={k.back} fill={SNOW} opacity={0.9} />
-      </Range>
-      <Range p={LEFT} id="fl-mt-left" fill={def.url('fl-mt-far')} dark={snowDark} light={mix(farLit, light, 0.5)} mist={[90, 0.75]}>
-        <path d={k.left} fill={SNOW} opacity={0.92} />
-        <path d={LEFT_WOOD} fill={wood} opacity={0.7} />
-      </Range>
-      <ellipse cx="470" cy="336" rx="130" ry="34" fill={def.url('fl-mt-fog')} />
-      <Range p={MID} id="fl-mt-mid" fill={winter ? '#8E9AAC' : mix(PALETTE.forest[s], far, 0.56)} dark={winter ? snowDark : mix(farShade, '#1A2638', 0.4)} light={light} mist={[70, 0.7]}>
-        <path d={MID_OPEN} fill={winter ? '#E2E8F0' : mix(PALETTE.pasture[s], far, 0.4)} />
-      </Range>
-      <Range p={NEAR} id="fl-mt-near" fill={winter ? '#808C9A' : mix(PALETTE.forest[s], far, 0.3)} dark={winter ? snowDark : '#1A2638'} light={light} mist={[50, 0.6]}>
-        <path d={NEAR_OPEN} fill={winter ? '#E8EDF3' : mix(PALETTE.pasture[s], far, 0.22)} />
-      </Range>
-      <path d={NEAR_DARK} fill={tree} />
-      <path d={NEAR_LIT} fill={winter ? '#DDE4EC' : mix(shade(PALETTE.forest[s], 1.5), far, 0.2)} />
-      {/* Bürglen, na encosta: as casas e a torre da igreja. */}
-      <path d={houses(BURGLEN, wall)} fill="#EEE6D6" />
-      <path d={houses(BURGLEN, side)} fill="#B8B4B0" />
-      <path d={houses(BURGLEN, gable)} fill={roof} />
-      <path d="M149 294v-9l1.3 -4l1.3 4v9Z" fill="#F2EEE4" />
-      <ellipse cx="250" cy="316" rx="300" ry="20" fill={def.url('fl-mt-fog')} opacity={0.7} />
+      {/* Vale do Reuss, do fundo para cá: cada plano mais escuro e mais nítido, com o ar deitado no pé do anterior. */}
+      <Range m={FAR} s={s} id="fl-mt-far" air={0.8} mist={0.5} />
+      <Range m={RIDGE} s={s} id="fl-mt-ridge" air={0.62} mist={0.5} />
+      <ellipse cx="450" cy="330" rx="120" ry="30" fill={def.url('fl-mt-fog')} />
+      <Range m={SPUR} s={s} id="fl-mt-spur" air={0.42} mist={0.4} />
 
-      {/* Urirotstock, atrás das cristas da direita. */}
-      <Range p={URI} id="fl-mt-uri" fill={def.url('fl-mt-far')} dark={snowDark} light="#FFFFFF" mist={[50, 0.8]}>
-        <path d={k.uri} fill={SNOW} opacity={0.94} />
-      </Range>
-
-      {/* Gitschen: a rocha, as duas faces, e o que assenta no relevo. */}
-      <path d={BODY} fill={def.url('fl-mt-rock')} />
-      <g clipPath={def.url('fl-mt-body')}>
-        <path d={LEDGES} fill={mix(PALETTE.rockLit[s], light, 0.6)} opacity={0.8} />
-        {!winter && <path d={SCREE} fill={mix(PALETTE.rockLit[s], PALETTE.rock[s], 0.35)} opacity={0.8} />}
-        {!winter && <path d={GRASS} fill={PALETTE.pasture[s]} opacity={0.82} />}
-        <path d={k.snow} fill={SNOW} />
-        <path d={k.snowShade} fill={SNOW_SHADE} />
-        {/* A sombra das cornijas e as duas faces vêm por cima da neve: na norte ela é azul, não branca. */}
-        <path d={`${soft(SPUR)}L852 400L440 400L440 0L${pt(PEAK)}Z`} fill={def.url('fl-mt-sun')} />
-        <path d={`${soft(SPUR)}L1302 400L1302 0L${pt(PEAK)}Z`} fill={def.url('fl-mt-north')} />
-        <path d={`${soft(RIGHT_SPUR)}L1302 400L1302 0L1168 0Z`} fill={def.url('fl-mt-east')} />
-        {LIT.map((d, i) => <path key={i} d={d} fill={mix(PALETTE.rockLit[s], light, 0.7)} opacity={0.45} />)}
-        <path d={WALLS} fill={winter ? '#46506A' : rockShade} opacity={winter ? 0.6 : 0.5} />
-        <path d={UNDER} fill={winter ? '#34435E' : rockShade} opacity={0.6} />
-        {/* O fio da crista do lado do sol. */}
-        <path d={`M${Array.from(TOP.subarray(0, 148), (y, i) => `${X0 + i * 2} ${num(y)}`).join('L')}`} stroke={winter ? '#FFFFFF' : light} strokeWidth={2} fill="none" opacity={0.6} />
-
-        {/* Mata: o chão escuro, as manchas de faias e de lariços, e a sombra do relevo por cima de tudo. */}
-        <use href={`#${def.id('fl-mt-dark0')}`} fill={faceShade} opacity={winter ? 0.2 : 0.3} />
-        <g clipPath={def.url('fl-mt-wood')}>
-          {/* No inverno o chão é um só, de neve, e quem separa abeto de faia nua são as próprias árvores. */}
-          <path d={FOREST_D} fill={winter ? '#C2CCDA' : def.url('fl-mt-forest')} />
-          {!winter && <path d={BEECH_D} fill={shade(mix(LEAF[1][s], LEAF[2][s], 0.5), 0.84)} />}
-          {!winter && <path d={LARCH_D} fill={shade(LEAF[3][s], 0.84)} />}
-          {DARK.map((_, i) => <use key={i} href={`#${def.id(`fl-mt-dark${i}`)}`} fill={winter ? '#44609A' : '#0A1418'} opacity={0.3} />)}
-        </g>
-      </g>
-      {BANDS.map((b, i) => (
-        <g key={i}>
-          {b.crowns.map((tones, kind) => tones.map((d, tone) => <path key={`${kind}${tone}`} d={d} fill={shade(LEAF[kind][s], TONE[tone])} opacity={winter && kind ? 0.62 : 1} />))}
-          {b.caps.map((d, kind) => <path key={kind} d={d} fill={winter && !kind ? '#E2EAF3' : shade(LEAF[kind][s], 1.22)} opacity={winter ? 0.45 : 0.8} />)}
-        </g>
-      ))}
-
-      <path d={BODY} fill={def.url('fl-mt-air')} />
+      <Range m={EAST} s={s} id="fl-mt-east" air={0.3} mist={0.34} />
+      <Range m={GITSCHEN} s={s} id="fl-mt-gitschen" air={0.1} mist={0.2} />
 
       {/* Margem de lá: as galerias da estrada sob os paredões, Isleten e a linha clara da rocha rente à água. */}
       {GALLERIES.map(([a, b], i) => (
         <g key={i}>
-          <path d={`M${a} ${SHORE + 1}v-5h${b - a}v5Z`} fill="#D2CEC4" />
-          <path d={Array.from({ length: Math.floor((b - a) / 6) }, (_, n) => `M${a + 1.5 + n * 6} ${SHORE + 1}v-2.6a1.5 1.5 0 0 1 3 0v2.6Z`).join('')} fill="#343A44" />
-          <path d={`M${a - 1} ${SHORE - 4.4}H${b + 1}`} stroke={winter ? SNOW : '#EDEAE2'} strokeWidth={1} />
+          <path d={`M${a} ${SHORE + 1}v-4h${b - a}v4Z`} fill={mix('#C2C0BA', air, 0.2)} />
+          <path d={Array.from({ length: Math.floor((b - a) / 6) }, (_, n) => `M${a + 1.5 + n * 6} ${SHORE + 1}v-2.2a1.5 1.5 0 0 1 3 0v2.2Z`).join('')} fill="#2A323C" />
         </g>
       ))}
-      <path d={blob([728, SHORE + 1], 38, 4.5, 6000, 0.3)} fill={PALETTE.pasture[s]} />
-      <path d={houses(ISLETEN, wall) + wall([752, SHORE], 15, 4.4)} fill="#EFE8D8" />
-      <path d={houses(ISLETEN, side) + side([752, SHORE], 15, 4.4)} fill="#B4B0AC" />
+      <path d={blob([728, SHORE + 1], 38, 4.5, 6000, 0.3)} fill={winter ? SNOWS[0] : MEADOW[s][0]} />
+      <path d={houses(ISLETEN, wall) + wall([752, SHORE], 15, 4.4)} fill={plaster} />
+      <path d={houses(ISLETEN, side) + side([752, SHORE], 15, 4.4)} fill={shadow} />
       <path d={houses(ISLETEN, gable) + gable([752, SHORE], 15, 4.4, 0.4)} fill={roof} />
-      <path d={`M764 ${SHORE - 4}v-9h1.6v9Z`} fill="#A89888" />
-      <path d={`M${X0 + 130} ${WATER - 1.6}H1302`} stroke={mix(PALETTE.rockLit[s], haze, 0.3)} strokeWidth={1.4} strokeDasharray="38 9 14 22 60 6" opacity={0.7} />
+      <path d={`M764 ${SHORE - 4}v-9h1.6v9Z`} fill="#8A7C70" />
+      <path d={`M${GITSCHEN.x0 + 190} ${WATER - 1.4}H1302`} stroke={mix(ROCK[s][3], air, 0.3)} strokeWidth={1.2} strokeDasharray="38 9 14 22 60 6" opacity={0.55} />
 
       {/* Planície do Reuss e Altdorf. */}
-      <path d={PLAIN} fill={PALETTE.meadow[s]} />
+      <path d={PLAIN} fill={mix(FIELD_COLORS[s][0], air, 0.2)} />
       <g clipPath={def.url('fl-mt-plain')}>
-        {FIELD_COLORS[s].map((c, i) => <path key={i} d={FIELDS.filter((f) => f.c === i).map((f) => f.d).join('')} fill={c} />)}
-        <path d={soft(REUSS)} stroke={winter ? '#8AA0AE' : PALETTE.lake[s]} strokeWidth={2.4} fill="none" />
-        <path d={soft(REUSS)} stroke={PALETTE.lakeLight[s]} strokeWidth={0.8} fill="none" opacity={0.7} transform="translate(0 -0.6)" />
-        <path d={HEDGES} stroke={winter ? '#8A8690' : shade(PALETTE.forest[s], 0.95)} strokeWidth={2.6} strokeLinecap="round" fill="none" />
-        <path d={HEDGES} stroke={winter ? '#C8CCD6' : [PALETTE.beechLit[0], PALETTE.beech[1], PALETTE.beech[2]][s]} strokeWidth={1.1} strokeLinecap="round" fill="none" transform="translate(-0.5 -0.8)" />
-        <path d={houses(TOWN, wall)} fill={winter ? '#E8E4DC' : '#F0E8D8'} />
-        <path d={houses(TOWN, side)} fill="#B4B0AC" />
+        {FIELD_COLORS[s].map((c, i) => <path key={i} d={FIELDS.filter((f) => f.c === i).map((f) => f.d).join('')} fill={mix(c, air, 0.2)} />)}
+        <path d={soft(REUSS)} stroke={winter ? '#7E94A6' : PALETTE.lakeDeep[s]} strokeWidth={2.2} fill="none" />
+        <path d={HEDGES} stroke={wood} strokeWidth={3.4} strokeLinecap="round" fill="none" />
+        <path d={HEDGES} stroke={mix(FOREST[s][3], air, 0.22)} strokeWidth={1.2} strokeLinecap="round" fill="none" transform="translate(-0.6 -1)" />
+        <path d={TOWN_TREES} fill={wood} />
+        <path d={houses(TOWN, wall)} fill={plaster} />
+        <path d={houses(TOWN, side)} fill={shadow} />
         <path d={houses(TOWN, gable)} fill={roof} />
         {/* São Martinho: a nave e a torre alta de agulha. */}
-        <path d="M240 327h17v-6h-17Z" fill="#F6F2E8" />
-        <path d="M239 321h19l-3 -4h-13Z" fill={winter ? SNOW : '#6A4A40'} />
-        <path d="M257 327v-17h3.6v17Z" fill="#F6F2E8" />
-        <path d="M259.4 327v-17h1.2v17Z" fill="#B4B0AC" />
-        <path d="M256.6 310l2.2 -9l2.2 9Z" fill="#3E4A3E" />
+        <path d="M240 327h17v-6h-17Z" fill={plaster} />
+        <path d="M239 321h19l-3 -4h-13Z" fill={winter ? SNOW : '#5E463E'} />
+        <path d="M257 327v-17h3.6v17Z" fill={plaster} />
+        <path d="M259.4 327v-17h1.2v17Z" fill={shadow} />
+        <path d="M256.6 310l2.2 -9l2.2 9Z" fill="#35423A" />
         <rect x="-10" y="290" width="580" height="92" fill={def.url('fl-mt-mist')} opacity={0.3} transform="matrix(1 0 0 -1 0 672)" />
       </g>
 
       {/* Seedorf: as casas, a igreja do convento e o castelo A Pro, a torre branca de empenas em degrau. */}
-      <path d={blob([572, SHORE + 2], 40, 5, 6010, 0.3)} fill={PALETTE.pasture[s]} />
-      <path d={houses(SEEDORF, wall)} fill="#EFE8D8" />
-      <path d={houses(SEEDORF, side)} fill="#B4B0AC" />
+      <path d={blob([572, SHORE + 2], 40, 5, 6010, 0.3)} fill={winter ? SNOWS[0] : MEADOW[s][0]} />
+      <path d={houses(SEEDORF, wall)} fill={plaster} />
+      <path d={houses(SEEDORF, side)} fill={shadow} />
       <path d={houses(SEEDORF, gable)} fill={roof} />
-      <path d={`M556 ${SHORE + 1}v-10h1v-1.4h1v-1.4h1v-1.4h2v1.4h1v1.4h1v1.4h1v10Z`} fill="#F6F2EA" />
-      <path d={`M561.6 ${SHORE + 1}v-10h2.4v10Z`} fill="#B4B0AC" />
-      <path d={`M584 ${SHORE}h12v-5h-12Z`} fill="#F6F2EA" />
-      <path d={`M583 ${SHORE - 5}h14l-2 -3h-10Z`} fill={winter ? SNOW : '#6A4A40'} />
-      <path d={`M580 ${SHORE}v-12h3.4v12Z`} fill="#F6F2EA" />
+      <path d={`M556 ${SHORE + 1}v-10h1v-1.4h1v-1.4h1v-1.4h2v1.4h1v1.4h1v1.4h1v10Z`} fill="#EEEAE2" />
+      <path d={`M561.6 ${SHORE + 1}v-10h2.4v10Z`} fill={shadow} />
+      <path d={`M584 ${SHORE}h12v-5h-12Z`} fill="#EEEAE2" />
+      <path d={`M583 ${SHORE - 5}h14l-2 -3h-10Z`} fill={winter ? SNOW : '#5E463E'} />
+      <path d={`M580 ${SHORE}v-12h3.4v12Z`} fill="#EEEAE2" />
       <path d={`M580 ${SHORE - 12}q1.7 -4.6 3.4 0Z`} fill="#4E5A52" />
     </g>
   )

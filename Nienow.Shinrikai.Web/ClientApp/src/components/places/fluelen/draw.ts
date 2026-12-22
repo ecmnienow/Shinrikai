@@ -1,5 +1,5 @@
 import { num, pt, type Pt } from '../../battle/art'
-import { track } from './layout'
+import { LAKE, MPX, track } from './layout'
 
 /**
  * Geometria de tela comum à vila e ao primeiro plano: as casas, cercas e muros são caixas alinhadas à linha do trem
@@ -28,3 +28,13 @@ export const depth = (y: number) => (y + 75) / 768
 export const mix = (a: string, b: string, t: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('')}`
 // Faixa do chão entre duas distâncias e dois lados da linha: em perspectiva sai um quadrilátero de lados retos.
 export const band = (q: number[], side: number[], up = 0) => poly([track(q[0], side[0], up), track(q[1], side[0], up), track(q[1], side[1], up), track(q[0], side[1], up)])
+// Margem de cá do lago, do porto ao pé do quadro, e o ponto dela na altura y da tela, recuado m metros (na horizontal)
+// para dentro da terra.
+export const SHORE = LAKE.slice(7).reverse()
+export const shore = (y: number, m = 0): Pt => {
+  const i = Math.max(3, SHORE.findIndex((p, j) => j > 2 && p[1] >= y))
+  const [a, b] = [SHORE[i - 1], SHORE[i]]
+  return [a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) - m * MPX * depth(y), y]
+}
+// Largo do porto (o estacionamento), entre a linha e o calçadão: q e lado.
+export const LOT = { q: [720, 900], side: [26, 50] }

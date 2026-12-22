@@ -6,7 +6,7 @@ import { PALETTE, SNOW, SNOW_SHADE, type Season } from './layout'
 /**
  * Moldura de Flüelen: o que está colado em quem olha, da sacada de um chalé na encosta. À esquerda a bétula, com o
  * tronco branco de lenticelas e cicatrizes pretas saindo pelo alto e os galhos que entram pelo canto e pendem com as
- * folhas uma a uma; à direita os dois abetos (o de trás na névoa), de ramos em camadas que descem e reviram a ponta, com
+ * folhas uma a uma; à direita os três abetos, escalonados em distância, de ramos em camadas que descem e reviram a ponta, com
  * a cortina de raminhos pendentes, as pinhas e o tronco; no canto de baixo à direita a quina do parapeito de tábuas
  * recortadas (corações e gotas, à moda do Oberland) com a floreira pendurada por fora.
  * O sol vem do alto, da esquerda e de trás de quem olha.
@@ -86,6 +86,8 @@ const BARK = {
     return `M${pt(p)}q${num(5 + noise(k + 1700) * 4)} -1 ${num(7 + noise(k + 1700) * 5)} 2.4q-1.6 2 -3.4 0.6`
   }).join(''),
   blush: Array.from({ length: 9 }, (_, k) => blob(onTrunk(0.2 + noise(k + 1800) * 0.75, noise(k + 1850) * 1.2 - 0.8), 5 + noise(k + 1900) * 5, 10 + noise(k + 1950) * 16, 2000 + k, 0.5)).join(''),
+  // Sombra das folhas no alto do tronco.
+  dapple: Array.from({ length: 12 }, (_, k) => blob(onTrunk(0.5 + noise(k + 2600) * 0.45, noise(k + 2650) * 1.6 - 0.8), 5 + noise(k + 2700) * 6, 7 + noise(k + 2750) * 12, 2800 + k, 0.6, noise(k + 2850) * 60)).join(''),
   algae: Array.from({ length: 8 }, (_, k) => blob(onTrunk(noise(k + 2050) * 0.3, 0.1 + noise(k + 2100) * 0.8), 4 + noise(k + 2150) * 4, 8 + noise(k + 2200) * 10, 2250 + k, 0.6)).join(''),
   snow: Array.from({ length: 9 }, (_, k) => blob(onTrunk(noise(k + 2300) * 0.5, -0.95 + noise(k + 2350) * 0.3), 2.4 + noise(k + 2400) * 2.4, 6 + noise(k + 2450) * 9, 2500 + k, 0.5)).join(''),
 }
@@ -207,9 +209,10 @@ export function Birch({ s }: { s: Season }) {
       })}
       <path d={BARK.body} fill={winter ? '#E6E8EA' : '#EFEBE1'} />
       <path d={BARK.blush} fill="#E2B89A" opacity={0.22} />
-      <path d={BARK.shade} fill="#8A88A0" opacity={0.3} />
-      <path d={BARK.deep} fill="#5A5870" opacity={0.3} />
+      <path d={BARK.shade} fill="#6E6C88" opacity={0.36} />
+      <path d={BARK.deep} fill="#3E3C58" opacity={0.42} />
       <path d={BARK.body} fill={def.url('fl-frame-birch')} />
+      {!winter && <path d={BARK.dapple} fill="#4E5478" opacity={0.26} />}
       <path d={BARK.gleam} fill="#FFFFFF" opacity={0.7} />
       <path d={BARK.marks} fill="#2A2424" opacity={0.85} />
       <path d={BARK.curls} fill="none" stroke="#3A3434" strokeWidth={1.6} strokeLinecap="round" opacity={0.5} transform="translate(0.6 1.2)" />
@@ -237,8 +240,9 @@ export function Birch({ s }: { s: Season }) {
  */
 type Fir = { apex: Pt; foot: number; w: number; tiers: number; seed: number; haze: number }
 const FIRS: Fir[] = [
-  { apex: [1176, 330], foot: 800, w: 112, tiers: 15, seed: 5000, haze: 0.32 },
-  { apex: [1292, -30], foot: 820, w: 226, tiers: 23, seed: 6000, haze: 0 },
+  { apex: [1082, 540], foot: 790, w: 78, tiers: 11, seed: 4000, haze: 0.07 },
+  { apex: [1156, 392], foot: 800, w: 108, tiers: 14, seed: 5000, haze: 0.03 },
+  { apex: [1278, 30], foot: 820, w: 226, tiers: 22, seed: 6000, haze: 0 },
 ]
 // [direção e alcance de lado, queda a mais]: esquerda, direita e os dois que vêm para cá.
 const SIDES: Pt[] = [[-1, 0], [0.96, 0], [-0.4, 0.3], [0.34, 0.34]]
@@ -252,6 +256,8 @@ const fir = ({ apex: [ax, ay], foot, w, tiers, seed }: Fir) => Array.from({ leng
   const tier = { dark: '', bristles: '', lit: '', dim: '', gleam: '', glints: '', tips: '', snow: '', snowShade: '', cones: [] as Pt[] }
   SIDES.forEach(([dx, fall], b) => {
     const id = seed + i * 53 + b * 211
+    // Um em cada três dos ramos que vêm para cá falta: pela brecha se veem o tronco e o miolo escuro.
+    if (fall && noise(id + 5) < 0.34) return
     const x1 = dx * reach * (0.9 + noise(id) * 0.2)
     const [len, dir] = [Math.abs(x1) / Math.abs(dx), Math.sign(dx)]
     // Os que vêm para cá nascem entre dois andares e tapam o tronco.
@@ -287,7 +293,7 @@ const fir = ({ apex: [ax, ay], foot, w, tiers, seed }: Fir) => Array.from({ leng
       return `M${num(x)} ${num(y)}l${num(-1.2)} ${num(3.4 + noise(id + m + 700) * 2)}`
     }).join('')
     tier.tips += full.hang.map(({ tip }) => `M${pt(add(tip, [0, -4]))}v3.4`).join('')
-    const lump = samples(9).map((u, m): Pt => add(top(0.06 + u * 0.92), [0, -(1.6 + len * 0.05) * Math.sin(Math.PI * u) ** 0.6 * (0.7 + noise(id + m + 900) * 0.6)]))
+    const lump = samples(9).map((u, m): Pt => add(top(0.06 + u * 0.92), [0, -(3 + len * 0.09) * Math.sin(Math.PI * u) ** 0.6 * (0.7 + noise(id + m + 900) * 0.6)]))
     const bed = samples(9).map((u) => add(top(0.06 + u * 0.92), [0, 1.4])).reverse()
     tier.snow += `${line(lump)}L${bed.map(pt).join('L')}Z`
     tier.snowShade += line(bed)
@@ -295,10 +301,12 @@ const fir = ({ apex: [ax, ay], foot, w, tiers, seed }: Fir) => Array.from({ leng
   })
   return tier
 })
-const FIR_ART = FIRS.map((f) => ({ ...f, tiers: fir(f) }))
-const FIR_DARK = ['#12351E', '#0E2F1C', '#14301C', '#16302A']
-const FIR_MID = ['#2C6432', '#245A2E', '#2E582C', '#2C4C3C']
-const FIR_LIT = ['#5E9A40', '#4C8C3C', '#648A38', '#587A5E']
+const firCore = ({ apex: [ax, ay], foot, w }: Fir) =>
+  poly([...samples(8).map((t): Pt => [ax - w * 0.3 * t ** 0.85, lerp(ay + 20, foot, t ** 1.35)]), ...samples(8).reverse().map((t): Pt => [ax + w * 0.3 * t ** 0.85, lerp(ay + 20, foot, t ** 1.35)])])
+const FIR_ART = FIRS.map((f) => ({ ...f, core: firCore(f), tiers: fir(f) }))
+const FIR_DARK = ['#0C2416', '#0A2014', '#0E2214', '#10221E']
+const FIR_MID = ['#1E4A28', '#1A4224', '#20401F', '#22382E']
+const FIR_LIT = ['#4C8438', '#3E7432', '#55762E', '#4A6A50']
 const BARK_FIR = ['#5A4436', '#564234', '#5A4232', '#4E4040']
 
 function Cone({ c: [x, y], k }: { c: Pt; k: number }) {
@@ -312,16 +320,24 @@ function Cone({ c: [x, y], k }: { c: Pt; k: number }) {
 }
 
 export function Firs({ s }: { s: Season }) {
+  const def = useDef()
   const winter = s === 3
   return (
     <g>
-      {FIR_ART.map(({ apex: [ax, ay], foot, w, seed, haze, tiers }, n) => {
+      {FIR_ART.map(({ apex: [ax, ay], foot, w, seed, haze, core, tiers }, n) => {
         const tone = (hex: string) => mix(hex, PALETTE.haze[s], haze)
         const k = w / 244
         return (
           <g key={n}>
+            {/* Sombra própria: escurece do lado do sol (alto, à esquerda) para o de baixo e da direita. */}
+            <defs>
+              <linearGradient id={def.id(`fl-frame-fir${n}`)} x1={ax - w * 0.7} y1={ay} x2={ax + w * 0.5} y2={ay + (foot - ay) * 0.8} gradientUnits="userSpaceOnUse">
+                <stop offset="0.2" stopColor="#06141C" stopOpacity={0} />
+                <stop offset="1" stopColor="#06141C" stopOpacity={0.62 - haze} />
+              </linearGradient>
+            </defs>
             {/* Miolo escuro, o tronco com a casca em escamas e a flecha da ponta. */}
-            <path d={poly([...samples(8).map((t): Pt => [ax - w * 0.3 * t ** 0.85, lerp(ay + 20, foot, t ** 1.35)]), ...samples(8).reverse().map((t): Pt => [ax + w * 0.3 * t ** 0.85, lerp(ay + 20, foot, t ** 1.35)])])} fill={tone(shade(FIR_DARK[s], 0.7))} />
+            <path d={core} fill={tone(shade(FIR_DARK[s], 0.7))} />
             <path d={poly([[ax - 1, ay], [ax - w * 0.06, foot], [ax + w * 0.06, foot], [ax + 1, ay]])} fill={tone(BARK_FIR[s])} />
             <path d={poly([[ax - 1, ay], [ax - w * 0.06, foot], [ax - w * 0.025, foot], [ax, ay]])} fill={tone('#8A7058')} opacity={0.6} />
             <path d={Array.from({ length: 60 }, (_, m) => {
@@ -333,17 +349,19 @@ export function Firs({ s }: { s: Season }) {
               <g key={i}>
                 <path d={tier.dark} fill={tone(FIR_DARK[s])} />
                 <path d={tier.bristles} fill="none" stroke={tone(FIR_DARK[s])} strokeWidth={1} strokeLinecap="round" />
-                <path d={tier.dim} fill={tone(shade(FIR_MID[s], 0.72))} />
+                <path d={tier.dim} fill={tone(shade(FIR_MID[s], 0.62))} />
                 <path d={tier.lit} fill={tone(FIR_MID[s])} />
                 <path d={tier.gleam} fill={tone(FIR_LIT[s])} opacity={0.75} />
                 <path d={tier.glints} fill="none" stroke={tone(FIR_LIT[s])} strokeWidth={0.9} strokeLinecap="round" opacity={0.7} />
                 {/* Brotos de maio: a ponta verde-clara de cada raminho. */}
                 {s === 0 && <path d={tier.tips} fill="none" stroke={tone('#9CD25A')} strokeWidth={1.6 * k + 0.8} strokeLinecap="round" opacity={0.8} />}
                 {tier.cones.map((c, j) => <Cone key={j} c={c} k={0.4 + k * 0.4} />)}
+                {winter && <path d={tier.snow} fill={tone('#8EA4C6')} transform="translate(0 3)" />}
                 {winter && <path d={tier.snow} fill={tone(SNOW)} />}
                 {winter && <path d={tier.snowShade} fill="none" stroke={tone(SNOW_SHADE)} strokeWidth={1.4} strokeLinecap="round" />}
               </g>
             ))}
+            <path d={tiers.map((tier) => tier.dark + tier.snow).join('')} fill={def.url(`fl-frame-fir${n}`)} />
           </g>
         )
       })}
@@ -555,3 +573,29 @@ export function Balcony({ s }: { s: Season }) {
     </g>
   )
 }
+
+// Silhueta da floreira por estação: gerânios na primavera e no verão, urze e crisântemos no outono, ramos com neve no inverno.
+const GERANIUM_SHADE = GERANIUM.leaves.map((l) => blob(l.c, l.r, l.r * l.tilt, Math.round(l.c[0] * 7), 0.22, l.rot)).join('') + GERANIUM.heads.map(({ c, r, seed }) => blob(c, r, r * 0.8, seed, 0.2)).join('')
+const PLANTER_SHADE = [
+  GERANIUM_SHADE,
+  GERANIUM_SHADE,
+  HEATHER.map((_, k) => blob(add(spot(0.1 + k * 0.2 + noise(k + 9000) * 0.04, 98), [0, -14]), 22, 17, 9400 + k, 0.3)).join('') + MUMS.map((m) => blob(m.c, m.r, m.r, 9450, 0.1) + m.leaves).join(''),
+  SPRAYS.map((b) => b.snow).join(''),
+]
+
+/** Silhueta dos abetos e da sacada, em preto: a máscara da noite tapa com ela as luzes que passam por trás. */
+export const FrameShade = ({ s }: { s: Season }) => (
+  <g>
+    <path d={FIR_ART.map((f) => f.core + f.tiers.map((t) => t.dark + (s === 3 ? t.snow : '')).join('')).join('')} />
+    <g transform="translate(0 44)">
+      <path d={PLANTER_SHADE[s]} />
+      {[FAR, NEAR].map((r, i) => (
+        <g key={i}>
+          <path d={r.boards} fillRule="evenodd" />
+          <path d={r.rail + r.top + (s === 3 ? r.snow : '')} />
+        </g>
+      ))}
+      <path d="M-10 0V-112H-12.4V-117L0 -133L12.4 -117V-112H10V0Z" transform={`translate(${pt(POST)})`} />
+    </g>
+  </g>
+)

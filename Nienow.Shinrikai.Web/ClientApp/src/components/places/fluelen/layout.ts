@@ -72,21 +72,22 @@ export const TREE_ROW = -4.6
 export const TRAIN_LOOP_S = 46
 
 /*
- * Vapor de rodas: vem da direita, rente à margem de lá, e cruza o lago para o cais de Flüelen, sumindo atrás do bosque
- * da orla (SHIP_FROM e SHIP_TO são a linha d'água no meio do casco; o tamanho diminui com a distância).
+ * Vapor de rodas: entra pela direita, longe, por trás do abeto da moldura, vem para a esquerda pelo largo, vira e desce
+ * na direção da câmera, até sumir atrás da sacada. SHIP_PATH é a linha d'água no meio do casco: o ponto de partida e os
+ * três pontos de cada curva de Bézier; passa a mais de 100 px da margem de cá. SHIP_RUN_S é a travessia dentro do ciclo.
  */
-export const SHIP_FROM: Pt = [1400, 470]
-export const SHIP_TO: Pt = [500, 414]
+export const SHIP_PATH: Pt[] = [[1450, 392], [1300, 397], [1110, 408], [990, 446], [915, 470], [884, 516], [906, 580], [928, 642], [1000, 760], [1100, 940]]
 export const SHIP_LOOP_S = 84
+export const SHIP_RUN_S = 70
 
 // Gitschen: o cume e a linha d'água ao pé dele.
 export const PEAK: Pt = [760, 70]
 
 // Paleta por estação (primavera, verão, outono, inverno).
 export const PALETTE = {
-  skyTop: ['#6E9CD4', '#3C7CC8', '#5A8ACA', '#8CA2BE'],
-  skyLow: ['#E6EEF4', '#D2E4F2', '#EEE6D8', '#DCE2EA'],
-  haze: ['#C8D6E6', '#B4CCE2', '#CED2DA', '#D6DEE8'],
+  skyTop: ['#4C84C8', '#2762B6', '#356CBA', '#46566E'],
+  skyLow: ['#DAE8F2', '#C6DEF0', '#CEE0EE', '#AAB6C4'],
+  haze: ['#D4E4F2', '#C8DEF2', '#CCDEF0', '#D2DCE8'],
   far: ['#7E98B8', '#6888B0', '#8494B0', '#A6B4C8'],
   farLit: ['#A6BAD2', '#94B0CE', '#AAB4C8', '#C8D2E0'],
   // Calcário do Gitschen: cinza claro ao sol, azulado na sombra.
@@ -103,11 +104,11 @@ export const PALETTE = {
   pastureLit: ['#BEDE7A', '#A0CA68', '#CCC27A', '#F6F8FA'],
   meadow: ['#8CBE52', '#6AA444', '#9EAA52', '#E4EAF0'],
   // Lago: o turquesa da água de degelo, mais leitoso na primavera e no verão, mais escuro e limpo no inverno.
-  lake: ['#3E9AA6', '#2C98A8', '#3A8C9A', '#4A7C8C'],
-  lakeDeep: ['#28737E', '#1E7486', '#26697A', '#335E6E'],
-  lakeLight: ['#7EC4C8', '#6CC8CE', '#78B8BC', '#90AEB8'],
+  lake: ['#389CA8', '#1C92A2', '#218892', '#3A7686'],
+  lakeDeep: ['#286C7A', '#14606E', '#185A68', '#2A5060'],
+  lakeLight: ['#A4DADE', '#84D6DE', '#8CD0DA', '#9EBAC8'],
   roof: ['#8A4A3A', '#8A4A3A', '#844636', '#E8EEF4'],
-  light: ['#FFF6E6', '#FFFFF4', '#FFE2B8', '#EAF0FF'],
+  light: ['#FFF6E6', '#FFFFF4', '#FFF4DC', '#EAF0FF'],
 }
 export const SNOW = '#F4F8FC'
 export const SNOW_SHADE = '#BCCADC'

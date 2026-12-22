@@ -15,7 +15,7 @@ const vars = (o: Record<string, string | number>) => o as CSSProperties
 const mpx = (y: number) => 0.8 + (y - WATER) * 0.019
 
 /*
- * Brilhos do sol. O sol está fora do quadro, no alto à esquerda, então a estrada de brilho deita no lago do lado do
+ * Brilhos do sol, contidos. O sol está fora do quadro, no alto à esquerda, então a estrada de brilho deita no lago do lado do
  * cais: ali os brilhos são densos, e rareiam pelo resto da água. Quatro grupos piscam fora de passo; os mais fortes
  * viram estrelinhas de quatro pontas.
  */
@@ -26,8 +26,8 @@ const sunAt = (seed: number): Pt => {
     if (inLake(p)) return p
   }
 }
-const GLINTS = Array.from({ length: 4 }, (_, g) => Array.from({ length: 42 }, (_, i) => {
-  const [x, y] = i < 28 ? sunAt(g * 400 + i * 2 + 7000) : onLake(g * 400 + i * 2 + 7300, WATER + 8, 660)
+const GLINTS = Array.from({ length: 4 }, (_, g) => Array.from({ length: 24 }, (_, i) => {
+  const [x, y] = i < 15 ? sunAt(g * 400 + i * 2 + 7000) : onLake(g * 400 + i * 2 + 7300, WATER + 8, 660)
   const l = mpx(y) * (0.6 + noise(g * 50 + i + 7100) * 1.2)
   return `M${num(x - l)} ${num(y)}h${num(2 * l)}`
 }).join(''))
@@ -35,7 +35,7 @@ const star = ([x, y]: Pt, r: number) =>
   `M${num(x)} ${num(y - r)}L${num(x + r * 0.18)} ${num(y - r * 0.18)}L${num(x + r * 1.6)} ${num(y)}L${num(x + r * 0.18)} ${num(y + r * 0.18)}` +
   `L${num(x)} ${num(y + r)}L${num(x - r * 0.18)} ${num(y + r * 0.18)}L${num(x - r * 1.6)} ${num(y)}L${num(x - r * 0.18)} ${num(y - r * 0.18)}Z`
 const SPARKLES = [0, 1, 2].map((g) => Array.from({ length: 3 }, (_, i) => star(sunAt(7800 + g * 50 + i * 2), 1.8 + noise(g * 9 + i + 7900) * 1.8)).join(''))
-const SHINE = [0.6, 0.9, 0.8, 0.3]
+const SHINE = [0.45, 0.65, 0.5, 0.2]
 
 // Esteira em V atrás de quem nada para a esquerda.
 const vee = (len: number, open: number) => `M0 0.6L${num(len)} ${num(open + 0.6)}M0 0.6L${num(len)} ${num(0.6 - open * 0.4)}`
@@ -132,16 +132,17 @@ function Fowl({ kind, lag }: { kind: keyof typeof FOWL; lag: number }) {
 
 // Veleiros, do mais perto ao mais longe, fora da rota do vapor; a temporada vai da primavera ao outono.
 const BOATS = [
-  { c: [1000, 524] as Pt, flip: true, tone: '#C8402E', dx: -36, dur: 90 },
-  { c: [960, 399] as Pt, flip: false, tone: '#2A3A5A', dx: 24, dur: 80 },
+  { c: [676, 492] as Pt, flip: true, tone: '#C8402E', dx: -36, dur: 90 },
+  { c: [850, 387] as Pt, flip: false, tone: '#2A3A5A', dx: 24, dur: 80 },
   { c: [770, 389] as Pt, flip: true, tone: '#2E7A4A', dx: -14, dur: 70 },
 ]
 const BOAT_COUNT = [2, 3, 1, 0]
-const SWANS: Pt[] = [[884, 616], [910, 630]]
-const PAIR: Pt[] = [[742, 556], [757, 563]]
-const COOTS: Pt[] = [[960, 540], [986, 553], [1014, 537], [938, 568]]
+// Perto da margem de cá, fora da rota do vapor, que vem da direita pelo largo e desce.
+const SWANS: Pt[] = [[716, 522], [740, 533]]
+const PAIR: Pt[] = [[762, 578], [777, 585]]
+const COOTS: Pt[] = [[786, 540], [810, 553], [828, 537], [764, 556]]
 // Subidas de peixe na tarde de verão: anéis que se abrem sozinhos.
-const RISES: Pt[] = [[930, 498], [808, 470]]
+const RISES: Pt[] = [[790, 508], [768, 470]]
 
 // Quem nada, no tamanho da água em que está: len é o comprimento do desenho e m o da ave, já exagerado para se ler.
 const afloat = ([x, y]: Pt, len: number, m: number, left = false) => `translate(${num(x)} ${num(y)}) scale(${num(((left ? -1 : 1) * mpx(y) * m) / len)} ${num((mpx(y) * m) / len)})`

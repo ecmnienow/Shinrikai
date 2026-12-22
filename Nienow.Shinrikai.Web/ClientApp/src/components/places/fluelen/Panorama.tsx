@@ -1,8 +1,8 @@
 import { noise } from '../../battle/art'
 import { SNOW, type Season } from './layout'
 import { GAP } from './Coaches'
-import { Bogie, FrontDirt, GLASS, GLASS_LIT, Glow, IRON, IRON_LIT, Leaves, LitBays, Mirror, P, Riders, RUST, Shadow, Spark, STEEL, WARM, Weather } from './trainParts'
-import { each, FLOOR, GLARE, GLARE_INK, GRIME, HALF, type Kit, type P3, ROOF, shapes } from './trainKit'
+import { Bogie, FrontDirt, GLASS, GLASS_LIT, Glow, IRON, IRON_LIT, LitBays, Mirror, P, Riders, RUST, Shadow, Spark, STEEL, WARM, Weather } from './trainParts'
+import { each, FLOOR, GLARE, GLARE_INK, GRIME, HALF, type Kit, type P3, ROOF, shapes, SKY, usePaint } from './trainKit'
 
 /*
  * Gotthard Panorama Express subindo a margem rumo ao Gotthard, de costas para quem olha: na ponta de lá a Re 4/4 II
@@ -13,11 +13,12 @@ import { each, FLOOR, GLARE, GLARE_INK, GRIME, HALF, type Kit, type P3, ROOF, sh
 export const RE420 = 82
 export const PANO = 140
 const BODY = '#F4F4F0'
-const BODY_SHADE = '#DCDEDC'
+const BODY_SHADE = '#D2D6D8'
 const GOLD = '#B8924A'
 const SKIRT = '#3E4246'
-const RED = '#C8141E'
-const RED_DARK = '#9A0E16'
+const RED = '#D8141E'
+const RED_DARK = '#A80E18'
+const RED_FRONT = '#B80E18'
 
 /*
  * Re 4/4 II: caixa vermelha retangular de cabine nas duas pontas, para-brisa de duas folhas levemente inclinado, as
@@ -26,6 +27,7 @@ const RED_DARK = '#9A0E16'
  */
 export function Re420({ k, s }: { k: Kit; s: Season }) {
   const { face, top, front, disc, post, rule, lid } = shapes(k)
+  const paint = usePaint()
   const L = RE420
   const H = ROOF + 0.2
   const cab = (a: number) => (a === 0 ? 1 : -1)
@@ -39,15 +41,14 @@ export function Re420({ k, s }: { k: Kit; s: Season }) {
         <P d={face(28, 52, 0.6, 0.98, -HALF + 0.25)} fill="#3A3C40" />
         <P d={each(5, (i) => post(30 + i * 5, 0.62, 0.96, -HALF + 0.24))} stroke="#22242A" strokeWidth={0.4} />
         {/* Teto e os dois para-brisas, um em cada cabeceira. */}
-        <P d={top(3, L - 3, H)} fill="#7E8286" />
-        <P d={top(3, L - 3, H, -HALF, -HALF + 0.3)} fill="#9EA2A6" />
+        <P d={top(3, L - 3, H)} fill={paint('roof')} />
         {[0, L].map((a) => (
           <g key={a}>
             <P d={k.poly([[a, -HALF, 2.4], [a + cab(a) * 3, -HALF, H], [a + cab(a) * 3, HALF, H], [a, HALF, 2.4]])} fill="#14171C" />
             <P d={k.poly([[a + cab(a) * 0.4, -HALF + 0.2, 2.6], [a + cab(a) * 2.6, -HALF + 0.25, H - 0.2], [a + cab(a) * 2.6, -0.06, H - 0.2], [a + cab(a) * 0.4, -0.06, 2.6]])} fill={GLASS} />
             <P d={k.poly([[a + cab(a) * 0.4, 0.06, 2.6], [a + cab(a) * 2.6, 0.06, H - 0.2], [a + cab(a) * 2.6, HALF - 0.25, H - 0.2], [a + cab(a) * 0.4, HALF - 0.2, 2.6]])} fill={GLASS} />
             <P d={k.poly([[a + cab(a) * 0.6, -HALF + 0.4, 2.7], [a + cab(a) * 1.8, -HALF + 0.4, 3.6], [a + cab(a) * 1.4, -0.6, 3.4], [a + cab(a) * 0.6, -0.8, 2.8]])} fill={GLARE_INK[s]} opacity={GLARE[s]} />
-            <P d={front(a, FLOOR - 0.3, 2.4)} fill={RED} />
+            <P d={front(a, FLOOR - 0.3, 2.4)} fill={RED_FRONT} />
             <P d={front(a, 1.9, 2.0)} fill={RED_DARK} />
             <P d={[-0.95, 0.95].map((sd) => disc(a, sd, 1.55, 0.18)).join('') + disc(a + cab(a) * 3, 0, H - 0.08, 0.15)} fill="#D8D4C0" />
             <P d={[-0.6, 0.6].map((sd) => disc(a, sd, 1.55, 0.08, 8)).join('')} fill="#6A1A1A" />
@@ -57,9 +58,9 @@ export function Re420({ k, s }: { k: Kit; s: Season }) {
           </g>
         ))}
         {/* Lado: a caixa, a faixa escura de baixo, as portas das cabines e as quatro grades altas. */}
-        <P d={k.poly([[0, -HALF, FLOOR - 0.3], [L, -HALF, FLOOR - 0.3], [L, -HALF, 2.4], [L - 3, -HALF, H], [3, -HALF, H], [0, -HALF, 2.4]])} fill={RED} />
+        <P d={k.poly([[0, -HALF, FLOOR - 0.3], [L, -HALF, FLOOR - 0.3], [L, -HALF, 2.4], [L - 3, -HALF, H], [3, -HALF, H], [0, -HALF, 2.4]])} fill={paint('red')} />
         <P d={face(0, L, FLOOR - 0.3, FLOOR - 0.1)} fill="#3A3C40" />
-        <P d={face(3, L - 3, H - 0.14, H)} fill="#E03A3A" opacity={0.55} />
+        <P d={face(3, L - 3, H - 0.12, H)} fill="#FFB4A4" opacity={0.7} />
         <P d={[5, L - 9].map((a) => face(a, a + 4, FLOOR - 0.2, H - 0.4)).join('')} fill={RED_DARK} />
         <P d={[5, L - 9].map((a) => face(a + 0.6, a + 3.4, 2.6, 3.5)).join('')} fill={GLASS} />
         <P d={[5, L - 9].map((a) => face(a + 0.8, a + 1.6, 2.7, 3.4)).join('')} fill={GLASS_LIT} opacity={GLARE[s]} />
@@ -98,7 +99,6 @@ export function Re420({ k, s }: { k: Kit; s: Season }) {
         <P d={rule(18, L - 18, H + 0.2, 0.3)} stroke="#B87A3A" strokeWidth={0.45} />
         <P d={lid(L / 2, -0.9, H + 0.02, 0.25)} fill={IRON_LIT} />
         {s === 3 && <P d={top(4, 28, H + 0.03, -HALF + 0.15, HALF - 0.15) + top(54, L - 4, H + 0.03, -HALF + 0.15, HALF - 0.15)} fill={SNOW} opacity={0.85} />}
-        {s === 2 && <Leaves k={k} len={L} up={H} seed={4200} />}
       </g>
     </g>
   )
@@ -150,6 +150,7 @@ const band = (k: Kit, a0: number, a1: number, from = 0) =>
 
 export function Panorama({ k, n, s, tail }: { k: Kit; n: number; s: Season; tail: boolean }) {
   const { face, top, front, disc, post, rule, lid } = shapes(k)
+  const paint = usePaint()
   const L = PANO
   const seed = 5100 + n * 53
   const rows = Math.floor((G1 - G0) / 9)
@@ -201,7 +202,7 @@ export function Panorama({ k, n, s, tail }: { k: Kit; n: number; s: Season; tail
         <P d={face(32, 112, 0.5, FLOOR - 0.2, -HALF + 0.3)} fill={RUST} opacity={GRIME[s] * 0.5} />
 
         {/* Teto opaco nas pontas, com o ar-condicionado, e a cabeceira de cá. */}
-        <P d={top(1, G0, ROOF + 0.2) + top(G1, L - 1, ROOF + 0.2)} fill="#B0B4B6" />
+        <P d={top(1, G0, ROOF + 0.2) + top(G1, L - 1, ROOF + 0.2)} fill={paint('roof')} />
         <P d={top(3, G0 - 2, ROOF + 0.45, -0.9, 0.9) + top(G1 + 2, L - 3, ROOF + 0.45, -0.9, 0.9)} fill="#C4C8CA" />
         <P d={face(3, G0 - 2, ROOF + 0.2, ROOF + 0.45, -0.9) + face(G1 + 2, L - 3, ROOF + 0.2, ROOF + 0.45, -0.9)} fill="#8E9294" />
         <P d={lid(9, 0, ROOF + 0.46, 0.35) + lid(L - 9, 0, ROOF + 0.46, 0.35)} fill="#6A6E72" />
@@ -210,23 +211,22 @@ export function Panorama({ k, n, s, tail }: { k: Kit; n: number; s: Season; tail
         {s === 3 && <P d={top(2, G0 - 1, ROOF + 0.48, -HALF + 0.2, HALF - 0.2) + top(G1 + 1, L - 2, ROOF + 0.48, -HALF + 0.2, HALF - 0.2) + top(G0, G1, ROOF + 0.22, 0.45, HALF - 0.1)} fill={SNOW} opacity={0.88} />}
 
         {/* Lado: a caixa branca, a saia grafite, o friso dourado e as quinas. */}
-        <P d={face(0, L, FLOOR - 0.2, ROOF - 0.5)} fill={BODY} />
-        <P d={face(0, G0, ROOF - 0.5, ROOF + 0.2) + face(G1, L, ROOF - 0.5, ROOF + 0.2)} fill={BODY} />
+        <P d={face(0, L, FLOOR - 0.2, ROOF - 0.5) + face(0, G0, ROOF - 0.5, ROOF + 0.2) + face(G1, L, ROOF - 0.5, ROOF + 0.2)} fill={paint('white')} />
         <P d={face(0, L, FLOOR - 0.2, FLOOR + 0.42)} fill={SKIRT} />
         <P d={face(0, L, FLOOR + 0.42, FLOOR + 0.5)} fill={GOLD} />
         <P d={face(0, 1.2, FLOOR - 0.2, ROOF + 0.2) + face(L - 1.2, L, FLOOR - 0.2, ROOF + 0.2)} fill={BODY_SHADE} />
         <P d={[13, L - 28].map((a) => k.poly([[a - 1, -HALF - 0.01, FLOOR - 0.2], [a + 17, -HALF - 0.01, FLOOR - 0.2], [a + 15, -HALF - 0.01, FLOOR + 0.3], [a + 1, -HALF - 0.01, FLOOR + 0.2]])).join('')} fill={RUST} opacity={GRIME[s]} />
 
         {/* A faixa de vidro panorâmico: o fundo escuro, as poltronas e as pessoas vistas de cima, os montantes e o céu. */}
-        <P d={band(k, G0, G1)} fill="#2A3644" />
+        <P d={band(k, G0, G1)} fill="#1C2530" />
         <Cabin k={k} rows={rows} seed={seed} s={s} />
         <Riders k={k} bays={Array.from({ length: rows }, (_, i): [number, number] => [G0 + 1 + i * 9, G0 + 8 + i * 9])} sill={BELT + 0.1} seed={seed} s={s} />
-        <P d={each(rows - 1, (i) => k.line(curve.map(([, sd, u]): P3 => [G0 + 9 + i * 9, sd - 0.01, u + 0.01])))} stroke="#C8CCD0" strokeWidth={0.6} fill="none" />
-        <P d={k.line(curve.map(([, sd, u]): P3 => [G0, sd, u + 0.02]).concat(curve.slice().reverse().map(([, sd, u]): P3 => [G1, sd, u + 0.02])))} stroke="#C8CCD0" strokeWidth={0.4} fill="none" />
-        <P d={k.poly([[G0 + 2, -HALF + 0.3, ROOF - 0.02], [G1 - 30, -HALF + 0.3, ROOF - 0.02], [G1 - 20, 0, ROOF + 0.18], [G0 + 12, 0, ROOF + 0.18]])} fill={GLARE_INK[s]} opacity={GLARE[s] * 0.7} />
+        {/* O céu na quina e no teto de vidro, por cima do salão: é o que faz o carro ler como vidro e não como buraco. */}
+        <P d={band(k, G0, G1, 1)} fill={SKY[s]} opacity={0.5} />
+        <P d={each(rows - 1, (i) => k.line(curve.map(([, sd, u]): P3 => [G0 + 9 + i * 9, sd - 0.01, u + 0.01])))} stroke="#F4F4F0" strokeWidth={0.9} fill="none" />
+        <P d={k.line(curve.map(([, sd, u]): P3 => [G0, sd, u + 0.02]).concat(curve.slice().reverse().map(([, sd, u]): P3 => [G1, sd, u + 0.02])))} stroke="#F4F4F0" strokeWidth={0.5} fill="none" />
         <P d={each(rows, (i) => k.poly([[G0 + 1.5 + i * 9, -HALF - 0.02, 3.4], [G0 + 3.5 + i * 9, -HALF - 0.02, 3.4], [G0 + 6.5 + i * 9, -HALF - 0.02, 2.0], [G0 + 4.5 + i * 9, -HALF - 0.02, 2.0]]))} fill={GLARE_INK[s]} opacity={GLARE[s] * 0.8} />
         <P d={rule(G0, G1, BELT)} stroke="#2A2C30" strokeWidth={0.5} />
-        {s === 2 && <Leaves k={k} len={L} up={ROOF + 0.2} seed={seed + 30} />}
         {/*
           * O tempo na faixa de vidro: na primavera a chuva escorre deitada pelo vento no lado e fica em gotas na curva de
           * cima; no verão o pó assenta rente ao friso; no outono a névoa embaça os cantos de baixo; no inverno a neve se
@@ -264,6 +264,7 @@ export function Panorama({ k, n, s, tail }: { k: Kit; n: number; s: Season; tail
  */
 export function PhotoCar({ k, s }: { k: Kit; s: Season }) {
   const { face, top, front, post, rule, disc, ring } = shapes(k)
+  const paint = usePaint()
   const L = PANO
   const bays = Array.from({ length: 10 }, (_, i): [number, number] => [16 + i * 10.8, 25.6 + i * 10.8])
   const open = (i: number) => s !== 3 && i % 2 === 1
@@ -277,20 +278,18 @@ export function PhotoCar({ k, s }: { k: Kit; s: Season }) {
         <P d={each(4, (i) => post(-GAP + 0.6 + i * 0.6, FLOOR + 0.3, ROOF - 0.3, -1))} stroke="#4A4C50" strokeWidth={0.4} />
         <P d={[-0.88, 0.88].map((sd) => disc(-1.5, sd, 1.06, 0.16)).join('')} fill={STEEL} />
         <P d={face(30, 60, 0.62, FLOOR - 0.2, -HALF + 0.3) + face(72, 100, 0.7, FLOOR - 0.2, -HALF + 0.3)} fill="#34363A" />
-        <P d={top(1, L - 1, ROOF)} fill="#A4A8AC" />
-        <P d={top(1, L - 1, ROOF, -HALF, -HALF + 0.35)} fill="#BEC2C4" />
+        <P d={top(1, L - 1, ROOF)} fill={paint('roof')} />
         <P d={each(8, (i) => disc(14 + i * 16, 0, ROOF + 0.2, 0.2, 8))} fill="#7A7E82" />
         {s === 3 && <P d={top(2, L - 2, ROOF + 0.03, -HALF + 0.12, HALF - 0.15)} fill={SNOW} opacity={0.88} />}
-        {s === 2 && <Leaves k={k} len={L} up={ROOF} seed={5900} />}
         <P d={front(0, FLOOR - 0.2, ROOF)} fill={BODY_SHADE} />
-        <P d={face(0, L, FLOOR - 0.2, ROOF)} fill={BODY} />
+        <P d={face(0, L, FLOOR - 0.2, ROOF)} fill={paint('white')} />
         <P d={face(0, L, FLOOR - 0.2, FLOOR + 0.42)} fill={SKIRT} />
         <P d={face(0, L, FLOOR + 0.42, FLOOR + 0.5)} fill={GOLD} />
-        <P d={face(0, L, ROOF - 0.18, ROOF)} fill="#C8CACC" />
-        <P d={face(14, L - 14, 2.0, 3.3)} fill="#2C3440" />
+        <P d={face(0, L, ROOF - 0.16, ROOF)} fill="#B4B9BD" />
+        <P d={face(14, L - 14, 2.0, 3.3)} fill="#1A1F27" />
         {bays.map(([a0, a1], i) => (
           <g key={i}>
-            <P d={face(a0 + 0.8, a1 - 0.8, 2.1, 3.2)} fill={GLASS} />
+            <P d={face(a0 + 0.8, a1 - 0.8, 2.1, 3.2)} fill={paint('glass')} />
             {/* Janela aberta: o vidro baixado até a metade, alguém debruçado e a câmera. */}
             {open(i) ? (
               <g>
@@ -304,11 +303,10 @@ export function PhotoCar({ k, s }: { k: Kit; s: Season }) {
               <P d={k.poly([[a0 + 1.4, -HALF - 0.02, 3.1], [a0 + 3.4, -HALF - 0.02, 3.1], [a1 - 3, -HALF - 0.02, 2.16], [a1 - 5, -HALF - 0.02, 2.16]])} fill={GLARE_INK[s]} opacity={GLARE[s]} />
             )}
             <P d={rule(a0 + 0.8, a1 - 0.8, 2.6)} stroke="#3A4452" strokeWidth={0.4} />
-            {!open(i) && <Mirror k={k} a0={a0 + 0.8} a1={a1 - 0.8} u0={2.1} u1={3.2} seed={5700 + i} s={s} />}
           </g>
         ))}
+        <Mirror k={k} bays={bays.filter((_, i) => !open(i)).map(([a0, a1]): [number, number] => [a0 + 0.8, a1 - 0.8])} u0={2.1} u1={3.2} seed={5700} s={s} />
         <Riders k={k} bays={bays.filter((_, i) => !open(i))} sill={2.1} seed={5800} s={s} />
-        <P d={each(9, (i) => face(bays[i][1] - 0.5, bays[i][1] + 0.5, 2.0, 3.3))} fill="#E4E6E4" />
         <P d={[3, L - 13].map((a) => face(a, a + 10, FLOOR - 0.1, 3.3)).join('')} fill="#E8E8E4" />
         <P d={[3, L - 13].map((a) => face(a + 2, a + 8, 2.3, 3.0)).join('')} fill={GLASS} />
         <P d={[3, L - 13].map((a) => post(a + 5, FLOOR - 0.1, 3.3)).join('')} stroke="#B8BCC0" strokeWidth={0.4} />

@@ -2,18 +2,19 @@ import type { CSSProperties } from 'react'
 import { noise, num, pt, useDef, type Pt } from '../../battle/art'
 import { GLOW, NightLights, NightTint, starField, twinkle, type Pool } from '../night'
 import { DIR } from './draw'
-import { inLake, PEAK, ROAD, scale, track, TRACK_NEAR, WATER, type Season } from './layout'
+import { FrontShade } from './Front'
+import { H, inLake, PEAK, ROAD, scale, track, TRACK_NEAR, W, WATER, type Season } from './layout'
 import { ShipLights } from './Ship'
 import { TrainLights } from './Train'
 
 /**
- * Noite de Flüelen (as camadas são as de ../night). O trem e o vapor já passaram; ficam:
+ * Noite de Flüelen (as camadas são as de ../night). O trem e o vapor seguem passando, escurecidos pela tinta, com as luzes deles por cima; acendem:
  * - as janelas acesas das casas da vila e dos hotéis do cais, nas mesmas fachadas da Village e da Front, menos as que a
  *   copa do primeiro plano tapa; algumas com a luz azulada da televisão;
  * - a igreja velha iluminada de baixo, com o relógio aceso;
  * - a estação: as lâmpadas da plataforma, o abrigo e o sinal verde de saída;
  * - os postes da estrada, com os carros que passam (faróis brancos vindo, lanternas vermelhas indo);
- * - o calçadão e o pontão, com as luzes compridas e trêmulas na água, e as lanternas de topo dos barcos da marina;
+ * - o calçadão e o galpão do cais, com as luzes compridas e trêmulas na água, e as lanternas de topo dos veleiros;
  * - do outro lado: a estrada de Seedorf nas galerias, Isleten, Altdorf com a igreja de São Martinho e a autoestrada;
  * - a lua sobre o lago, com a estrada de luz na água e o brilho frio na neve dos cumes;
  * - o céu da estação: Leão e a Ursa Maior na primavera, o Triângulo de Verão e a Via Láctea no verão, Pégaso e
@@ -77,10 +78,10 @@ const PLATFORM = [950, 1000, 1050, 1100, 1150, 1200].map((q) => track(q, 4.8, 4.
 // Postes da estrada (do lado de fora) e o cone de luz no asfalto.
 const STREET = [60, 200, 340, 480, 620, 760, 900, 1040].map((q) => ({ q, top: track(q, ROAD[0] - 2, 6), foot: track(q, (ROAD[0] + ROAD[1]) / 2) }))
 // Calçadão e cais: os lampiões da orla, o pontão e o mastro.
-const PROMENADE: Pt[] = [[420, 386], [470, 376], [540, 382], [612, 466], [686, 516], [770, 574], [836, 620]]
-const PIER: Pt[] = [[500, 396], [530, 396], [536, 392]]
-// Lanternas de topo dos barcos da marina, amarrados no braço do porto.
-const MASTHEADS = Array.from({ length: 9 }, (_, i): Pt => [446 + i * 7.6, 410 - i * 1.2 - (i % 3 === 0 ? 4 : 0)])
+const PROMENADE: Pt[] = [[552, 459], [636, 511], [719, 568], [790, 620]]
+const PIER: Pt[] = [[490, 408], [520, 408], [548, 408], [557, 392]]
+// Lanternas de topo dos veleiros do pontão e do fundo do braço do porto.
+const MASTHEADS: Pt[] = [[457, 398], [533, 424], [559, 418], [572, 420], [552, 432], [580, 428]]
 
 /*
  * Reflexo de uma luz na água: traços horizontais que descem do pé dela, mais longos e espaçados para cá, e trêmulos.
@@ -184,8 +185,8 @@ const HARBOUR_STREAKS = HARBOUR.map(([p], i) => streak([p[0], p[1] + 4], 30, 2.4
 
 /* ------------------------------------------------------------- Advento ------------------------------------------------------------- */
 
-// Cordão de lâmpadas pendurado entre os lampiões do calçadão, em barriga; as lâmpadas piscam em três grupos.
-const GARLAND = PROMENADE.slice(0, 4).flatMap((a, i, list) => {
+// Cordão de lâmpadas pendurado sob o beiral do galpão do cais, em barriga; as lâmpadas piscam em três grupos.
+const GARLAND = PIER.slice(0, 3).flatMap((a, i, list) => {
   const b = list[i + 1]
   if (b == null) return []
   return Array.from({ length: 7 }, (_, k): Pt => {
@@ -193,7 +194,7 @@ const GARLAND = PROMENADE.slice(0, 4).flatMap((a, i, list) => {
     return [a[0] + (b[0] - a[0]) * u, a[1] - 4 + (b[1] - a[1]) * u + Math.sin(u * Math.PI) * 4]
   })
 })
-const GARLAND_WIRE = PROMENADE.slice(0, 4).map((a, i, list) => {
+const GARLAND_WIRE = PIER.slice(0, 3).map((a, i, list) => {
   const b = list[i + 1]
   return b == null ? '' : `M${pt([a[0], a[1] - 4])}Q${pt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 4])} ${pt([b[0], b[1] - 4])}`
 }).join('')
@@ -266,7 +267,7 @@ const POOLS: Pool[] = [
   [track(STATION_Q, 6), 70, 26, 0.6],
   [[514, 404], 44, 24, 0.65],
   ...STREET.map(({ foot, q }): Pool => [foot, 30 * scale(q), 12 * scale(q), 0.45]),
-  ...PROMENADE.slice(3).map((p): Pool => [[p[0] + 4, p[1] + 14], 22, 9, 0.4]),
+  ...PROMENADE.map((p): Pool => [[p[0] + 4, p[1] + 14], 22, 9, 0.4]),
 ]
 export const Tint = () => <NightTint pools={POOLS} sky={WATER - 60} />
 
@@ -297,10 +298,16 @@ export function Lights({ s }: { s: Season }) {
           <stop offset="0" stopColor="#FFE6B8" stopOpacity="0.6" />
           <stop offset="1" stopColor="#FFE6B8" stopOpacity="0" />
         </linearGradient>
+        <mask id={def.id('fl-night-front')} maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
+          <rect width={W} height={H} fill="#FFFFFF" />
+          <FrontShade s={s} />
+        </mask>
       </defs>
-      {/* O vapor de noite: só as luzes, no mesmo percurso do casco escondido com o dia. */}
-      <ShipLights />
-      <TrainLights s={s} />
+      {/* As luzes do vapor e do trem, no mesmo percurso dos corpos, que a tinta da noite escurece na camada deles. */}
+      <g mask={def.url('fl-night-front')}>
+        <ShipLights />
+        <TrainLights s={s} />
+      </g>
 
       {/* Céu: Via Láctea no verão, as constelações da estação e o clarão das vilas nas nuvens de inverno. */}
       {s === 1 && (
@@ -337,9 +344,11 @@ export function Lights({ s }: { s: Season }) {
       ))}
       <circle cx={ST_MARTIN[0]} cy={ST_MARTIN[1]} r="7" fill={def.url(GLOW)} />
       <path d={`M${pt(ST_MARTIN)}v-6`} stroke="#FFF0D0" strokeWidth={1} opacity={0.8} />
-      <path d={dots(SEEDORF_ROAD)} stroke="#FFB45A" strokeWidth={1.4} />
-      {GALLERIES.map(([a, b], i) => <path key={i} d={`M${a} ${WATER - 5}H${b}`} stroke="#FFC070" strokeWidth={1.2} strokeDasharray="2 3" opacity={0.7} />)}
-      <g opacity={0.6}><path className="place-night-twinkle" style={twinkle(2, 2.2)} d={FAR_STREAKS} stroke="#FFB45A" strokeWidth={0.8} /></g>
+      <g mask={def.url('fl-night-front')}>
+        <path d={dots(SEEDORF_ROAD)} stroke="#FFB45A" strokeWidth={1.4} />
+        {GALLERIES.map(([a, b], i) => <path key={i} d={`M${a} ${WATER - 5}H${b}`} stroke="#FFC070" strokeWidth={1.2} strokeDasharray="2 3" opacity={0.7} />)}
+        <g opacity={0.6}><path className="place-night-twinkle" style={twinkle(2, 2.2)} d={FAR_STREAKS} stroke="#FFB45A" strokeWidth={0.8} /></g>
+      </g>
       {s === 1 && <path d={`M${pt(ALP)}h.01`} stroke="#FFD08A" strokeWidth={1.4} strokeLinecap="round" />}
 
       {/* Vila: as janelas acesas e as televisões. */}
@@ -363,7 +372,7 @@ export function Lights({ s }: { s: Season }) {
       {STREET.map(({ top, foot, q }, i) => <path key={i} d={`M${pt([top[0] + 2, top[1]])}L${pt([foot[0] - 12 * scale(q), foot[1]])}L${pt([foot[0] + 12 * scale(q), foot[1]])}Z`} fill={def.url('fl-night-flood')} opacity={0.5} />)}
       {CARS.map((d, i) => <Car key={i} d={d} />)}
 
-      {/* Cais: os reflexos compridos das luzes da orla e as lanternas de topo da marina. */}
+      {/* Cais: os reflexos compridos das luzes da orla e as lanternas de topo dos veleiros. */}
       <g opacity={0.75}><path className="place-night-twinkle" style={twinkle(0, 1.8)} d={QUAY_STREAKS} stroke="#FFD08A" strokeWidth={1.1} strokeLinecap="round" /></g>
       <path d={dots(MASTHEADS)} stroke="#FFFFFF" strokeWidth={1.3} strokeLinecap="round" />
       <g opacity={0.5}><path className="place-night-twinkle" style={twinkle(1, 2.4)} d={MASTHEADS.map((p, i) => streak([p[0], p[1] + 10], 10, 1.6, 12900 + i * 9)).join('')} stroke="#FFFFFF" strokeWidth={0.6} /></g>

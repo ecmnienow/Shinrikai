@@ -1,8 +1,8 @@
 import type { Ref } from 'react'
 import { noise } from '../../battle/art'
 import { SNOW, SNOW_SHADE, type Season } from './layout'
-import { Bogie, FrontDirt, GLASS, GLASS_LIT, Headlamps, IRON, IRON_LIT, Leaves, Mirror, P, RoofSnow, Shadow, Spark, STEEL, WARM, Weather } from './trainParts'
-import { each, FLOOR, GLARE, GLARE_INK, GLOW, HALF, type Kit, type P3, ROOF, shapes } from './trainKit'
+import { Bogie, FrontDirt, GLASS, GLASS_LIT, Headlamps, IRON, IRON_LIT, Mirror, P, RoofSnow, Shadow, Spark, STEEL, WARM, Weather } from './trainParts'
+import { each, FLOOR, GLARE, GLARE_INK, GLOW, HALF, type Kit, type P3, ROOF, shapes, usePaint } from './trainKit'
 
 /*
  * Re 460, a locomotiva vermelha das InterRegio do Gotthard, com a cabeceira voltada para quem olha (a = 0): nariz em
@@ -14,11 +14,12 @@ import { each, FLOOR, GLARE, GLARE_INK, GLOW, HALF, type Kit, type P3, ROOF, sha
  */
 export const RE460 = 104
 const L = RE460
-const RED = '#D0141E'
-const RED_DARK = '#A40E18'
-const RED_LIT = '#E63A3A'
+const RED = '#D8141E'
+const RED_DARK = '#A80E18'
+const RED_LIT = '#F4544A'
 const RED_DEEP = '#7A0A12'
-const ROOF_GREY = '#8E9296'
+// A cabeceira olha para longe do sol: um vermelho mais fundo que o do lado, que é o que dá o canto da caixa.
+const RED_FRONT = '#B80E18'
 const NOSE = 9
 // Cintura do nariz: até ela a cabeceira é vertical; dali para cima o para-brisa se inclina até o teto.
 const WAIST = 2.5
@@ -124,6 +125,7 @@ function Arms({ k, a }: { k: Kit; a: number }) {
 
 export function Re460({ k, s, glow }: { k: Kit; s: Season; glow?: Ref<SVGGElement> }) {
   const { face, top, front, disc, lid, post, rule } = shapes(k)
+  const paint = usePaint()
   const halo = (p: P3, r: number) => {
     const c = k.at(p)
     // Três discos concêntricos fazem a borda macia sem gradiente.
@@ -165,19 +167,17 @@ export function Re460({ k, s, glow }: { k: Kit; s: Season; glow?: Ref<SVGGElemen
         <P d={DOORS.map((a) => face(a + 0.5, a + 3.5, FLOOR - 0.62, FLOOR - 0.5, -HALF + 0.05) + face(a + 0.5, a + 3.5, FLOOR - 0.36, FLOOR - 0.26, -HALF + 0.05)).join('')} fill={STEEL} />
         <P d={DOORS.map((a) => post(a + 0.5, FLOOR - 0.7, FLOOR, -HALF + 0.05) + post(a + 3.5, FLOOR - 0.7, FLOOR, -HALF + 0.05)).join('')} stroke="#5A5C60" strokeWidth={0.35} />
 
-        {/* Teto: forro em painéis, a calha de cada lado e o cabo de alta tensão sobre os isoladores. */}
-        <P d={top(NOSE, L - 2, ROOF)} fill={ROOF_GREY} />
-        <P d={top(NOSE, L - 2, ROOF, -HALF, -HALF + 0.3)} fill="#A6AAAE" />
-        <P d={top(NOSE, L - 2, ROOF, HALF - 0.25, HALF)} fill="#767A7E" />
+        {/* Teto: forro em painéis, com a luz na curva de cá, e o cabo de alta tensão sobre os isoladores. */}
+        <P d={top(NOSE, L - 2, ROOF)} fill={paint('roof')} />
         <P d={each(8, (i) => k.line([[NOSE + 5 + i * 11.5, -HALF + 0.3, ROOF + 0.01], [NOSE + 5 + i * 11.5, HALF - 0.25, ROOF + 0.01]]))} stroke="#7A7E82" strokeWidth={0.3} />
         <P d={k.line([[NOSE + 2, -0.2, ROOF + 0.18], [L - 8, -0.2, ROOF + 0.18]])} stroke="#B87A3A" strokeWidth={0.5} />
         <P d={each(6, (i) => post(NOSE + 10 + i * 13, ROOF, ROOF + 0.18, -0.2))} stroke="#8A5A32" strokeWidth={0.6} />
         <Windscreen k={k} s={s} />
 
         {/* Cabeceira: o vermelho com o vinco, o limpa-trilhos, os para-choques e o engate de parafuso. */}
-        <P d={front(0, FLOOR - 0.3, WAIST)} fill={RED} />
-        <P d={front(0, 1.95, 2.05)} fill={RED_DARK} />
-        <P d={front(0, 2.05, 2.12)} fill={RED_LIT} opacity={0.7} />
+        <P d={front(0, FLOOR - 0.3, WAIST)} fill={RED_FRONT} />
+        <P d={front(0, 1.95, 2.05)} fill={RED_DEEP} />
+        <P d={front(0, 2.05, 2.12)} fill={RED} />
         <P d={front(0, FLOOR - 0.3, FLOOR - 0.15)} fill={RED_DEEP} />
         <P d={k.poly([[-0.8, -HALF + 0.1, 0.12], [-0.8, HALF - 0.1, 0.12], [0, HALF - 0.05, FLOOR - 0.3], [0, -HALF + 0.05, FLOOR - 0.3]])} fill="#1C1E22" />
         <P d={k.line([[-0.6, -HALF + 0.3, 0.3], [-0.6, HALF - 0.3, 0.3]])} stroke={IRON_LIT} strokeWidth={0.4} />
@@ -215,15 +215,16 @@ export function Re460({ k, s, glow }: { k: Kit; s: Season; glow?: Ref<SVGGElemen
         {s === 3 && <P d={each(9, (i) => front(0.015, 1.84 + noise(700 + i) * 0.05, 1.95, -HALF + 0.2 + i * 0.3, -HALF + 0.34 + i * 0.3))} fill={SNOW_SHADE} opacity={0.8} />}
 
         {/* Lado: a caixa, as quinas e o vinco que dá a volta. */}
-        <P d={k.poly([[0, -HALF, FLOOR - 0.3], [L - 2, -HALF, FLOOR - 0.3], [L - 2, -HALF, ROOF], [NOSE, -HALF, ROOF], [0, -HALF, WAIST]])} fill={RED} />
+        <P d={k.poly([[0, -HALF, FLOOR - 0.3], [L - 2, -HALF, FLOOR - 0.3], [L - 2, -HALF, ROOF], [NOSE, -HALF, ROOF], [0, -HALF, WAIST]])} fill={paint('red')} />
         <P d={k.poly([[0, -HALF, WAIST], [NOSE, -HALF, ROOF], [NOSE + 1.2, -HALF, ROOF], [1.2, -HALF, WAIST]])} fill={RED_LIT} opacity={0.6} />
         <P d={face(0, L - 2, 1.95, 2.05)} fill={RED_DARK} opacity={0.6} />
-        <P d={face(0, L - 2, ROOF - 0.14, ROOF)} fill={RED_LIT} opacity={0.55} />
+        <P d={face(NOSE, L - 2, ROOF - 0.12, ROOF)} fill="#FFB4A4" opacity={0.7} />
         <P d={face(0, L - 2, FLOOR - 0.3, FLOOR - 0.1)} fill="#3A3C40" />
         <P d={face(L - 3, L - 2, FLOOR - 0.3, ROOF)} fill={RED_DARK} />
-        {/* Juntas das chapas, que pegam a luz de cima. */}
+        {/* Juntas das chapas. */}
         <P d={[NOSE + 1.5, 27, 82, L - 5].map((a) => post(a, FLOOR - 0.1, ROOF - 0.15)).join('')} stroke={RED_DARK} strokeWidth={0.3} />
-        <P d={rule(NOSE + 1.5, L - 5, 3.7)} stroke={RED_DARK} strokeWidth={0.25} opacity={0.7} />
+        {/* O céu na curva de cima da lateral, em faixa clara. */}
+        <P d={face(NOSE + 1.5, L - 5, 3.6, 3.8)} fill="#FFFFFF" opacity={0.2} />
         {/* Escorrido da chuva abaixo das grades, mais forte no outono. */}
         <P d={PANELS.map((a) => each(5, (i) => post(a + 1 + i * 2.2, 1.55 + noise(a + i) * 0.3, 2.25))).join('')} stroke={RED_DEEP} strokeWidth={0.6} opacity={[0.25, 0.15, 0.35, 0.3][s]} />
 
@@ -231,7 +232,7 @@ export function Re460({ k, s, glow }: { k: Kit; s: Season; glow?: Ref<SVGGElemen
         {DOORS.map((a) => (
           <g key={a}>
             <P d={face(a, a + 4, FLOOR - 0.2, ROOF - 0.35)} fill={RED_DARK} />
-            <P d={face(a + 0.3, a + 3.7, FLOOR - 0.15, ROOF - 0.4)} fill={RED} />
+            <P d={face(a + 0.3, a + 3.7, FLOOR - 0.15, ROOF - 0.4)} fill={paint('red')} />
             <P d={face(a + 0.7, a + 3.3, 2.55, 3.35)} fill={GLASS} />
             <P d={face(a + 0.9, a + 1.8, 2.7, 3.25)} fill={GLASS_LIT} opacity={GLARE[s]} />
             <P d={face(a + 2.9, a + 3.2, 1.75, 1.95)} fill={STEEL} />
@@ -243,8 +244,7 @@ export function Re460({ k, s, glow }: { k: Kit; s: Season; glow?: Ref<SVGGElemen
           </g>
         ))}
         <P d={face(NOSE + 8, NOSE + 14, 2.5, 3.45) + face(L - 20, L - 14, 2.5, 3.45)} fill={GLASS} />
-        <Mirror k={k} a0={NOSE + 8} a1={NOSE + 14} u0={2.5} u1={3.45} seed={460} s={s} />
-        <Mirror k={k} a0={L - 20} a1={L - 14} u0={2.5} u1={3.45} seed={461} s={s} />
+        <Mirror k={k} bays={[[NOSE + 8, NOSE + 14], [L - 20, L - 14]]} u0={2.5} u1={3.45} seed={460} s={s} />
         <P d={post(NOSE + 11, 2.5, 3.45) + post(L - 17, 2.5, 3.45)} stroke="#4A4E54" strokeWidth={0.4} />
         <P d={face(NOSE + 8.4, NOSE + 10, 2.6, 3.35) + face(L - 19.6, L - 18, 2.6, 3.35)} fill={GLASS_LIT} opacity={GLARE[s]} />
         <P d={face(NOSE + 8, NOSE + 14, 3.45, 3.52) + face(L - 20, L - 14, 3.45, 3.52)} fill={RED_DEEP} />
@@ -310,22 +310,21 @@ export function Re460({ k, s, glow }: { k: Kit; s: Season; glow?: Ref<SVGGElemen
         <P d={top(L - 14, L - 6, ROOF + 0.04, -0.9, 0.9)} fill="#9A9EA2" />
         <P d={lid(L - 10, 0, ROOF + 0.05, 0.25)} fill="#6A6E72" />
         {s === 3 && <RoofSnow k={k} spans={[[NOSE + 4, 25], [35, 39], [51, L - 44], [L - 24, L - 3]]} up={ROOF} seed={710} />}
-        {s === 2 && <Leaves k={k} len={L} up={ROOF} seed={730} />}
       </g>
       {/* Faróis acesos em triângulo, com o halo que cresce conforme o trem se aproxima. */}
       <g ref={glow} opacity={GLOW[s]}>
         {/* A luz dos faróis no lastro à frente, num leque que abre e esmaece com a distância. */}
-        <P d={k.poly([[-2.5, -1.1, 0.02], [-2.5, 1.1, 0.02], [-16, 2, 0.02], [-16, -2, 0.02]])} fill="#FFF6D8" opacity={0.3} />
-        <P d={k.poly([[-16, -2, 0.02], [-16, 2, 0.02], [-30, 2.8, 0.02], [-30, -2.8, 0.02]])} fill="#FFF6D8" opacity={0.15} />
+        <P d={k.poly([[-2.5, -1.1, 0.02], [-2.5, 1.1, 0.02], [-16, 2, 0.02], [-16, -2, 0.02]])} fill="#FFF6D8" opacity={0.18} />
+        <P d={k.poly([[-16, -2, 0.02], [-16, 2, 0.02], [-30, 2.8, 0.02], [-30, -2.8, 0.02]])} fill="#FFF6D8" opacity={0.09} />
         <P d={k.line([[-3, -0.72, 0.18], [-28, -0.72, 0.18]]) + k.line([[-3, 0.72, 0.18], [-28, 0.72, 0.18]])} stroke="#FFFFFF" strokeWidth={0.4} opacity={0.5} />
-        {halo([0, -HALF + 0.38, 1.62], 7)}
-        {halo([0, HALF - 0.38, 1.62], 7)}
-        {halo([NOSE - 0.6, 0, ROOF - 0.12], 6)}
+        {halo([0, -HALF + 0.38, 1.62], 5)}
+        {halo([0, HALF - 0.38, 1.62], 5)}
+        {halo([NOSE - 0.6, 0, ROOF - 0.12], 4.2)}
       </g>
       <g opacity={GLOW[s] * 0.7}>
-        {halo([0, -HALF + 0.38, 1.62], 3)}
-        {halo([0, HALF - 0.38, 1.62], 3)}
-        {halo([NOSE - 0.6, 0, ROOF - 0.12], 2.6)}
+        {halo([0, -HALF + 0.38, 1.62], 2.4)}
+        {halo([0, HALF - 0.38, 1.62], 2.4)}
+        {halo([NOSE - 0.6, 0, ROOF - 0.12], 2)}
       </g>
       {lamp([0, -HALF + 0.38, 1.62], 1.4)}
       {lamp([0, HALF - 0.38, 1.62], 1.4)}

@@ -1,7 +1,7 @@
 import { noise } from '../../battle/art'
 import { SNOW, SNOW_SHADE, type Season } from './layout'
 import { Bogie, FrontDirt, GLASS, Glow, IRON, IRON_LIT, P, RUST, Shadow, Spark, STEEL, WARM } from './trainParts'
-import { each, FLOOR, GLARE, GLARE_INK, GRIME, HALF, type Kit, ROOF, shapes } from './trainKit'
+import { each, FLOOR, GLARE, GLARE_INK, GRIME, HALF, type Kit, ROOF, shapes, usePaint } from './trainKit'
 
 /*
  * Cargueiro de inverno subindo para o Gotthard, de costas para quem olha, no lugar do Panorama Express (que só roda de
@@ -13,8 +13,8 @@ export const RE620 = 102
 export const FLAT = 104
 export const SLIDER = 122
 export const TANK = 86
-const RED = '#C8141E'
-const RED_DARK = '#9A0E16'
+const RED = '#D8141E'
+const RED_DARK = '#A80E18'
 
 // Engate e para-choques entre dois veículos de carga, no vão à frente de a = 0.
 function Coupling({ k }: { k: Kit }) {
@@ -36,6 +36,7 @@ function Coupling({ k }: { k: Kit }) {
  */
 export function Re620({ k, s }: { k: Kit; s: Season }) {
   const { face, top, front, disc, post, rule } = shapes(k)
+  const paint = usePaint()
   const L = RE620
   const H = ROOF + 0.25
   return (
@@ -45,8 +46,7 @@ export function Re620({ k, s }: { k: Kit; s: Season }) {
       <g className="fl-train-bob">
         <Coupling k={k} />
         <P d={face(2, L - 2, FLOOR - 0.5, FLOOR, -HALF + 0.1)} fill="#2E3034" />
-        <P d={top(3, L - 3, H)} fill="#7E8286" />
-        <P d={top(3, L - 3, H, -HALF, -HALF + 0.3)} fill="#9EA2A6" />
+        <P d={top(3, L - 3, H)} fill={paint('roof')} />
         {[0, L].map((a) => {
           const d = a === 0 ? 1 : -1
           return (
@@ -54,14 +54,14 @@ export function Re620({ k, s }: { k: Kit; s: Season }) {
               <P d={k.poly([[a, -HALF, 2.5], [a + d * 2.4, -HALF, H], [a + d * 2.4, HALF, H], [a, HALF, 2.5]])} fill="#14171C" />
               <P d={k.poly([[a + d * 0.3, -HALF + 0.2, 2.65], [a + d * 2.1, -HALF + 0.25, H - 0.2], [a + d * 2.1, HALF - 0.25, H - 0.2], [a + d * 0.3, HALF - 0.2, 2.65]])} fill={GLASS} />
               <P d={k.poly([[a + d * 0.5, -HALF + 0.4, 2.8], [a + d * 1.6, -HALF + 0.4, 3.7], [a + d * 1.2, -0.4, 3.5], [a + d * 0.5, -0.6, 2.9]])} fill={GLARE_INK[s]} opacity={GLARE[s]} />
-              <P d={front(a, FLOOR - 0.3, 2.5)} fill={RED} />
+              <P d={front(a, FLOOR - 0.3, 2.5)} fill="#B80E18" />
               <P d={[-0.95, 0.95].map((sd) => disc(a, sd, 1.55, 0.18)).join('')} fill="#D8D4C0" />
               <P d={front(a + d * 0.02, 2.0, 2.3, -0.6, 0.6)} fill="#FFFFFF" opacity={0.8} />
               <P d={k.poly([[a - d * 0.6, -HALF + 0.2, 0.15], [a - d * 0.6, HALF - 0.2, 0.15], [a, HALF - 0.1, FLOOR - 0.3], [a, -HALF + 0.1, FLOOR - 0.3]])} fill="#1C1E22" />
             </g>
           )
         })}
-        <P d={k.poly([[0, -HALF, FLOOR - 0.3], [L, -HALF, FLOOR - 0.3], [L, -HALF, 2.5], [L - 2.4, -HALF, H], [2.4, -HALF, H], [0, -HALF, 2.5]])} fill={RED} />
+        <P d={k.poly([[0, -HALF, FLOOR - 0.3], [L, -HALF, FLOOR - 0.3], [L, -HALF, 2.5], [L - 2.4, -HALF, H], [2.4, -HALF, H], [0, -HALF, 2.5]])} fill={paint('red')} />
         <P d={face(0, L, FLOOR - 0.3, FLOOR - 0.1)} fill="#3A3C40" />
         <P d={face(2.4, L - 2.4, H - 0.14, H)} fill="#E03A3A" opacity={0.5} />
         <P d={[4, L / 2 - 2, L - 8].map((a) => face(a, a + 4, FLOOR - 0.2, H - 0.4)).join('')} fill={RED_DARK} />
@@ -105,6 +105,7 @@ const BOXES = ['#2A5A8A', '#D8742A', '#3A7A4A', '#8A8E92', '#A83A2E', '#E4E4DE']
  */
 export function Flatcar({ k, n, s, tail }: { k: Kit; n: number; s: Season; tail: boolean }) {
   const { face, top, front, post, rule, disc } = shapes(k)
+  const paint = usePaint()
   const L = FLAT
   const boxes = [0, 1, 2].map((i) => ({ a: 4 + i * 32.5, c: BOXES[Math.floor(noise(n * 7 + i) * BOXES.length)], h: noise(n * 7 + i + 20) < 0.3 ? 3.9 : 3.7, empty: noise(n * 7 + i + 40) < 0.15 }))
   return (
@@ -135,8 +136,9 @@ export function Flatcar({ k, n, s, tail }: { k: Kit; n: number; s: Season; tail:
           ) : (
             <g key={i}>
               <P d={front(a, FLOOR + 0.1, h)} fill={c} />
-              <P d={front(a + 0.01, FLOOR + 0.1, h, -0.04, 0.04) + each(4, (j) => front(a + 0.02, FLOOR + 0.3, h - 0.2, -1.1 + j * 0.7, -1.06 + j * 0.7))} fill="#000000" opacity={0.3} />
+              <P d={front(a + 0.01, FLOOR + 0.1, h)} fill="#000000" opacity={0.22} />
               <P d={face(a, a + 31.5, FLOOR + 0.1, h)} fill={c} />
+              <P d={face(a, a + 31.5, FLOOR + 0.1, h)} fill={paint('shade')} />
               <P d={each(16, (j) => post(a + 1 + j * 1.9, FLOOR + 0.2, h - 0.1))} stroke="#000000" strokeWidth={0.35} opacity={0.18} />
               <P d={rule(a, a + 31.5, h - 0.12) + rule(a, a + 31.5, FLOOR + 0.22)} stroke="#000000" strokeWidth={0.5} opacity={0.25} />
               <P d={face(a + 2, a + 8, h - 0.9, h - 0.5)} fill="#FFFFFF" opacity={0.5} />
@@ -164,6 +166,7 @@ export function Flatcar({ k, n, s, tail }: { k: Kit; n: number; s: Season; tail:
  */
 export function Slider({ k, n, s }: { k: Kit; n: number; s: Season }) {
   const { face, front, post, rule, ring } = shapes(k)
+  const paint = usePaint()
   const L = SLIDER
   const H = 4.1
   const tone = noise(n * 11) < 0.5 ? '#A8ACB0' : '#8E6A4A'
@@ -178,7 +181,7 @@ export function Slider({ k, n, s }: { k: Kit; n: number; s: Season }) {
         <P d={front(0, FLOOR - 0.25, H)} fill={tone} />
         <P d={front(0.01, FLOOR - 0.25, H)} fill="#000000" opacity={0.2} />
         <P d={face(0, L, FLOOR + 0.05, H)} fill={tone} />
-        <P d={each(4, (i) => face(1 + i * 30, 30.6 + i * 30, FLOOR + 0.15, H - 0.12))} fill="#FFFFFF" opacity={0.06} />
+        <P d={face(0, L, FLOOR + 0.05, H)} fill={paint('shade')} />
         <P d={each(4, (i) => post(1 + i * 30, FLOOR + 0.05, H))} stroke="#3A3C40" strokeWidth={0.6} />
         <P d={each(40, (i) => post(2 + i * 3, FLOOR + 0.2, H - 0.15))} stroke="#000000" strokeWidth={0.3} opacity={0.15} />
         <P d={rule(0, L, FLOOR + 0.12) + rule(0, L, H - 0.05)} stroke="#4A4C50" strokeWidth={0.6} />

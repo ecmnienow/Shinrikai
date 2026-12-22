@@ -1,38 +1,170 @@
-import { blob, noise, num, pt, shade, useDef, type Pt } from '../../battle/art'
-import { dot, lerp } from './draw'
+import { at, blob, frame, noise, num, polar, pt, shade, useDef, type Pt } from '../../battle/art'
+import { cloud, limb } from '../kinkakuji/trees'
+import { add, dot, lerp } from './draw'
 import { SNOW, SNOW_SHADE, type Season } from './layout'
 
 /**
- * O chão de perto, no pé do quadro: o barranco de capim de onde se olha, mais alto à esquerda, ao pé da bétula, e
- * baixando até sumir na frente da sacada; as pedras de calcário com musgo e líquen, as samambaias ao pé delas, o capim
- * folha a folha e as flores alpinas de cada estação. No inverno é um banco de neve de sombra azul, furado pelas hastes
- * secas. Bank é a parte parada; Tuft, um dos três grupos de capim e flores que balançam.
+ * O pé do quadro: as copas das árvores de folha da encosta logo abaixo de quem olha, que seguram a vista por baixo. São
+ * massas escuras e próximas, altas no canto da esquerda (ao pé da bétula) e baixando até a saída do trem, onde só fica
+ * o capim rente; voltam, baixas, entre a linha e a sacada. Cada copa é uma bolota em camadas (a sombra funda, o
+ * meio-tom, o alto ao sol, que vem da esquerda, e as folhas acesas da beira); as de baixo, mais perto, são maiores e
+ * mais escuras, e dois ramos de folhas grandes passam na frente de tudo. No inverno ficam os galhos nus carregados de
+ * neve sobre o banco de neve. Bank é o chão; Canopy, uma das três faixas de copas (0 a de trás); Tuft, um dos três
+ * grupos de capim e flores.
  */
 
-// Lombo do barranco: a altura do chão em cada x.
-const bankTop = (x: number) => {
-  const u = Math.min(1, Math.max(0, (x + 10) / 980))
-  return 706 - 70 * (1 - u) ** 2.4 + 16 * u ** 6 + Math.sin(x * 0.021) * 2.4
+// Crista das copas: a altura em cada x. Entre 624 e 792 sai o trem, e ali ela fica fora do quadro.
+const RIDGE: Pt[] = [[-40, 496], [100, 508], [240, 598], [400, 646], [560, 678], [624, 728], [792, 732], [850, 698], [1000, 694]]
+const ridge = (x: number) => {
+  const i = Math.max(1, RIDGE.findIndex(([rx]) => rx >= Math.min(1000, x)))
+  return lerp(RIDGE[i - 1], RIDGE[i], (Math.min(1000, x) - RIDGE[i - 1][0]) / (RIDGE[i][0] - RIDGE[i - 1][0]))[1]
 }
-const GROUND = `M-10 730L${Array.from({ length: 50 }, (_, i) => `${-10 + i * 20} ${num(bankTop(-10 + i * 20))}`).join('L')}L972 730Z`
-const TURF = [['#6AA63C', '#2C5E22'], ['#4E8A30', '#1E4A1C'], ['#96903E', '#4A4620'], ['#E4ECF6', '#9CB0CC']]
+const low = (x: number) => x > 600 && x < 820
+const GROUND = `M-40 730L${Array.from({ length: 53 }, (_, i) => `${-40 + i * 20} ${num(ridge(-40 + i * 20) + 22)}`).join('L')}L1000 730Z`
+const TURF = [['#1C4420', '#0E2A14'], ['#0E2A18', '#081C10'], ['#1E2C14', '#14180C'], ['#E8EEF6', '#8EA4C4']]
+
+const lens = (c: Pt, len: number, deg: number, w = 0.3) => {
+  const side = (k: number) => pt(add(add(c, polar(len * 0.45, deg)), polar(len * w * k, deg + 90)))
+  return `M${pt(c)}Q${side(-1)} ${pt(add(c, polar(len, deg)))}Q${side(1)} ${pt(c)}Z`
+}
+// Folhas soltas na beira de uma bolota, entre os ângulos a0 e a1, apontando para fora: desfazem o contorno liso.
+const sprigs = ([x, y]: Pt, rx: number, ry: number, n: number, a0: number, a1: number, len: number, seed: number) =>
+  Array.from({ length: n }, (_, k) => {
+    const a = a0 + (a1 - a0) * ((k + noise(seed + k)) / n)
+    const [dx, dy] = polar(1, a)
+    return lens([x + dx * rx, y + dy * ry], len * (0.7 + noise(seed + k + 20) * 0.6), a + (noise(seed + k + 40) - 0.5) * 90)
+  }).join('')
+// Pinceladas de folhagem: n tufos (a mancha e as folhas que saem dela para cima) sorteados na elipse em volta de c.
+const daubs = ([x, y]: Pt, rx: number, ry: number, n: number, size: number, seed: number) =>
+  Array.from({ length: n }, (_, k) => {
+    const [dx, dy] = polar(Math.sqrt(noise(seed + k)), noise(seed + k + 30) * 360)
+    const c: Pt = [x + dx * rx, y + dy * ry]
+    const r = size * (0.7 + noise(seed + k + 60) * 0.6)
+    return blob(c, r, r * 0.66, seed + k + 90, 0.5, -14) + sprigs(c, r * 0.8, r * 0.5, 5, 170, 350, r * 0.8, seed + k * 9 + 120)
+  }).join('')
 
 /*
- * Capim: cada folha é uma lâmina cheia que afina até a ponta e verga para um lado. Na frente da saída do trem (x de 600
- * a 830) ele fica baixo. STONES são as pedras: centro do pé, raio e semente.
+ * Copas: uma fileira na crista e as outras sorteadas dela para baixo (mais do lado esquerdo), maiores quanto mais
+ * perto. depth vai de 0 (na crista) a 1 (no pé do quadro); kind é a espécie, que só muda a cor.
  */
-const STONES: [Pt, number, number][] = [[[300, 694], 50, 9100], [[372, 702], 20, 9130], [[880, 728], 30, 9160], [[150, 678], 26, 9190]]
+type Clump = { c: Pt; r: number; seed: number; depth: number; kind: number }
+const clump = (x: number, depth: number, i: number): Clump => {
+  const r = (26 + depth * 52 + noise(i + 9102) * 20) * (low(x) ? 0.5 : 1)
+  const n = noise(i * 5 + 9103)
+  return { c: [x, ridge(x) + r * 0.8 + depth * (750 - ridge(x))], r, seed: 9200 + i * 13, depth, kind: n < 0.6 + depth * 0.5 ? 0 : n < 0.82 || depth > 0 ? 1 : 2 }
+}
+const CLUMPS = [
+  ...Array.from({ length: 24 }, (_, i) => clump(-34 + i * 45 + noise(i + 9100) * 16, 0, i)),
+  ...Array.from({ length: 30 }, (_, i) => clump(-30 + noise(i + 9150) ** 1.6 * 1030, 0.15 + noise(i + 9151) * 0.85, i + 30)).filter((k) => !low(k.c[0])),
+].sort((a, b) => a.c[1] - b.c[1])
+const MASSES = CLUMPS.map(({ c: [x, y], r, seed, depth, kind }) => {
+  const foot: Pt = [x, y + r * 0.8]
+  // Galhos nus do inverno: o leque de varas que sai do pé e os raminhos de cada uma.
+  const limbs = Array.from({ length: 9 }, (_, j) => {
+    const a = -90 + (j - 4) * 19 + (noise(seed + j + 50) - 0.5) * 16
+    return { a, mid: add(foot, polar(r * 0.75, a + (noise(seed + j + 60) - 0.5) * 34)), end: add(foot, polar(r * (1.35 + noise(seed + j + 70) * 0.5), a)) }
+  })
+  return {
+    x,
+    r,
+    band: Math.min(2, Math.floor(depth * 3)),
+    k: 1 - depth * 0.58,
+    kind,
+    deep: cloud([x, y], r, r * 0.86, seed, 8) + sprigs([x, y], r * 0.9, r * 0.78, 16, 150, 400, r * 0.3, seed + 100),
+    mid: daubs([x - r * 0.1, y - r * 0.16], r * 0.8, r * 0.66, 11, r * 0.3, seed + 200),
+    lit: daubs([x - r * 0.22, y - r * 0.38], r * 0.6, r * 0.42, 8, r * 0.2, seed + 300),
+    glint: daubs([x - r * 0.3, y - r * 0.5], r * 0.5, r * 0.3, 5, r * 0.1, seed + 400),
+    hole: blob([x + r * 0.3, y + r * 0.34], r * 0.44, r * 0.3, seed + 3, 0.5, -20),
+    wood: limbs.map(({ mid, end }) => `M${pt(foot)}Q${pt(mid)} ${pt(end)}`).join(''),
+    twigs: limbs.flatMap(({ a, mid, end }, j) => [0.25, 0.4, 0.55, 0.7, 0.82, 0.92].map((t, m) => {
+      const p = lerp(lerp(foot, mid, t), lerp(mid, end, t), t)
+      return `M${pt(p)}l${pt(polar(r * (0.56 - t * 0.3), a + (m % 2 ? 1 : -1) * (24 + noise(seed + j * 7 + m + 80) * 30)))}`
+    })).join(''),
+    // Neve pesada deitada sobre o alto da galhada e os punhados presos nas forquilhas.
+    snow: cloud([x - r * 0.06, y - r * 0.66], r * 0.4, r * 0.12, seed + 4, 5) + limbs.map(({ mid, end }, j) => blob(add(mid, [0, -r * 0.05]), r * 0.17, r * 0.06, seed + j + 90, 0.4) + blob(lerp(mid, end, 0.8), r * 0.13, r * 0.05, seed + j + 95, 0.4)).join(''),
+  }
+})
+// [sombra, meio-tom, luz, folha acesa] de cada espécie, por estação. A terceira da primavera é a cerejeira-brava em flor.
+const LEAF = [
+  [['#143818', '#285C26', '#4E8C34', '#96C854'], ['#183C1A', '#30662A', '#62A03A', '#AAD660'], ['#4A4A3C', '#A48E98', '#E6CCD6', '#FFFFFF']],
+  [['#0A2012', '#143A1C', '#285A26', '#4E8A36'], ['#0C2414', '#1A4220', '#34662A', '#60943A'], ['#10281A', '#1E4424', '#3A682E', '#6E983E']],
+  [['#0C2012', '#1A381A', '#3A5A22', '#8A9432'], ['#1C2610', '#4E4A18', '#A6821E', '#E8BE3E'], ['#2A160C', '#6A3212', '#AA561A', '#DE8E36']],
+]
+
+/*
+ * Ramos de perto, que passam na frente das copas: a vara e as folhas grandes, alternadas e pendentes, quase em
+ * silhueta (uma em cada três pega luz).
+ */
+const SPRAYS = [[[-20, 622], [50, 596], [130, 610], [216, 668]], [[348, 744], [378, 702], [440, 678], [524, 686]]].map((c, i) => {
+  const on = (t: number) => at(c as Pt[], t)
+  const leaves = Array.from({ length: 13 }, (_, k) => {
+    const t = 0.12 + (k / 12) * 0.88
+    const { tx, ty } = frame(c as Pt[], t)
+    return lens(on(t), 28 + noise(i * 40 + k + 9700) * 16, (Math.atan2(ty, tx) * 180) / Math.PI + (k % 2 ? 1 : -1) * (38 + noise(i * 40 + k + 9720) * 24) + 14, 0.26)
+  })
+  return {
+    wood: limb(c as Pt[], 4.4, 1),
+    dark: leaves.filter((_, k) => k % 3).join(''),
+    lit: leaves.filter((_, k) => k % 3 === 0).join(''),
+    snow: `M${[0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => pt(add(on(t), [0, -3]))).join('L')}L${[1, 0.8, 0.6, 0.4, 0.2, 0].map((t, k) => pt(add(on(t), [0, -7 - noise(i * 9 + k + 9740) * 5 * Math.sin(Math.PI * t)]))).join('L')}Z`,
+  }
+})
+
+/** Silhueta das copas entre a linha e a sacada, para a máscara da noite; no inverno a galhada nua deixa passar a luz. */
+export const CanopyShade = ({ s }: { s: Season }) => <path d={GROUND + (s === 3 ? '' : MASSES.filter((m) => m.x > 790).map((m) => m.deep).join(''))} />
+
+export function Canopy({ s, band }: { s: Season; band: number }) {
+  const winter = s === 3
+  return (
+    <g>
+      {MASSES.filter((m) => m.band === band).map((m, i) => {
+        if (winter) {
+          return (
+            <g key={i}>
+              <path d={m.deep} fill="#2A2C3C" opacity={0.3 + (1 - m.k) * 0.5} />
+              <path d={m.wood} fill="none" stroke="#221C22" strokeWidth={m.r * 0.055} strokeLinecap="round" />
+              <path d={m.twigs} fill="none" stroke="#30262C" strokeWidth={m.r * 0.026} strokeLinecap="round" />
+              <path d={m.snow} fill={SNOW_SHADE} transform="translate(1.4 3)" />
+              <path d={m.snow} fill={SNOW} />
+            </g>
+          )
+        }
+        const [deep, mid, lit, glint] = LEAF[s][m.kind].map((ink) => shade(ink, m.k))
+        return (
+          <g key={i}>
+            <path d={m.deep} fill={deep} />
+            <path d={m.mid} fill={mid} />
+            <path d={m.hole} fill={shade(deep, 0.6)} opacity={0.7} />
+            <path d={m.lit} fill={lit} />
+            {band === 0 && <path d={m.glint} fill={glint} />}
+          </g>
+        )
+      })}
+      {band === 2 && SPRAYS.map((b, i) => (
+        <g key={`s${i}`}>
+          <path d={b.wood} fill={winter ? '#2A2226' : '#1C1612'} />
+          {winter && <path d={b.snow} fill={SNOW} />}
+          {!winter && <path d={b.dark} fill={shade(LEAF[s][0][0], 0.45)} />}
+          {!winter && <path d={b.lit} fill={shade(LEAF[s][0][0], 0.8)} />}
+        </g>
+      ))}
+    </g>
+  )
+}
+
+/*
+ * Capim, só da saída do trem para a direita, escuro e rente: cada folha é uma lâmina cheia que afina até a ponta e
+ * verga para um lado.
+ */
 type Blade = { x: number; y: number; h: number; lean: number; w: number; head: boolean; group: number; tone: number }
-const BLADES: Blade[] = Array.from({ length: 420 }, (_, i) => {
-  const x = -10 + noise(i + 9900) * 965
-  // Rente também na frente das pedras, para não as tapar.
-  const low = (x > 600 && x < 830) || STONES.some(([[cx], r]) => Math.abs(x - cx) < r * 0.9)
-  const h = (13 + noise(i + 9901) * 30) * (1.5 - x / 1300) * (low ? 0.45 : 1)
-  return { x, y: bankTop(x) + 5 + noise(i + 9903) * 14, h, lean: (noise(i + 9902) - 0.42) * h * 0.7, w: 1.8 + noise(i + 9905) * 1.8, head: noise(i + 9904) < 0.2, group: i % 4, tone: Math.floor(noise(i + 9906) * 3) }
+const BLADES: Blade[] = Array.from({ length: 150 }, (_, i) => {
+  const x = 540 + noise(i + 9900) * 470
+  const h = (12 + noise(i + 9901) * 26) * (low(x) ? 0.5 : 1)
+  return { x, y: 722 + noise(i + 9903) * 10, h, lean: (noise(i + 9902) - 0.42) * h * 0.7, w: 1.8 + noise(i + 9905) * 1.8, head: noise(i + 9904) < 0.2, group: i % 4, tone: Math.floor(noise(i + 9906) * 3) }
 })
 const blade = ({ x, y, h, lean, w }: Blade) =>
   `M${num(x - w / 2)} ${num(y)}Q${num(x - w / 2 + lean * 0.25)} ${num(y - h * 0.6)} ${num(x + lean)} ${num(y - h)}Q${num(x + w / 2 + lean * 0.35)} ${num(y - h * 0.55)} ${num(x + w / 2)} ${num(y)}Z`
-const GRASS = [['#3E7A28', '#6CAA3C', '#A2D25A'], ['#2C6424', '#4A8832', '#7CB24A'], ['#6E6A2C', '#A2923E', '#CCB862']]
+const GRASS = [['#24521E', '#3A7028', '#5E9634'], ['#183E1A', '#2A5A22', '#44782C'], ['#3A3A18', '#5E5622', '#8A7A30']]
 
 /*
  * Flores de haste entre o capim. Primavera: as prímulas em tufo rente, as gencianas azuis de estrela e os açafrões roxos
@@ -40,9 +172,9 @@ const GRASS = [['#3E7A28', '#6CAA3C', '#A2D25A'], ['#2C6424', '#4A8832', '#7CB24
  * centáureas de pincel e as umbelas secas da cenoura-brava, que no inverno ainda furam a neve.
  */
 type Bloom = { p: Pt; h: number; lean: number; kind: number; group: number; seed: number }
-const BLOOMS: Bloom[] = Array.from({ length: 66 }, (_, i) => {
-  const x = 60 + noise(i + 9950) * 880
-  return { p: [x, bankTop(x) + 6 + noise(i + 9951) * 12], h: (16 + noise(i + 9952) * 26) * (x > 600 && x < 830 ? 0.6 : 1), lean: (noise(i + 9953) - 0.5) * 12, kind: i % 3, group: 1 + Math.floor(noise(i + 9954) * 3), seed: 9960 + i * 7 }
+const BLOOMS: Bloom[] = Array.from({ length: 18 }, (_, i) => {
+  const x = 548 + noise(i + 9950) * 450
+  return { p: [x, 716 + noise(i + 9951) * 8], h: (14 + noise(i + 9952) * 22) * (low(x) ? 0.6 : 1), lean: (noise(i + 9953) - 0.5) * 12, kind: i % 3, group: 1 + Math.floor(noise(i + 9954) * 3), seed: 9960 + i * 7 }
 })
 const tip = (b: Bloom, k = 1): Pt => [b.p[0] + b.lean * k, b.p[1] - b.h * k]
 const stem = (b: Bloom, k = 1) => `M${pt(b.p)}q${num(b.lean * 0.2)} ${num(-b.h * 0.5 * k)} ${num(b.lean * k)} ${num(-b.h * k)}`
@@ -143,125 +275,21 @@ export function Tuft({ s, group }: { s: Season; group: number }) {
   )
 }
 
-/*
- * Samambaia: a fronde curva com os folíolos alternados que encolhem para a ponta. Na primavera ainda há báculos
- * enrolados entre as frondes novas; no outono ela fica cor de ferrugem; no inverno some debaixo da neve.
- */
-function frond([x, y]: Pt, len: number, angle: number, seed: number) {
-  const pts = Array.from({ length: 14 }, (_, i): Pt => {
-    const t = i / 13
-    const a = angle + t * 0.9 * Math.sign(Math.cos(angle) || 1)
-    return [x + Math.cos(a) * len * t, y + Math.sin(a) * len * t + t * t * len * 0.35]
-  })
-  return {
-    rib: `M${pts.map(pt).join('L')}`,
-    pinnae: pts.slice(1, -1).flatMap((p, i) => {
-      const l = len * 0.22 * (1 - i / 13) * (0.8 + noise(seed + i) * 0.4)
-      return [-1, 1].map((k) => {
-        const a = angle - Math.PI / 2 + k * 1.1
-        return blob([p[0] + Math.cos(a) * l * 0.5, p[1] + Math.sin(a) * l * 0.5], l * 0.55, l * 0.26, seed + i * 2 + k, 0.2, (a * 180) / Math.PI)
-      })
-    }),
-  }
-}
-const FERNS: [Pt, number][] = [[[246, 690], 46], [[92, 664], 40], [[396, 706], 30], [[846, 724], 32]]
-const FRONDS = FERNS.flatMap(([c, l], i) => [-2.5, -2.05, -1.55, -1.1, -0.66].map((a, j) => frond(c, l * (0.7 + noise(i * 5 + j + 9960) * 0.4), a + (noise(i + 9970) - 0.5) * 0.3, 9980 + i * 50 + j * 11)))
-
-/*
- * Pedras de calcário, em planos: o de cima ao sol, o da frente à meia-luz e o da direita na sombra azulada, com as
- * camadas da rocha, as rachaduras, o musgo no alto e no pé e as rosetas do líquen; no inverno, o chapéu de neve.
- * ROCK são os vértices (em raios da pedra) e FACES os planos.
- */
-const ROCK: Pt[] = [[-1, 0], [-0.92, -0.42], [-0.6, -0.8], [-0.15, -0.98], [0.35, -0.86], [0.78, -0.5], [1, -0.08], [0.9, 0], [0.1, -0.5], [-0.5, -0.36], [0.25, 0]]
-const FACES = { lit: [1, 2, 3, 4, 8, 9], mid: [0, 1, 9, 8, 10], dark: [8, 4, 5, 6, 7, 10] }
-const ROCKS = STONES.map(([[x, y], r, seed]) => {
-  const v = ROCK.map(([vx, vy], k): Pt => [x + (vx + (noise(seed + k) - 0.5) * 0.14) * r, y + (vy + (noise(seed + k + 20) - 0.5) * 0.12) * r * 0.84])
-  const face = (ids: number[]) => `M${ids.map((k) => pt(v[k])).join('L')}Z`
-  const brim = [1, 2, 3, 4, 5].map((k) => v[k])
-  return {
-    r,
-    shadow: blob([x + r * 0.3, y + 1], r * 1.2, r * 0.2, seed + 40, 0.2),
-    lit: face(FACES.lit),
-    mid: face(FACES.mid),
-    dark: face(FACES.dark),
-    // Aresta acesa entre o plano de cima e o da frente, e a quina escura da direita.
-    ridge: `M${[1, 9, 8].map((k) => pt(v[k])).join('L')}`,
-    edge: `M${pt(v[4])}L${pt(v[8])}L${pt(v[10])}`,
-    strata: [0.3, 0.55, 0.78].map((f) => `M${pt(lerp(v[1], v[0], f))}L${pt(lerp(v[9], lerp(v[0], v[10], 0.4), f))}L${pt(lerp(v[8], v[10], f))}L${pt(lerp(v[5], v[7], f))}`).join(''),
-    cracks: `M${pt(lerp(v[2], v[3], 0.5))}L${pt(lerp(v[9], v[8], 0.4))}l${num(-r * 0.06)} ${num(r * 0.2)}M${pt(lerp(v[4], v[5], 0.5))}l${num(-r * 0.1)} ${num(r * 0.22)}l${num(r * 0.06)} ${num(r * 0.16)}`,
-    moss: [0, 1, 2, 3].map((k) => blob(lerp(lerp(v[2], v[4], noise(seed + k + 50)), v[9], 0.15 + noise(seed + k + 60) * 0.35), r * (0.16 + noise(seed + k + 70) * 0.16), r * 0.08, seed + k + 80, 0.5, -8)).join('')
-      + blob(lerp(v[0], v[10], 0.35), r * 0.34, r * 0.09, seed + 90, 0.5) + blob(lerp(v[10], v[7], 0.6), r * 0.3, r * 0.1, seed + 91, 0.5),
-    mossLit: [0, 1].map((k) => blob(lerp(lerp(v[2], v[4], noise(seed + k + 50)), v[9], 0.1 + noise(seed + k + 60) * 0.3), r * 0.1, r * 0.04, seed + k + 95, 0.5, -8)).join(''),
-    lichen: Array.from({ length: 9 }, (_, k) => dot(lerp(lerp(v[0], v[7], noise(seed + k + 100)), lerp(v[2], v[4], noise(seed + k + 110)), 0.2 + noise(seed + k + 120) * 0.6), r * 0.025 + 0.6)).join(''),
-    snow: `M${brim.map(pt).join('L')}${brim.slice().reverse().map((p, k) => `L${pt(lerp(p, v[k % 2 ? 8 : 9], 0.2 + noise(seed + k + 130) * 0.28))}`).join('')}Z`,
-    snowShade: `M${pt(lerp(v[4], v[8], 0.1))}L${pt(v[4])}L${pt(v[5])}L${pt(lerp(v[5], v[8], 0.3))}Z`,
-  }
-})
-const STONE = ['#A8A8A0', '#A6A69C', '#A8A296', '#A0A6B0']
-// Folhas douradas da bétula caídas no capim, embaixo dela.
-const FALLEN = Array.from({ length: 54 }, (_, i) => {
-  const x = 40 + noise(i + 9300) ** 1.5 * 420
-  return blob([x, bankTop(x) + 3 + noise(i + 9310) * 20], 4.4, 2.2, 9320 + i, 0.3, noise(i + 9330) * 180)
-})
-// Covas na neve, onde o vento cavou: meias-luas de sombra azul.
-const HOLLOWS = Array.from({ length: 9 }, (_, i) => {
-  const x = 40 + i * 104 + noise(i + 9400) * 50
-  return `M${num(x)} ${num(bankTop(x) + 8)}q${num(30 + noise(i + 9410) * 30)} ${num(-7)} ${num(70 + noise(i + 9420) * 40)} ${num(4)}q${num(-40)} ${num(1)} ${num(-70 - noise(i + 9420) * 40)} ${num(-4)}Z`
-}).join('')
-
 export function Bank({ s }: { s: Season }) {
   const def = useDef()
   const winter = s === 3
-  const back = BLADES.filter((b) => b.group === 0)
   return (
     <g>
       <defs>
-        <linearGradient id={def.id('fl-bank')} x1="0" y1="640" x2="0" y2="722" gradientUnits="userSpaceOnUse">
+        <linearGradient id={def.id('fl-bank')} x1="0" y1="520" x2="0" y2="722" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor={TURF[s][0]} />
           <stop offset="1" stopColor={TURF[s][1]} />
         </linearGradient>
       </defs>
-      {/* Fileira de trás do capim, na sombra, que desfaz a linha do barranco. */}
-      {!winter && <path d={back.map((b) => blade({ ...b, y: bankTop(b.x) + 3 })).join('')} fill={shade(GRASS[s][0], 0.8)} />}
       <path d={GROUND} fill={def.url('fl-bank')} />
-      {winter && <path d={HOLLOWS} fill="#8CA2C4" opacity={0.4} />}
       {/* Crista do banco de neve, acesa contra a sombra de baixo. */}
       {winter && <path d={GROUND} fill="none" stroke={SNOW} strokeWidth={3} strokeLinejoin="round" />}
-      {s === 2 && <path d={FALLEN.join('')} fill="#E8B02E" />}
-      {s === 2 && <path d={FALLEN.filter((_, i) => i % 3 === 0).join('')} fill="#C8841E" />}
-      {ROCKS.map((k, i) => (
-        <g key={i}>
-          <path d={k.shadow} fill="#0A1A10" opacity={0.3} />
-          <path d={k.mid} fill={STONE[s]} />
-          <path d={k.lit} fill={shade(STONE[s], 1.26)} />
-          <path d={k.dark} fill={winter ? '#5E6A80' : '#5E6470'} />
-          <path d={k.strata} fill="none" stroke="#3E424A" strokeWidth={0.7} opacity={0.4} />
-          <path d={k.cracks} fill="none" stroke="#2E3036" strokeWidth={0.9} strokeLinecap="round" strokeLinejoin="round" opacity={0.75} />
-          <path d={k.edge} fill="none" stroke="#2E3036" strokeWidth={0.8} opacity={0.5} />
-          <path d={k.ridge} fill="none" stroke="#FFFFFF" strokeWidth={1} strokeLinejoin="round" opacity={0.6} />
-          {winter ? (
-            <g>
-              <path d={k.snow} fill={SNOW} />
-              <path d={k.snowShade} fill={SNOW_SHADE} opacity={0.8} />
-            </g>
-          ) : (
-            <g>
-              <path d={k.lichen} fill="#D8D2A0" opacity={0.8} />
-              <path d={k.moss} fill={['#5E8E30', '#3E7228', '#6A7230'][s]} />
-              <path d={k.mossLit} fill={['#A2CC56', '#7AAE44', '#A8A84E'][s]} />
-            </g>
-          )}
-        </g>
-      ))}
-      {!winter && (
-        <g>
-          <path d={FRONDS.flatMap((f) => f.pinnae.filter((_, i) => i % 2 === 0)).join('')} fill={['#5A9A38', '#2E6A2A', '#9A521E'][s]} />
-          <path d={FRONDS.flatMap((f) => f.pinnae.filter((_, i) => i % 2 === 1)).join('')} fill={['#8CC452', '#4E903A', '#C87A2E'][s]} />
-          <path d={FRONDS.map((f) => f.rib).join('')} stroke={['#3E6A2A', '#1E4A1E', '#6A3A16'][s]} strokeWidth={0.8} fill="none" />
-          {s === 0 && <path d={FERNS.map(([[x, y]], i) => `M${num(x + 3)} ${num(y)}q-2 -14 ${num(5 + (i % 2) * 2)} -18a2.8 2.8 0 1 0 -2.8 -3.2`).join('')} stroke="#A2D45C" strokeWidth={1.6} fill="none" strokeLinecap="round" />}
-        </g>
-      )}
-      {!winter && <path d={back.map(blade).join('')} fill={GRASS[s][0]} />}
+      {!winter && <path d={BLADES.filter((b) => b.group === 0).map(blade).join('')} fill={GRASS[s][0]} />}
     </g>
   )
 }

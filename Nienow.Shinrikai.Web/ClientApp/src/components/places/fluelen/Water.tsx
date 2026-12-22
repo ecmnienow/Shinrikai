@@ -5,7 +5,8 @@ import { H, inLake, LAKE, SNOW, WATER, type Season } from './layout'
 /**
  * A superfície e a orla de cá do Urnersee, que Lake desenha dentro do recorte do lago.
  *
- * Ripples são as rugas do vento em perspectiva: miúdas e juntas ao longe, compridas e espaçadas perto de quem olha.
+ * Ripples são as rugas do vento em perspectiva: miúdas e juntas ao longe, compridas e espaçadas perto de quem olha,
+ * espalhadas sem fileira e em valores próximos dos da água, para não riscá-la.
  * Shore é a margem de cá, do porto ao pé do quadro: o cascalho seco ao pé do muro do calçadão, a faixa molhada, a
  * espuma da marola, a água rasa e transparente com as pedras do fundo, a sombra das árvores da orla e o que cada estação
  * deixa ali (as folhas do outono, o gelo fino e a neve do inverno).
@@ -26,22 +27,19 @@ const dot = ([x, y]: Pt, rx: number, ry = rx) => `M${num(x - rx)} ${num(y)}a${nu
 
 /* ------------------------------------------------------------ Rugas ------------------------------------------------------------ */
 
-const ripples = (seed: number, t0: number, t1: number, rows: number, per: number) => Array.from({ length: rows }, (_, r) => {
-  const y = WATER + 4 + (t0 + (t1 - t0) * ((r + noise(seed + r)) / rows) ** 1.25) * (H - WATER)
+const ripples = (seed: number, t0: number, t1: number, n: number) => Array.from({ length: n }, (_, j) => {
+  const i = seed + j * 7
+  const y = WATER + 4 + (t0 + (t1 - t0) * noise(i + 2) ** 1.25) * (H - WATER)
   const k = far(y)
-  return Array.from({ length: per }, (_, j) => {
-    const i = seed + r * 53 + j * 7
-    const l = (2.4 + k * 24) * (0.4 + noise(i) * 0.9)
-    const x = 430 + noise(i + 1) * 860
-    const yy = y + (noise(i + 2) - 0.5) * (1.4 + k * 7)
-    const bow = (0.15 + k * 0.9) * (noise(i + 3) < 0.5 ? 1 : -1)
-    return inLake([x, yy]) && inLake([x + l, yy]) ? `M${num(x)} ${num(yy)}q${num(l / 2)} ${num(bow)} ${num(l)} 0` : ''
-  }).join('')
+  const l = (2.4 + k * 24) * (0.4 + noise(i) * 0.9)
+  const x = 430 + noise(i + 1) * 860
+  const bow = (0.15 + k * 0.9) * (noise(i + 3) < 0.5 ? 1 : -1)
+  return inLake([x, y]) && inLake([x + l, y]) ? `M${num(x)} ${num(y)}q${num(l / 2)} ${num(bow)} ${num(l)} 0` : ''
 }).join('')
 const RIPPLES = [
-  { dark: ripples(7000, 0, 0.16, 26, 40), light: ripples(7300, 0, 0.16, 22, 34), width: 0.4 },
-  { dark: ripples(7600, 0.16, 0.5, 22, 26), light: ripples(7900, 0.16, 0.5, 18, 20), width: 0.75 },
-  { dark: ripples(8200, 0.5, 1, 14, 15), light: ripples(8500, 0.5, 1, 11, 12), width: 1.3 },
+  { dark: ripples(7000, 0, 0.16, 900), light: ripples(7300, 0, 0.16, 640), width: 0.4 },
+  { dark: ripples(7600, 0.16, 0.5, 560), light: ripples(7900, 0.16, 0.5, 360), width: 0.75 },
+  { dark: ripples(8200, 0.5, 1, 210), light: ripples(8500, 0.5, 1, 130), width: 1.3 },
 ]
 // O outono do föhn parado quase não encrespa; o inverno fosco mal acende as cristas.
 const RUFFLE = [0.8, 1, 0.5, 0.7]
@@ -51,8 +49,8 @@ export function Ripples({ s, sky }: { s: Season; sky: string }) {
     <g fill="none" strokeLinecap="round" opacity={RUFFLE[s]}>
       {RIPPLES.map(({ dark, light, width }) => (
         <g key={width} strokeWidth={width}>
-          <path d={dark} stroke={TROUGH[s]} opacity={0.3} />
-          <path d={light} stroke={sky} opacity={s === 3 ? 0.2 : 0.34} />
+          <path d={dark} stroke={TROUGH[s]} opacity={0.26} />
+          <path d={light} stroke={sky} opacity={s === 3 ? 0.16 : 0.26} />
         </g>
       ))}
     </g>
@@ -153,7 +151,7 @@ const FLOES = Array.from({ length: 22 }, (_, j) => {
 
 const DRY_TONE = ['#CEC7B2', '#D3CBB3', '#C8BCA2', SNOW]
 const WET_TONE = ['#98917E', '#9A9480', '#8E8470', '#A2A9B0']
-const SAND = ['#C8DCC6', '#B4E0CC', '#C2CCAA', '#B4C0C4']
+const SAND = ['#A6DCCC', '#8EE0CC', '#96D6C2', '#A8C4C8']
 const LEAF = ['#C2441E', '#E08A28', '#EEC044']
 
 export function Shore({ s, deep }: { s: Season; deep: string }) {
@@ -168,9 +166,9 @@ export function Shore({ s, deep }: { s: Season; deep: string }) {
       </defs>
       {/* O raso: o fundo de cascalho claro visto através da água, que some macio onde o lago afunda. */}
       <g filter={def.url('fl-shore-soft')}>
-        <path d={SHOAL} fill={SAND[s]} opacity={0.42} />
-        <path d={SHOAL_MID} fill={SAND[s]} opacity={0.4} />
-        <path d={SHOAL_IN} fill={SAND[s]} opacity={0.5} />
+        <path d={SHOAL} fill={SAND[s]} opacity={0.34} />
+        <path d={SHOAL_MID} fill={SAND[s]} opacity={0.34} />
+        <path d={SHOAL_IN} fill={SAND[s]} opacity={0.44} />
         <path d={SHADES} fill={shade(deep, 0.55)} opacity={SHADE[s]} />
       </g>
       <path d={bed(false, false)} fill={shade(deep, 0.7)} opacity={0.22} />

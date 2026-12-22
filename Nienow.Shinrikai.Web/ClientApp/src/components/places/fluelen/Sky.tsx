@@ -1,80 +1,55 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { add, blob, noise, num, polar, pt, useDef, type Pt } from '../../battle/art'
+import { noise, num, polar, pt, useDef, type Pt } from '../../battle/art'
 import { H, PEAK, W, type Season } from './layout'
 
 /**
- * Céu do Urnersee. O sol vem da esquerda, fora do quadro (as faces do Gitschen voltadas para a vila estão acesas): alto
- * na primavera e no verão, baixo no outono, escondido atrás do teto no inverno. O canto dele clareia, o azul fica mais
- * fundo no alto à direita, e as nuvens recebem a luz pela esquerda e por cima. A terra cobre o céu abaixo das cristas
- * (y ~ 190 a 240 à esquerda, o cume do Gitschen em y 70), então o que importa fica no alto. Só a estação da vez é montada:
- * - primavera: céu lavado, o véu de cirrostrato com o arco do halo de 22°, mechas altas e os cúmulos macios de bom tempo,
- *   grandes no alto e miúdos rente às cristas;
- * - verão: azul fundo, o cúmulo congesto que cresce atrás das cristas do Urirotstock com o capuz e a pancada embaixo, uma
- *   torre mais nova no vale do Reuss, os cúmulos de bom tempo e o rastro velho de um avião;
- * - outono: o föhn de Uri na luz baixa e dourada: céu limpo, cirros, a pilha de lentes parada sobre o Gitschen, os "peixes
- *   do föhn" soltos, os farrapos do rotor e a muralha do föhn (Föhnmauer) deitada nas cristas do sul, à esquerda;
- * - inverno: teto baixo de estratocúmulos em rolos que convergem para o horizonte, o clarão do sol escondido e as faixas
- *   de nuvem de neve com as cortinas caindo sobre as serras.
+ * Céu do Urnersee. O sol vem da esquerda, fora do quadro (as faces do Gitschen voltadas para a vila estão acesas): o canto
+ * dele clareia, o azul fica mais fundo no alto à direita e clareia para o horizonte, e as nuvens recebem a luz pela esquerda
+ * e por cima. A terra cobre o céu abaixo das cristas (y ~ 190 a 240 à esquerda, o cume do Gitschen em y 70), então o que
+ * importa fica no alto. Poucas massas grandes por estação, e só a da vez é montada:
+ * - primavera: céu lavado, o véu alto de gelo, mechas e dois cúmulos macios de bom tempo;
+ * - verão: azul fundo, a torre de cúmulo que cresce atrás das cristas do Urirotstock, à direita, outra mais nova no vale do
+ *   Reuss e um cúmulo solto;
+ * - outono: ainda azul, o banco grande de cúmulos sobre o vale, à esquerda, uns poucos miúdos rente às cristas e os
+ *   fiapos de cirro no alto;
+ * - inverno: teto fechado cinza-azulado, de espessura desigual, com o clarão pálido do sol escondido e as faixas de nuvem
+ *   de neve com as cortinas caindo sobre as serras.
  * Aves só acima das cristas, miúdas como a distância pede: os milhafres-pretos de março a agosto, os andorinhões no verão,
  * as gralhas-de-bico-amarelo junto ao cume, a águia-real e os pombos-torcazes migrando no outono, o par de corvos no
  * inverno. Fora do inverno, os parapentes que decolam da Eggberge.
  *
- * Nuvens de contorno firme (cúmulos, lentes) são caminhos; as macias (véus, mechas, teto, neve, bruma) são elipses com
- * degradê radial que apaga para fora, o que esfuma a borda sem filtro de desfoque.
+ * Toda nuvem é feita de elipses com degradê radial que apaga para fora: a borda sai macia sem filtro de desfoque, e o
+ * volume vem de três demãos (a base sombreada, o corpo, a luz em cima à esquerda).
  */
 const vars = (o: Record<string, string | number>) => o as CSSProperties
 
-// Horizonte para onde as camadas de nuvem convergem em perspectiva (um pouco acima da linha d'água).
+// Horizonte para onde o céu clareia (um pouco acima da linha d'água).
 const HZ = 340
-const TOP = ['#5B8FD0', '#2C6CC0', '#4470B8', '#5C6A80']
-const MID = ['#9DC0E6', '#69A4DC', '#8EABD2', '#7C889B']
-const LOW = ['#D5E6F4', '#BCDAF0', '#EBD9BE', '#A3ADBC']
-const HORIZON = ['#EEF1EE', '#DDEAF0', '#FBDDA6', '#C9D0DA']
+const TOP = ['#4C84C8', '#2762B6', '#356CBA', '#46566E']
+const MID = ['#82B0E0', '#5798D6', '#699CD6', '#64748C']
+const LOW = ['#B8D6EE', '#9CC8EC', '#A4C8E8', '#8998AC']
+const HORIZON = ['#DAE8F2', '#C6DEF0', '#CEE0EE', '#AAB6C4']
 // Azul polarizado no alto à direita, longe do sol; o teto de inverno não tem.
-const DEEP = ['#4C80C6', '#1F58A8', '#2E569E', '#8C9AB0']
-const DEEP_A = [0.4, 0.7, 0.65, 0]
+const DEEP = ['#3C72BC', '#184EA2', '#2456A6', '#46566E']
+const DEEP_A = [0.4, 0.7, 0.6, 0]
 // Onde o sol está em cada estação (fora do quadro, menos no inverno, atrás do teto), a cor e o alcance da claridade.
-const SUN: Pt[] = [[-80, -110], [-60, -160], [-150, 90], [190, 62]]
-const GLOW = ['#FFF8EC', '#FFFFF6', '#FFD79A', '#FBF7EE']
-const GLOW_R = [720, 640, 820, 300]
-const GLOW_A = [0.75, 0.55, 0.9, 0.6]
-// Nuvens: a luz, o meio-tom, a sombra das dobras e a base (brancas, creme e malva na luz baixa do outono, cinza no inverno).
-const LIT = ['#FFFFFF', '#FFFFFF', '#FFF0CC', '#E6EAF0']
-const MIDTONE = ['#EEF2F8', '#EAF0F8', '#F6D2A4', '#BCC2CC']
-const SHADE = ['#98AACB', '#8AA2C8', '#A88A9C', '#858D99']
-const BASE = ['#7C90B4', '#6680AA', '#856E88', '#626A76']
+const SUN: Pt[] = [[-80, -110], [-60, -160], [-150, 60], [190, 62]]
+const GLOW = ['#FFFCF2', '#FFFFF8', '#FFF6E2', '#E6EAF0']
+const GLOW_R = [640, 560, 600, 320]
+const GLOW_A = [0.5, 0.4, 0.5, 0.4]
+// Nuvens: a luz, o corpo e a base sombreada azul-acinzentada.
+const LIT = ['#FFFFFF', '#FFFFFF', '#FFFDF6', '#CFD6DF']
+const MIDTONE = ['#DCE6F4', '#D6E2F4', '#DAE2EE', '#9EA9B8']
+const BASE = ['#8298BC', '#6E88B4', '#7488AC', '#56627A']
 
 /* ------------------------------------------------------------- Nuvens ------------------------------------------------------------- */
 
-// Bolota (centro, raio) e elipse esfumada ou faixa (x, y, rx, ry ou x0, x1, y, altura).
+// Bolota (centro, raio) e elipse esfumada ou caixa (x, y, rx, ry; na nuvem: x, base, largura, altura).
 type Puff = [number, number, number]
 type Box = [number, number, number, number]
-type Volume = { body: string; folds: Box[]; lights: Box[]; creases: string; crests: string; belly: Box[]; base: string }
 
-const mid = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-// Contorno fechado e macio pelos pontos: cada um vira o controle de uma quadrática entre os meios dos vizinhos.
-const smooth = (p: Pt[]) => `M${pt(mid(p[p.length - 1], p[0]))}${p.map((q, i) => `Q${pt(q)} ${pt(mid(q, p[(i + 1) % p.length]))}`).join('')}Z`
-// Lente de base chata (base de cúmulo, capuz): corda de largura w em y, barriga h para cima. Todos os contornos de nuvem
-// giram no mesmo sentido: com a regra nonzero, sentidos opostos abririam buracos onde se cruzam.
-const lens = (x: number, y: number, w: number, h: number) =>
-  `M${num(x + w / 2)} ${num(y)}Q${num(x)} ${num(y + h * 0.35)} ${num(x - w / 2)} ${num(y)}Q${num(x)} ${num(y - h)} ${num(x + w / 2)} ${num(y)}Z`
-const oval = (x: number, y: number, rx: number, ry: number) =>
-  `M${num(x + rx)} ${num(y)}A${num(rx)} ${num(ry)} 0 0 1 ${num(x - rx)} ${num(y)}A${num(rx)} ${num(ry)} 0 0 1 ${num(x + rx)} ${num(y)}Z`
-// Bolota deslocada (dx, dy em raios) e escalada por k; as miúdas são elipses, o contorno irregular não se veria.
-const bubble = ([x, y, r]: Puff, k: number, dx: number, dy: number, seed: number) =>
-  r * k < 11 ? oval(x + dx * r, y + dy * r, r * k, r * k * 0.88) : blob([x + dx * r, y + dy * r], r * k, r * k * 0.88, seed, 0.18)
 // Elipses esfumadas a partir das bolotas: deslocadas (dx, dy) e esticadas (kx, ky), tudo em raios.
 const soft = (ps: Puff[], dx: number, dy: number, kx: number, ky: number): Box[] => ps.map(([x, y, r]) => [x + dx * r, y + dy * r, r * kx, r * ky])
-// Fatia de luz que sai de from no ângulo a, com meia abertura w graus.
-const wedge = (from: Pt, a: number, w: number, len: number) => `M${pt(from)}L${pt(add(from, polar(len, a - w)))}L${pt(add(from, polar(len, a + w)))}Z`
-// Faixa comprida de x0 a x1 em torno de y, com altura h no meio, afinando nas pontas; rag deixa as bordas rasgadas.
-const strip = ([x0, x1, y, h]: Box, seed: number, rag = 0.5, n = 12) => {
-  const edge = (k: number) => Array.from({ length: n + 1 }, (_, i): Pt => {
-    const u = i / n
-    return [x0 + (x1 - x0) * u, y + k * (h / 2) * Math.sin(u * Math.PI) ** 0.5 * (1 - rag / 2 + noise(seed + i * 2 + k) * rag)]
-  })
-  return smooth([...edge(-1), ...edge(1).reverse()])
-}
 // Bolotas ao longo de uma faixa (x0, x1, y, altura), uma a cada step px, para as nuvens compridas e macias.
 const along = ([x0, x1, y, h]: Box, step: number, seed: number): Puff[] => {
   const n = Math.max(1, Math.round((x1 - x0) / step))
@@ -83,63 +58,26 @@ const along = ([x0, x1, y, h]: Box, step: number, seed: number): Puff[] => {
     return [x0 + (x1 - x0) * u + (noise(seed + k) - 0.5) * step * 0.6, y + (noise(seed + k * 3) - 0.5) * h * 0.4, h * (0.35 + Math.sin(u * Math.PI) ** 0.6 * 0.4) * (0.8 + noise(seed + k * 7) * 0.4)]
   })
 }
-
 /*
- * Volume de uma nuvem de bolotas com a luz pela esquerda e por cima: o contorno firme do corpo e, por dentro, tudo
- * esfumado, para o volume ler como massa e não como pipoca: a sombra embaixo à direita de cada bolota maior, a luz em
- * cima à esquerda e, se a base for chata (flat: centro, base e largura), a lente que a apara e a escurece.
+ * Cúmulo de base chata: bolotas grandes sentadas na base, mais altas no meio, e em cada uma as menores no arco de cima,
+ * que recortam o contorno em couve-flor. Um banco é a soma de vários, pintados juntos para lerem como uma massa só.
  */
-const volume = (ps: Puff[], seed: number, flat?: [number, number, number]): Volume => {
-  const big = ps.filter(([, , r]) => r > 6)
-  // Só as bolotas grandes (torres, cúmulos de perto) ganham dobra e crista de borda firme: nas miúdas virava pipoca.
-  const huge = ps.map((p, k): [Puff, number] => [p, k]).filter(([[, , r]]) => r > 13)
-  return {
-    body: ps.map((p, k) => bubble(p, 1, 0, 0, seed + k)).join('') + (flat ? lens(flat[0], flat[1], flat[2] * 0.66, ps[0][2] * 0.7) : ''),
-    folds: soft(big, 0.3, 0.38, 0.95, 0.85),
-    lights: soft(big, -0.24, -0.3, 0.85, 0.75),
-    creases: huge.map(([p, k]) => bubble(p, 0.66, 0.3, 0.34, seed + k + 300)).join(''),
-    crests: huge.map(([p, k]) => bubble(p, 0.56, -0.26, -0.3, seed + k + 600)).join(''),
-    belly: flat ? soft(ps.filter(([, y, r]) => y + r > flat[1] - 5), 0.1, 0.3, 1.25, 0.62) : [],
-    base: flat ? lens(flat[0], flat[1], flat[2] * 0.56, ps[0][2] * 0.6) : '',
-  }
-}
-/*
- * Cúmulo de base chata em (x, base), largura w e altura h: colunas de bolotas desiguais, mais altas no meio, onde o ruído
- * ergue torres; a de baixo de cada coluna encosta na base e as de cima vão sendo levadas pelo vento do oeste.
- */
-const heap = ([x, base, w, h]: Box, seed: number) => {
-  const cols = Math.max(3, Math.round((w / h) * 2.6))
-  const step = w / cols
-  return Array.from({ length: cols }, (_, i) => {
-    const u = ((i + 0.5) / cols) * 2 - 1
-    const r = step * (0.6 + noise(seed + i * 3) * 0.22)
-    const top = Math.max(r * 1.6, h * (1 - u * u) ** 0.6 * (0.6 + noise(seed + i) * 0.5))
-    const rows = Math.max(1, Math.round((top - r * 2) / (r * 0.8)) + 1)
-    return Array.from({ length: rows }, (_, k): Puff => [x + (u * w) / 2 + (noise(seed + i * 7 + k) - 0.5) * step * 0.5 + k * r * 0.12, base - r * (1 - k * 0.07) - k * r * 0.8, r * (1 - k * 0.07)])
+const sprout = ([x, y, r]: Puff, seed: number, n: number) => Array.from({ length: n }, (_, k): Puff => {
+  const [dx, dy] = polar(r * (0.55 + noise(seed + k) * 0.35), -165 + (k * 150) / (n - 1) + (noise(seed + k + 50) - 0.5) * 26)
+  return [x + dx, y + dy, r * (0.3 + noise(seed + k + 90) * 0.32)]
+})
+const cumulus = ([x, base, w, h]: Box, seed: number): Puff[] => {
+  const n = Math.max(3, Math.round((w / h) * 1.7))
+  return Array.from({ length: n }, (_, i) => {
+    const u = ((i + 0.5) / n) * 2 - 1
+    const r = h * (0.2 + (1 - u * u) ** 0.7 * 0.24) * (0.6 + noise(seed + i * 3) * 0.7)
+    const c: Puff = [x + (u * w) / 2 + (noise(seed + i * 5) - 0.5) * r * 0.5, base - r * 0.85, r]
+    const lumps = sprout(c, seed + i * 131, 5)
+    // Só as bolotas grandes ganham a segunda leva de brotos: nas miúdas não se veria.
+    return [c, ...lumps, ...(r > 28 ? lumps.flatMap((l, k) => sprout(l, seed + i * 131 + k * 17 + 7, 3)) : [])]
   }).flat()
 }
-const cumuli = (boxes: Box[], seed: number) => boxes.map((b, i) => {
-  const ps = heap(b, i * 41 + seed)
-  return { v: volume(ps, i * 59 + seed, [b[0], b[1], b[2]]), blur: soft(ps.filter((_, k) => k % 2 === 0), 0, 0.3, 1.9, 1.3), foot: soft(ps.filter(([, y, r]) => y + r > b[1] - 8), 0, 0.7, 1.6, 0.8) }
-})
-// Andares de uma torre (x0, x1, y, raio): bolotas lado a lado em cada andar, tortas pelo ruído e mais altas no meio dele.
-const tiers = (list: Box[], seed: number) => list.flatMap(([x0, x1, y, r], j) => {
-  const n = Math.max(1, Math.round((x1 - x0) / (r * 1.15)))
-  return Array.from({ length: n }, (_, k): Puff => {
-    const u = (k + 0.5) / n
-    return [x0 + (x1 - x0) * u + (noise(seed + j * 13 + k) - 0.5) * r * 0.5, y + (noise(seed + j * 17 + k) - 0.5) * r * 0.5 - Math.sin(u * Math.PI) * r * 0.35, r * (0.84 + noise(seed + j * 19 + k) * 0.34)]
-  })
-})
-// Couve-flor das torres: bolotas menores no arco de cima de cada bolota acima de below, que recortam o contorno.
-const crown = (core: Puff[], seed: number, below: number) => volume([...core, ...core.filter(([, y]) => y < below).flatMap(([x, y, r], i) => Array.from({ length: 4 }, (_, k): Puff => {
-  const [dx, dy] = polar(r * 0.82, -168 + 50 * k + (noise(seed + i * 13 + k) - 0.5) * 24)
-  return [x + dx, y + dy, r * (0.28 + noise(seed + i * 13 + k * 3) * 0.16)]
-}))], seed)
-
-// Degradês radiais das elipses esfumadas, por nome: cheio no meio, apagando para fora.
-const SOFT_FILLS = (s: Season): [string, string][] => [
-  ['lit', LIT[s]], ['mid', MIDTONE[s]], ['shade', SHADE[s]], ['base', BASE[s]], ['haze', HORIZON[s]], ['gold', '#FFD27A'], ['belly', '#5A6578'], ['rim', '#DDE3EA'], ['snow', '#4E5868'],
-]
+const bank = (boxes: Box[], seed: number) => boxes.flatMap((b, i) => cumulus(b, seed + i * 41))
 
 function SkyDefs({ s }: { s: Season }) {
   const def = useDef()
@@ -147,8 +85,8 @@ function SkyDefs({ s }: { s: Season }) {
     <defs>
       <linearGradient id={def.id('fl-sky-dome')} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={HZ}>
         <stop offset="0" stopColor={TOP[s]} />
-        <stop offset=".4" stopColor={MID[s]} />
-        <stop offset=".78" stopColor={LOW[s]} />
+        <stop offset=".42" stopColor={MID[s]} />
+        <stop offset=".8" stopColor={LOW[s]} />
         <stop offset="1" stopColor={HORIZON[s]} />
       </linearGradient>
       <radialGradient id={def.id('fl-sky-deep')} gradientUnits="userSpaceOnUse" cx="1250" cy="-80" r="820">
@@ -160,95 +98,22 @@ function SkyDefs({ s }: { s: Season }) {
         <stop offset=".4" stopColor={GLOW[s]} stopOpacity={GLOW_A[s] * 0.4} />
         <stop offset="1" stopColor={GLOW[s]} stopOpacity="0" />
       </radialGradient>
-      {/* Outono: o ouro do sol baixo deitado no horizonte, mais forte do lado dele. */}
-      <radialGradient id={def.id('fl-sky-blush')} gradientUnits="userSpaceOnUse" cx="-60" cy="270" r="1100" gradientTransform="translate(-60 270) scale(1 .3) translate(60 -270)">
-        <stop offset="0" stopColor="#FFC670" stopOpacity=".85" />
-        <stop offset=".5" stopColor="#F6B07A" stopOpacity=".4" />
-        <stop offset="1" stopColor="#F0A07A" stopOpacity="0" />
-      </radialGradient>
-      <linearGradient id={def.id('fl-sky-haze')} gradientUnits="userSpaceOnUse" x1="0" y1="130" x2="0" y2="380">
+      <linearGradient id={def.id('fl-sky-haze')} gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="380">
         <stop offset="0" stopColor={HORIZON[s]} stopOpacity="0" />
-        <stop offset=".6" stopColor={HORIZON[s]} stopOpacity=".45" />
-        <stop offset="1" stopColor={HORIZON[s]} stopOpacity=".9" />
-      </linearGradient>
-      <radialGradient id={def.id('fl-sky-ray')} gradientUnits="userSpaceOnUse" cx={SUN[s][0]} cy={SUN[s][1]} r="900">
-        <stop offset="0" stopColor={GLOW[s]} stopOpacity=".16" />
-        <stop offset=".4" stopColor={GLOW[s]} stopOpacity=".07" />
-        <stop offset="1" stopColor={GLOW[s]} stopOpacity="0" />
-      </radialGradient>
-      {/* Nuvens: o corpo aceso em cima à esquerda e sombreado embaixo à direita, a luz que apaga, a base escura. */}
-      <linearGradient id={def.id('fl-sky-cloud')} x1=".15" y1="0" x2=".85" y2="1">
-        <stop offset="0" stopColor={LIT[s]} />
-        <stop offset=".45" stopColor={MIDTONE[s]} />
-        <stop offset="1" stopColor={SHADE[s]} />
-      </linearGradient>
-      <linearGradient id={def.id('fl-sky-base')} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor={BASE[s]} stopOpacity="0" />
-        <stop offset="1" stopColor={BASE[s]} stopOpacity=".65" />
-      </linearGradient>
-      {/* Capuz e lentes: lisos, apagando nas pontas. */}
-      <linearGradient id={def.id('fl-sky-cap')} x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor={LIT[s]} stopOpacity="0" />
-        <stop offset=".5" stopColor={LIT[s]} stopOpacity=".85" />
-        <stop offset="1" stopColor={LIT[s]} stopOpacity="0" />
-      </linearGradient>
-      <linearGradient id={def.id('fl-sky-lens')} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor={LIT[s]} />
-        <stop offset=".5" stopColor={MIDTONE[s]} />
-        <stop offset="1" stopColor={SHADE[s]} />
-      </linearGradient>
-      {/* Fibras de cirro: cheias na cabeça (esquerda), apagando para a cauda. */}
-      <linearGradient id={def.id('fl-sky-fiber')} x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor={LIT[s]} />
-        <stop offset=".45" stopColor={LIT[s]} stopOpacity=".55" />
-        <stop offset="1" stopColor={LIT[s]} stopOpacity="0" />
-      </linearGradient>
-      <linearGradient id={def.id('fl-sky-shower')} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#5E7498" stopOpacity=".55" />
-        <stop offset="1" stopColor="#5E7498" stopOpacity="0" />
-      </linearGradient>
-      {/* Muralha do föhn: o topo aceso, o corpo creme e o pé que se desfaz no ar que desce. */}
-      <linearGradient id={def.id('fl-sky-wall')} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor={LIT[s]} />
-        <stop offset=".35" stopColor={MIDTONE[s]} />
-        <stop offset=".8" stopColor={SHADE[s]} stopOpacity=".85" />
-        <stop offset="1" stopColor={SHADE[s]} stopOpacity=".3" />
-      </linearGradient>
-      {/* Rolo do teto de inverno: a borda de trás some no claro, a barriga escurece embaixo. */}
-      <linearGradient id={def.id('fl-sky-roll')} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#B4BCC8" stopOpacity="0" />
-        <stop offset=".35" stopColor="#98A2B0" stopOpacity=".7" />
-        <stop offset=".7" stopColor="#6C778A" stopOpacity=".8" />
-        <stop offset="1" stopColor="#5E697C" stopOpacity=".15" />
+        <stop offset="1" stopColor={HORIZON[s]} stopOpacity=".6" />
       </linearGradient>
       <linearGradient id={def.id('fl-sky-streak')} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#E8ECF2" stopOpacity=".3" />
         <stop offset="1" stopColor="#E8ECF2" stopOpacity="0" />
       </linearGradient>
-      {SOFT_FILLS(s).map(([name, color]) => (
+      {([['lit', LIT[s]], ['mid', MIDTONE[s]], ['base', BASE[s]], ['dark', '#3E4A5E']] as const).map(([name, color]) => (
         <radialGradient key={name} id={def.id(`fl-sky-soft-${name}`)}>
           <stop offset="0" stopColor={color} />
-          <stop offset=".5" stopColor={color} stopOpacity=".75" />
+          <stop offset=".5" stopColor={color} stopOpacity=".85" />
           <stop offset="1" stopColor={color} stopOpacity="0" />
         </radialGradient>
       ))}
     </defs>
-  )
-}
-
-// Pinta um volume: corpo em degradê, sombras das dobras, luz das cristas e, se tiver, a base escura.
-function Mass({ v, s }: { v: Volume; s: Season }) {
-  const def = useDef()
-  return (
-    <g>
-      <path d={v.body} fill={def.url('fl-sky-cloud')} />
-      <path d={v.creases} fill={SHADE[s]} opacity={0.3} />
-      <Soft items={v.folds} fill="shade" opacity={0.7} />
-      <path d={v.crests} fill={LIT[s]} opacity={0.5} />
-      <Soft items={v.lights} fill="lit" opacity={0.9} />
-      <Soft items={v.belly} fill="base" opacity={0.75} />
-      {v.base && <path d={v.base} fill={def.url('fl-sky-base')} />}
-    </g>
   )
 }
 
@@ -264,79 +129,54 @@ function Soft({ items, fill, opacity, rot }: { items: Box[]; fill: string; opaci
   )
 }
 
-function Drift({ dx, dur, lag = 0, children }: { dx: number; dur: number; lag?: number; children: ReactNode }) {
-  return <g className="fl-sky-drift" style={vars({ '--drift': `${dx}px`, '--dur': `${dur}s`, animationDelay: `${-lag}s` })}>{children}</g>
-}
-
-// Raios do sol no céu: cada um em três larguras empilhadas, a mais estreita no meio, para a borda sair macia.
-const rays = (s: Season, list: [number, number][]) => [1, 0.6, 0.28].map((f) => list.map(([a, w]) => wedge(SUN[s], a, w * f, 1000)).join(''))
-function Rays({ paths }: { paths: string[] }) {
-  const def = useDef()
+// Nuvem em demãos: a sombra que sobra embaixo de cada bolota, o corpo, a barriga sombreada (só nas bolotas grandes: nas
+// miúdas virava pipoca) e a luz em cima à esquerda.
+function Cloud({ ps, opacity }: { ps: Puff[]; opacity?: number }) {
   return (
-    <g className="place-day">
-      <g className="fl-sky-breathe" style={vars({ '--dur': '14s', '--low': 0.45 })}>
-        {paths.map((d, k) => <path key={k} d={d} fill={def.url('fl-sky-ray')} />)}
-      </g>
+    <g opacity={opacity}>
+      <Soft items={soft(ps, 0.1, 0.42, 1.24, 1)} fill="base" />
+      <Soft items={soft(ps, 0, 0, 1.22, 1.1)} fill="mid" />
+      <Soft items={soft(ps.filter(([, , r]) => r > 18), 0.16, 0.5, 0.95, 0.5)} fill="base" opacity={0.42} />
+      <Soft items={soft(ps, -0.14, -0.2, 0.94, 0.82)} fill="lit" />
     </g>
   )
+}
+
+function Drift({ dx, dur, lag = 0, children }: { dx: number; dur: number; lag?: number; children: ReactNode }) {
+  return <g className="fl-sky-drift" style={vars({ '--drift': `${dx}px`, '--dur': `${dur}s`, animationDelay: `${-lag}s` })}>{children}</g>
 }
 
 /* ----------------------------------------------------------- Primavera ----------------------------------------------------------- */
 
 // Véu de cirrostrato: fibras de gelo esfumadas, deitadas e um pouco tortas pelo vento do alto, mais densas do lado do sol.
-const VEIL_FIBERS = Array.from({ length: 44 }, (_, k): Box => {
+const VEIL_FIBERS = Array.from({ length: 36 }, (_, k): Box => {
   const y = 4 + noise(k + 1300) * 130
   const near = 1 - y / HZ
   return [-40 + noise(k + 1301) ** 1.4 * 1300, y, (60 + noise(k + 1302) * 200) * near, (3 + noise(k + 1303) * 6) * near]
 })
-// Halo de 22°: o anel que os cristais do véu acendem em volta do sol, vermelho por dentro e azulado por fora; com o sol
-// fora do quadro, só um arco dele cruza o canto de cima à esquerda.
-const HALO_R = 330
-const HALO_RINGS: [number, string, number, number][] = [[-5, '#F2B8A0', 5, 0.16], [0, '#FFF8E8', 7, 0.24], [7, '#D6E4F6', 9, 0.14], [18, '#FFFFFF', 26, 0.06]]
-/*
- * Cúmulos de bom tempo (x, base, largura, altura): as bases alinham no nível de condensação, que em perspectiva desce
- * para o horizonte; perto (no alto da tela) grandes, longe miúdos e achatados rente às cristas. Os três primeiros derivam.
- */
-const SPRING_BOXES: Box[] = [
-  [170, 124, 250, 78], [1100, 104, 210, 66], [470, 66, 150, 44],
-  [50, 178, 110, 30], [300, 188, 90, 22], [1010, 154, 100, 28], [1220, 164, 90, 22], [410, 200, 60, 13], [940, 60, 110, 32],
-]
-const SPRING_CUMULI = cumuli(SPRING_BOXES, 1411)
 // Estratos altos e ralos em mechas ("algodão desfiado"), com as caudas que o vento do alto penteia para leste.
-const WISPS: Box[] = [[560, 860, 30, 14], [-20, 240, 44, 13], [300, 520, 22, 10], [900, 1140, 116, 9]]
+const WISPS: Box[] = [[560, 860, 30, 14], [300, 520, 22, 10], [900, 1140, 96, 9]]
 const WISP_PUFFS = WISPS.flatMap((b, i) => along(b, 9 + b[3] * 0.4, i * 31 + 1500))
 const WISP_TAILS = WISPS.flatMap(([, x1, y, h], i) => Array.from({ length: 6 }, (_, k): Box => {
   const len = h * (1.6 + noise(i * 17 + k + 1550) * 2.4)
   return [x1 + len * (0.1 + k * 0.42), y - k * h * 0.07 + (noise(i * 19 + k + 1560) - 0.5) * h * 0.5, len, h * (0.2 - k * 0.026)]
 }))
+// Cúmulos (x, base, largura, altura): um maior à direita do Gitschen, outro sobre o vale, e um miúdo ao longe.
+const SPRING_NEAR = bank([[1090, 150, 290, 92], [1010, 162, 150, 50]], 1411)
+const SPRING_FAR = bank([[170, 170, 300, 84], [520, 176, 110, 28]], 1470)
 
 function Spring() {
   return (
     <g>
-      <Soft items={[[240, 50, 620, 90], [900, 30, 520, 60]]} fill="lit" opacity={0.3} />
-      <Soft items={VEIL_FIBERS} fill="lit" opacity={0.32} rot={4} />
-      <g fill="none">
-        {HALO_RINGS.map(([dr, color, width, opacity], k) => <circle key={k} cx={SUN[0][0]} cy={SUN[0][1]} r={HALO_R + dr} stroke={color} strokeWidth={width} opacity={opacity} />)}
-      </g>
+      <Soft items={[[240, 50, 620, 90], [900, 30, 520, 60]]} fill="lit" opacity={0.22} />
+      <Soft items={VEIL_FIBERS} fill="lit" opacity={0.16} rot={4} />
       <Drift dx={36} dur={58}>
-        <Soft items={WISP_TAILS} fill="lit" opacity={0.4} rot={-3} />
-        <Soft items={soft(WISP_PUFFS, 0.2, 0.5, 2.6, 1)} fill="shade" opacity={0.16} />
-        <Soft items={soft(WISP_PUFFS, 0, 0, 2.6, 1.1)} fill="lit" opacity={0.5} />
+        <Soft items={WISP_TAILS} fill="lit" opacity={0.36} rot={-3} />
+        <Soft items={soft(WISP_PUFFS, 0, 0, 2.6, 1.1)} fill="lit" opacity={0.32} />
       </Drift>
-      {SPRING_CUMULI.slice(3).map(({ v, blur }, k) => (
-        <g key={k}>
-          <Soft items={blur} fill="lit" opacity={0.45} />
-          <Mass v={v} s={0} />
-        </g>
-      ))}
+      <Cloud ps={SPRING_FAR} opacity={0.92} />
       <Drift dx={30} dur={66}>
-        {SPRING_CUMULI.slice(0, 3).map(({ v, blur, foot }, k) => (
-          <g key={k}>
-            <Soft items={blur} fill="lit" opacity={0.45} />
-            <Mass v={v} s={0} />
-            <Soft items={foot} fill="mid" opacity={0.7} />
-          </g>
-        ))}
+        <Cloud ps={SPRING_NEAR} />
       </Drift>
     </g>
   )
@@ -345,57 +185,21 @@ function Spring() {
 /* ------------------------------------------------------------- Verão ------------------------------------------------------------- */
 
 /*
- * Cúmulo congesto das tardes de verão, que sobe por trás das cristas do Urirotstock, à direita, e se debruça com o vento
- * do alto. Andares (x0, x1, y, raio) de baixo (a base fica escondida atrás das cristas) para cima; e uma torre mais nova,
- * menor e mais longe, no vale do Reuss, à esquerda.
+ * Cúmulo congesto das tardes de verão, que sobe por trás das cristas do Urirotstock, à direita: andares de cúmulo cada vez
+ * mais estreitos, com a base escondida atrás das cristas; outra torre, mais nova e mais longe, no vale do Reuss, à
+ * esquerda; e um cúmulo de bom tempo solto no azul.
  */
-const TOWER = crown(tiers([[950, 1310, 216, 40], [984, 1296, 180, 40], [1026, 1284, 144, 38], [1062, 1264, 110, 34], [1094, 1238, 80, 29], [1118, 1214, 54, 23]], 2400), 2400, 130)
-// O topo que ainda cresce incha devagar (CSS), preso pelo pé.
-const TOWER_TOP = crown(tiers([[1128, 1206, 40, 19], [1144, 1192, 24, 14]], 2440), 2440, 100)
-const VALLEY_TOWER = crown(tiers([[-50, 150, 216, 27], [-36, 128, 190, 25], [-20, 106, 166, 21], [-4, 88, 146, 16]], 2500), 2500, 170)
-// O capuz (pileus): um arco liso por cima do topo que ainda empurra.
-const PILEUS = 'M1106 20Q1168 -22 1230 20Q1168 -4 1106 20Z'
-// Sombra larga no flanco direito das torres, longe da luz.
-const FLANKS: Box[] = [[1262, 190, 70, 64], [1236, 124, 44, 46], [1210, 70, 26, 30], [120, 196, 30, 36], [96, 150, 18, 22]]
-/*
- * Pancada da tarde: a cortina de chuva que o congesto despeja, torta pelo vento (o arco-íris que ela acende fica na camada
- * do clima, na frente das montanhas).
- */
-const SHOWER = Array.from({ length: 30 }, (_, k) => {
-  const len = 60 + noise(k + 2631) * 70
-  return `M${num(1020 + noise(k + 2630) * 220)} ${num(214 + noise(k + 2632) * 10)}q${num(-2)} ${num(len * 0.5)} ${num(-len * 0.24)} ${num(len)}`
-}).join('')
-// Cúmulos de bom tempo: os três primeiros, de perto, derivam; os miúdos alinham as bases rente às serras do fundo.
-const SUMMER_BOXES: Box[] = [
-  [330, 104, 190, 62], [640, 56, 130, 40], [900, 124, 100, 32],
-  [250, 178, 84, 26], [440, 206, 70, 16], [540, 216, 56, 12], [330, 200, 56, 14], [1010, 44, 90, 28],
-]
-const SUMMER_CUMULI = cumuli(SUMMER_BOXES, 2711)
-// Fiapos (fractus) que se soltam das bases dos cúmulos de perto.
-const FRACTUS = ([[226, 102, 30, 5], [438, 101, 24, 4], [570, 54, 22, 3], [712, 55, 18, 3]] as Box[]).map(([x, y, w, h], i) => strip([x - w / 2, x + w / 2, y, h], i * 23 + 2801, 0.8, 6)).join('')
-// Rastro velho de avião: a faixa que um jato deixou há meia hora, já larga e desfeita em nós pelo vento.
-const TRAIL = Array.from({ length: 40 }, (_, k): Box => [200 + k * 12, 40 - k * 0.66 + Math.sin(k * 0.9) * 1.2 + (noise(k + 3600) - 0.5) * 1.6, 16 + noise(k + 3601) * 8, 2.4 + Math.abs(Math.sin(k * 0.5)) * 2])
+const TOWER = bank([[1100, 250, 420, 150], [1104, 176, 300, 120], [1112, 104, 200, 90], [1118, 50, 120, 56]], 2400)
+const VALLEY_TOWER = bank([[260, 236, 320, 96], [250, 176, 200, 74], [244, 128, 120, 46]], 2500)
+const SUMMER_FAIR = bank([[560, 84, 190, 54], [560, 196, 90, 22]], 2711)
 
 function Summer() {
-  const def = useDef()
   return (
     <g>
-      <Soft items={TRAIL} fill="lit" opacity={0.3} rot={-3} />
-      <Mass v={VALLEY_TOWER} s={1} />
-      <g className="fl-sky-breathe" style={vars({ '--dur': '9s', '--low': 0.5 })}>
-        <Soft items={[[1120, 262, 130, 56], [1080, 300, 100, 40]]} fill="shade" opacity={0.55} rot={12} />
-        <path d={SHOWER} fill="none" stroke={def.url('fl-sky-shower')} strokeWidth={1.2} strokeLinecap="round" />
-      </g>
-      <path d={PILEUS} fill={def.url('fl-sky-cap')} />
-      <Mass v={TOWER} s={1} />
-      <g className="fl-sky-swell" style={vars({ transformOrigin: '1168px 60px' })}>
-        <Mass v={TOWER_TOP} s={1} />
-      </g>
-      <Soft items={FLANKS} fill="shade" opacity={0.5} />
-      {SUMMER_CUMULI.slice(3).map(({ v }, k) => <Mass key={k} v={v} s={1} />)}
+      <Cloud ps={VALLEY_TOWER} opacity={0.94} />
+      <Cloud ps={TOWER} />
       <Drift dx={34} dur={64}>
-        {SUMMER_CUMULI.slice(0, 3).map(({ v }, k) => <Mass key={k} v={v} s={1} />)}
-        <path d={FRACTUS} fill={MIDTONE[1]} opacity={0.6} />
+        <Cloud ps={SUMMER_FAIR} />
       </Drift>
     </g>
   )
@@ -403,72 +207,25 @@ function Summer() {
 
 /* ------------------------------------------------------------- Outono ------------------------------------------------------------- */
 
-// Cirros em rabo de galo (cabeça, comprimento, queda da cauda): as fibras nascem juntas na cabeça, a oeste, e a cauda de
-// cristais que caem fica para trás e para baixo, abrindo em leque.
-const CIRRI: [Pt, number, number][] = [[[60, 26], 300, 14], [[380, 12], 320, 10], [[900, 22], 280, 12], [[220, 74], 200, 16], [[1060, 60], 190, 9]]
-const CIRRUS = CIRRI.map(([[x, y], len, sag], i) => ({
-  fibers: Array.from({ length: 10 }, (_, k) => {
-    const reach = len * (0.5 + noise(i * 41 + k + 3300) * 0.5)
-    const [x0, y0] = [x + noise(i * 43 + k + 3310) * len * 0.35, y + (k - 4.5) * 1.5 + noise(i * 47 + k + 3320) * 3]
-    return `M${num(x0)} ${num(y0)}Q${num(x0 + reach * 0.5)} ${num(y0 - sag * 0.3 + (k - 4.5) * 1.2)} ${num(x0 + reach)} ${num(y0 + sag + (k - 4.5) * 2.6)}`
-  }).join(''),
-  wisps: [0.1, 0.35, 0.6].map((u, k): Box => [x + len * u, y + sag * u * u, len * (0.12 + k * 0.07), 3.4 + k * 2.2]),
+// Cirros (cabeça, comprimento, queda da cauda): fiapos esfumados que nascem juntos na cabeça, a oeste, e se alongam e
+// caem para leste, cada vez mais ralos.
+const CIRRUS = ([[[470, 30], 330, 12], [[880, 56], 280, 10], [[1030, 16], 230, 8]] as [Pt, number, number][]).flatMap(([[x, y], len, sag], i) => Array.from({ length: 9 }, (_, k): Box => {
+  const u = noise(i * 41 + k + 3300)
+  return [x + len * u, y + sag * u * u + (noise(i * 43 + k + 3310) - 0.5) * 14, len * (0.14 + u * 0.22), 2 + noise(i * 47 + k + 3320) * 3.4]
 }))
-/*
- * Föhn: a onda do vento fica presa à montanha, então as lentes (altocúmulos lenticulares) não andam, só respiram. Cada
- * prato (x, y, rx, ry) é uma lente lisa, acesa por cima e de barriga malva, com as pontas que se desfazem no ar; empilhados
- * sobre o Gitschen com uma fresta de céu entre eles, e os "peixes do föhn" soltos, longe do cume.
- */
-const almond = ([x, y, rx, ry]: Box) =>
-  `M${num(x - rx)} ${num(y)}C${num(x - rx * 0.6)} ${num(y - ry)} ${num(x + rx * 0.5)} ${num(y - ry * 1.1)} ${num(x + rx)} ${num(y)}C${num(x + rx * 0.6)} ${num(y + ry * 0.5)} ${num(x - rx * 0.6)} ${num(y + ry * 0.5)} ${num(x - rx)} ${num(y)}Z`
-const LENSES: Box[] = [
-  [PEAK[0] + 44, 46, 170, 13], [PEAK[0] + 36, 30, 130, 10], [PEAK[0] + 30, 17, 94, 8], [PEAK[0] + 26, 7, 56, 5],
-  [300, 70, 120, 8], [430, 42, 60, 5], [1150, 74, 96, 7], [1020, 32, 70, 5],
-]
-// Farrapos do rotor: pedaços rasgados que correm embaixo das lentes, na turbulência.
-const ROTOR = Array.from({ length: 6 }, (_, i): Box => [PEAK[0] - 120 + i * 60 + noise(i + 330) * 30, 96 + noise(i + 331) * 20, 20 + noise(i + 332) * 22, 5 + noise(i + 333) * 4])
-/*
- * Muralha do föhn: o banco de nuvem que o vento do sul empurra por cima das cristas do vale do Reuss. Um banco liso e
- * comprido deitado nelas, de topo penteado em ondas baixas e aceso pelo sol; o pé fica atrás das cristas (os fiapos que
- * descem o lado de cá estão no clima).
- */
-const WALL: Box[] = [[-160, 520, 204, 96], [-140, 360, 186, 60], [120, 470, 212, 50]]
-const WALL_PATHS = WALL.map((b, i) => strip(b, i * 23 + 3403, 0.35, 18))
-const WALL_CREST = WALL.flatMap(([x0, x1, y, h], i) => along([x0 + 40, x1 - 60, y - h * 0.36, h * 0.5], 30, i * 37 + 3450))
-const AUTUMN_RAYS = rays(2, [[-34, 3], [-22, 2], [-9, 3.6], [4, 2.2], [15, 3]])
+// O banco grande de cúmulos sobre o vale do Reuss, à esquerda, com a base atrás das serras, e os miúdos rente às cristas.
+const AUTUMN_BANK = bank([[60, 150, 330, 130], [250, 196, 460, 170], [470, 214, 240, 70]], 3100)
+const AUTUMN_FAR = bank([[1050, 132, 170, 44], [1220, 166, 200, 58], [590, 150, 90, 22]], 3200)
 
 function Autumn() {
-  const def = useDef()
   return (
     <g>
-      <Rays paths={AUTUMN_RAYS} />
       <Drift dx={30} dur={48}>
-        {CIRRUS.map(({ fibers, wisps }, k) => (
-          <g key={k}>
-            <Soft items={wisps} fill="lit" opacity={0.35} rot={3} />
-            <g fill="none" stroke={def.url('fl-sky-fiber')} strokeLinecap="round">
-              <path d={fibers} strokeWidth={3.4} opacity={0.22} />
-              <path d={fibers} strokeWidth={1} opacity={0.4} />
-            </g>
-          </g>
-        ))}
+        <Soft items={CIRRUS} fill="lit" opacity={0.42} rot={3} />
       </Drift>
-      <g className="fl-sky-breathe" style={vars({ '--dur': '9s', '--low': 0.8 })}>
-        <Soft items={LENSES.map(([x, y, rx, ry]) => [x, y - ry * 0.2, rx * 1.2, ry * 1.7])} fill="lit" opacity={0.4} />
-        {LENSES.map((b, k) => <path key={k} d={almond(b)} fill={def.url('fl-sky-lens')} opacity={0.92} />)}
-        <Soft items={LENSES.map(([x, y, rx, ry]) => [x + rx * 0.1, y + ry * 0.2, rx * 0.8, ry * 0.5])} fill="shade" opacity={0.5} />
-        <Soft items={LENSES.map(([x, y, rx, ry]) => [x - rx * 0.12, y - ry * 0.5, rx * 0.74, ry * 0.5])} fill="lit" />
-        <Soft items={LENSES.flatMap(([x, y, rx, ry]): Box[] => [[x - rx, y, rx * 0.3, ry * 0.7], [x + rx, y, rx * 0.34, ry * 0.7]])} fill="mid" opacity={0.8} />
-      </g>
-      <Drift dx={60} dur={11}>
-        <Soft items={ROTOR} fill="mid" opacity={0.7} />
-      </Drift>
-      <Soft items={soft(WALL_CREST, 0, 0.2, 2.4, 1.5)} fill="mid" opacity={0.6} />
-      {WALL_PATHS.map((d, k) => <path key={k} d={d} fill={def.url('fl-sky-wall')} />)}
-      <Drift dx={16} dur={22}>
-        <Soft items={soft(WALL_CREST, 0.2, 0.5, 1.7, 0.7)} fill="shade" opacity={0.35} />
-        <Soft items={soft(WALL_CREST, 0, 0, 1.7, 0.8)} fill="mid" opacity={0.9} />
-        <Soft items={soft(WALL_CREST, -0.2, -0.3, 1.2, 0.45)} fill="lit" />
+      <Cloud ps={AUTUMN_FAR} opacity={0.92} />
+      <Drift dx={22} dur={70}>
+        <Cloud ps={AUTUMN_BANK} />
       </Drift>
     </g>
   )
@@ -476,39 +233,18 @@ function Autumn() {
 
 /* ------------------------------------------------------------- Inverno ------------------------------------------------------------- */
 
+// Teto fechado: massas largas e esfumadas, escuras e claras, grandes no alto (perto) e finas rente às serras (longe),
+// que dão ao cinza a espessura desigual de um estrato de neve sem riscá-lo em fileiras.
+const MASSES = Array.from({ length: 30 }, (_, k): Box => {
+  const y = 6 + noise(k + 4801) ** 1.4 * 250
+  const near = 1.15 - y / HZ
+  return [noise(k + 4800) * W, y, (150 + noise(k + 4802) * 230) * near, (22 + noise(k + 4803) * 36) * near]
+})
 /*
- * Teto de estratocúmulos visto de baixo: rolos compridos e rasgados em fileiras que convergem para o horizonte, grossos no
- * alto (perto) e finos rente às serras (longe). De baixo se vê a barriga deles, escura, e entre um e outro a claridade que
- * passa. Os de longe vão primeiro: a barriga dos de perto pende por cima deles. Das barrigas maiores pendem as bolsas mais
- * escuras, carregadas de neve; em volta do clarão do sol os rolos afinam.
+ * Faixas de nuvem de neve, mais escuras e baixas que o teto, encostadas nas serras. Delas descem as cortinas de neve,
+ * tortas pelo vento, que vão rareando até sumir.
  */
-const ROLLS = (() => {
-  const rolls: string[] = []
-  const sacks: Box[] = []
-  const rims: Box[] = []
-  for (let j = 21; j >= -1; j--) {
-    const d = 1 + j * 0.2
-    const y = HZ + 6 - 300 / d
-    const len = 230 / d
-    const h = 58 / d
-    for (let x = -len * 0.6 + noise(j * 3.7 + 4000) * len * 0.4; x < W + len * 0.4; x += len * (0.5 + noise(j * 37 + x) * 0.4)) {
-      const l = len * (0.7 + noise(j * 17 + x) * 0.6)
-      const cy = y + (noise(j * 23 + x) - 0.5) * h * 1.2
-      const t = h * (0.8 + noise(j * 19 + x) * 0.5) * Math.min(1, 0.45 + Math.hypot(x + l / 2 - SUN[3][0], (cy - SUN[3][1]) * 3) / 260)
-      rolls.push(strip([x, x + l, cy, t], j * 97 + Math.round(x), 0.55, 10))
-      if (noise(j * 29 + x) < 0.55) rims.push([x + l * 0.45, cy - t * 0.38, l * 0.28, t * 0.14])
-      if (j < 9 && noise(j * 31 + x) < 0.5) sacks.push([x + l * (0.3 + noise(j * 41 + x) * 0.4), cy + t * 0.3, l * 0.16, t * 0.3])
-    }
-  }
-  return { rolls, sacks, rims }
-})()
-// Massas largas e esfumadas, claras e escuras, por cima dos rolos: fundem as fileiras num teto só, de espessura desigual.
-const MASSES = Array.from({ length: 16 }, (_, k): Box => [noise(k + 4800) * W, 10 + noise(k + 4801) ** 1.5 * 230, 170 + noise(k + 4802) * 190, 28 + noise(k + 4803) * 40])
-/*
- * Faixas de nuvem de neve, mais escuras e baixas que o teto, de barriga rasgada, encostadas nas serras. Delas descem as
- * cortinas de neve, tortas pelo vento, que vão rareando até sumir.
- */
-const SNOW_BANDS: Box[] = [[-80, 380, 150, 34], [800, 1340, 126, 30], [360, 700, 104, 20]]
+const SNOW_BANDS: Box[] = [[-80, 380, 150, 40], [800, 1340, 126, 36]]
 const SNOW_PUFFS = SNOW_BANDS.flatMap((b, i) => along(b, 22, i * 71 + 4200))
 const CURTAINS = SNOW_BANDS.flatMap(([x0, x1, y, h], i) => Array.from({ length: 3 }, (_, k) => ({
   x: x0 + (x1 - x0) * (0.12 + k * 0.3) + (noise(i * 7 + k + 4410) - 0.5) * 40, w: (x1 - x0) * (0.14 + noise(i * 5 + k + 4400) * 0.12), top: y + h * 0.2, drop: 250 - y,
@@ -523,24 +259,17 @@ function Winter() {
   const def = useDef()
   return (
     <g>
-      {ROLLS.rolls.map((d, k) => <path key={k} d={d} fill={def.url('fl-sky-roll')} />)}
-      <Soft items={ROLLS.sacks} fill="belly" opacity={0.4} />
-      <Soft items={ROLLS.rims} fill="rim" opacity={0.4} />
-      <Soft items={MASSES.filter((_, k) => k % 2 === 0)} fill="belly" opacity={0.4} />
-      <Soft items={MASSES.filter((_, k) => k % 2)} fill="rim" opacity={0.22} />
-      {/* O sol atrás do teto: o clarão leitoso e o disco pálido, que mal fura o véu. */}
-      <rect width={W} height={H} fill={def.url('fl-sky-glow')} opacity={0.7} />
-      <circle cx={SUN[3][0]} cy={SUN[3][1]} r="26" fill={def.url('fl-sky-soft-rim')} />
-      <circle cx={SUN[3][0]} cy={SUN[3][1]} r="8" fill="#FFFDF4" opacity={0.7} />
-      <Soft items={[[SUN[3][0] - 10, SUN[3][1] + 3, 60, 8], [SUN[3][0] + 34, SUN[3][1] - 5, 44, 6]]} fill="rim" opacity={0.6} />
+      <Soft items={MASSES.filter((_, k) => k % 3)} fill="dark" opacity={0.42} />
+      <Soft items={MASSES.filter((_, k) => k % 3 === 0)} fill="lit" opacity={0.3} />
+      {/* O sol atrás do teto: só o clarão leitoso, sem disco. */}
+      <rect width={W} height={H} fill={def.url('fl-sky-glow')} />
       <Drift dx={-26} dur={60}>
         <g className="fl-sky-breathe" style={vars({ '--dur': '11s', '--low': 0.55 })}>
-          <Soft items={CURTAIN_VEILS} fill="snow" opacity={0.3} rot={10} />
-          <path d={CURTAIN_STREAKS} fill="none" stroke={def.url('fl-sky-streak')} strokeWidth={2.4} strokeLinecap="round" opacity={0.5} />
+          <Soft items={CURTAIN_VEILS} fill="dark" opacity={0.26} rot={10} />
+          <path d={CURTAIN_STREAKS} fill="none" stroke={def.url('fl-sky-streak')} strokeWidth={2.4} strokeLinecap="round" opacity={0.4} />
         </g>
-        <Soft items={soft(SNOW_PUFFS, 0, 0, 2.2, 1.2)} fill="snow" opacity={0.5} />
-        <Soft items={soft(SNOW_PUFFS, 0.1, 0.4, 1.5, 0.6)} fill="belly" opacity={0.5} />
-        <Soft items={soft(SNOW_PUFFS, -0.2, -0.5, 1.4, 0.5)} fill="rim" opacity={0.3} />
+        <Soft items={soft(SNOW_PUFFS, 0, 0, 2.2, 1.2)} fill="base" opacity={0.6} />
+        <Soft items={soft(SNOW_PUFFS, 0.1, 0.4, 1.7, 0.9)} fill="dark" opacity={0.3} />
       </Drift>
     </g>
   )
@@ -782,13 +511,12 @@ export function Sky({ s }: { s: Season }) {
       <rect width={W} height={H} fill={def.url('fl-sky-dome')} />
       <rect width={W} height={H} fill={def.url('fl-sky-deep')} />
       {s !== 3 && <rect width={W} height={H} fill={def.url('fl-sky-glow')} />}
-      {s === 2 && <rect width={W} height={H} fill={def.url('fl-sky-blush')} />}
       {s === 0 && <Spring />}
       {s === 1 && <Summer />}
       {s === 2 && <Autumn />}
       {s === 3 && <Winter />}
-      {/* Bruma de distância por cima das nuvens baixas, rente às serras. */}
-      <rect y="130" width={W} height="250" fill={def.url('fl-sky-haze')} opacity={s === 1 ? 0.6 : 0.85} />
+      {/* Perspectiva aérea rente às serras do fundo do vale. */}
+      <rect y="200" width={W} height="180" fill={def.url('fl-sky-haze')} />
       <Birds s={s} />
     </g>
   )
