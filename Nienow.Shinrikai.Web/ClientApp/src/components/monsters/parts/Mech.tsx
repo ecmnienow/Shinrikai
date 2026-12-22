@@ -568,7 +568,8 @@ export function pieceKit(pieces: Piece[], { steps, pile, Mark, burst }: { steps:
           const style = { transformOrigin: `${num(cx)}px ${num(cy)}px`, '--dx': `${num((noise(i + 1) - 0.5) * 90)}px`, '--dy': `${num(dy)}px`, '--turn': `${num((a <= 90 ? -a : 180 - a) + (noise(i + 7) - 0.5) * 14)}deg`, '--dur': `${num(dur)}s`, '--delay': `${num(delay)}s` } as CSSProperties
           const mark = !STILL && burst?.(p, delay)
           const blast = mark && <g transform={`translate(${num(cx)} ${num(cy)})`}>{mark}</g>
-          const piece = <g className="bone-fall" style={style}><g transform={tf}>{p.draw(n)}</g></g>
+          // data-w e data-kind: o tamanho e o tipo da peça, para o som do pouso (CyberDragon).
+          const piece = <g className="bone-fall" style={style} data-w={p.w} data-kind={p.kind}><g transform={tf}>{p.draw(n)}</g></g>
           if (!speed) return <g key={i}>{blast}{piece}</g>
           return <g key={i} className="bone-slide" style={{ '--slide': `${num(speed * 1.6)}px`, '--start': `${num(delay + dur + 0.2)}s` } as CSSProperties}>{blast}{piece}</g>
         })}

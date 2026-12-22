@@ -55,12 +55,13 @@ export interface ArtProps {
 // Criaturas da batalha, com o mesmo contrato de desenho (vida, máximo e último evento). stages: quantos pontos de
 // vida a prévia da página de criaturas dá a ela, um por estágio de dano (as 5 faixas, a isca e as faixas finais cabem
 // em 12; o Hitotsume tem 16, os dragões cibernéticos 20 degraus, o Zirnitra, o ancestral, o biomecânico, o a vapor, o cósmico e o da Cor 24 e o Abadom 28).
+// sound: tem sonoplastia, e a batalha mostra o botão de mudo.
 export const CREATURES = {
   dragon: { name: 'Dragão (Beowulf)', Art: RedDragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.', stages: 12, rating: 'free' },
   dracolich: { name: 'Dracolich (Níðhöggr)', Art: Dracolich, of: 'do dracolich', won: 'Você derrotou o dracolich!', lost: 'O dracolich venceu esta rodada.', stages: 12, rating: 'scenes' },
   boneDragon: { name: 'Dragão de ossos', Art: BoneDragon, of: 'do dragão de ossos', won: 'Você desmontou o dragão de ossos!', lost: 'O dragão de ossos venceu esta rodada.', stages: 12, rating: 'free' },
-  cyberDragon: { name: 'Dragão cibernético', Art: CyberDragon, of: 'do dragão cibernético', won: 'Você desmontou o dragão cibernético!', lost: 'O dragão cibernético venceu esta rodada.', stages: 20, rating: 'free' },
-  cyberDragonIII: { name: 'Dragão cibernético III (Sangōki)', Art: CyberDragonIII, of: 'do Sangōki', won: 'Você desmontou o Sangōki!', lost: 'O Sangōki venceu esta rodada.', stages: 20, rating: 'free' },
+  cyberDragon: { name: 'Dragão cibernético', Art: CyberDragon, of: 'do dragão cibernético', won: 'Você desmontou o dragão cibernético!', lost: 'O dragão cibernético venceu esta rodada.', stages: 20, rating: 'free', sound: true },
+  cyberDragonIII: { name: 'Dragão cibernético III (Sangōki)', Art: CyberDragonIII, of: 'do Sangōki', won: 'Você desmontou o Sangōki!', lost: 'O Sangōki venceu esta rodada.', stages: 20, rating: 'free', sound: true },
   windDragon: { name: 'Dragão do vento (Ehécatl)', Art: WindDragon, of: 'do dragão do vento', won: 'Você acalmou o dragão do vento!', lost: 'O dragão do vento venceu esta rodada.', stages: 12, rating: 'free' },
   zirnitra: { name: 'Dragão demoníaco (Zirnitra)', Art: Zirnitra, of: 'do Zirnitra', won: 'Você derrotou o Zirnitra!', lost: 'O Zirnitra venceu esta rodada.', stages: 24, rating: 'free' },
   abaddon: { name: 'Dragão caído (Abadom)', Art: Abaddon, of: 'do Abadom', won: 'Você redimiu o Abadom!', lost: 'O Abadom venceu esta rodada.', stages: 28, rating: 'scenes' },

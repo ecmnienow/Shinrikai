@@ -7,6 +7,7 @@ import { FpsMeter, PageTitle } from '../../components/common'
 import { artOf, CREATURES, MODALITIES, RATINGS, shownCreature, toCreature, type Creature, type Modality, type Rating } from '../../components/battle/creatures'
 import { Modal, useDialogs } from '../../components/Dialogs'
 import type { DragonEvent } from '../../components/monsters/Dragon'
+import { SoundToggle } from '../../components/SoundToggle'
 import { LORE } from '../../components/battle/lore'
 
 const RatingBadge = ({ rating }: { rating: Rating }) => <span className={`rating ${rating}`}>{RATINGS[rating]}</span>
@@ -73,6 +74,7 @@ function CreatureStage({ creature, censored }: { creature: Creature; censored: b
             <option value="real">Realista</option>
           </select>
         </label>
+        {'sound' in CREATURES[shown] && <SoundToggle />}
         <code className="muted">{creature}</code>
         <FpsMeter />
       </div>

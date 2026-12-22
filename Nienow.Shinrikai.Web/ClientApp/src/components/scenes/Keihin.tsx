@@ -338,8 +338,8 @@ export const LASER_LOOP = 240
 export const TURRET: Pt = [314, 110]
 export const BARREL = 14
 // Helicóptero: um a cada HELI segundos; entra, paira em HOVER e leva o tiro HELI_HIT segundos depois de entrar.
-const HELI = 80
-const HELI_BEGIN = -71
+export const HELI = 80
+export const HELI_BEGIN = -71
 const HELI_HIT = 18
 const HOVER: Pt = [104, 40]
 // Contra o dragão que atira pela boca (mouth), que se vira, o primeiro e o último pairam atrás dele, por cima da cauda.
@@ -348,7 +348,7 @@ const MOUTH_HOVERS = [HOVER_BACK, HOVER, HOVER_BACK]
 /** Drones da segurança (KeihinDrone), entre nós e o dragão: o instante do tiro e onde ele o acerta. */
 export const DRONES: [number, Pt][] = [[57, [582, 86]], [147, [604, 70]], [217, [566, 94]]]
 /** Onde paira o helicóptero do voo k; o 0 é o do primeiro tiro. */
-const hoverOf = (k: number, mouth: boolean) => (mouth ? MOUTH_HOVERS[((k % 3) + 3) % 3] : HOVER)
+export const hoverOf = (k: number, mouth: boolean) => (mouth ? MOUTH_HOVERS[((k % 3) + 3) % 3] : HOVER)
 // Petroleiro: o tiro no laço dele, com a meia-nau diante da cabeça (casco em x 50); explode um instante depois.
 const SHIP_HIT = 195
 const SHIP_BOOM = SHIP_HIT + 0.3
@@ -356,6 +356,7 @@ const SHIP_X = W + 20 - ((W + 120) * SHIP_HIT) / SAIL
 // Partido, o casco perde o embalo e fica à deriva, para trás como o resto do canal; quando a fumaça some, em SINK, afunda.
 const WRECKED: [number, string][] = [[SHIP_HIT, sea(SHIP_X)], [SHIP_HIT + 3, sea(SHIP_X - 6)], [SHIP_HIT + 8, sea(SHIP_X - 8)], [SAIL - 0.01, sea(SHIP_X + 14)]]
 const SINK = SHIP_BOOM + 15
+export const SHIP_SINK = SAIL_BEGIN + SINK
 /** near: o alvo está na frente do dragão, não ao fundo. */
 export type Shot = { at: number; to: Pt; aim: number; near?: boolean }
 // aim: giro da cabeça (cano para -x) que leva a lente ao alvo.
@@ -367,7 +368,7 @@ const shotsOf = (mouth: boolean) => [
 ].sort((a, b) => a.at - b.at)
 export const SHOTS = shotsOf(false)
 export const MOUTH_SHOTS = shotsOf(true)
-const SHIP_SHOT = SAIL_BEGIN + SHIP_BOOM
+export const SHIP_SHOT = SAIL_BEGIN + SHIP_BOOM
 const muzzle = (shot: Shot) => add(TURRET, polar(BARREL, shot.aim + 180))
 // Animação de um laço de loop segundos, parada em rest e passando pelos pontos (instante, valor); ease suaviza cada trecho.
 export const timeline = (loop: number, rest: string, keys: [number, string][], ease = false) => {
@@ -516,13 +517,13 @@ function SkyFlash({ peak, fill }: { peak: number; fill: string }) {
  * Onda de choque do petroleiro: um anel de ar comprimido sai do casco a SHOCK_SPEED e varre o quadro. Na água vira uma
  * crista branca; por onde passa levanta borrifo do canal e poeira do cais, empurra a chuva e sacode a câmera.
  */
-const SHOCK: Pt = [SHIP_X + 37.5, HORIZON - 6]
+export const SHOCK: Pt = [SHIP_X + 37.5, HORIZON - 6]
 const SHOCK_SPEED = 620
 const reach = (p: Pt) => SHIP_SHOT + Math.hypot(p[0] - SHOCK[0], p[1] - SHOCK[1]) / SHOCK_SPEED
 const SHOCK_END = reach([W, 330])
 // Tremor da câmera: o tranco, os ecos e o ajuste; o zoom leve esconde as bordas enquanto ela sacode.
 const JOLT: [number, number, number][] = [[0, 0, 0], [0.04, 4, -3], [0.1, -3, 2.5], [0.17, 3, -1.5], [0.26, -2, 1.2], [0.36, 1.2, -0.6], [0.5, -0.6, 0.3], [0.7, 0, 0]]
-const SHAKE_AT = reach([W / 2, 165])
+export const SHAKE_AT = reach([W / 2, 165])
 const SPRAY = samples(14).map((u, k): Pt => [u * W, HORIZON + 4 + noise(k + 4600) * 28])
 const DUST = samples(18).map((u, k): Pt => [u * W, QUAY + 4 + noise(k + 4620) * 50])
 function Shake({ on, children }: { on: boolean; children: ReactNode }) {
@@ -577,10 +578,10 @@ function Shockwave() {
 
 // Helicóptero de TV que vem filmar o dragão: entra pela esquerda, para diante da cabeça com o holofote nele e, com o
 // canhão armado, leva o tiro, explode e cai girando no canal, deixando o rastro de fumaça; senão, segue por cima dele.
-const HELI_BOOM = HELI_HIT + 0.15
-const SPLASH = HELI_HIT + 4.2
+export const HELI_BOOM = HELI_HIT + 0.15
+export const SPLASH = HELI_HIT + 4.2
 /** Onde o destroço cai, para o meio do quadro. */
-const wreckAt = ([x]: Pt): Pt => [x + (x < W / 2 ? 52 : -34), HORIZON]
+export const wreckAt = ([x]: Pt): Pt => [x + (x < W / 2 ? 52 : -34), HORIZON]
 // O destroço e a ponta do rastro na mesma curva: a fumaça só existe por onde ele já passou.
 const FALL_EASE = '.5 0 .9 .7'
 const DEBRIS = Array.from({ length: 8 }, (_, k): Pt => [(noise(k + 4100) - 0.5) * 50, -10 + noise(k + 4110) * 46])

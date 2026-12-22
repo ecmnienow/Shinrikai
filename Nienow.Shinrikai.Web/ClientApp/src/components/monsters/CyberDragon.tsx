@@ -1,7 +1,10 @@
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, polar, pt, samples, STILL, wrap, type Pt } from '../battle/art'
-import { AMPLITUDE, BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_PHASES, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type Agenda, type DragonLook, type JawMotion, type Poise, type WingPose } from './Dragon'
-import { BARREL, Keihin, LASER_LOOP, SHOTS, timeline, TURRET, type Shot } from '../scenes/Keihin'
+import { isMuted, useMuted } from '../sound'
+import * as sound from './cyber/sounds'
+import { AMPLITUDE, BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_PHASES, HIND_LIMB, OPEN, FAR_WING_OFFSET, NECK_ROOT, PUFF, SHOULDER, stageOf, TAIL_HALF, TAIL_LEN, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type Agenda, type DragonLook, type JawMotion, type Poise, type WingPose } from './Dragon'
+import { BARREL, DRONES, HELI, HELI_BEGIN, HELI_BOOM, hoverOf, Keihin, LASER_LOOP, MOUTH_SHOTS, SHAKE_AT, SHIP_SINK, SHOCK, SHOTS, SPLASH, timeline, TURRET, wreckAt, type Shot } from '../scenes/Keihin'
+import { DRONE_BOOM, DRONE_CRASH, GONE, HIT } from '../scenes/KeihinDrone'
 import { Rampage } from '../scenes/KeihinRampage'
 import { band, beside, blade, block, chain, centroid, cubicLength, cubicPath, disc, fin, gadget, go, GROUND, HEAD_SLOTS, HULL_TOP, hullAt, hydraulicPistonParts, lame, MovingPiston, NECK_SAG, offsetLine, open, patch, pieceKit, piston, plated, pointOnBone, poly, polylineLength, rotateAround, slab, Toe, turning, useToe, yAt, type DrawMotion, type HydraulicPistonParts, type Kind, type Limb, type LimbSlot, type Piece, type PistonPaint, type ToeDrive, type Plate } from './parts/Mech'
 import { lerp, oval, ribLine, tube, turn, type Art } from './parts/Skeleton'
@@ -2105,7 +2108,7 @@ function Sparks({ at: [x, y], seed, brief }: { at: Pt; seed: number; brief?: boo
   const begin = (k: number) => `${(start + k * 0.06).toFixed(3)}s`
   const repeat = brief ? DISCHARGES : 'indefinite'
   return (
-    <g transform={`translate(${num(x)} ${num(y)})`} data-sound="spark">
+    <g transform={`translate(${num(x)} ${num(y)})`} data-sound="spark" data-begin={start} data-period={period} data-until={brief ? start + period * DISCHARGES : undefined} data-x={x}>
       <circle r={6} fill="url(#cyber-flash)" opacity={0}>
         <animate attributeName="opacity" values="0;1;0.3;0;0" keyTimes="0;0.04;0.1;0.2;1" dur={dur} begin={begin(0)} repeatCount={repeat} />
       </circle>
@@ -2908,6 +2911,7 @@ function Lair({ rig: lookOf, suit, ...props }: Props & { rig: Rig; suit: CyberSu
       if (Math.abs(inner.getCurrentTime() - svg.getCurrentTime()) > 0.02) inner.setCurrentTime(svg.getCurrentTime())
     })
   })
+  useSound(lair, { n, power, steps, s: stageOf(props.hp, props.max), event: props.event, gun: suit.gun })
   const look = useMemo(() => lookOf(n, drop, power, steps), [lookOf, n, drop, power, steps])
   // Apoiando as patas e levantando, segue ligando: as animações do arranque (cyber-boot) não recomeçam.
   return (
@@ -2918,7 +2922,7 @@ function Lair({ rig: lookOf, suit, ...props }: Props & { rig: Rig; suit: CyberSu
   )
 }
 
-/** A mesma máquina com outro traje: marcha, doca e falhas são as do original, e o canhão, se o traje não traz o dele (gun). */
+/** A mesma máquina com outro traje: marcha, doca, falhas e sons são os do original, e o canhão, se o traje não traz o dele (gun). */
 export const cyberDragonOf = (suit: CyberSuit) => {
   const rig = rigOf(suit)
   return function CyberDragonSuit(props: Props) {
@@ -2926,3 +2930,284 @@ export const cyberDragonOf = (suit: CyberSuit) => {
   }
 }
 export const CyberDragon = cyberDragonOf({ name: 'Dragão cibernético', pieces: PIECES, bones: STEEL, farBones: STEEL_FAR, Wing: WingSkin })
+
+// ——— Sonoplastia ———
+
+// Laço periódico no relógio do documento SVG: marks são (instante dentro do laço, som), e o som recebe o atraso em segundos;
+// mute diz os instantes do documento em que ele cala.
+type Mark = [number, (at: number) => void]
+type Loop = { begin: number; period: number; marks: Mark[]; mute?: (t: number) => boolean }
+// O agendador acorda a cada TICK ms e agenda na Web Audio o que cai até LOOK segundos à frente, com o atraso exato.
+const TICK = 100
+const LOOK = 0.25
+// Pisadas na passada (fração do ciclo, peso, panorâmica): a da frente de cá pousa no começo, a de trás de cá um quarto
+// depois (Rampage); as de lá, meio ciclo depois de cada uma, mais baixas.
+const FEET: [number, number, number][] = [[0, 1, -0.15], [0.25, 0.85, 0.2], [0.5, 0.35, -0.1], [0.75, 0.3, 0.25]]
+// Laser, no laço LASER_LOOP a partir de 0. No canhão do dorso, em cada tiro o braço sobe, mira, carrega, dispara, esfria e
+// deita; na boca (CyberSuit.gun), o pescoço se volta para o alvo, a mandíbula abre, carrega, dispara, fecha e ele volta. O
+// petroleiro estoura em SHIP_SHOT, mas o som chega com a onda de choque (SHAKE_AT), depois do clarão; em SHIP_SINK ele afunda.
+const firing = (shots: Shot[], marks: (shot: Shot) => Mark[]): Loop => ({
+  begin: 0,
+  period: LASER_LOOP,
+  marks: [
+    ...shots.flatMap(marks),
+    [SHAKE_AT, (t) => sound.ship(t, sound.panOf(SHOCK[0]))],
+    [SHIP_SINK, (t) => sound.founder(t, sound.panOf(SHOCK[0]))],
+  ],
+})
+const CANNON = firing(SHOTS, ({ at }) => [
+  [at - 3.2, (t) => sound.arm(t, 1, 'up')],
+  [at - 2.2, (t) => sound.arm(t, 0.8, 'aim')],
+  [at - 1.3, sound.charge],
+  [at, sound.laser],
+  [at + 0.9, sound.cool],
+  [at + 1.8, (t) => sound.arm(t, 1, 'down')],
+])
+const MOUTH = firing(MOUTH_SHOTS, ({ at, to, near }) => {
+  // Para o alvo de trás, a volta inteira leva mais tempo.
+  const [start, turn, back] = to[0] > NECK_ROOT[0] ? [5.6, 2.4, 2.4] : [3.3, 1.5, 1.4]
+  return [
+    [at - start, (t) => sound.crane(t, turn)],
+    [at - 1.6, sound.jaw],
+    [at - 1.3, sound.charge],
+    [at, (t) => sound.laser(t, true)],
+    [at + 0.9, sound.cool],
+    [at + 1.4, sound.jawShut],
+    [at + 1.6, (t) => sound.crane(t, back, false)],
+    ...(near ? [[at + DRONE_BOOM, (t) => sound.explosion(t, 0.8, sound.panOf(to[0]))], [at + DRONE_CRASH, (t) => sound.tumble(t, sound.panOf(to[0]))]] as Mark[] : []),
+  ]
+})
+// Helicóptero de TV atingido, no laço dele: explode em HELI_BOOM e cai no canal em SPLASH. O voo soa à parte (flight).
+const wrecks = (mouth: boolean): Loop => ({
+  begin: HELI_BEGIN + HELI,
+  period: LASER_LOOP,
+  marks: [0, 1, 2].flatMap((k): Mark[] => {
+    const hover = hoverOf(k, mouth)
+    return [[HELI * k + HELI_BOOM, (t) => sound.explosion(t, 1.3, sound.panOf(hover[0]), 0.2)], [HELI * k + SPLASH, (t) => sound.splash(t, sound.panOf(wreckAt(hover)[0]))]]
+  }),
+})
+// O voo entra em 1 s; armado o canhão, acaba em HELI_BOOM; senão, ele sai do quadro em 40 s.
+const HELI_IN = 1
+const HELI_OUT = 40
+// O olho alaranjado piscando sem a turbina (animate de 1,3 s, sem begin: no relógio do documento desde 0).
+const EYE_BLINK: Loop = { begin: 0, period: 1.3, marks: [[0, sound.warn], [0.78, sound.warn]] }
+
+// A baforada que começaria no ciclo do instante t cala inteira se cai num trecho da agenda da boca (puffing, no Dragon).
+const silenced = (agenda: Agenda | undefined, t: number, begin: number, period: number) => {
+  if (!agenda) return false
+  const puff = (((begin + Math.floor((t - begin) / period) * period) % agenda.loop) + agenda.loop) % agenda.loop
+  return puff + PUFF[1] >= agenda.loop || agenda.lulls.some(([a, b]) => puff + PUFF[0] < b && puff + PUFF[1] > a)
+}
+// Laços que o desenho anuncia em data-sound (begin e period em segundos do documento).
+function loopsOf(lair: HTMLElement, agenda?: Agenda) {
+  return Array.from(lair.querySelectorAll<SVGElement>('[data-sound]'), (el): Loop | null => {
+    const { sound: kind, begin, period, until, x, fuel } = el.dataset
+    const loop = (marks: Mark[]) => ({ begin: Number(begin), period: Number(period), marks })
+    switch (kind) {
+      // A boca abre de 1 a 1,25 s e fecha de 2,3 a 2,6 (DragonHead); a labareda acende em 1,15.
+      case 'breath': return { ...loop([[1, sound.jaw], [1.15, sound.plasma], [2.3, sound.jawShut]]), mute: (t) => silenced(agenda, t, Number(begin), Number(period)) }
+      case 'walk': return loop(FEET.map(([f, weight, pan]): Mark => [f * Number(period), (t) => sound.stomp(t, weight, pan)]))
+      case 'crush': return loop([[0, (t) => sound.crush(t, fuel === 'true')]])
+      // Escondido na partida (display none), o pulso ainda não corre.
+      case 'surge': return el.getClientRects().length > 0 ? loop([[0, sound.surge]]) : null
+      case 'volt': return el.getClientRects().length > 0 ? loop([[0, sound.volt]]) : null
+      case 'spark': return { ...loop([[0, (t) => sound.zap(t, sound.panOf(Number(x)))]]), mute: until ? (t) => t < Number(begin) || t > Number(until) - 0.01 : undefined }
+    }
+    return null
+  }).filter((l): l is Loop => l !== null && l.period > 0 && isFinite(l.begin))
+}
+
+// O que cada degrau de falha faz soar (ver a lista no comentário do CyberDragon); a queda das peças soa pelo CSS.
+function failure(n: number) {
+  switch (n) {
+    case 13: [0, 0.18].forEach((t) => sound.beep(t, 990)); break
+    case COOLANT_FAILURE_STEP: sound.rupture(); break
+    case 16: sound.short(); break
+    case PINNED: sound.short(); sound.servo(0.2, 1.1, false); break
+    case FLAMEOUT: sound.groan(0.4); break
+    case SLUMP: sound.stomp(0.75, 1, -0.45); break
+    case STEPS: sound.shutdown(); sound.crash(0.5); break
+  }
+}
+
+/**
+ * Sonoplastia do dragão cibernético e de Keihin. Três fontes de tempo: as trocas de estado (partida, golpe, ataque e cada
+ * falha); as animações CSS, ouvidas no lair (estouro das placas, plugues, talha, calibração, bomba, neon, peças batendo no
+ * chão); e os laços SMIL (baforada, passada, tambores, faíscas, canhão, helicóptero, petroleiro), agendados no relógio do
+ * documento SVG para cair no mesmo quadro do desenho. Por baixo, as camadas contínuas: a turbina, a chuva e o flare, e a
+ * sirene enquanto há alarme.
+ */
+function useSound(lair: RefObject<HTMLDivElement | null>, { n, power, steps, s, event, gun }: { n: number; power: Power; steps: number; s: number; event: DragonEvent | null; gun: CyberSuit['gun'] }) {
+  const muted = useMuted()
+  const scene = power === 'on' || s === 4
+  const armed = power === 'on' && s < 3
+  const alarm = scene && s > 0 && s < 4
+
+  const heard = useRef({ power, steps, n, event: event?.id })
+  useEffect(() => {
+    const was = heard.current
+    heard.current = { power, steps, n, event: event?.id }
+    if (power !== was.power) {
+      switch (power) {
+        case 'boot': sound.boot(); break
+        case 'on': (was.power === 'off' ? sound.boot : sound.online)(); break
+        case 'off': sound.shutdown(); break
+      }
+    }
+    if (steps > was.steps) {
+      if (RISE[steps - 1][1] === 'lift') sound.servo(0, 0.4)
+      else sound.stomp(0, 0.6)
+    }
+    for (let k = was.n + 1; k <= n; k++) failure(k)
+    if (event != null && event.id !== was.event) (event.kind === 'hit' ? sound.clang : sound.roar)()
+  }, [power, steps, n, event])
+
+  useEffect(() => {
+    const el = lair.current
+    if (el == null) return
+    const last = new Map<string, number>()
+    // Várias peças disparam a mesma animação no mesmo quadro: um som só por janela de ms.
+    const once = (key: string, ms: number) => {
+      const t = performance.now()
+      if (t - (last.get(key) ?? -Infinity) < ms) return false
+      last.set(key, t)
+      return true
+    }
+    const start = (e: AnimationEvent) => {
+      switch (e.animationName) {
+        case 'cyber-burst':
+          if ((e.target as Element).closest('svg.dragon:last-child') == null) sound.plug()
+          else if (once('burst', 40)) sound.blast(0, (Math.random() - 0.5) * 0.7)
+          break
+        case 'cyber-unplug': if (once('winch', 600)) sound.winch(); break
+        case 'cyber-calibrate': if (once('calibrate', 40)) sound.tick(); break
+        case 'cyber-pressure': sound.pump(); break
+        case 'cyber-wake': if (once('wake', 400)) sound.neon(); break
+        case 'cyber-stand': if (once('stand', 600)) sound.lift(); break
+        case 'cyber-drain': case 'cyber-die': if (once('drain', 1200)) sound.drain(); break
+        case 'cyber-blink': sound.beep(); break
+        case 'bone-fall': land(e.target as SVGGElement); break
+      }
+    }
+    // Peça caindo (bone-fall, index.css): toca o chão a 75% da animação e quica até o fim. Na pilha da derrota caem mais de
+    // cem: no máximo duas por fatia de 40 ms, para virar chuva de destroços e não um chiado.
+    const slots = new Map<number, number>()
+    const land = (piece: SVGGElement) => {
+      const dur = parseFloat(piece.style.getPropertyValue('--dur'))
+      const at = dur * 0.75
+      const slot = Math.round((performance.now() / 1000 + at) / 0.04)
+      if ((slots.get(slot) ?? 0) >= 2) return
+      slots.set(slot, (slots.get(slot) ?? 0) + 1)
+      if (slots.size > 200) slots.clear()
+      const box = piece.getBoundingClientRect()
+      const room = el.getBoundingClientRect()
+      sound.land(at, ((box.left + box.width / 2 - room.left) / room.width) * 2 - 1, Math.min(2.5, Number(piece.dataset.w) / 8), piece.dataset.kind === 'frame', dur * 0.25)
+    }
+    const end = (e: AnimationEvent) => e.animationName === 'cyber-drop' && once('flop', 120) && sound.cableFlop()
+    const repeat = (e: AnimationEvent) => e.animationName === 'cyber-blink' && sound.beep()
+    el.addEventListener('animationstart', start)
+    el.addEventListener('animationend', end)
+    el.addEventListener('animationiteration', repeat)
+    return () => {
+      el.removeEventListener('animationstart', start)
+      el.removeEventListener('animationend', end)
+      el.removeEventListener('animationiteration', repeat)
+    }
+  }, [lair])
+
+  // Os laços mudam com o que está montado (a faixa muda a baforada, a passada e os tambores; o dano, as faíscas): relidos a
+  // cada render, que só acontece em troca de estado.
+  const loops = useRef<Loop[]>([])
+  const live = useRef({ s, scene, armed, mouth: !!gun })
+  useEffect(() => {
+    live.current = { s, scene, armed, mouth: !!gun }
+    const el = lair.current
+    if (el == null) return
+    loops.current = [...loopsOf(el, armed ? gun?.agenda : undefined), ...(armed ? [gun ? MOUTH : CANNON, wrecks(!!gun)] : []), ...(n >= FLAMEOUT && n < STEPS ? [EYE_BLINK] : [])]
+  })
+  useEffect(() => {
+    let edge = NaN
+    // O helicóptero e o drone que estão soando: refeitos se o laser cai no meio do voo, calados ao sair daqui.
+    const flights = new Map<string, { armed: boolean; stop: () => void }>()
+    const land = (name: string) => {
+      flights.get(name)?.stop()
+      flights.delete(name)
+    }
+    // at: segundos desde que ele começou a soar; to: quando se cala.
+    const soar = (name: string, at: number, to: number, sing: (from: number, to: number, cut: boolean) => (() => void) | null) => {
+      const { scene: on, armed: shot } = live.current
+      if (!on || at < 0 || at > to) {
+        land(name)
+        return
+      }
+      // No último meio segundo não vale mais a pena entrar.
+      if (flights.get(name)?.armed === shot || at > to - 0.5) return
+      land(name)
+      const stop = sing(at, to, shot)
+      if (stop != null) flights.set(name, { armed: shot, stop })
+    }
+    const fly = (now: number) => {
+      const { armed: shot, mouth } = live.current
+      const hover = hoverOf(Math.floor((now - HELI_BEGIN) / HELI) - 1, mouth)
+      soar('heli', ((((now - HELI_BEGIN) % HELI) + HELI) % HELI) - HELI_IN, (shot ? HELI_BOOM : HELI_OUT) - HELI_IN, (at, to, cut) => sound.rotor(at, to, sound.panOf(hover[0]), cut))
+      if (mouth) DRONES.forEach(([hit, [x]]) => soar(`drone ${hit}`, (now % LASER_LOOP) - hit + HIT, shot ? HIT + DRONE_BOOM : GONE, (at, to, cut) => sound.buzz(at, to, sound.panOf(x), cut)))
+    }
+    const id = setInterval(() => {
+      const svg = lair.current?.lastElementChild
+      if (!(svg instanceof SVGSVGElement) || document.hidden || isMuted()) {
+        edge = NaN
+        flights.forEach((_, name) => land(name))
+        return
+      }
+      const now = svg.getCurrentTime()
+      fly(now)
+      // Começo, ou o relógio saltou (svg novo, aba voltando): agenda só daqui para a frente.
+      if (!(edge >= now - 0.5 && edge <= now + LOOK)) edge = now
+      const to = now + LOOK
+      loops.current.forEach(({ begin, period, marks, mute }) => marks.forEach(([offset, play]) => {
+        for (let t = begin + offset + (Math.floor((edge - begin - offset) / period) + 1) * period; t <= to; t += period) if (!mute?.(t)) play(Math.max(0, t - now))
+      }))
+      edge = to
+      // Soltos, sem relógio: o transformador faiscando, o cano em chamas e os pingos nas poças.
+      const { s: band, scene: on } = live.current
+      if (on && band >= 2 && band < 4 && Math.random() < 0.035) sound.transformer(Math.random() * 0.1)
+      if (on && band === 3) sound.fire(Math.random() * 0.1)
+      if (Math.random() < 0.3) sound.drip(Math.random() * 0.1)
+    }, TICK)
+    return () => {
+      clearInterval(id)
+      flights.forEach((_, name) => land(name))
+    }
+  }, [lair])
+
+  const ambience = useRef<ReturnType<typeof sound.ambience>>(null)
+  useEffect(() => {
+    if (muted) return
+    const layer = sound.ambience()
+    ambience.current = layer
+    sound.warmUp()
+    return () => layer?.stop(0.5)
+  }, [muted])
+  // Como no FarLayer de Keihin: baixo na doca e na derrota, crescendo com o alarme.
+  useEffect(() => ambience.current?.set(!scene || s === 4 ? 0.6 : 0.9 + Math.min(s, 3) * 0.35), [muted, scene, s])
+
+  const siren = useRef<ReturnType<typeof sound.siren>>(null)
+  useEffect(() => {
+    if (muted || !alarm) return
+    const layer = sound.siren()
+    siren.current = layer
+    return () => layer?.stop(1.5)
+  }, [muted, alarm])
+  useEffect(() => siren.current?.set([0, 0.025, 0.04, 0.06][s] ?? 0), [muted, alarm, s])
+
+  // A turbina liga na partida (a bateria dá a partida nela) e desliga com o corpo; sem os tanques, perde o giro.
+  const running = power !== 'off'
+  const turbine = useRef<ReturnType<typeof sound.turbine>>(null)
+  useEffect(() => {
+    if (muted || !running) return
+    const layer = sound.turbine()
+    turbine.current = layer
+    return () => layer?.stop(2.5)
+  }, [muted, running])
+  useEffect(() => turbine.current?.set(n, running && n < FLAMEOUT), [muted, running, n])
+}

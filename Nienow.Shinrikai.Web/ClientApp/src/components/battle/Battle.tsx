@@ -4,6 +4,7 @@ import type { BattleSetting } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { artOf, CREATURES, shownCreature, toCreature, type Creature, type Modality } from './creatures'
 import type { DragonEvent, StudyCard } from '../monsters/Dragon'
+import { SoundToggle } from '../SoundToggle'
 
 // Cada palavra é corrigida uma vez e cada erro cura a criatura: com 60% da lista em vida, vencê-la exige uns 80% de
 // acertos; os corações (no mínimo três) acabam logo depois de 20% de erros.
@@ -78,6 +79,7 @@ export function Battle({ modality, round, total, results, cards }: {
         <strong>{name}</strong>
         <span className="spacer" />
         <span className="muted">{hp} / {max}</span>
+        {'sound' in CREATURES[shown] && <SoundToggle />}
       </div>
       <div className="hp" role="progressbar" aria-label={`Vida ${of}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={hp}>
         <div style={{ width: `${max > 0 ? (hp / max) * 100 : 0}%` }} />

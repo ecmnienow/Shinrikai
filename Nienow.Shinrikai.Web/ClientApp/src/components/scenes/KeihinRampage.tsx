@@ -103,8 +103,12 @@ function useBelt(pace: number, period: number, event: number, ks: number[], aim:
   }
 }
 
-function Rider({ ride, length, children }: { ride: Ride; length: number; children: ReactNode }) {
-  return <Move ride={ride} keys={[[0, `${-MARGIN} 0`], [1, `${num(length - MARGIN)} 0`]]}>{children}</Move>
+function Rider({ ride, length, crush, fuel, children }: { ride: Ride; length: number; crush?: number; fuel: boolean; children: ReactNode }) {
+  return (
+    <g data-sound={crush === undefined ? undefined : 'crush'} data-begin={crush} data-period={ride.dur} data-fuel={fuel}>
+      <Move ride={ride} keys={[[0, `${-MARGIN} 0`], [1, `${num(length - MARGIN)} 0`]]}>{children}</Move>
+    </g>
+  )
 }
 
 // ——— Pisada ———
@@ -323,7 +327,8 @@ export function Rampage({ speed }: { speed: number }) {
   const belt = useBelt(speed, cycle, walk, [2, 9, 16], front)
   const step: Ride = { live, dur: cycle, begin: walk, f: clock.phase('walk') }
   return (
-    <svg overflow="hidden">
+    // data-sound: o relógio da passada e o instante de cada esmagamento, para a sonoplastia do dragão cibernético.
+    <svg overflow="hidden" data-sound={live ? 'walk' : undefined} data-begin={walk} data-period={cycle}>
       <defs>
         <linearGradient id="rampage-cyl">
           <stop offset="0" stopColor="#000000" stopOpacity={0.55} />
@@ -338,7 +343,7 @@ export function Rampage({ speed }: { speed: number }) {
       </defs>
       <g clipPath="url(#keihin-frame)">
         {belt.rides.map((ride, i) => (
-          <Rider key={i} ride={ride} length={belt.length}>
+          <Rider key={i} ride={ride} length={belt.length} crush={live && isFinite(belt.hits[i]) ? ride.begin + belt.hits[i] * ride.dur : undefined} fuel={i === 2}>
             {i === 0 && <Pallet ride={ride} h={belt.hits[i]} />}
             {i === 1 && <Drum ride={ride} h={belt.hits[i]} load={CHEM} seed={30} />}
             {i === 2 && <Drum ride={ride} h={belt.hits[i]} load={FUEL} seed={40} />}

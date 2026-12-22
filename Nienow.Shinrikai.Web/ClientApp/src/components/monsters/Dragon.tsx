@@ -350,7 +350,7 @@ export const FIRE_EVERY = [5, 8, 12, 0, 0]
 // Instantes (s) de um ciclo de period segundos como keyTimes do SMIL.
 const beats = (period: number, marks: number[]) => [0, ...marks, period].map((t) => (t / period).toFixed(3)).join(';')
 /** Trecho do ciclo (s) em que a boca está ocupada com a baforada: de quando começa a abrir até fechar. */
-const PUFF = [1, 2.6]
+export const PUFF = [1, 2.6]
 /**
  * Agenda da boca (DragonLook.agenda), num laço de loop segundos do relógio do documento, múltiplo do ciclo da baforada: ela
  * cala nos trechos de lulls, e a mandíbula passa também pelos gestos de jaw (instante, graus). Nos trechos de wings as asas
@@ -1842,7 +1842,7 @@ function WingCounterRoll({ s, active, children }: { s: number; active: boolean; 
 function Breath({ period, begin, agenda }: { period: number; begin: string; agenda?: Agenda }) {
   const def = useDef()
   return (
-    <g transform="translate(166 121)" opacity={0}>
+    <g transform="translate(166 121)" opacity={0} data-sound="breath" data-begin={parseFloat(begin)} data-period={period}>
       <animate attributeName="opacity" {...puffing(period, begin, [1.15, 1.3, 2.2, 2.55], ['0', '0', '1', '1', '0', '0'], agenda)} repeatCount="indefinite" />
       <g>
         <animateTransform attributeName="transform" type="scale" {...puffing(period, begin, [1.15, 1.45, 2.2, 2.55], ['0.05', '0.05', '1', '1.1', '0.75', '0.75'], agenda)} repeatCount="indefinite" />
