@@ -405,7 +405,7 @@ function Scene({ s, speed, late }: { s: number; speed: number; late: number }) {
   return (
     <>
       <Defs />
-      <Graveyard speed={speed} />
+      <Graveyard speed={speed} s={s} />
       {s > 0 && s < 4 && late === 0 && <Pile key={s} pieces={PIECES.filter((p) => p.from === s)} s={s} speed={speed} />}
       {late > 0 && <Pile key="hind" pieces={HIND_BONES} s={s} />}
     </>

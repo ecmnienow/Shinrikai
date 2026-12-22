@@ -27,8 +27,8 @@ export const LORE: Record<Creature, Lore> = {
   },
   boneDragon: {
     legend: 'Criatura sem lenda própria: o esqueleto de um dragão erguido no cemitério, mantido em pé por uma alma verde que pulsa entre as costelas e pelo fogo na órbita do olho.',
-    scene: 'Um cemitério à noite, sob a lua esverdeada: morros com a ruína de um castelo, árvores secas, lápides, cerca torta, fogos-fátuos, névoa baixa e ossos e crânios no chão.',
-    battle: 'Cada golpe solta ossos, que ficam para trás no chão: a ponta da cauda, as últimas costelas, os chifres, os dedos. Perto do fim caem as patas de trás e ele fica parado sobre as da frente; depois a cabeça cai e o peito deita sobre os braços. Derrotado, desmonta inteiro, cada osso deitando no chão.',
+    scene: 'Um cemitério à noite, sob a lua esverdeada e a constelação do Dragão: a serra, a aldeia vazia com uma última janela acesa, o castelo em ruínas, a abadia sem teto e o esqueleto colossal de um dragão antigo no morro. No pátio, lápides, o anjo que chora, a Morte com a foice (memento mori, "lembra-te de que vais morrer"), o mausoléu Ossa Draconum ("ossos dos dragões"), a cova aberta, o carro fúnebre atolado e o túmulo com sino, do medo vitoriano de ser enterrado vivo.',
+    battle: 'A alma dele vaza para o cemitério: os corvos fogem, as janelas do castelo se apagam, o chão abre em fendas verdes, as almas saem das covas, o sino toca e, perto do fim, mãos de osso rompem a terra. Cada golpe solta ossos, que ficam para trás no chão: a ponta da cauda, as últimas costelas, os chifres, os dedos. Perto do fim caem as patas de trás e ele fica parado sobre as da frente; depois a cabeça cai e o peito deita sobre os braços. Derrotado, desmonta inteiro, cada osso deitando no chão, o horizonte clareia e as almas sobem libertas.',
   },
   cyberDragon: {
     legend: 'Não vem de lenda: é uma máquina. Um dragão montado numa fábrica da baía de Tóquio, com armadura de liga escura e neon ciano por cima de um corpo cromado de motores, turbina, bateria, bomba hidráulica e tanques de querosene.',
