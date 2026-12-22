@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import LINES from 'virtual:creature-lines'
 import { api, errorMessage } from '../../api/client'
 import type { BattleSetting, Response } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
@@ -135,14 +136,21 @@ const THUMBNAILS = import.meta.glob<string>('../../assets/creatures/*.webp', { e
  * o steadyLoops grava startTime nas animações sem fim, e aí o script manda nelas no lugar do CSS; há laços em
  * requestAnimationFrame; e os milhares de elementos SVG de cada uma entravam na composição de todo quadro que o palco
  * anima. É sempre a versão censurada, porque as imagens vão para o repositório: a sem censura só no palco.
+ * lines mostra o tamanho do código da criatura e do cenário.
  */
-function CreatureThumb({ creature, active, onSelect }: { creature: Creature; active: boolean; onSelect: () => void }) {
+function CreatureThumb({ creature, active, onSelect, lines }: { creature: Creature; active: boolean; onSelect: () => void; lines?: { creature: number; scene: number } }) {
   const { name, rating } = CREATURES[creature]
   const src = THUMBNAILS[`../../assets/creatures/${creature}.webp`]
   return (
     <button type="button" className={`card stack creature-card ${active ? 'selected' : ''}`} aria-pressed={active} onClick={onSelect}>
       <span className="row"><strong>{name}</strong><RatingBadge rating={rating} /></span>
       {src == null ? <span className="censored-art">Sem miniatura: rode npm run thumbnails.</span> : <img src={src} alt="" />}
+      {lines && (
+        <span className="row muted creature-lines" title="Linhas de código, sem a base que as criaturas compartilham">
+          <span>Criatura: {lines.creature.toLocaleString('pt-BR')} linhas</span>
+          <span>{lines.scene === 0 ? 'Sem cenário próprio' : `Cenário: ${lines.scene.toLocaleString('pt-BR')} linhas`}</span>
+        </span>
+      )}
     </button>
   )
 }
@@ -176,7 +184,7 @@ export function CreaturesPage() {
       <BattleSettings />
       <CreatureStage key={`${selected}-${censored}`} creature={selected} censored={censored} />
       <div className="grid2">
-        {creatures.map((c) => <CreatureThumb key={c} creature={c} active={c === selected} onSelect={() => select(c)} />)}
+        {creatures.map((c) => <CreatureThumb key={c} creature={c} active={c === selected} onSelect={() => select(c)} lines={LINES[c]} />)}
       </div>
     </main>
   )
