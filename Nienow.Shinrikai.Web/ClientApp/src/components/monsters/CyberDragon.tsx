@@ -1,6 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { add, angleOf, at, curveOf, dist, frame, ik, noise, num, polar, pt, samples, STILL, wrap, type Pt } from '../battle/art'
-import { BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_PHASES, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type DragonLook, type JawMotion, type WingPose } from './Dragon'
+import { AMPLITUDE, BELT_STROKES, claw, ClockContext, Dragon, fingerAt, FOLDED, FRONT_LIMB, GAIT_CYCLE, GAIT_PHASES, HIND_LIMB, OPEN, FAR_WING_OFFSET, SHOULDER, TAIL_HALF, TAIL_LEN, TORSO, WING_ACTUATOR_BASE, wingActuatorGeometry, wingBeltGeometry, wingJointHardwareGeometry, wingJoints, wingThumb, type BonePart, type DragonEvent, type Agenda, type DragonLook, type JawMotion, type Poise, type WingPose } from './Dragon'
 import { BARREL, Keihin, LASER_LOOP, SHOTS, timeline, TURRET, type Shot } from '../scenes/Keihin'
 import { Rampage } from '../scenes/KeihinRampage'
 import { band, beside, blade, block, chain, centroid, cubicLength, cubicPath, disc, fin, gadget, go, GROUND, HEAD_SLOTS, HULL_TOP, hullAt, hydraulicPistonParts, lame, MovingPiston, NECK_SAG, offsetLine, open, patch, pieceKit, piston, plated, pointOnBone, poly, polylineLength, rotateAround, slab, Toe, turning, useToe, yAt, type DrawMotion, type HydraulicPistonParts, type Kind, type Limb, type LimbSlot, type Piece, type PistonPaint, type ToeDrive, type Plate } from './parts/Mech'
@@ -38,11 +38,11 @@ const BRISK = 10
 const STRIDE = 1.8
 const BRISK_GAIT = { band: 1, cycle: GAIT_CYCLE[1] / 2 }
 // Faixa cuja passada (amplitude) as patas usam no degrau n.
-const bandOf = (n: number) => (n <= BRISK ? BRISK_GAIT.band : Math.min(4, Math.floor(n / 5)))
+export const bandOf = (n: number) => (n <= BRISK ? BRISK_GAIT.band : Math.min(4, Math.floor(n / 5)))
 // A pressão das patas da frente se perde no primeiro degrau sem passada: é a falha que o faz parar.
 const PRESSURE_LOSS = MOVING + 1
 const PINNED = 17
-const FLAMEOUT = 18
+export const FLAMEOUT = 18
 // O ligamento nucal se rompe e o pescoço cede, ameaçando cair, uma faixa antes de a cabeça cair de vez (SLUMP).
 const SNAPPED = 18
 const SLUMP = 19
@@ -53,7 +53,7 @@ const NEON = '#3FF2FF'
 const HOT = '#FF8A3A'
 const SPARK = '#FFF1B0'
 // Olho: ciano enquanto há armadura, vermelho sem ela e, sem a turbina (FLAMEOUT, 2 de vida), alaranjado e piscando.
-const EYE = (n: number) => (n < FRAME_FROM ? '#62F4FF' : n < FLAMEOUT ? '#FF3B3B' : '#FF7A3A')
+export const EYE = (n: number) => (n < FRAME_FROM ? '#62F4FF' : n < FLAMEOUT ? '#FF3B3B' : '#FF7A3A')
 
 
 const EDGE: Record<Kind, string> = { armor: '#070B10', frame: '#141A20' }
@@ -1829,7 +1829,7 @@ const TOES: Record<string, number> = { front: 20, hind: 20, farFront: 18, farHin
  * curso sem a linha do cilindro passar pela junta. Atrás, joelho e jarrete giram só uns 15°; os cilindros, longos,
  * cruzam a junta longe dela. Ombro e quadril giram no atuador rotativo da cintura (o disco), por onde entra o óleo.
  */
-const ACTUATORS: Record<'front' | 'hind', { aAlong: number; aSide: number; bAlong: number; bSide: number; radius: number }[]> = {
+export const ACTUATORS: Record<'front' | 'hind', { aAlong: number; aSide: number; bAlong: number; bSide: number; radius: number }[]> = {
   front: [{ aAlong: 0.5, aSide: 4, bAlong: -0.25, bSide: -4, radius: 1.9 }, { aAlong: 0.55, aSide: 5, bAlong: -0.35, bSide: -4, radius: 1.3 }],
   hind: [{ aAlong: 0.3, aSide: -7, bAlong: 0.6, bSide: 0, radius: 2.35 }, { aAlong: 0.35, aSide: 6, bAlong: 0.6, bSide: 0, radius: 1.65 }],
 }
@@ -2086,27 +2086,31 @@ const PIECES: Piece[] = [
   ...TORSO_PIECES, ...wingOf('wing', false, 20), ...shardsOf('wing', false, NEAR_SHARDS), ...filmOf('wing', false, NEAR_BARE), ...NECK_PIECES, ...HEAD, ...JAW,
   ...limbOf(HIND_LIMB, 'hind'), ...limbOf(FRONT_LIMB, 'front'),
 ]
-// Patas de trás, que caem juntas quando ele para (degrau 17) e ficam no chão até o fim.
-const HIND_LATE = new Set(PIECES.filter((p) => /^(far)?[hH]ind-?\d$/.test(p.slot) && p.from === STEPS))
 /**
  * Faíscas de onde uma peça saiu: a cada período um clarão, um arco elétrico curto e quatro fagulhas que saltam e caem
- * em parábola, cada parte com o próprio ritmo (sorteado pela semente, sempre igual).
+ * em parábola, cada parte com o próprio ritmo (sorteado pela semente, sempre igual). Com brief, são só umas poucas descargas
+ * seguidas, a partir de quando a peça caiu.
  */
 const zigzag = (seed: number) => {
   const a = noise(seed + 9) * 360
   return open(samples(5).map((u, k): Pt => add(polar(u * 11, a), polar((k % 2 ? 1 : -1) * (k > 0 && k < 5 ? 2.4 : 0), a + 90))))
 }
-function Sparks({ at: [x, y], seed }: { at: Pt; seed: number }) {
-  const period = 1.3 + noise(seed) * 1.7
+const DISCHARGES = 4
+function Sparks({ at: [x, y], seed, brief }: { at: Pt; seed: number; brief?: boolean }) {
+  const { now } = useContext(ClockContext)
+  const [fell] = useState(now)
+  const period = brief ? 0.5 + noise(seed) * 0.6 : 1.3 + noise(seed) * 1.7
+  const start = brief ? fell + 0.1 + noise(seed + 1) * 0.5 : -noise(seed + 1) * period - 0.18
   const dur = `${num(period)}s`
-  const begin = (k: number) => `${num(-noise(seed + 1) * period - k * 0.06)}s`
+  const begin = (k: number) => `${(start + k * 0.06).toFixed(3)}s`
+  const repeat = brief ? DISCHARGES : 'indefinite'
   return (
-    <g transform={`translate(${num(x)} ${num(y)})`}>
+    <g transform={`translate(${num(x)} ${num(y)})`} data-sound="spark">
       <circle r={6} fill="url(#cyber-flash)" opacity={0}>
-        <animate attributeName="opacity" values="0;1;0.3;0;0" keyTimes="0;0.04;0.1;0.2;1" dur={dur} begin={begin(0)} repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0;1;0.3;0;0" keyTimes="0;0.04;0.1;0.2;1" dur={dur} begin={begin(0)} repeatCount={repeat} />
       </circle>
       <path d={zigzag(seed)} fill="none" stroke="#C8FCFF" strokeWidth={0.8} strokeLinecap="round" opacity={0}>
-        <animate attributeName="opacity" values="0;1;0;1;0;0" keyTimes="0;0.03;0.06;0.09;0.13;1" dur={dur} begin={begin(0)} repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0;1;0;1;0;0" keyTimes="0;0.03;0.06;0.09;0.13;1" dur={dur} begin={begin(0)} repeatCount={repeat} />
       </path>
       {[0, 1, 2, 3].map((k) => {
         const dx = (noise(seed + k * 5 + 2) - 0.5) * 34
@@ -2115,8 +2119,8 @@ function Sparks({ at: [x, y], seed }: { at: Pt; seed: number }) {
         const f = Math.min(0.9, (0.45 + noise(seed + k * 5 + 5) * 0.4) / period)
         return (
           <path key={k} d="M-2.6 0H0.8" stroke={k % 2 ? SPARK : '#FFFFFF'} strokeWidth={k % 2 ? 0.9 : 0.7} strokeLinecap="round" opacity={0}>
-            <animateMotion path={`M0 0Q${num(dx * 0.5)} ${num(-rise * 2)} ${num(dx)} ${num(fall)}`} keyPoints="0;1;1" keyTimes={`0;${num(f)};1`} calcMode="linear" rotate="auto" dur={dur} begin={begin(k)} repeatCount="indefinite" />
-            <animate attributeName="opacity" values="1;0.9;0;0" keyTimes={`0;${num(f * 0.6)};${num(f)};1`} dur={dur} begin={begin(k)} repeatCount="indefinite" />
+            <animateMotion path={`M0 0Q${num(dx * 0.5)} ${num(-rise * 2)} ${num(dx)} ${num(fall)}`} keyPoints="0;1;1" keyTimes={`0;${num(f)};1`} calcMode="linear" rotate="auto" dur={dur} begin={begin(k)} repeatCount={repeat} />
+            <animate attributeName="opacity" values="1;0.9;0;0" keyTimes={`0;${num(f * 0.6)};${num(f)};1`} dur={dur} begin={begin(k)} repeatCount={repeat} />
           </path>
         )
       })}
@@ -2137,7 +2141,6 @@ const burst = (p: Piece, delay: number) => p.kind === 'armor' && (
     <path d={RAYS} stroke={SPARK} strokeWidth={0.9} strokeLinecap="round" />
   </g>
 )
-const { draw, Pile } = pieceKit(PIECES, { steps: STEPS, pile: 'cyber-pile', Mark: Sparks, burst })
 
 /**
  * Microturbina no peito, vista pelo eixo sob a carcaça (HOUSING): o brilho da câmara de combustão, as palhetas fixas
@@ -2342,10 +2345,9 @@ function WingSkin({ id, far, n }: { id: string; far: boolean; n: number }) {
   )
 }
 
-// Degradês, padrões e filtros das peças, da doca e da pele da asa.
-function Defs() {
-  return (
-    <defs>
+// Chapas da armadura e do corpo cromado; cada aparência pode trazer as suas (CyberSuit.metals).
+const METALS = (
+  <>
       <linearGradient id="cyber-armor" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#5E7388" />
         <stop offset=".35" stopColor="#2E3C4C" />
@@ -2366,7 +2368,42 @@ function Defs() {
         <stop offset="0" stopColor="#7A8692" />
         <stop offset="1" stopColor="#2E363E" />
       </linearGradient>
-      <linearGradient id="cyber-piston-recessed" x1="0" y1="0" x2="0" y2="1">
+  </>
+)
+/** Posturas baixas: deitado na doca, agachado sem pressão nas patas e caído de peito. */
+export type Posture = 'rest' | 'crawl' | 'slump'
+/**
+ * Aparência sobre o mesmo corpo: o nome, as peças (na ordem do desenho), a cor dos ossos da asa, a pele dela e, se
+ * diferentes das do original, as chapas (ids cyber-armor e cyber-frame, com -far) e mais defs. O className entra na doca.
+ */
+export type CyberSuit = {
+  name: string
+  className?: string
+  pieces: Piece[]
+  bones: string[]
+  farBones: string[]
+  headFit?: string
+  laid?: boolean
+  /** Faíscas só por um instante, onde a peça caiu, enquanto ele anda. */
+  briefSparks?: boolean
+  /** Laser na boca, com o pescoço que mira, no lugar do canhão do dorso. */
+  gun?: { Neck: (props: Poise & { n: number; armed: boolean; draw: (pick: (p: Piece, mark?: boolean) => boolean) => ReactNode }) => ReactNode; Beam: (props: { tilt: number; amp: number }) => ReactNode; Glare: (props: { n: number }) => ReactNode; Over: () => ReactNode; Front: (props: { armed: boolean }) => ReactNode; agenda: Agenda }
+  wingArt?: DragonLook['wingArt']
+  /**
+   * Esqueleto próprio (nas pieces), sem a turbina, a manga e o pistão da mandíbula do primeiro: Root é o engate do pescoço no
+   * tronco, e pose, a da pata nas posturas baixas, se a do primeiro não serve ao pé dele.
+   */
+  skeleton?: { Root: (props: { n: number; thorax: (p: Pt) => Pt; neck: (p: Pt) => Pt }) => ReactNode; pose?: (part: BonePart, posture: Posture) => Pt[] | undefined }
+  WingOver?: (props: { id: string; far: boolean; n: number }) => ReactNode
+  Wing: (props: { id: string; far: boolean; n: number }) => ReactNode
+  metals?: ReactNode
+  defs?: ReactNode
+}
+// Degradês, padrões e filtros das peças, da doca e da pele da asa.
+function Defs({ suit }: { suit: CyberSuit }) {
+  return (
+    <defs>
+      {suit.metals ?? METALS}      <linearGradient id="cyber-piston-recessed" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#687783" />
         <stop offset="0.38" stopColor="#394854" />
         <stop offset="0.78" stopColor="#202C36" />
@@ -2437,6 +2474,7 @@ function Defs() {
       {/* Abaixo da viga do pórtico, onde a talha recolhe os cabos de carga. */}
       <clipPath id="cyber-reel"><rect x="0" y="42" width="680" height="300" /></clipPath>
       {/* Fenda estreita entre a bochecha e o protetor mandibular: só um trecho do atuador fica à mostra. */}
+      {suit.defs}
       <clipPath id="cyber-jaw-piston-window"><path d="M262.5 121.5Q266.5 115 270 109L272.8 111Q269 118 265 123.5Z" /></clipPath>
     </defs>
   )
@@ -2505,101 +2543,129 @@ function LaserTurret({ armed }: { armed: boolean }) {
 
 type Drop = { n: number; lo: number; moved: number }
 
-/**
- * Cenário e peças caídas atrás do corpo. Em movimento, as que caem no degrau (de lo até n) correm com o chão e somem.
- * Parado, uma pilha só, que cresce: as patas de trás (degrau 17), o que cai depois e, na derrota, o que pulou degraus.
- * Num svg interno, que o CSS da derrota não desce junto com o corpo.
- */
-function Scene({ s, n, drop, speed, background = true }: { s: number; n: number; drop: Drop; speed: number; background?: boolean }) {
-  const pinned = n < STEPS ? n >= PINNED : drop.lo >= PINNED
-  const still = PIECES.filter((p) => (p.from > drop.moved && p.from <= Math.min(n, SLUMP)) || (pinned && HIND_LATE.has(p)))
-  return (
-    <>
-      <Defs />
-      {background ? <Keihin s={s} speed={speed} armed={s < 3} /> : <g data-cyber-scene-placeholder="true" />}
-      {background && s < 4 && <Rampage speed={speed} />}
-      <svg overflow="visible">
-        {drop.n === n && n <= MOVING && n > drop.lo && <Pile key={`${drop.lo}-${n}`} pieces={PIECES.filter((p) => p.from > drop.lo && p.from <= n)} n={n} speed={speed} />}
-        <Pile key="cyber-still-pile" pieces={still} n={n} />
-      </svg>
-    </>
-  )
-}
-
-// Derrota: desmonta o que ainda estava no corpo, de onde estava; as patas de trás e a cabeça que já tinham caído ficam.
-const collapse = (lo: number) => PIECES.filter((p) => p.from === STEPS && !(lo >= PINNED && HIND_LATE.has(p)) && !(lo >= SLUMP && HEAD_SLOTS.has(p.slot)))
-
 const STEEL = ['#B4C0CB', '#AEBAC5', '#A6B2BD', '#9AA6B1', '#8C97A1']
 const STEEL_FAR = ['#5E6A75', '#5A6671', '#56616B', '#505B65', '#48525B']
-const lookOf = (n: number, drop: Drop, power: Power, steps: number): DragonLook => ({
-  name: 'Dragão cibernético',
-  rest: power === 'off' || power === 'boot' || power === 'rise',
-  legPose: (part) => {
-    const step = power === 'rise' && part !== 'tail' ? riseOf(part, steps) : undefined
-    return step && STEP_POSE[kindOf(part)][step]
-  },
-  // Deitada, a pata fica no giro da derrota até o seu primeiro tempo do levantar.
-  legTurn: (part) => ((power === 'rise' ? riseOf(part, steps) : power === 'stand' || power === 'on') ? 0 : REST_TURN[kindOf(part)]),
-  skin: STEEL,
-  far: STEEL_FAR,
-  belly: STEEL,
-  membrane: STEEL,
-  farMembrane: STEEL_FAR,
-  eye: ['#E8FFFF', '#5FF4FF', '#0A4A66'],
-  // Baforada de plasma: branca na boca, azul e sumindo no violeta.
-  fire: [['#7FE8FF', '#2F8CFF', '#2A1A9A'], ['#D8F8FF', '#6FD0FF', '#2F8CFF'], ['#FFFFFF', '#E0FBFF', '#7FE8FF']],
-  ember: ['#E8FFFF', '#5FF4FF', '#0A4A66'],
-  tornFrom: 5,
-  bare: true,
-  mechanicalWing: true,
-  tongue: false,
-  // A postura baixa começa aos 25% de vida e, nesta aparência, também encerra a marcha.
-  gait: n <= BRISK ? BRISK_GAIT : undefined,
-  // O pé sobe 12 px na passada da faixa 1 (amplitude 0,7), um décimo da pata, em vez dos 5 do Dragon, e a passada recua
-  // meio alcance: a pata se estende bem para trás antes de se erguer. A passada longa (STRIDE) vai junto com BRISK_GAIT.
-  step: { lift: 17, push: 0.5, reach: n <= BRISK ? STRIDE : 1 },
-  crawl: 3,
-  stopAtCrawl: true,
-  pinned: 0.15,
-  slump: 0.05,
-  // A asa distante se desprende aos 25% de vida. A próxima permanece presa enquanto o corpo existe; na derrota,
-  // suas peças estruturais entram na pilha final por terem from=STEPS (20), sem um gatilho detach redundante.
-  detach: { farWing: 3 },
-  // Desligado e ligando, a fábrica e a doca ficam no desenho de baixo (Dock), vivas enquanto o corpo está parado.
-  scene: (s, speed) => (power === 'on' || s === 4 ? <Scene s={s} n={n} drop={drop} speed={speed} background={power === 'on'} /> : <Defs />),
-  torso: (s) => <>{draw('back', n)}<Core n={n} />{draw('torso', n)}<LaserTurret armed={power === 'on' && s < 3} /></>,
-  neck: () => draw('neck', n),
-  neckRoot: (_s, _late, thorax, neck) => (
-    <>
-      <CervicalRootCoupling thorax={thorax([366, 171])} neck={neck([380, 170])} />
-      {/* O trecho do ligamento até a cernelha passaria por cima do último colar e da primeira barbatana, que o cobrem: só
-          aparece quando os dois caem, e cai com o resto do ligamento. */}
-      {n >= FRONT_FINS && n < SNAPPED && wireRope(open([neck(NUCHAL_RUN[8]), thorax(WITHERS_TIP)]), 1.2)}
-      {n >= SNAPPED && frayed(thorax(WITHERS_TIP), add(thorax(WITHERS_TIP), [-2.5, 7]), 1.2)}
-      {/* O óleo do distribuidor, enquanto ele está no corpo (cai no 17), pinga do toco até o chão. */}
-      {n >= PRESSURE_LOSS && n < PINNED && <OilDrip from={thorax(OIL_LEAK)} />}
-    </>
-  ),
-  sag: () => (n === SNAPPED ? NECK_SAG : undefined),
-  // A cabeça caída no chão (slump) segue com o que tinha, sem desmontar com o resto na derrota.
-  // O pistão da mandíbula fica no mesmo gancho da cabeça para não substituir nem ocultar suas peças.
-  head: (_s, jaw) => (
-    <>
-      {n < 18 && <JawHydraulicPiston jaw={jaw} />}
-      {draw('head', n, Math.min(n, SLUMP))}
-    </>
-  ),
-  jaw: () => draw('jaw', n, Math.min(n, SLUMP)),
-  // A passada começa no estado 'stand'; os pistões usam o mesmo canal 'walk' e a mesma fase das pernas.
-  bone: (limb, k, _stage, poses) => draw(`${limb}${k}`, n, n, {
-    enabled: (power === 'on' || power === 'stand') && n > 0 && n <= MOVING,
-    resting: power === 'off' || power === 'boot' || power === 'rise',
-    poses,
-  }),
-  wing: (id, far) => <WingSkin id={id} far={far} n={n} />,
-  // Num svg interno, não num g: o CSS da derrota desce todo g filho direto do desenho.
-  ground: (s) => (s === 4 ? <svg overflow="visible"><Pile pieces={collapse(drop.lo)} n={n} /></svg> : power !== 'on' && <Chargers booting={power !== 'off'} />),
-})
+
+/** O corpo vestido: as peças do traje no kit delas, com a pilha e o cenário, e a aparência por degrau. */
+const rigOf = (suit: CyberSuit) => {
+  const PIECES = suit.pieces
+  const { draw: drawPieces, Pile } = pieceKit(PIECES, { steps: STEPS, pile: 'cyber-pile', Mark: Sparks, burst })
+  // Patas de trás, que caem juntas quando ele para (degrau 17) e ficam no chão até o fim.
+  const HIND_LATE = new Set(PIECES.filter((p) => /^(far)?[hH]ind-?\d$/.test(p.slot) && p.from === STEPS))
+
+  /**
+   * Cenário e peças caídas atrás do corpo. Em movimento, as que caem no degrau (de lo até n) correm com o chão e somem.
+   * Parado, uma pilha só, que cresce: as patas de trás (degrau 17), o que cai depois e, na derrota, o que pulou degraus.
+   * Num svg interno, que o CSS da derrota não desce junto com o corpo.
+   */
+  function Scene({ s, n, drop, speed, background = true }: { s: number; n: number; drop: Drop; speed: number; background?: boolean }) {
+    const pinned = n < STEPS ? n >= PINNED : drop.lo >= PINNED
+    const still = PIECES.filter((p) => (p.from > drop.moved && p.from <= Math.min(n, SLUMP)) || (pinned && HIND_LATE.has(p)))
+    return (
+      <>
+        <Defs suit={suit} />
+        {background ? <Keihin s={s} speed={speed} armed={s < 3} mouth={!!suit.gun} /> : <g data-cyber-scene-placeholder="true" />}
+        {background && s < 4 && <Rampage speed={speed} />}
+        <svg overflow="visible">
+          {drop.n === n && n <= MOVING && n > drop.lo && <Pile key={`${drop.lo}-${n}`} pieces={PIECES.filter((p) => p.from > drop.lo && p.from <= n)} n={n} speed={speed} />}
+          <Pile key="cyber-still-pile" pieces={still} n={n} />
+        </svg>
+      </>
+    )
+  }
+
+  // Derrota: desmonta o que ainda estava no corpo, de onde estava; as patas de trás e a cabeça que já tinham caído ficam.
+  const collapse = (lo: number) => PIECES.filter((p) => p.from === STEPS && !(lo >= PINNED && HIND_LATE.has(p)) && !(lo >= SLUMP && HEAD_SLOTS.has(p.slot)))
+
+  const { gun, skeleton } = suit
+  return (n: number, drop: Drop, power: Power, steps: number): DragonLook => {
+    const armed = power === 'on' && n <= MOVING
+    // Andando, só faísca onde a chapa acabou de cair; sentado, a sobrecarga estoura por toda parte.
+    const lost = suit.briefSparks && n <= MOVING ? (drop.n === n ? drop.lo : n) : undefined
+    const draw: typeof drawPieces = (slot, at, upTo, motion, pick) => drawPieces(slot, at, upTo, motion, pick, lost)
+    return {
+      name: suit.name,
+      rest: power === 'off' || power === 'boot' || power === 'rise',
+      legPose: (part) => {
+        const step = power === 'rise' && part !== 'tail' ? riseOf(part, steps) : undefined
+        if (step) return STEP_POSE[kindOf(part)][step]
+        const posture = power === 'off' || power === 'boot' || power === 'rise' ? 'rest' : n >= SLUMP ? 'slump' : n > MOVING ? 'crawl' : undefined
+        return posture && skeleton?.pose?.(part, posture)
+      },
+      // Deitada, a pata fica no giro da derrota até o seu primeiro tempo do levantar.
+      legTurn: (part) => ((power === 'rise' ? riseOf(part, steps) : power === 'stand' || power === 'on') ? 0 : REST_TURN[kindOf(part)]),
+      skin: suit.bones,
+      far: suit.farBones,
+      belly: suit.bones,
+      membrane: suit.bones,
+      farMembrane: suit.farBones,
+      headFit: suit.headFit,
+      laid: suit.laid,
+      wingArt: suit.wingArt,
+      wingOver: suit.WingOver && ((id, far) => suit.WingOver?.({ id, far, n })),
+      eye: ['#E8FFFF', '#5FF4FF', '#0A4A66'],
+      // Baforada de plasma: branca na boca, azul e sumindo no violeta.
+      fire: [['#7FE8FF', '#2F8CFF', '#2A1A9A'], ['#D8F8FF', '#6FD0FF', '#2F8CFF'], ['#FFFFFF', '#E0FBFF', '#7FE8FF']],
+      ember: ['#E8FFFF', '#5FF4FF', '#0A4A66'],
+      tornFrom: 5,
+      bare: true,
+      mechanicalWing: true,
+      tongue: false,
+      // A postura baixa começa aos 25% de vida e, nesta aparência, também encerra a marcha.
+      gait: n <= BRISK ? BRISK_GAIT : undefined,
+      // O pé sobe 12 px na passada da faixa 1 (amplitude 0,7), um décimo da pata, em vez dos 5 do Dragon, e a passada recua
+      // meio alcance: a pata se estende bem para trás antes de se erguer. A passada longa (STRIDE) vai junto com BRISK_GAIT.
+      step: { lift: 17, push: 0.5, reach: n <= BRISK ? STRIDE : 1 },
+      crawl: 3,
+      stopAtCrawl: true,
+      pinned: 0.15,
+      slump: 0.05,
+      // A asa distante se desprende aos 25% de vida. A próxima permanece presa enquanto o corpo existe; na derrota,
+      // suas peças estruturais entram na pilha final por terem from=STEPS (20), sem um gatilho detach redundante.
+      detach: { farWing: 3 },
+      // Desligado e ligando, a fábrica e a doca ficam no desenho de baixo (Dock), vivas enquanto o corpo está parado.
+      scene: (s, speed) => (power === 'on' || s === 4 ? <Scene s={s} n={n} drop={drop} speed={speed} background={power === 'on'} /> : <Defs suit={suit} />),
+      torso: () => <>{draw('back', n)}{!skeleton && <Core n={n} />}{draw('torso', n)}{!gun && <LaserTurret armed={armed} />}</>,
+      neck: () => draw('neck', n),
+      poise: gun && ((props) => <gun.Neck {...props} n={n} armed={armed} draw={(pick) => draw('neck', n, n, undefined, pick)} />),
+      poiseOver: gun && (() => <gun.Over />),
+      agenda: armed ? gun?.agenda : undefined,
+      maw: (tilt) => gun && armed && <gun.Beam tilt={tilt} amp={AMPLITUDE[bandOf(n)]} />,
+      neckRoot: (_s, _late, thorax, neck) => skeleton ? <skeleton.Root n={n} thorax={thorax} neck={neck} /> : (
+        <>
+          <CervicalRootCoupling thorax={thorax([366, 171])} neck={neck([380, 170])} />
+          {/* O trecho do ligamento até a cernelha passaria por cima do último colar e da primeira barbatana, que o cobrem: só
+              aparece quando os dois caem, e cai com o resto do ligamento. */}
+          {n >= FRONT_FINS && n < SNAPPED && wireRope(open([neck(NUCHAL_RUN[8]), thorax(WITHERS_TIP)]), 1.2)}
+          {n >= SNAPPED && frayed(thorax(WITHERS_TIP), add(thorax(WITHERS_TIP), [-2.5, 7]), 1.2)}
+          {/* O óleo do distribuidor, enquanto ele está no corpo (cai no 17), pinga do toco até o chão. */}
+          {n >= PRESSURE_LOSS && n < PINNED && <OilDrip from={thorax(OIL_LEAK)} />}
+        </>
+      ),
+      sag: () => (n === SNAPPED ? NECK_SAG : undefined),
+      // A cabeça caída no chão (slump) segue com o que tinha, sem desmontar com o resto na derrota.
+      // O pistão da mandíbula fica no mesmo gancho da cabeça para não substituir nem ocultar suas peças.
+      head: (_s, jaw) => (
+        <>
+          {n < 18 && !skeleton && <JawHydraulicPiston jaw={jaw} />}
+          {gun ? <g data-solid="head">{draw('head', n, Math.min(n, SLUMP))}</g> : draw('head', n, Math.min(n, SLUMP))}
+          {gun && armed && <gun.Glare n={n} />}
+        </>
+      ),
+      jaw: () => (gun ? <g data-solid="jaw">{draw('jaw', n, Math.min(n, SLUMP))}</g> : draw('jaw', n, Math.min(n, SLUMP))),
+      // A passada começa no estado 'stand'; os pistões usam o mesmo canal 'walk' e a mesma fase das pernas.
+      bone: (limb, k, _stage, poses) => draw(`${limb}${k}`, n, n, {
+        enabled: (power === 'on' || power === 'stand') && n > 0 && n <= MOVING,
+        resting: power === 'off' || power === 'boot' || power === 'rise',
+        poses,
+      }),
+      wing: (id, far) => <suit.Wing id={id} far={far} n={n} />,
+      // Num svg interno, não num g: o CSS da derrota desce todo g filho direto do desenho.
+      ground: (s) => (s === 4 ? <svg overflow="visible"><Pile pieces={collapse(drop.lo)} n={n} /></svg> : power !== 'on' ? <Chargers booting={power !== 'off'} /> : gun && <gun.Front armed={armed} />),
+    }
+  }
+}
+type Rig = ReturnType<typeof rigOf>
 
 // ——— Isca: o dragão inteiro e desligado na doca de manutenção, carregando ———
 
@@ -2636,10 +2702,10 @@ const GAUGE = (
  * console de manutenção com o manômetro do óleo (GAUGE), a tela rolando código, a placa 整備 e o estado, 充電中
  * piscando e, ao ligar, 起動; os cabos dele pelo chão até o carregador sob o dragão e a faixa de segurança.
  */
-function Dock({ booting }: { booting: boolean }) {
+function Dock({ booting, suit }: { booting: boolean; suit: CyberSuit }) {
   return (
     <svg className="dragon" viewBox="0 0 680 330" aria-hidden="true">
-      <Defs />
+      <Defs suit={suit} />
       <Keihin s={0} speed={0} calm />
       <rect x={112} y={38} width={13} height={268} fill="url(#cyber-hazard)" stroke="#05070A" strokeWidth={1.2} />
       <rect x={636} y={38} width={13} height={268} fill="url(#cyber-hazard)" stroke="#05070A" strokeWidth={1.2} />
@@ -2790,7 +2856,8 @@ const settleBegin = (el: Element) => Math.max(...[...el.querySelectorAll(`[dur="
  * saltam, a talha recolhe os cabos, cada junta dá o seu tranco de calibração, ele se levanta com o olho acendendo e só
  * então anda. Curado de volta à isca, volta deitado e desligado.
  */
-export function CyberDragon(props: { hp: number; max: number; event: DragonEvent | null }) {
+type Props = { hp: number; max: number; event: DragonEvent | null }
+function Lair({ rig: lookOf, suit, ...props }: Props & { rig: Rig; suit: CyberSuit }) {
   const n = stepOf(props.hp, props.max)
   const [drop, setDrop] = useState<Drop>(() => ({ n, lo: n === STEPS ? 0 : n, moved: n === STEPS ? 0 : n }))
   if (drop.n !== n) setDrop({ n, lo: drop.n, moved: n <= MOVING ? n : drop.moved })
@@ -2835,12 +2902,29 @@ export function CyberDragon(props: { hp: number; max: number; event: DragonEvent
       live = false
     }
   }, [power])
-  const look = useMemo(() => lookOf(n, drop, power, steps), [n, drop, power, steps])
+  // No Chrome cada svg interno tem relógio próprio, que conta de quando é montado: o cenário, que só entra quando ele acorda,
+  // atrasaria do dragão, e o laser passaria antes de o alvo chegar.
+  useLayoutEffect(() => {
+    const svg = lair.current?.querySelector<SVGSVGElement>(':scope > svg.dragon:last-child')
+    svg?.querySelectorAll('svg').forEach((inner) => {
+      if (Math.abs(inner.getCurrentTime() - svg.getCurrentTime()) > 0.02) inner.setCurrentTime(svg.getCurrentTime())
+    })
+  })
+  const look = useMemo(() => lookOf(n, drop, power, steps), [lookOf, n, drop, power, steps])
   // Apoiando as patas e levantando, segue ligando: as animações do arranque (cyber-boot) não recomeçam.
   return (
-    <div ref={lair} className={`bone-lair cyber-lair ${power === 'rise' || power === 'stand' ? `cyber-boot cyber-${power}` : `cyber-${power}`}${n >= SLUMP ? ' cyber-drained' : ''}`}>
-      {power !== 'on' && <Dock booting={power !== 'off'} />}
+    <div ref={lair} className={`bone-lair cyber-lair ${power === 'rise' || power === 'stand' ? `cyber-boot cyber-${power}` : `cyber-${power}`}${n >= SLUMP ? ' cyber-drained' : ''}${power === 'on' && n <= MOVING ? ' cyber-armed' : ''}${suit.className ? ` ${suit.className}` : ''}`}>
+      {power !== 'on' && <Dock booting={power !== 'off'} suit={suit} />}
       <Dragon {...props} look={look} />
     </div>
   )
 }
+
+/** A mesma máquina com outro traje: marcha, doca e falhas são as do original, e o canhão, se o traje não traz o dele (gun). */
+export const cyberDragonOf = (suit: CyberSuit) => {
+  const rig = rigOf(suit)
+  return function CyberDragonSuit(props: Props) {
+    return <Lair {...props} rig={rig} suit={suit} />
+  }
+}
+export const CyberDragon = cyberDragonOf({ name: 'Dragão cibernético', pieces: PIECES, bones: STEEL, farBones: STEEL_FAR, Wing: WingSkin })

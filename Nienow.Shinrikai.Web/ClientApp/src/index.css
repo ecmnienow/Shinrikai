@@ -389,6 +389,33 @@ details { margin-top: 0.75rem; }
 @keyframes cyber-blink { to { opacity: 1; } }
 /* A garra do polegar da asa, que o Dragon pinta com o degradê de osso, em aço (a regra do CSS vence o atributo). */
 .cyber-lair [data-wing] > use:last-child { fill: url(#cyber-claw); }
+/* Dragão cibernético III (cyber/sangoki/suit.tsx): o andar do primeiro com a armadura dele. */
+.nigo-hum { animation: nigo-hum 2.2s ease-in-out infinite; }
+@keyframes nigo-hum { 50% { opacity: 0.55; } }
+.nigo-led { animation: nigo-led 3s steps(1, end) infinite; }
+@keyframes nigo-led { 0%, 100% { opacity: 1; } 62% { opacity: 0.25; } 68% { opacity: 1; } 74% { opacity: 0.25; } 80% { opacity: 1; } }
+.nigo-spin { animation: spin 7s linear infinite; }
+.nigo-spin.back { animation: spin 4.6s linear infinite reverse; }
+/* Atuador, pinos e pivô da asa, que o Dragon desenha no azul-petróleo do primeiro: aqui na tinta e no cinza lilás das chapas. */
+.sango-lair .cyber-wing-actuator > :nth-child(1) { fill: #4B4752; stroke: #121318; }
+.sango-lair .cyber-wing-actuator > :nth-child(2) { fill: #BDB6C1; stroke: #121318; }
+.sango-lair .cyber-wing-actuator > :nth-child(3) { stroke: #F3EFF6; }
+.sango-lair .cyber-wing-actuator > :nth-child(4), .sango-lair .cyber-wing-actuator-base-eye > * { fill: #2B2A32; stroke: #C9C2CF; }
+.sango-lair .cyber-wing-shoulder-pivot > circle:nth-child(1) { fill: #17171C; stroke: #0B0C10; }
+.sango-lair .cyber-wing-shoulder-pivot > circle:nth-child(2) { stroke: #C9C2CF; }
+.sango-lair .cyber-wing-shoulder-pivot > circle:nth-child(3) { fill: #2B6FD0; stroke: #F3EFF6; }
+/* Lente do crânio. */
+.sango-lair .cyber-eye [fill="#62F4FF"] { fill: #45C1FF; }
+/* O pescoço dele mira os alvos em SMIL, e a investida da cabeça vai na mesma linha do tempo (aim.tsx), não aqui. */
+.sango-lair .dragon-skull { animation-name: none; }
+.sango-lair:not(.cyber-armed) .sango-charge { display: none; }
+/* Virada, a cabeça é a cópia em volume (turning.ts). */
+.sango-lair [data-turning] [data-rest] { visibility: hidden; }
+/* O pulso e a corrente dos espinhos só correm com o dragão de pé e ligado. */
+.sango-lair:is(.cyber-off, .cyber-boot, .cyber-drained) :is(.sango-surge, .sango-volt) { display: none; }
+.sango-lair.cyber-off :is(.nigo-hum, .nigo-led) { animation: none; opacity: 0.08; }
+.sango-lair.cyber-boot :is(.nigo-hum, .nigo-led) { animation: cyber-wake 1s ease-in 0.1s both; }
+.sango-lair.cyber-drained :is(.nigo-hum, .nigo-led) { animation: cyber-drain 1.6s steps(1, end) forwards; }
 /* Isca do dragão vermelho, o túmulo do tesouro (Barrow): ao acordar a taça sobe e some, o chão treme, a pálpebra abre,
    a cabeça se ergue com o olho aceso, o fogo estoura da porta e, no clarão, o túmulo se apaga sobre o dragão que já
    anda por baixo (até 2 s); curado de volta (sleep), o túmulo reaparece, a taça volta, a cabeça deita e o olho fecha. */

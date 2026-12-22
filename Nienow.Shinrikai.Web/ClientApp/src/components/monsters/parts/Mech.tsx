@@ -18,10 +18,10 @@ export type Kind = 'armor' | 'frame'
 export type Plate = Art & { glow?: string; bolts?: Pt[]; seams?: string; evenodd?: boolean; fill?: string; amber?: Pt[] }
 /**
  * Peça solta: slot diz em que parte do Dragon ela vai (e em que sistema está desenhada), from, o degrau em que cai
- * (20: só na derrota), e spark, de onde espirram faíscas depois que ela sai, enquanto a parte ainda tem corpo.
+ * (20: só na derrota), link, a vértebra do pescoço que a leva, se ele se dobra, e spark, de onde espirram faíscas depois que ela sai, enquanto a parte ainda tem corpo.
  */
 export type DrawMotion = { enabled: boolean; resting: boolean; poses?: Pt[][] }
-export type Piece = { slot: string; kind: Kind; draw: (n: number, motion?: DrawMotion) => ReactNode; c: Pt; axis: number; w: number; from: number; spark?: Pt }
+export type Piece = { slot: string; kind: Kind; draw: (n: number, motion?: DrawMotion) => ReactNode; c: Pt; axis: number; w: number; from: number; spark?: Pt; link?: number }
 
 export const poly = (ps: Pt[]) => `M${ps.map(pt).join('L')}Z`
 export const open = (ps: Pt[]) => `M${ps.map(pt).join('L')}`
@@ -488,26 +488,42 @@ const placeOf = (slot: string) => {
 export const GROUND = 306
 type Spot = { tf: string; c: Pt; rot: number; k: number }
 
-export type Kit = { draw: (slot: string, n: number, upTo?: number, motion?: DrawMotion) => ReactNode; Pile: (props: { pieces: Piece[]; n: number; speed?: number }) => ReactNode; index: Map<Piece, number> }
+/**
+ * Parte que está virada (data-turning, em graus): as peças do DOM seguem de perfil, escondidas, e saem de onde o giro as
+ * mostra, achatadas em volta do eixo dela. data-rest traz quanto do giro ela acompanha e um ponto do eixo.
+ */
+const turnedAt = (el: Element | undefined, root: DOMMatrix) => {
+  const [rest, yaw] = [el?.closest<SVGGElement>('[data-rest]'), el?.closest('[data-turning]')?.getAttribute('data-turning')]
+  if (!rest || !yaw) return new DOMMatrix()
+  const [share, x, y] = (rest.getAttribute('data-rest') ?? '').split(' ').map(Number)
+  const cos = Math.cos((Number(yaw) * share * Math.PI) / 180)
+  const squash = Math.max(0.35, Math.abs(cos)) * (cos < 0 ? -1 : 1)
+  return new DOMMatrix([squash, 0, 0, 1, new DOMPoint(x, y).matrixTransform(root.inverse().multiply(rest.getScreenCTM() as DOMMatrix)).x * (1 - squash), 0])
+}
+
+export type Kit = { draw: (slot: string, n: number, upTo?: number, motion?: DrawMotion, pick?: (p: Piece, mark?: boolean) => boolean, lost?: number) => ReactNode; Pile: (props: { pieces: Piece[]; n: number; speed?: number }) => ReactNode; index: Map<Piece, number> }
 /**
  * Peças de um dragão, na ordem do desenho (do fundo para a frente): draw desenha as de uma parte e Pile as que caem.
- * Mark é o que fica, até a derrota, onde uma peça saiu (faíscas, vapor); burst, o estouro de uma peça ao se soltar.
+ * Mark é o que fica, até a derrota, onde uma peça saiu (faíscas, vapor), ou só por um instante (brief); burst, o estouro de uma peça ao se soltar.
  */
-export function pieceKit(pieces: Piece[], { steps, pile, Mark, burst }: { steps: number; pile: string; Mark: ComponentType<{ at: Pt; seed: number }>; burst?: (p: Piece, delay: number) => ReactNode }): Kit {
+export function pieceKit(pieces: Piece[], { steps, pile, Mark, burst }: { steps: number; pile: string; Mark: ComponentType<{ at: Pt; seed: number; brief?: boolean }>; burst?: (p: Piece, delay: number) => ReactNode }): Kit {
   const INDEX = new Map(pieces.map((p, i) => [p, i]))
   const BY_SLOT = new Map<string, Piece[]>()
   pieces.forEach((p) => BY_SLOT.set(p.slot, [...(BY_SLOT.get(p.slot) ?? []), p]))
   // Peças no corpo agora, para as que caem partirem de onde estão (ver placed).
   const LIVE = new Map<Piece, SVGGElement>()
   // Peças da parte que ainda estão no corpo (from > upTo) e, por cima, as faíscas de onde as outras saíram, enquanto a
-  // parte tiver corpo e ele não estiver derrotado.
-  const draw = (slot: string, n: number, upTo = n, motion?: DrawMotion) => {
-    const own = BY_SLOT.get(slot) ?? []
-    const alive = n < steps && own.some((p) => p.kind === 'frame' && p.from > upTo)
+  // parte tiver corpo e ele não estiver derrotado. pick escolhe entre as peças da parte
+  // e, com mark, entre as faíscas. Com lost, só marcam, e por um instante, as peças que caíram depois desse degrau.
+  const draw = (slot: string, n: number, upTo = n, motion?: DrawMotion, pick: (p: Piece, mark?: boolean) => boolean = () => true, lost?: number) => {
+    const all = BY_SLOT.get(slot) ?? []
+    const brief = lost !== undefined
+    const marked = all.filter((p) => p.from <= upTo && pick(p, true) && (brief ? p.from > lost && (p.spark || p.kind === 'armor') : p.spark))
+    const alive = n < steps && all.some((p) => p.kind === 'frame' && p.from > upTo)
     return (
       <>
-        {own.filter((p) => p.from > upTo).map((p) => <g key={INDEX.get(p)} ref={(el) => (el ? LIVE.set(p, el) : LIVE.delete(p))}>{p.draw(n, motion)}</g>)}
-        {alive && !STILL && own.filter((p) => p.spark && p.from <= upTo).map((p) => <Mark key={`s${INDEX.get(p)}`} at={p.spark as Pt} seed={INDEX.get(p) ?? 0} />)}
+        {all.filter((p) => p.from > upTo && pick(p)).map((p) => <g key={INDEX.get(p)} ref={(el) => (el ? LIVE.set(p, el) : LIVE.delete(p))}>{p.draw(n, motion)}</g>)}
+        {alive && !STILL && marked.map((p) => <Mark key={`s${INDEX.get(p)}${brief}`} at={p.spark ?? p.c} seed={INDEX.get(p) ?? 0} brief={brief} />)}
       </>
     )
   }
@@ -522,8 +538,9 @@ export function pieceKit(pieces: Piece[], { steps, pile, Mark, burst }: { steps:
     const root = el?.closest<SVGSVGElement>('svg.dragon')?.getScreenCTM()
     const own = el?.getScreenCTM()
     if (root && own) {
-      const m = root.inverse().multiply(own)
-      return { tf: `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map((v) => v.toFixed(3)).join(' ')})`, c: [m.a * p.c[0] + m.c * p.c[1] + m.e, m.b * p.c[0] + m.d * p.c[1] + m.f], rot: (Math.atan2(m.b, m.a) * 180) / Math.PI, k: Math.hypot(m.a, m.b) }
+      const m = turnedAt(el, root).multiply(root.inverse()).multiply(own)
+      const [ux, uy] = polar(1, p.axis)
+      return { tf: `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map((v) => v.toFixed(3)).join(' ')})`, c: [m.a * p.c[0] + m.c * p.c[1] + m.e, m.b * p.c[0] + m.d * p.c[1] + m.f], rot: (Math.atan2(m.b * ux + m.d * uy, m.a * ux + m.c * uy) * 180) / Math.PI - p.axis, k: Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) }
     }
     const { tf, map, rot, k } = placeOf(p.slot)
     return { tf: `translate(-24 0) ${tf}`, c: add(map(p.c), [-24, 0]), rot, k }

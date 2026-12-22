@@ -15,8 +15,9 @@ import { Layer } from './Graveyard'
  * a faixa amarela, a canaleta de drenagem, poças com o reflexo do neon e porcas soltas. Chove fino, respingando no chão
  * e nas poças. A cada faixa de dano o alarme gira mais (giroflex nos tanques e o céu tingido de vermelho), o flare
  * cresce, o vapor escapa, o transformador solta faíscas e um cano rompido pega fogo; derrotado, o alarme cala e só o
- * vapor sobe. Armado (armed, até a faixa 2), o canhão de laser do dragão derruba o helicóptero e parte ao meio o
- * petroleiro, numa explosão que acende o céu; ele afunda quando a fumaça some. Calmo (calm, na isca), a fábrica só
+ * vapor sobe. Armado (armed, até a faixa 2), o laser do dragão, do dorso ou da boca (mouth), derruba o helicóptero e parte ao meio o
+ * petroleiro, numa explosão que acende o céu; ele afunda quando a fumaça some. O da boca abate também os drones que vêm na
+ * frente do dragão (KeihinDrone). Calmo (calm, na isca), a fábrica só
  * trabalha: luzes acesas, flare baixo, sem alarme.
  * As camadas correm em parallax (Layer).
  */
@@ -341,6 +342,13 @@ const HELI = 80
 const HELI_BEGIN = -71
 const HELI_HIT = 18
 const HOVER: Pt = [104, 40]
+// Contra o dragão que atira pela boca (mouth), que se vira, o primeiro e o último pairam atrás dele, por cima da cauda.
+const HOVER_BACK: Pt = [630, 62]
+const MOUTH_HOVERS = [HOVER_BACK, HOVER, HOVER_BACK]
+/** Drones da segurança (KeihinDrone), entre nós e o dragão: o instante do tiro e onde ele o acerta. */
+export const DRONES: [number, Pt][] = [[57, [582, 86]], [147, [604, 70]], [217, [566, 94]]]
+/** Onde paira o helicóptero do voo k; o 0 é o do primeiro tiro. */
+const hoverOf = (k: number, mouth: boolean) => (mouth ? MOUTH_HOVERS[((k % 3) + 3) % 3] : HOVER)
 // Petroleiro: o tiro no laço dele, com a meia-nau diante da cabeça (casco em x 50); explode um instante depois.
 const SHIP_HIT = 195
 const SHIP_BOOM = SHIP_HIT + 0.3
@@ -348,13 +356,17 @@ const SHIP_X = W + 20 - ((W + 120) * SHIP_HIT) / SAIL
 // Partido, o casco perde o embalo e fica à deriva, para trás como o resto do canal; quando a fumaça some, em SINK, afunda.
 const WRECKED: [number, string][] = [[SHIP_HIT, sea(SHIP_X)], [SHIP_HIT + 3, sea(SHIP_X - 6)], [SHIP_HIT + 8, sea(SHIP_X - 8)], [SAIL - 0.01, sea(SHIP_X + 14)]]
 const SINK = SHIP_BOOM + 15
-export type Shot = { at: number; to: Pt; aim: number }
+/** near: o alvo está na frente do dragão, não ao fundo. */
+export type Shot = { at: number; to: Pt; aim: number; near?: boolean }
 // aim: giro da cabeça (cano para -x) que leva a lente ao alvo.
 const shotAt = (at: number, to: Pt): Shot => ({ at, to, aim: angleOf(to, TURRET) })
-export const SHOTS = [
-  ...[1, 2, 3].map((k) => shotAt(HELI_BEGIN + HELI_HIT + HELI * k, HOVER)),
+const shotsOf = (mouth: boolean) => [
+  ...[0, 1, 2].map((k) => shotAt(HELI_BEGIN + HELI_HIT + HELI * (k + 1), hoverOf(k, mouth))),
   shotAt(SAIL_BEGIN + SHIP_HIT, [SHIP_X + 37.5, HORIZON - 6]),
+  ...(mouth ? DRONES.map(([at, to]) => ({ ...shotAt(at, to), near: true })) : []),
 ].sort((a, b) => a.at - b.at)
+export const SHOTS = shotsOf(false)
+export const MOUTH_SHOTS = shotsOf(true)
 const SHIP_SHOT = SAIL_BEGIN + SHIP_BOOM
 const muzzle = (shot: Shot) => add(TURRET, polar(BARREL, shot.aim + 180))
 // Animação de um laço de loop segundos, parada em rest e passando pelos pontos (instante, valor); ease suaviza cada trecho.
@@ -370,12 +382,12 @@ export const timeline = (loop: number, rest: string, keys: [number, string][], e
 }
 // O mesmo num laço que começa em begin (o do helicóptero, o do petroleiro).
 type Loop = (rest: string, keys: [number, string][], ease?: boolean) => ReturnType<typeof timeline> & { begin: string }
-const loopOf = (loop: number, begin: number): Loop => (rest, keys, ease = false) => ({ ...timeline(loop, rest, keys, ease), begin: `${begin}s` })
+export const loopOf = (loop: number, begin: number): Loop => (rest, keys, ease = false) => ({ ...timeline(loop, rest, keys, ease), begin: `${begin}s` })
 // Acende num instante, segura e apaga devagar: opacidade de clarões e fogo.
-const glow = (at: number, peak: number, hold: number, fade: number): [number, string][] => [[at - 0.01, '0'], [at + 0.04, `${peak}`], [at + hold, `${peak}`], [at + hold + fade, '0']]
+export const glow = (at: number, peak: number, hold: number, fade: number): [number, string][] => [[at - 0.01, '0'], [at + 0.04, `${peak}`], [at + hold, `${peak}`], [at + hold + fade, '0']]
 const FLAME = 'M0 0C-3 -2.6 -2.4 -7 0 -11C2.2 -7 3 -2.6 0 0Z'
 // Labareda tremendo no lugar, cada uma num ritmo.
-function Flame({ x, y, size, seed, fill = '#FF8A2A' }: { x: number; y: number; size: number; seed: number; fill?: string }) {
+export function Flame({ x, y, size, seed, fill = '#FF8A2A' }: { x: number; y: number; size: number; seed: number; fill?: string }) {
   return (
     <g transform={`translate(${num(x)} ${num(y)}) scale(${num(size)})`}>
       <path d={FLAME} fill={fill}>
@@ -414,7 +426,7 @@ const cluster = (born: number, size: number, seed: number): PuffSpec[] =>
     return { born: born + k * 0.03, from: [0, 0], to: [dx, dy - size * 3], r: size * (5 + noise(seed + k + 18) * 3), cool: 0.6 + size * 0.3, seed: seed + k * 3 }
   })
 // Explosão menor (helicóptero, tanques de bordo): o clarão branco e um bolo de tufos que sobe e vira fumaça.
-function Blast({ loop, at, p, size, seed, hold = 3 * size }: { loop: Loop; at: number; p: Pt; size: number; seed: number; hold?: number }) {
+export function Blast({ loop, at, p, size, seed, hold = 3 * size }: { loop: Loop; at: number; p: Pt; size: number; seed: number; hold?: number }) {
   return (
     <g transform={`translate(${pt(p)})`}>
       <circle r={num(26 * size)} fill="url(#keihin-fireball)" opacity={0}>
@@ -443,8 +455,10 @@ const MUSHROOM: PuffSpec[] = [
 ]
 const BURST = samples(7).map((u, k): PuffSpec => ({ born: SHIP_BOOM + Math.abs(u - 0.5) * 0.3, from: [50, -10], to: [-6 + u * 112, -8 - noise(k + 4500) * 8], r: 12 + noise(k + 4510) * 5, cool: 1.2, seed: 4520 + k * 3 }))
 
-// Raio: liga e desliga em cada tiro, com o miolo branco tremendo e a faísca onde acerta.
-function Beams() {
+// Raio: liga e desliga em cada tiro, com o miolo branco tremendo e a faísca onde acerta. Se sai da boca (mouth), quem o
+// desenha é o dragão, preso à cabeça; aqui fica o que ele faz no alvo e na noite.
+function Beams({ mouth }: { mouth: boolean }) {
+  if (mouth) return <Impacts />
   return (
     <g strokeLinecap="round">
       {SHOTS.map((shot) => {
@@ -458,6 +472,30 @@ function Beams() {
               <animate attributeName="stroke-width" values="1;1.6;0.8;1.3;1" dur="0.12s" repeatCount="indefinite" />
             </path>
             <circle cx={shot.to[0]} cy={shot.to[1]} r={8} fill="url(#keihin-zap)" />
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
+const SPATTER = samples(11).slice(1).map((u, k) => ({ deg: u * 360 + noise(k + 4700) * 26, len: 12 + noise(k + 4720) * 16 }))
+/** Onde o raio da boca bate: nos alvos do fundo ou, com near, nos que estão na frente do dragão, maiores. */
+export function Impacts({ near = false }: { near?: boolean }) {
+  const shots = (keys: (t: number) => [number, string][], list: Shot[] = MOUTH_SHOTS) => timeline(LASER_LOOP, '0', list.flatMap(({ at }) => keys(at)))
+  return (
+    <g strokeLinecap="round">
+      {!near && <rect width={W} height={330} fill="#3F9CFF" opacity={0}><animate attributeName="opacity" {...shots((t) => [[t - 0.01, '0'], [t + 0.03, '0.16'], [t + 0.2, '0.07'], [t + 0.75, '0.06'], [t + 0.9, '0']])} /></rect>}
+      {[...new Set(MOUTH_SHOTS.filter((shot) => !!shot.near === near).map(({ to }) => pt(to)))].map((to) => {
+        const list = MOUTH_SHOTS.filter((shot) => pt(shot.to) === to)
+        return (
+          <g key={to} transform={`translate(${to})${near ? ' scale(1.7)' : ''}`} opacity={0}>
+            <animate attributeName="opacity" {...shots((t) => [[t - 0.01, '0'], [t + 0.02, '1'], [t + 0.72, '1'], [t + 0.9, '0']], list)} />
+            <g><animateTransform attributeName="transform" type="scale" values="1;1.35;0.9;1.2;1" dur="0.14s" repeatCount="indefinite" /><circle r={17} fill="url(#keihin-zap)" /></g>
+            {/* Metal derretido saltando de onde o raio bate */}
+            {SPATTER.map(({ deg, len }, k) => (
+              <path key={k} d={`M${pt(polar(4, deg))}L${pt(polar(len, deg))}`} stroke={k % 3 ? '#FFD27A' : '#DDF7FF'} strokeWidth={0.9} strokeDasharray="4 40"><animate attributeName="stroke-dashoffset" values="4;-28" dur={`${num(0.22 + noise(k + 4740) * 0.2)}s`} repeatCount="indefinite" /></path>
+            ))}
           </g>
         )
       })}
@@ -541,23 +579,29 @@ function Shockwave() {
 // canhão armado, leva o tiro, explode e cai girando no canal, deixando o rastro de fumaça; senão, segue por cima dele.
 const HELI_BOOM = HELI_HIT + 0.15
 const SPLASH = HELI_HIT + 4.2
-const WRECK_AT: Pt = [HOVER[0] + 52, HORIZON]
-const FALL = `M${pt(HOVER)}Q${HOVER[0] + 46} ${HOVER[1] + 20} ${pt(WRECK_AT)}`
+/** Onde o destroço cai, para o meio do quadro. */
+const wreckAt = ([x]: Pt): Pt => [x + (x < W / 2 ? 52 : -34), HORIZON]
 // O destroço e a ponta do rastro na mesma curva: a fumaça só existe por onde ele já passou.
 const FALL_EASE = '.5 0 .9 .7'
 const DEBRIS = Array.from({ length: 8 }, (_, k): Pt => [(noise(k + 4100) - 0.5) * 50, -10 + noise(k + 4110) * 46])
-function Helicopter({ armed }: { armed: boolean }) {
-  const heli = loopOf(HELI, HELI_BEGIN)
-  const flight: [number, string][] = armed ? [[11, pt(HOVER)], [HELI - 0.01, pt(HOVER)]] : [[11, pt(HOVER)], [26, pt(HOVER)], [40, `${W + 40} -10`], [HELI - 0.01, `${W + 40} -10`]]
+function Helicopter({ armed, hover = HOVER, loop = HELI, begin = HELI_BEGIN }: { armed: boolean; hover?: Pt; loop?: number; begin?: number }) {
+  const heli = loopOf(loop, begin)
+  const wreck = wreckAt(hover)
+  const fall = `M${pt(hover)}Q${num(wreck[0] - (wreck[0] - hover[0]) * 0.12)} ${hover[1] + 20} ${pt(wreck)}`
+  // Quem passa do dragão se volta para continuar filmando.
+  const past = hover[0] > W / 2
+  const flight: [number, string][] = armed ? [[11, pt(hover)], [loop - 0.01, pt(hover)]] : [[11, pt(hover)], [26, pt(hover)], [40, `${W + 40} -10`], [loop - 0.01, `${W + 40} -10`]]
   const pitch: [number, string][] = [[1, '8'], [9, '6'], [11.5, '-3'], [13, '0'], ...(armed ? [] : ([[26, '0'], [28, '10'], [40, '10']] as [number, string][]))]
   return (
     <g>
       <g opacity={1}>
-        {armed && <animate attributeName="opacity" {...heli('1', [[HELI_BOOM, '1'], [HELI_BOOM + 0.02, '0'], [HELI - 0.02, '0']])} />}
+        {armed && <animate attributeName="opacity" {...heli('1', [[HELI_BOOM, '1'], [HELI_BOOM + 0.02, '0'], [loop - 0.02, '0']])} />}
         <g>
           <animateTransform attributeName="transform" type="translate" {...heli('-30 26', flight, true)} />
           <g>
             <animateTransform attributeName="transform" type="translate" values="0 0;0 -1.4;0 0" dur="3s" repeatCount="indefinite" />
+            <g>
+              {past && <animateTransform attributeName="transform" type="scale" {...heli('1 1', [[10.4, '1 1'], [12, '-1 1'], ...(armed ? [[loop - 0.01, '-1 1']] : [[26, '-1 1'], [27.6, '1 1']]) as [number, string][]], true)} />}
             <g>
               <animateTransform attributeName="transform" type="rotate" {...heli('0', pitch, true)} />
               {/* Holofote no dragão, varrendo devagar, aceso enquanto paira. */}
@@ -582,14 +626,15 @@ function Helicopter({ armed }: { armed: boolean }) {
                 <animate attributeName="opacity" values="0;1;0;0" keyTimes="0;0.05;0.1;1" dur="1.4s" repeatCount="indefinite" />
               </circle>
             </g>
+            </g>
           </g>
         </g>
       </g>
       {armed && (
         <>
           {/* Explosão no ar e os pedaços que saltam. */}
-          <Blast loop={heli} at={HELI_BOOM} p={HOVER} size={1.3} seed={4140} />
-          <g transform={`translate(${pt(HOVER)})`}>
+          <Blast loop={heli} at={HELI_BOOM} p={hover} size={1.3} seed={4140} />
+          <g transform={`translate(${pt(hover)})`}>
             {DEBRIS.map(([dx, dy], k) => (
               <circle key={k} r={0.8} fill={k % 3 ? '#FFC060' : '#2A3240'} opacity={0}>
                 <animate attributeName="opacity" {...heli('0', glow(HELI_BOOM, 1, 0.6, 0.8))} />
@@ -601,15 +646,15 @@ function Helicopter({ armed }: { armed: boolean }) {
           <g fill="none" strokeLinecap="round" opacity={0}>
             <animate attributeName="opacity" {...heli('0', [[HELI_BOOM - 0.01, '0'], [HELI_BOOM, '0.6'], [SPLASH + 3, '0.45'], [SPLASH + 16, '0']])} />
             {([[5, '#2A2226', 0.6], [2.2, '#4A3C34', 1]] as [number, string, number][]).map(([w, c, o]) => (
-              <path key={c} d={FALL} stroke={c} strokeWidth={w} opacity={o} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1}>
-                <animate attributeName="stroke-dashoffset" {...heli('1', [[HELI_BOOM, '1'], [SPLASH, '0'], [HELI - 0.01, '0']])} calcMode="spline" keySplines={`0 0 1 1;${FALL_EASE};0 0 1 1;0 0 1 1`} />
+              <path key={c} d={fall} stroke={c} strokeWidth={w} opacity={o} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1}>
+                <animate attributeName="stroke-dashoffset" {...heli('1', [[HELI_BOOM, '1'], [SPLASH, '0'], [loop - 0.01, '0']])} calcMode="spline" keySplines={`0 0 1 1;${FALL_EASE};0 0 1 1;0 0 1 1`} />
               </path>
             ))}
           </g>
           {/* Destroço em chamas, girando até a água. */}
           <g opacity={0}>
             <animate attributeName="opacity" {...heli('0', [[HELI_BOOM - 0.01, '0'], [HELI_BOOM, '1'], [SPLASH, '1'], [SPLASH + 0.05, '0']])} />
-            <animateMotion path={FALL} keyPoints="0;0;1;1" keyTimes={`0;${(HELI_BOOM / HELI).toFixed(5)};${(SPLASH / HELI).toFixed(5)};1`} calcMode="spline" keySplines={`0 0 1 1;${FALL_EASE};0 0 1 1`} dur={`${HELI}s`} begin={`${HELI_BEGIN}s`} repeatCount="indefinite" />
+            <animateMotion path={fall} keyPoints="0;0;1;1" keyTimes={`0;${(HELI_BOOM / loop).toFixed(5)};${(SPLASH / loop).toFixed(5)};1`} calcMode="spline" keySplines={`0 0 1 1;${FALL_EASE};0 0 1 1`} dur={`${loop}s`} begin={`${begin}s`} repeatCount="indefinite" />
             <g>
               <animateTransform attributeName="transform" type="rotate" {...heli('0', [[HELI_BOOM, '0'], [SPLASH, '620']])} />
               <circle r={6} fill="url(#keihin-flareglow)" />
@@ -620,7 +665,7 @@ function Helicopter({ armed }: { armed: boolean }) {
             </g>
           </g>
           {/* Queda no canal: clarão, a coluna d'água e o fogo boiando. */}
-          <g transform={`translate(${pt(WRECK_AT)})`}>
+          <g transform={`translate(${pt(wreck)})`}>
             <g opacity={0}>
               <animate attributeName="opacity" {...heli('0', glow(SPLASH, 1, 0.2, 1.2))} />
               <circle r={14} fill="url(#keihin-fireball)" />
@@ -1178,7 +1223,7 @@ const CLOUDS = [[80, 70, 110], [300, 50, 140], [520, 84, 120], [640, 40, 70]]
 // Respingos da chuva no concreto: piscam em pontos soltos do chão, cada um no seu ritmo.
 const SPLASHES = Array.from({ length: 18 }, (_, k): [number, number, number] => [noise(k + 3830) * W, 308 + noise(k + 3840) * 17, 0.7 + noise(k + 3850) * 0.8])
 
-export function Keihin({ s, speed, calm, armed: arms }: { s: number; speed: number; calm?: boolean; armed?: boolean }) {
+export function Keihin({ s, speed, calm, armed: arms, mouth = false }: { s: number; speed: number; calm?: boolean; armed?: boolean; mouth?: boolean }) {
   const armed = !!arms && !calm && !STILL
   const alarm = !calm && s > 0 && s < 4
   return (
@@ -1352,7 +1397,7 @@ export function Keihin({ s, speed, calm, armed: arms }: { s: number; speed: numb
           {/* Névoa baixa sobre o canal, entre a outra margem e o cais. */}
           <rect y={206} width={W} height={34} fill="url(#keihin-mist)" />
           <Tanker armed={armed} />
-          {!STILL && <Helicopter armed={armed} />}
+          {!STILL && (mouth ? [0, 1, 2].map((k) => <Helicopter key={k} armed={armed} hover={hoverOf(k, true)} loop={LASER_LOOP} begin={HELI_BEGIN + HELI * (k + 1) - LASER_LOOP} />) : <Helicopter armed={armed} />)}
           <Layer speed={speed} factor={0.3}><MidLayer s={s} calm={calm} /></Layer>
           <Layer speed={speed} factor={0.6}><FenceLayer s={s} calm={calm} /></Layer>
           <Layer speed={speed} factor={1}><NearLayer /></Layer>
@@ -1366,7 +1411,7 @@ export function Keihin({ s, speed, calm, armed: arms }: { s: number; speed: numb
             </g>
           )}
           {armed && <Shockwave />}
-          {armed && <Beams />}
+          {armed && <Beams mouth={mouth} />}
           {armed && <SkyFlash peak={0.22} fill="#FFB070" />}
           {/* O alarme tinge tudo de vermelho, mais forte a cada faixa. */}
           {alarm && (
