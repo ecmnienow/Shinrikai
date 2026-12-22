@@ -469,7 +469,6 @@ export const SANGOKI: CyberSuit = {
   bones: Array(5).fill('url(#sango-spar)'),
   farBones: Array(5).fill('url(#sango-spar-far)'),
   laid: true,
-  briefSparks: true,
   gun: {
     Neck: ({ n, ...props }) => <Neck {...props} stage={n} layers={LAYERS} armored={n < SKULL.from} chin={n < CHIN_FALLS || n >= JAW.from} bare={(link) => n >= CARCASS_FALLS[link]} spent={(link) => n >= SCALE_FALLS[link]} />,
     Beam,

@@ -2384,8 +2384,6 @@ export type CyberSuit = {
   farBones: string[]
   headFit?: string
   laid?: boolean
-  /** Faíscas só por um instante, onde a peça caiu, enquanto ele anda. */
-  briefSparks?: boolean
   /** Laser na boca, com o pescoço que mira, no lugar do canhão do dorso. */
   gun?: { Neck: (props: Poise & { n: number; armed: boolean; draw: (pick: (p: Piece, mark?: boolean) => boolean) => ReactNode }) => ReactNode; Beam: (props: { tilt: number; amp: number }) => ReactNode; Glare: (props: { n: number }) => ReactNode; Over: () => ReactNode; Front: (props: { armed: boolean }) => ReactNode; agenda: Agenda }
   wingArt?: DragonLook['wingArt']
@@ -2581,7 +2579,7 @@ const rigOf = (suit: CyberSuit) => {
   return (n: number, drop: Drop, power: Power, steps: number): DragonLook => {
     const armed = power === 'on' && n <= MOVING
     // Andando, só faísca onde a chapa acabou de cair; sentado, a sobrecarga estoura por toda parte.
-    const lost = suit.briefSparks && n <= MOVING ? (drop.n === n ? drop.lo : n) : undefined
+    const lost = n <= MOVING ? (drop.n === n ? drop.lo : n) : undefined
     const draw: typeof drawPieces = (slot, at, upTo, motion, pick) => drawPieces(slot, at, upTo, motion, pick, lost)
     return {
       name: suit.name,
@@ -2846,7 +2844,7 @@ const settleBegin = (el: Element) => Math.max(...[...el.querySelectorAll(`[dur="
  * com o chicote de fios; tanques de querosene e de nitrogênio, entrada de ar e escape no dorso, células auxiliares, compressores radiais, sensores cervicais,
  * dutos e conduítes da cauda, pistões, cabos, mangueira, bacia sextavada, servos nas juntas,
  * vigas e garras das patas, elos da cauda e varetas das asas. A cada degrau de dano (vinte, cinco por faixa) caem peças: a armadura
- * estoura em clarões, o neon dela morre e do lugar espirram faíscas; sem armadura o olho e a chama da turbina ficam vermelhos, a
+ * estoura em clarões, o neon dela morre e do lugar espirram faíscas por um instante (por toda parte, só depois que ele para); sem armadura o olho e a chama da turbina ficam vermelhos, a
  * asa vira a película radiante que tremeluz e se apaga, e cai o corpo; a 15% caem as patas de trás e ele para, a 5% a cabeça cai, e derrotado
  * desmonta inteiro no chão. Caminha pela zona industrial de Keihin, à noite (Keihin).
  *

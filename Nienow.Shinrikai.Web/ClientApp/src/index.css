@@ -411,8 +411,8 @@ details { margin-top: 0.75rem; }
 .sango-lair:not(.cyber-armed) .sango-charge { display: none; }
 /* Virada, a cabeça é a cópia em volume (turning.ts). */
 .sango-lair [data-turning] [data-rest] { visibility: hidden; }
-/* O pulso e a corrente dos espinhos só correm com o dragão de pé e ligado. */
-.sango-lair:is(.cyber-off, .cyber-boot, .cyber-drained) :is(.sango-surge, .sango-volt) { display: none; }
+/* O pulso e a corrente dos espinhos só correm com o dragão de pé e ligado, e não nas peças caídas. */
+.sango-lair:is(.cyber-off, .cyber-boot, .cyber-drained) :is(.sango-surge, .sango-volt), .cyber-pile :is(.sango-surge, .sango-charge, .sango-volt) { display: none; }
 .sango-lair.cyber-off :is(.nigo-hum, .nigo-led) { animation: none; opacity: 0.08; }
 .sango-lair.cyber-boot :is(.nigo-hum, .nigo-led) { animation: cyber-wake 1s ease-in 0.1s both; }
 .sango-lair.cyber-drained :is(.nigo-hum, .nigo-led) { animation: cyber-drain 1.6s steps(1, end) forwards; }
