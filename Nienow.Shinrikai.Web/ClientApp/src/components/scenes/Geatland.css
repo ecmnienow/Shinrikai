@@ -1,0 +1,17 @@
+/* Gautlândia (Geatland): o fogo pega e cresce da base, brilho e buracos no colmo acendem devagar, a fumaça cresce, o
+   colmo escurece, o teto em chamas desaba na ruína (a posição final, sumido, fica fora da animação) e o céu muda aos
+   poucos de faixa a faixa. Ao acordar do túmulo, tudo isso espera o túmulo começar a se apagar. */
+.geat-ignite { transform-box: fill-box; transform-origin: 50% 100%; animation: geat-ignite 1.4s cubic-bezier(0.3, 0.7, 0.4, 1) var(--d) backwards; }
+@keyframes geat-ignite { 0% { scale: 0.1 0.05; opacity: 0; } 30% { opacity: 1; } 60% { scale: 1.15 1.25; } }
+.geat-kindle { animation: geat-kindle 2.2s ease-in backwards; }
+.geat-kindle.geat-late { animation-delay: 1.4s; }
+@keyframes geat-kindle { from { opacity: 0; } }
+.geat-plume { transform-box: fill-box; transform-origin: 50% 100%; animation: geat-plume 3s ease-out backwards; }
+@keyframes geat-plume { from { opacity: 0; scale: 0.4 0.2; } }
+.geat-collapse { opacity: 0; animation: geat-collapse 2.4s ease-in; }
+@keyframes geat-collapse { 0% { opacity: 1; translate: 0 0; } 45% { opacity: 1; translate: 0 2px; } 100% { opacity: 0; translate: 0 10px; } }
+.geat-char { transition: fill 2.5s, stroke 2.5s, opacity 2.5s; }
+.geat-fade { transition: opacity 3s ease-in-out; }
+.barrow-lair.wake .geat-ignite { animation-delay: calc(1.1s + var(--d) * 0.4); }
+.barrow-lair.wake .geat-kindle, .barrow-lair.wake .geat-plume { animation-delay: 1s; }
+.barrow-lair.wake .geat-char, .barrow-lair.wake .geat-fade { transition-delay: 0.9s; }

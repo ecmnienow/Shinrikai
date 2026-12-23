@@ -1007,7 +1007,7 @@ const lookOf = (n: number, asleep: boolean, waking: boolean): DragonLook => ({
  * Dragão vermelho (lore.ts): caminha pela Gautlândia em chamas (Geatland). Com a vida quase cheia (acima de 87,5%,
  * como a dos outros) dorme no túmulo sobre o tesouro (Barrow), que cobre o Dragon parado por baixo, com a terra ainda
  * calma. Ao sair da isca (wake) o Dragon volta a andar dali, o túmulo se apaga sobre ele e a terra pega fogo
- * (o atraso fica no index.css, enquanto dura WAKE_MS). Curado de volta (sleep), o túmulo reaparece sobre o fogo, e só
+ * (o atraso fica no Geatland.css, enquanto dura WAKE_MS). Curado de volta (sleep), o túmulo reaparece sobre o fogo, e só
  * depois de coberto o Dragon para e a terra se acalma.
  */
 const LURE = 0.875

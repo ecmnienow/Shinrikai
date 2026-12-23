@@ -1,11 +1,14 @@
 import type { ComponentType } from 'react'
-import { Caxias } from './caxias/Caxias'
-import { Fluelen } from './fluelen/Fluelen'
-import { Fushimi } from './fushimi/Fushimi'
-import { Kinkakuji } from './kinkakuji/Kinkakuji'
-import { Kiyomizu } from './kiyomizu/Kiyomizu'
-import { Sagano } from './sagano/Sagano'
+import { lazyArt } from '../lazyArt'
+import './places.css'
 import type { Season } from './season'
+
+const Caxias = lazyArt(() => Promise.all([import('./caxias/Caxias').then((m) => m.Caxias), import('./caxias/Caxias.css')]))
+const Fluelen = lazyArt(() => Promise.all([import('./fluelen/Fluelen').then((m) => m.Fluelen), import('./fluelen/Fluelen.css')]))
+const Fushimi = lazyArt(() => Promise.all([import('./fushimi/Fushimi').then((m) => m.Fushimi), import('./fushimi/Fushimi.css')]))
+const Kinkakuji = lazyArt(() => Promise.all([import('./kinkakuji/Kinkakuji').then((m) => m.Kinkakuji), import('./kinkakuji/Kinkakuji.css')]))
+const Kiyomizu = lazyArt(() => Promise.all([import('./kiyomizu/Kiyomizu').then((m) => m.Kiyomizu), import('./kiyomizu/Kiyomizu.css')]))
+const Sagano = lazyArt(() => Promise.all([import('./sagano/Sagano').then((m) => m.Sagano), import('./sagano/Sagano.css')]))
 
 export type Place = 'kinkakuji' | 'sagano' | 'kiyomizu' | 'fushimi' | 'fluelen' | 'caxias'
 

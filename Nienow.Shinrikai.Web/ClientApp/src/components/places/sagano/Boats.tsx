@@ -563,7 +563,7 @@ const breath = (f: Fig, delay: number): Fx => ({
 function build(rows: string[], seed: number, lite: boolean): Piece[] {
   const out: Piece[] = []
   const flush = (c: Sheet) => out.push(...c.take())
-  const helm = (pieces: Piece[]): Fx => ({ fx: 'helm', at: P3(HELM_PIVOT), pieces, style: { '--amp': '5deg' } as CSSProperties })
+  const helm = (pieces: Piece[]): Fx => ({ fx: 'helm', at: P3(HELM_PIVOT), pieces, style: { '--swing': '5deg' } as CSSProperties })
 
   // Remo-leme: a parte de fora, atrás da popa, antes do casco.
   out.push(helm(oar(HELM_PIVOT, HELM_TIP, 0.045, 0.04, 0.13, 0.62, OAR)))
@@ -695,7 +695,7 @@ function build(rows: string[], seed: number, lite: boolean): Piece[] {
   const rower = stand(ROWER)
   const rw = sheet()
   boatman(rw, rower, false, lite)
-  const kai = (pieces: Piece[], amp: number): Fx => ({ fx: 'row', at: P3(KAI_PIVOT), pieces, style: { '--amp': `${amp}deg` } as CSSProperties })
+  const kai = (pieces: Piece[], amp: number): Fx => ({ fx: 'row', at: P3(KAI_PIVOT), pieces, style: { '--swing': `${amp}deg` } as CSSProperties })
   out.push(lite ? { fx: '', at: rower.base, pieces: rw.take() } : { fx: 'lean', at: rower.base, pieces: rw.take() })
   if (!lite) out.push(breath(rower, -2.4))
   out.push(kai([...oar(KAI_HANDLE, KAI_TIP, 0.035, 0.04, 0.09, 0.7, OAR), { d: dot(P3(KAI_PIVOT), 0.06 * K(KAI_PIVOT[0], KAI_PIVOT[1]), 0.04 * K(KAI_PIVOT[0], KAI_PIVOT[1])), fill: 'none', stroke: ROPE, w: 1.6 }], 8))
@@ -796,7 +796,7 @@ function water(rows: string[], lite: boolean) {
  * fundo, onde a vista é mais rasante.
  */
 const RUN_S = 66
-// Pontos da volta, em % do ciclo: os mesmos de sg-boat-run no boats.css. Depois de 60% o barco está fora da tela.
+// Pontos da volta, em % do ciclo: os mesmos de sg-boat-run no Sagano.css. Depois de 60% o barco está fora da tela.
 const STOPS = [0, 3, 8, 14, 20, 26, 32, 37, 41, 45, 48, 51, 54, 57, 60]
 const PATH: Pt[] = [[703, 460.5], ...BOAT_PATH, [121, 1230]]
 const TAU = 57

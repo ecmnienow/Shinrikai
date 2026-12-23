@@ -1,0 +1,164 @@
+/* Jardim de Nezu: o vento (--wind) move as nuvens, as plantas, os ramos e as lanternas penduradas; as luzes tremulam. */
+.nezu-star { animation: nezu-twinkle 4s ease-in-out infinite; }
+.nezu-halo, .nezu-glow, .nezu-grave-light, .nezu-shoji-light { animation: hone-glow 3.2s ease-in-out infinite; }
+.nezu-cloud { animation: nezu-drift 40s ease-in-out infinite alternate; }
+.nezu-bat { animation: hone-flap 0.2s linear infinite alternate; transform-box: fill-box; transform-origin: center; }
+.nezu-swing, .nezu-hansho { animation: nezu-swing 2.6s ease-in-out infinite; }
+.nezu-hansho { --swing: calc(var(--wind) * 6deg); }
+.nezu-pad, .nezu-herb, .nezu-willow { animation: nezu-sway calc(4s - var(--wind) * 2s) ease-in-out infinite; }
+.nezu-herb { transform-box: view-box; }
+.nezu-gate { animation: nezu-sway 3s ease-in-out infinite; --sway: calc(var(--wind) * 10deg); }
+.nezu-smoke, .nezu-incense { animation: nezu-smoke 5s linear infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.nezu-flicker, .nezu-fire { transform-box: fill-box; transform-origin: 50% 100%; animation: nezu-fire 0.5s ease-in-out infinite alternate; }
+.nezu-flicker-soft, .nezu-ember { animation: hone-glow 1.2s ease-in-out infinite; }
+.nezu-ripple { transform-box: fill-box; transform-origin: center; animation: nure-ripple 2.4s ease-out infinite; }
+.nezu-drip { opacity: 0; animation: yuki-drop 2.4s ease-in infinite; }
+.nezu-shimmer { animation: nezu-shimmer 2s ease-in-out infinite; }
+.nezu-koi { animation: nezu-koi 12s ease-in-out infinite; }
+.nezu-chirp { transform-box: fill-box; transform-origin: 100% 100%; animation: hone-flap 0.05s linear infinite alternate; }
+.nezu-firefly { animation: nezu-firefly 4s ease-in-out infinite; }
+.nezu-gust { animation: nezu-gust 4s linear infinite; }
+.nezu-fog { animation: nezu-fog 14s ease-in-out infinite; }
+.nezu-soul { animation: hone-glow 0.8s ease-in-out infinite; }
+.nezu-ofuda-glow { opacity: 0; animation: nezu-ofuda 3s ease-in-out infinite; }
+.nezu-drizzle { animation: nezu-drizzle 0.6s linear infinite; }
+.nezu-cat-eyes { animation: yuki-blink 5s infinite reverse; }
+.nezu-cat-breath { transform-box: fill-box; transform-origin: 50% 100%; animation: nezu-breathe 3s ease-in-out infinite; }
+.nezu-toll { transform-box: fill-box; transform-origin: center; opacity: 0; animation: nezu-toll 4s ease-out infinite; }
+.nezu-toll-text { animation: hone-glow 4s ease-in-out infinite; }
+.nezu-bloom { animation: nezu-bloom 2.4s ease-out backwards; }
+.nezu-rays { animation: hone-glow 6s ease-in-out infinite; }
+@keyframes nezu-twinkle { 50% { opacity: 0.4; } }
+@keyframes nezu-drift { to { translate: var(--drift) 0; } }
+@keyframes nezu-swing { 0%, 100% { rotate: calc(var(--swing) * -1); } 50% { rotate: var(--swing); } }
+@keyframes nezu-sway { 0%, 100% { rotate: calc(var(--sway) * -0.4); } 50% { rotate: calc(var(--sway) * -1); } }
+@keyframes nezu-smoke { 0% { opacity: 0; scale: 1 0.6; rotate: 0deg; } 30% { opacity: 1; } 100% { opacity: 0; scale: 1.2 1.1; rotate: var(--lean, 0deg); } }
+@keyframes nezu-fire { from { scale: 1 1; rotate: var(--lean, 0deg); } to { scale: 0.85 1.2; rotate: calc(var(--lean, 0deg) * 1.4); } }
+@keyframes nezu-shimmer { 50% { translate: 1.4px 0; opacity: 0.3; } }
+@keyframes nezu-koi { 0%, 100% { translate: 0 0; } 50% { translate: 16px 2px; scale: -1 1; } }
+@keyframes nezu-firefly { 0%, 100% { opacity: 0.2; translate: 0 0; } 40% { opacity: 1; translate: 4px -3px; } 70% { opacity: 0.3; translate: -3px -6px; } }
+@keyframes nezu-gust { 0% { translate: 0 0; rotate: 0deg; opacity: 0; } 10% { opacity: 1; } 100% { translate: -760px var(--rise); rotate: 720deg; opacity: 0.8; } }
+@keyframes nezu-fog { 0%, 100% { translate: 0 0; } 50% { translate: -30px 2px; } }
+@keyframes nezu-ofuda { 0%, 100% { opacity: 0; } 50% { opacity: 0.25; } }
+@keyframes nezu-drizzle { to { translate: -3px 8px; } }
+@keyframes nezu-breathe { 50% { scale: 1 1.06; } }
+@keyframes nezu-toll { 0% { opacity: 0.8; scale: 1; } 100% { opacity: 0; scale: 6; } }
+@keyframes nezu-bloom { from { scale: 0.2; opacity: 0; } }
+/*
+ * O amanhecer depois da morte dela (Daybreak): o véu de noite multiplicado clareia do anil ao violeta e ao rosa até
+ * sumir, a primeira luz morna cresce no horizonte e some no dia, as estrelas se apagam cada uma no seu atraso, a lua
+ * aparece e desce pálida, e o sino bate com a palavra subindo.
+ */
+.nezu-veil { mix-blend-mode: multiply; animation: nezu-veil 9s ease-in-out forwards; }
+@keyframes nezu-veil {
+  0%, 12% { fill: #1E2E50; opacity: 1; }
+  40% { fill: #2E3666; opacity: 0.95; }
+  62% { fill: #6A5A8E; opacity: 0.75; }
+  82% { fill: #D8A0A8; opacity: 0.35; }
+  100% { fill: #FFE0C8; opacity: 0; }
+}
+.nezu-first-light { opacity: 0; animation: nezu-first-light 9s ease-in-out forwards; }
+@keyframes nezu-first-light { 0%, 40% { opacity: 0; } 78% { opacity: 1; } 100% { opacity: 0; } }
+.nezu-star-out { animation: nezu-star-out 1.6s ease-in forwards; }
+@keyframes nezu-star-out { to { opacity: 0; } }
+.nezu-last-moon { opacity: 0; animation: nezu-last-moon 8s ease-in-out 0.3s forwards; }
+@keyframes nezu-last-moon { 0% { opacity: 0; translate: 0 0; } 14% { opacity: 1; } 40% { opacity: 0.9; } 100% { opacity: 0; translate: -12px 6px; } }
+.nezu-dawn-toll { transform-box: fill-box; transform-origin: center; opacity: 0; animation: nezu-toll 4s ease-out; }
+.nezu-dawn-word { opacity: 0; animation: nezu-dawn-word 3s ease-out; }
+@keyframes nezu-dawn-word { 0% { opacity: 0; translate: 0 2px; } 20% { opacity: 0.9; } 100% { opacity: 0; translate: 0 -6px; } }
+/* Revelação: o frio que atravessa o jardim, as ofuda que aparecem, o Tomozō que cai para trás, o sapo e as carpas que
+   fogem e a gata que se arrepia. */
+.nezu-chill { opacity: 0; animation: nezu-chill 1.8s ease-out; }
+.nezu.reveal .nezu-ofuda { animation: nezu-paste 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+.nezu-tomozo-flee { animation: nezu-flee 1.4s ease-in forwards; }
+.nezu-toad-jump { animation: nezu-jump 0.8s ease-in forwards; }
+.nezu-koi-flee { animation: nezu-koi-flee 1s ease-out forwards; }
+.nezu-cat-arch { animation: nezu-hiss 0.12s linear 6; }
+@keyframes nezu-chill { 0% { opacity: 0; } 25% { opacity: 0.45; } 100% { opacity: 0; } }
+@keyframes nezu-paste { from { scale: 1.8; opacity: 0; } }
+@keyframes nezu-flee { 0%, 30% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 6px 2px; } }
+@keyframes nezu-jump { 0% { translate: 0 0; } 50% { translate: -8px -8px; } 100% { translate: -14px -2px; opacity: 0; } }
+@keyframes nezu-koi-flee { to { translate: -30px 4px; opacity: 0; } }
+@keyframes nezu-hiss { 50% { translate: 0.4px 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .nezu, .nezu * { animation: none !important; }
+}
+.nezu-tomozo-fall { animation: nezu-tomozo 1.6s ease-in forwards; transform-box: fill-box; transform-origin: 50% 100%; }
+.nezu-lightning { opacity: 0; animation: nezu-lightning 7s linear infinite; }
+.nezu-meteor path { stroke-dasharray: 0.3 1.3; stroke-dashoffset: 0.3; animation: nezu-meteor 9s ease-in infinite; }
+.nezu-float { animation: nezu-float 30s linear forwards; }
+@keyframes nezu-tomozo { 0% { opacity: 0; translate: 0 20px; } 20%, 55% { opacity: 1; translate: 0 0; rotate: 0deg; } 100% { opacity: 0; translate: 12px 30px; rotate: 40deg; } }
+@keyframes nezu-lightning { 0%, 90%, 92%, 94%, 100% { opacity: 0; } 91%, 93% { opacity: 1; } }
+@keyframes nezu-meteor { 0%, 85% { stroke-dashoffset: 0.3; } 95%, 100% { stroke-dashoffset: -1; } }
+@keyframes nezu-float { to { translate: 50px -4px; } }
+.nezu-chant { opacity: 0; animation: nezu-chant 4.2s ease-out infinite; }
+.nezu-sprout { animation: nezu-bloom 1.4s ease-out backwards; }
+.nezu-peck { animation: nezu-peck 1.6s ease-in-out infinite; }
+@keyframes nezu-chant { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: 4px -60px; } }
+@keyframes nezu-peck { 0%, 60%, 100% { rotate: 0deg; translate: 0 0; } 70% { rotate: 20deg; } 85% { translate: 2px -1px; } }
+/* Peças soltas que giram ou mudam de escala em volta de si mesmas, e não da origem do desenho. */
+.nezu-peck, .nezu-gust { transform-box: fill-box; transform-origin: center; }
+.nezu-howl { animation: hone-glow 1.4s ease-in-out infinite; }
+.nezu-shishi { animation: nezu-shishi 8s ease-in infinite; }
+.nezu-kon { opacity: 0; animation: nezu-kon 8s ease-out infinite; }
+.nezu-trickle { stroke-dasharray: 0.6 0.6; animation: nezu-trickle 0.4s linear infinite; }
+@keyframes nezu-shishi { 0%, 80% { rotate: 0deg; } 86% { rotate: -32deg; } 90% { rotate: -32deg; } 94% { rotate: 2deg; } 100% { rotate: 0deg; } }
+@keyframes nezu-kon { 0%, 93% { opacity: 0; translate: 0 0; } 94% { opacity: 0.9; } 100% { opacity: 0; translate: 0 -4px; } }
+@keyframes nezu-trickle { to { stroke-dashoffset: -1.2; } }
+.nezu-truth { opacity: 0; animation: nezu-truth 11s linear infinite; }
+@keyframes nezu-truth { 0%, 61%, 63.5%, 64.5%, 66%, 100% { opacity: 0; } 62%, 63%, 65%, 65.5% { opacity: 1; } }
+.nezu-kaya { transform-box: fill-box; transform-origin: 50% 0; animation: nezu-breathe 5s ease-in-out infinite; }
+.nezu-sudare { animation: nezu-sway 3.4s ease-in-out infinite; }
+.nezu-heron-flee { animation: nezu-heron-flee 1.6s ease-in forwards; }
+@keyframes nezu-heron-flee { to { translate: -60px -90px; opacity: 0; } }
+.nezu-owl-turn { transform-box: fill-box; transform-origin: 50% 100%; animation: nezu-owl-turn 9s ease-in-out infinite; }
+@keyframes nezu-owl-turn { 0%, 40%, 100% { scale: 1 1; } 50%, 80% { scale: -1 1; } }
+.nezu-owl-blink { transform-box: fill-box; transform-origin: center; animation: nezu-owl-blink 5s ease-in-out infinite; }
+@keyframes nezu-owl-blink { 0%, 92%, 100% { scale: 1 1; } 96% { scale: 1 0.1; } }
+.nezu-chain-drip { animation: nezu-chain-drip 1.2s ease-in infinite; }
+@keyframes nezu-chain-drip { from { translate: 0 0; opacity: 0.9; } to { translate: 0 50px; opacity: 0; } }
+.nezu-teru { transform-box: view-box; animation: nezu-swing 3s ease-in-out infinite; }
+.nezu-kago-blink { animation: nezu-twinkle 1.3s ease-in-out infinite; }
+.nezu-hanabi { opacity: 0; animation: nezu-hanabi 4.6s ease-out infinite; }
+@keyframes nezu-hanabi { 0% { opacity: 0; scale: 0.2; } 8% { opacity: 1; } 40% { opacity: 0.8; scale: 1; translate: 0 2px; } 60%, 100% { opacity: 0; scale: 1.05; translate: 0 5px; } }
+.nezu-ofuda-fly { opacity: 0; animation: nezu-ofuda-fly 7s linear infinite; }
+@keyframes nezu-ofuda-fly { 0% { translate: 0 0; rotate: 0deg; opacity: 0; } 8% { opacity: 1; } 100% { translate: -760px var(--rise); rotate: 720deg; opacity: 1; } }
+.nezu-toad-throat { transform-box: fill-box; transform-origin: 50% 0; animation: hone-throat 1.1s ease-in-out infinite alternate; }
+.nezu-toad-hide { animation: nezu-toad-hide 0.8s ease-in forwards; }
+@keyframes nezu-toad-hide { to { translate: 10px -2px; opacity: 0; } }
+.nezu-monk { animation: nezu-monk 40s linear infinite alternate; }
+@keyframes nezu-monk { from { translate: 14px -2px; } to { translate: -14px 3px; } }
+.nezu-monk-step { animation: nezu-twinkle 0.8s steps(2) infinite; }
+.nezu-tonbo { animation: nezu-tonbo 6s ease-in-out infinite alternate; }
+@keyframes nezu-tonbo { 30% { translate: 6px -3px; } 60% { translate: 2px 2px; } 100% { translate: 12px -1px; } }
+.nezu-tonbo-wing { animation: nezu-twinkle 0.12s linear infinite; }
+.nezu-mouse { animation: nezu-mouse 14s ease-in-out infinite; }
+@keyframes nezu-mouse { 0%, 100% { translate: 0 0; } 30%, 45% { translate: -30px 0; } 50% { translate: -30px -0.6px; } 55%, 70% { translate: -30px 0; } }
+.nezu-mouse-flee { animation: nezu-mouse-flee 0.6s ease-in forwards; }
+@keyframes nezu-mouse-flee { to { translate: -20px -3px; opacity: 0; } }
+.nezu-chick { transform-box: fill-box; transform-origin: 50% 100%; animation: nezu-breathe 0.9s ease-in-out infinite; }
+.nezu-snake { animation: nezu-snake 30s linear infinite alternate; }
+@keyframes nezu-snake { to { translate: -24px 0; } }
+.nezu-tongue { animation: nezu-twinkle 0.6s steps(2) infinite; }
+.nezu-fly-loop { animation: nezu-fly-loop 2.4s linear infinite; }
+@keyframes nezu-fly-loop { 25% { translate: 3px -1px; } 50% { translate: 0 -2px; } 75% { translate: -3px -1px; } }
+.nezu-kitsune-bi { opacity: 0; animation: nezu-kitsune-bi 4s ease-in-out infinite; }
+@keyframes nezu-kitsune-bi { 0%, 100% { opacity: 0; } 20%, 60% { opacity: 1; } }
+.nezu-cuckoo { animation: nezu-cuckoo 14s linear infinite; }
+@keyframes nezu-cuckoo { 0% { translate: 0 0; opacity: 0; } 5% { opacity: 1; } 40% { translate: -90px 6px; opacity: 1; } 45%, 100% { translate: -100px 7px; opacity: 0; } }
+.nezu-cuckoo-wing { transform-box: fill-box; transform-origin: 100% 50%; animation: nezu-cuckoo-wing 0.3s ease-in-out infinite alternate; }
+@keyframes nezu-cuckoo-wing { to { scale: 1 0.3; } }
+.nezu-mosquito { animation: nezu-mosquito 1.6s linear infinite; }
+@keyframes nezu-mosquito { 25% { translate: 2px -1.4px; } 50% { translate: -1px -2.4px; } 75% { translate: -2px 0.6px; } }
+.nezu-pond-mist { animation: nezu-pond-mist 8s ease-in-out infinite; }
+@keyframes nezu-pond-mist { 0% { translate: 0 0; opacity: 0; } 40% { opacity: 0.2; } 100% { translate: 8px -14px; opacity: 0; } }
+.nezu-kingyo { animation: nezu-kingyo 6s ease-in-out infinite alternate; }
+@keyframes nezu-kingyo { 50% { translate: 2px -1.4px; } 100% { translate: 3px 0.4px; } }
+.nezu-kaza { animation: nezu-kaza 2s linear infinite; }
+@keyframes nezu-kaza { to { rotate: 360deg; } }
+.nezu-taiko { opacity: 0; animation: nezu-taiko 2.4s ease-out infinite; }
+@keyframes nezu-taiko { 0% { opacity: 0; scale: 0.8; } 10% { opacity: 0.8; } 60%, 100% { opacity: 0; scale: 1.1; } }
+.nezu-dew-roll { animation: nezu-dew-roll 5s ease-in-out infinite alternate; }
+@keyframes nezu-dew-roll { to { translate: 3px 0.4px; } }
+.nezu-amenbo { animation: nezu-amenbo 9s steps(6) infinite alternate; }
+@keyframes nezu-amenbo { to { translate: 14px 3px; } }

@@ -1,0 +1,43 @@
+/*
+ * Lugares: a cena troca de estação de uma vez, por baixo da cópia parada da anterior (place-leaving, de freeze em
+ * places/season.ts), que some no compositor; só as camadas com poucos elementos (o clima, o que se move) trocam as
+ * cores por transição.
+ */
+/* Trechos parados que o useBake (places/bake.ts) trocou por uma imagem. */
+[data-baked] { display: none; }
+.place-leaving { position: absolute; inset: 0; pointer-events: none; will-change: opacity; animation: place-leaving 4s ease forwards; }
+@keyframes place-leaving { to { opacity: 0; } }
+/*
+ * Noite dos lugares (places/night.tsx, useSeason): as camadas place-night acendem quando a raiz ganha night e somem com
+ * a troca de estação, em FADE_MS; as luzes vêm depois do escuro. O que é do dia (place-day: gente, aves, insetos, o sol
+ * no ar, o trem) apaga e deixa de ser pintado, e só volta com a manhã já clara; nas cópias paradas que saem não volta,
+ * senão reapareceria por cima da estação nova.
+ */
+.place-night { opacity: 0; visibility: hidden; transition: opacity 4s ease, visibility 0s 4s; }
+.place-night-tint { mix-blend-mode: multiply; }
+.night > .place-night { opacity: 1; visibility: visible; transition: opacity 5s ease; }
+.night > .place-night-lights { transition: opacity 3s ease 2s; }
+.place-day { transition: opacity 2s ease 2s, visibility 0s; }
+.night .place-day, .place-leaving .place-day, .place-leaving.place-day { opacity: 0; visibility: hidden; transition: opacity 3s ease, visibility 0s 3s; }
+.place-leaving .place-day, .place-leaving.place-day { transition: none; }
+.place-night-twinkle { animation: place-night-twinkle 4s ease-in-out infinite alternate; }
+@keyframes place-night-twinkle { from { opacity: 1; } to { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .place-night-twinkle { animation: none; }
+}
+/*
+ * Lugar em tela cheia: o desenho inteiro (16:9) no maior tamanho que cabe, centrado no preto. O botão de tela cheia
+ * fica no canto do desenho e só aparece enquanto o mouse se mexe sobre ele (awake); em tela cheia o cursor some junto.
+ */
+.place-art { position: relative; }
+.place-art:fullscreen { display: flex; align-items: center; justify-content: center; background: #000; }
+.place-art:fullscreen > :not(.place-full) { width: min(100vw, 100vh * 16 / 9); }
+.place-art:fullscreen:not(.awake) { cursor: none; }
+.place-full {
+  position: absolute; right: 12px; bottom: 12px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px;
+  padding: 0; border: none; border-radius: 8px; background: rgb(0 0 0 / 0.45); color: #fff;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+}
+.place-full:hover { background: rgb(0 0 0 / 0.65); }
+.place-art.awake .place-full, .place-full:focus-visible { opacity: 1; pointer-events: auto; }
+.place-full svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; }

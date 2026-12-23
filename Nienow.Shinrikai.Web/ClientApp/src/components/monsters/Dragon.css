@@ -1,0 +1,33 @@
+.battle .dragon { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+.dragon-head, .dragon-wing { transform-box: view-box; transition: transform 0.4s; }
+.dragon-head { transform-origin: 355px 205px; }
+/* O crânio gira na nuca, onde a cabeça encolhida encontra o pescoço (ver HEAD_FIT). */
+.dragon-skull { transform-box: view-box; transform-origin: 272px 92px; }
+.dragon-wing { transform-origin: 395px 165px; }
+.dragon .hit { animation: dragon-hit 0.35s; }
+.dragon .attack { animation: dragon-attack 0.5s; }
+/* Movimento parado: --amp e --cycle vêm da faixa de dano (ver Dragon.tsx); passos, cauda, asas e balanço do corpo são SMIL, lá. */
+.dragon-leg { transform-box: view-box; }
+/* Inclinações e encaixes que mudam com a faixa passam devagar, e a amplitude do movimento parado também. */
+.dragon-glide { transform-box: view-box; transition: rotate 0.8s ease-in-out, translate 0.8s ease-in-out; }
+@property --amp { syntax: '<number>'; inherits: true; initial-value: 0; }
+.dragon { transition: --amp 0.8s; }
+/* --lag: atraso de um pescoço a mais, em ciclos (DragonLook.necks); o dead troca a animação inteira e zera o atraso. */
+.dragon-head { animation: dragon-lunge calc(var(--cycle) * 2) ease-in-out calc(var(--cycle) * var(--lag, 0)) infinite; }
+/* A fumaça e a brasa da narina têm ritmo fixo, sem depender da faixa de dano; somem só na derrota. */
+.dragon-smoke circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: dragon-smoke 2.6s ease-out var(--delay) infinite; }
+.dragon-ember { animation: dragon-ember 1.1s linear infinite; }
+@keyframes dragon-smoke { 0% { translate: 0 0; scale: 0.6; opacity: 0; } 12% { opacity: 0.75; } 55% { translate: -20px -22px; scale: 1.7; opacity: 0.4; } 100% { translate: -26px -46px; scale: 2.8; opacity: 0; } }
+/* Derrota: o dragão cai e fica deitado. As posições finais ficam fora da animação para valerem também sem movimento. */
+.dragon.dead > g { translate: 0 54px; animation: dragon-fall 0.8s ease-in; }
+.dragon.dead .dragon-leg.front { rotate: 80deg; animation: dragon-fall 0.8s ease-in; }
+/* Pouco giro na traseira: a máscara que funde a coxa ao corpo gira junto e, girada demais, apagaria a coxa. */
+.dragon.dead .dragon-leg.hind { rotate: 8deg; animation: dragon-fall 0.8s ease-in; }
+/* Morto, o pescoço desce até o chão e o crânio dobra na nuca para a mandíbula deitar rente a ele. */
+.dragon.dead .dragon-head { rotate: -48deg; animation: dragon-fall 0.8s ease-in; }
+.dragon.dead .dragon-skull { rotate: 40deg; animation: dragon-fall 0.8s ease-in; }
+/* A asa, além de cair, se dobra (achatada no próprio sentido) e fica deitada sobre o dorso. */
+.dragon.dead .dragon-wing { rotate: 26deg; scale: 0.7 0.5; animation: dragon-fall 0.8s ease-in; }
+@media (prefers-reduced-motion: reduce) {
+  .dragon * { animation: none !important; transition: none !important; }
+}

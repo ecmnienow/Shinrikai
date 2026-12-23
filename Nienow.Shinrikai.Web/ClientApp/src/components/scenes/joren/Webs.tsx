@@ -6,7 +6,7 @@ import { light, moonward, thread } from './near'
 
 /*
  * As teias que ela deixou pela clareira: entre os dois cedros, nos paredões e no canto do cedro grande. A cada faixa uma se
- * rasga, na ordem da lista (torn), e no ataque dela todas tremem (.joren-attack .joren-web, no index.css).
+ * rasga, na ordem da lista (torn), e no ataque dela todas tremem (.joren-attack .joren-web, no JorenFalls.css).
  */
 type Web = { c: Pt; r: number; seed: number; anchors: Pt[]; prey?: [number, number, number] }
 const WEBS: Web[] = [

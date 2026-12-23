@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { api } from '../../api/client'
 import type { BattleSetting } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
@@ -84,7 +84,9 @@ export function Battle({ modality, round, total, results, cards }: {
       <div className="hp" role="progressbar" aria-label={`Vida ${of}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={hp}>
         <div style={{ width: `${max > 0 ? (hp / max) * 100 : 0}%` }} />
       </div>
-      <Art hp={hp} max={max} event={event} censored={!seesSensitive} />
+      <Suspense fallback={<p className="notice">Carregando…</p>}>
+        <Art hp={hp} max={max} event={event} censored={!seesSensitive} />
+      </Suspense>
       <div className="row">
         <span className="hearts" role="img" aria-label={`${lives} de ${maxLives} corações`}>
           {Array.from({ length: maxLives }, (_, i) => <span key={i} className={i < lives ? '' : 'lost'}>♥</span>)}

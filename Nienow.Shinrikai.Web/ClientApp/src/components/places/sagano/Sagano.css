@@ -1,0 +1,499 @@
+/*
+ * Sagano Torokko: o céu embaixo e, por cima, a terra, o rio, o que se move (trem e barcos, nunca congelados), a frente e
+ * o clima, cada um no seu plano do compositor, para o que anima num não repintar a garganta pesada da terra.
+ */
+.sagano { position: relative; isolation: isolate; }
+.sagano svg { display: block; width: 100%; height: auto; will-change: transform; }
+.sagano-layer { position: absolute; inset: 0; pointer-events: none; }
+.sagano-moving *, .sagano-weather * { transition: fill 4s ease, stroke 4s ease, opacity 4s ease, stop-color 4s ease, stop-opacity 4s ease; }
+/* Céu do Sagano: nuvens que derivam devagar, raios e cortinas de neve que respiram, e as aves de cada estação. Só
+   translate, rotate, scale e opacity. */
+.sg-sky-drift { animation: sg-sky-drift var(--dur) ease-in-out infinite alternate; }
+@keyframes sg-sky-drift { to { translate: var(--drift) 0; } }
+.sg-sky-breathe { animation: sg-sky-breathe var(--dur, 10s) ease-in-out infinite alternate; }
+@keyframes sg-sky-breathe { from { opacity: var(--low, 0.35); } to { opacity: 1; } }
+
+/* Andorinhas: volta fechada pelos oito pontos, virando o corpo no rumo de cada trecho. */
+.sg-sky-loop { animation: sg-sky-loop 7s linear infinite; }
+@keyframes sg-sky-loop {
+  0% { translate: var(--p0); rotate: var(--a0); }
+  12.5% { translate: var(--p1); rotate: var(--a1); }
+  25% { translate: var(--p2); rotate: var(--a2); }
+  37.5% { translate: var(--p3); rotate: var(--a3); }
+  50% { translate: var(--p4); rotate: var(--a4); }
+  62.5% { translate: var(--p5); rotate: var(--a5); }
+  75% { translate: var(--p6); rotate: var(--a6); }
+  87.5% { translate: var(--p7); rotate: var(--a7); }
+  100% { translate: var(--p0); rotate: var(--a8); }
+}
+/* Duas batidas rápidas e um planeio. */
+.sg-sky-beat { transform-box: fill-box; transform-origin: center; animation: sg-sky-beat 1.3s ease-in-out infinite; }
+@keyframes sg-sky-beat { 0%, 45%, 59%, 73%, 100% { scale: 1 1; } 52%, 66% { scale: 1 0.2; } }
+
+/* Voo em círculo: x e y em vaivém senoidal, defasados de um quarto; o corpo gira junto. */
+.sg-sky-orbit-x { animation: sg-sky-orbit-x 10s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+.sg-sky-orbit-y { animation: sg-sky-orbit-y 10s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+.sg-sky-turn { animation: sg-sky-turn 20s linear infinite; }
+@keyframes sg-sky-orbit-x { from { translate: calc(var(--r) * -1) 0; } to { translate: var(--r) 0; } }
+@keyframes sg-sky-orbit-y { from { translate: 0 calc(var(--r) * -1); } to { translate: 0 var(--r); } }
+@keyframes sg-sky-turn { from { rotate: var(--turn0); } to { rotate: var(--turn1); } }
+/* O milhafre inclina as asas na curva (a de dentro encurta) e torce a cauda em torno da raiz. */
+.sg-sky-bank { transform-box: fill-box; transform-origin: center; animation: sg-sky-bank 12s ease-in-out infinite alternate; }
+@keyframes sg-sky-bank { from { scale: 1 1; } to { scale: 1 0.8; } }
+.sg-sky-tail { transform-box: fill-box; transform-origin: 100% 50%; animation: sg-sky-tail 3.4s ease-in-out infinite alternate; }
+@keyframes sg-sky-tail { from { rotate: -10deg; } to { rotate: 10deg; } }
+
+/* Travessia de fora a fora (garça, corvos) e a batida de asas. */
+.sg-sky-cross { animation: sg-sky-cross 40s linear infinite; }
+@keyframes sg-sky-cross { from { translate: var(--from); } to { translate: var(--to); } }
+.sg-sky-flap { transform-box: fill-box; transform-origin: center; animation: sg-sky-flap 0.5s ease-in-out infinite alternate; }
+@keyframes sg-sky-flap { to { scale: 1 var(--flap, 0.22); } }
+
+/* Sem movimento, nuvens, raios e milhafres ficam onde estão desenhados; as aves sem posição fixa somem. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.sg-sky-drift, .sg-sky-breathe, .sg-sky-orbit-x, .sg-sky-orbit-y, .sg-sky-turn, .sg-sky-bank, .sg-sky-tail, .sg-sky-flap, .sg-sky-beat) { animation: none; }
+  .sg-sky-loop, .sg-sky-cross { visibility: hidden; }
+}
+/* Rio Hozu (sagano/River.tsx): a correnteza, as corredeiras, os remansos e os bichos. Só translate, rotate, scale e
+   opacity; nada disso fica dentro da garganta nem da ponte, que se espelham. */
+/* Correnteza: cada turno de fios cresce a partir do ponto de fuga do rio (690, 440) e some; ao longe eles mal andam,
+   perto de quem olha descem depressa e se abrem, como a água vista de dentro da garganta. */
+.sg-river-flow { transform-box: view-box; transform-origin: 690px 440px; animation: sg-river-flow 7.2s linear infinite; }
+.sg-river-flow.slow { animation-duration: 12s; }
+@keyframes sg-river-flow { 0% { scale: 1; opacity: 0; } 20%, 70% { opacity: 1; } 100% { scale: 1.2; opacity: 0; } }
+/* O que boia desce do mesmo jeito, mais devagar e torcendo um nada com a corrente. */
+.sg-river-drift { transform-box: view-box; transform-origin: 690px 440px; animation: sg-river-drift 36s linear infinite; }
+@keyframes sg-river-drift { 0% { scale: 1; rotate: 0deg; opacity: 0; } 10%, 82% { opacity: 1; } 100% { scale: 1.5; rotate: 2.5deg; opacity: 0; } }
+/* A brisa empurra a ondulação de lado, para lá e para cá. */
+.sg-river-shimmer { animation: sg-river-shimmer 14s ease-in-out infinite alternate; }
+.sg-river-shimmer.b { animation-duration: 21s; animation-delay: -8s; }
+@keyframes sg-river-shimmer { from { translate: -8px 0; opacity: 0.12; } to { translate: 10px 0.8px; opacity: 0.42; } }
+/* Corredeira: os capuzes de espuma piscam fora de passo, os fios escorrem rio abaixo e os respingos saltam. */
+.sg-river-froth { animation: sg-river-froth 2.4s ease-in-out infinite; }
+@keyframes sg-river-froth { 50% { opacity: 0.25; } }
+.sg-river-run { animation: sg-river-run 1.6s linear infinite; }
+@keyframes sg-river-run { from { translate: 0 -2px; opacity: 0; } 30% { opacity: 0.9; } to { translate: 0 4px; opacity: 0; } }
+.sg-river-spray { animation: sg-river-spray 1.3s ease-out infinite; }
+@keyframes sg-river-spray { 0% { translate: 0 1px; opacity: 0; } 30% { opacity: 1; } 100% { translate: 0 -2.5px; opacity: 0; } }
+/* A água que passa por cima das pedras escorre pelo véu. */
+.sg-river-pour { animation: sg-river-pour 1.2s linear infinite; }
+@keyframes sg-river-pour { from { translate: 0 -1.5px; opacity: 0.2; } 40% { opacity: 0.9; } to { translate: 0 2px; opacity: 0; } }
+/* Remanso: os braços da espiral giram em torno do miolo (o grupo já vem achatado pela vista). */
+.sg-river-eddy { animation: sg-river-eddy 12s linear infinite; }
+@keyframes sg-river-eddy { to { rotate: 360deg; } }
+/* Martim-pescador: a cabeça mira a água aos solavancos; a cada volta ele mergulha de bico, some e volta ao galho. */
+.sg-river-aim { transform-box: view-box; transform-origin: -1.2px -5.6px; animation: sg-river-aim 5.3s steps(1) infinite; }
+@keyframes sg-river-aim { 0%, 100% { rotate: 0deg; } 25% { rotate: -14deg; } 50% { rotate: -6deg; } 75% { rotate: 8deg; } }
+.sg-river-dive { transform-box: view-box; transform-origin: 0 0; animation: sg-river-dive 17s ease-in infinite; }
+@keyframes sg-river-dive {
+  0%, 70% { translate: 0 0; rotate: 0deg; opacity: 1; }
+  72% { translate: -2px -2px; rotate: -30deg; }
+  75% { translate: -9px 8px; rotate: -70deg; opacity: 1; }
+  76%, 82% { translate: -9px 8px; rotate: -70deg; opacity: 0; }
+  84% { translate: -5px 0; rotate: 0deg; opacity: 1; }
+  88%, 100% { translate: 0 0; rotate: 0deg; opacity: 1; }
+}
+.sg-river-dive-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: sg-river-dive-ring 17s ease-out infinite; }
+@keyframes sg-river-dive-ring { 0%, 74% { scale: 0.2; opacity: 0; } 75% { opacity: 0.9; } 86%, 100% { scale: 1.8; opacity: 0; } }
+/* Borbulhão à frente da laje grande: anéis que nascem do miolo e se abrem. */
+.sg-river-boil { transform-box: fill-box; transform-origin: center; opacity: 0; animation: sg-river-boil 4.2s ease-out infinite; }
+@keyframes sg-river-boil { 0% { scale: 0.15; opacity: 0; } 10% { opacity: 0.8; } 100% { scale: 1; opacity: 0; } }
+/* Vapor do inverno: o fiapo sobe, abre e some. */
+.sg-river-steam { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: sg-river-steam 9s ease-out infinite; }
+@keyframes sg-river-steam { 0% { scale: 0.5; opacity: 0; } 30% { opacity: 0.85; } 100% { translate: 0 -14px; scale: 1.6 2.2; opacity: 0; } }
+/* O alfaiate desliza aos trancos: parado, um impulso, parado de novo. */
+.sg-river-skate { animation: sg-river-skate 7s ease-out infinite; }
+@keyframes sg-river-skate { 0%, 20% { translate: 0 0; } 26%, 55% { translate: 9px -1px; } 61%, 80% { translate: 4px 1.4px; } 88%, 100% { translate: 0 0; } }
+/* A marola sobe e desce no cascalho da praia. */
+.sg-river-lap { animation: sg-river-lap 3.4s ease-in-out infinite alternate; }
+@keyframes sg-river-lap { from { translate: 0 0; opacity: 0.25; } to { translate: -1.2px -0.6px; opacity: 1; } }
+/* Brilhos: os riscos acendem e apagam; as cintilas em cruz abrem e fecham. */
+.sg-river-glint { opacity: 0; animation: sg-river-glint 3.4s ease-in-out infinite; }
+@keyframes sg-river-glint { 40%, 60% { opacity: 1; } }
+.sg-river-spark { transform-box: fill-box; transform-origin: center; scale: 0; animation: sg-river-spark var(--spark) ease-in-out infinite; }
+@keyframes sg-river-spark { 40%, 100% { scale: 0; opacity: 0; } 20% { scale: 1; opacity: 1; } }
+.sg-river-melt { opacity: 0; animation: sg-river-melt 4.4s ease-out infinite; }
+@keyframes sg-river-melt { 5% { opacity: 0.9; } 40%, 100% { opacity: 0; } }
+/* Anel que abre na água em volta das pernas da garça que pesca a pé. */
+.sg-river-ring { transform-box: fill-box; transform-origin: center; animation: sg-river-ring 3.2s ease-out infinite; }
+@keyframes sg-river-ring { from { scale: 0.3; opacity: 0.9; } to { scale: 1.4; opacity: 0; } }
+/* Garça-real: longos minutos parada; vira a cabeça e volta; muito depois, o bote. Gira em torno da base do pescoço. */
+.sg-river-strike { transform-box: view-box; transform-origin: 0 0; animation: sg-river-strike 19s ease-in-out infinite; }
+@keyframes sg-river-strike {
+  0%, 30%, 52%, 80%, 100% { rotate: 0deg; translate: 0 0; }
+  34%, 46% { rotate: 12deg; }
+  83%, 85% { rotate: -72deg; translate: -3px 4px; }
+}
+/* A garça-branca remexe o fundo e bica a água a toda hora. */
+.sg-river-peck { transform-box: view-box; transform-origin: 0 0; animation: sg-river-peck 6.4s ease-in-out infinite; }
+@keyframes sg-river-peck {
+  0%, 40%, 62%, 100% { rotate: 0deg; translate: 0 0; }
+  46%, 50% { rotate: -78deg; translate: -2px 5px; }
+  54% { rotate: -60deg; translate: -1px 4px; }
+}
+/* O biguá sacode as asas abertas de vez em quando. */
+.sg-river-dry { transform-box: view-box; transform-origin: 0 -10px; animation: sg-river-dry 9s ease-in-out infinite; }
+@keyframes sg-river-dry { 0%, 84%, 100% { scale: 1 1; } 87%, 93% { scale: 0.9 1.04; } 90% { scale: 1.04 0.96; } }
+/* Melro-d'água: a mesura em rajadas, a pálpebra branca, o salto na água e a volta à pedra. */
+.sg-river-curtsy { animation: sg-river-curtsy 2.2s ease-in-out infinite; }
+@keyframes sg-river-curtsy { 0%, 50%, 100% { translate: 0 0; } 10%, 30% { translate: 0 0.9px; } 20%, 40% { translate: 0 -0.2px; } }
+.sg-river-blink { opacity: 0; animation: sg-river-blink 3.1s step-end infinite; }
+@keyframes sg-river-blink { 0%, 100% { opacity: 0; } 46% { opacity: 1; } 50% { opacity: 0; } }
+.sg-river-plunge { animation: sg-river-plunge 15s ease-in infinite; }
+@keyframes sg-river-plunge {
+  0%, 58% { translate: 0 0; opacity: 1; }
+  62% { translate: -7px 2px; opacity: 1; }
+  65% { translate: -12px 7px; opacity: 0; }
+  86% { translate: -12px 7px; opacity: 0; }
+  87% { translate: 0 0; opacity: 0; }
+  90%, 100% { translate: 0 0; opacity: 1; }
+}
+.sg-river-plunge-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: sg-river-plunge-ring 15s ease-out infinite; }
+@keyframes sg-river-plunge-ring { 0%, 64% { scale: 0.2; opacity: 0; } 65% { opacity: 0.9; } 74%, 100% { scale: 1.6; opacity: 0; } }
+/* Patos à deriva no remanso, e o balanço miúdo na água. */
+.sg-river-float { animation: sg-river-float 30s ease-in-out infinite alternate; }
+@keyframes sg-river-float { from { translate: calc(var(--dx, 10px) * -1) 0; } to { translate: var(--dx, 10px) 0.8px; } }
+/* Salto do ayu: sai da água, faz o arco virando o corpo e entra de novo; os círculos abrem na saída e na entrada. */
+.sg-river-ayu { transform-box: view-box; transform-origin: 0 0; opacity: 0; animation: sg-river-ayu 10s linear infinite; }
+@keyframes sg-river-ayu {
+  0%, 88% { translate: 0 0; rotate: -50deg; opacity: 0; }
+  89% { translate: 0 0; rotate: -50deg; opacity: 1; }
+  92% { translate: calc(var(--dx) * 0.5) var(--h); rotate: 0deg; }
+  95% { translate: var(--dx) 0; rotate: 50deg; opacity: 1; }
+  96%, 100% { translate: var(--dx) 0; rotate: 50deg; opacity: 0; }
+}
+.sg-river-splash { transform-box: fill-box; transform-origin: center; opacity: 0; animation: sg-river-splash 10s ease-out infinite; }
+@keyframes sg-river-splash { 0%, 88% { scale: 0.2; opacity: 0; } 89% { opacity: 0.9; } 97%, 100% { scale: 1.2; opacity: 0; } }
+.sg-river-splash.b { animation-name: sg-river-splash-b; }
+@keyframes sg-river-splash-b { 0%, 94% { scale: 0.2; opacity: 0; } 95% { opacity: 0.9; } 100% { scale: 1.1; opacity: 0; } }
+/* A alvéola abana o rabo sem parar. */
+.sg-river-wag { transform-box: view-box; transform-origin: 0 0; animation: sg-river-wag 0.5s ease-in-out infinite alternate; }
+@keyframes sg-river-wag { from { rotate: -14deg; } to { rotate: 10deg; } }
+@media (prefers-reduced-motion: reduce) {
+  :is([class^="sg-river-"], [class*=" sg-river-"]) { animation: none !important; }
+  .sg-river-glint, .sg-river-ayu, .sg-river-splash, .sg-river-melt, .sg-river-plunge-ring, .sg-river-dive-ring, .sg-river-blink,
+  .sg-river-boil, .sg-river-steam { opacity: 0; }
+  .sg-river-spark { scale: 0; }
+}
+/* Estação Torokko Hozukyō: no verão o furin pendurado na cobertura balança devagar e a tira de papel dele, mais leve,
+   bate mais depressa. Só na camada da frente (BridgeFront); a cópia dentro da ponte, que o rio espelha, fica parada. */
+.sg-bridge-furin { transform-box: fill-box; transform-origin: 50% 0; animation: sg-bridge-furin 3.4s ease-in-out infinite alternate; }
+@keyframes sg-bridge-furin { from { rotate: -6deg; } to { rotate: 7deg; } }
+.sg-bridge-strip { transform-box: fill-box; transform-origin: 50% 0; animation: sg-bridge-strip 1.6s ease-in-out infinite alternate; }
+@keyframes sg-bridge-strip { from { rotate: -16deg; } to { rotate: 13deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .sg-bridge-furin, .sg-bridge-strip { animation: none; }
+}
+/*
+ * Sagano Torokko, o trem (Train.tsx). Uma volta só, de --loop: as porcentagens são as de KEYS em Train.tsx e as
+ * posições (--x*) e os giros das rodas (--r*) vêm calculados de lá. Cruzeiro, freio de aceleração constante até a
+ * estação (a parábola exata é cubic-bezier(1/3, 2/3, 2/3, 1)), parada, arrancada (a parábola ao contrário), cruzeiro
+ * até sumir no túnel e o resto da volta escondido.
+ */
+.sg-train-run { animation: sg-train-run var(--loop) infinite; }
+@keyframes sg-train-run {
+  0% { translate: var(--x0) 0; animation-timing-function: linear; }
+  29% { translate: var(--x1) 0; animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); }
+  44% { translate: var(--x2) 0; animation-timing-function: linear; }
+  59% { translate: var(--x2) 0; animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); }
+  72% { translate: var(--x4) 0; animation-timing-function: linear; }
+  94%, 100% { translate: var(--x5) 0; }
+}
+/* As rodas giram nas mesmas emendas e curvas do andar, então nunca patinam. */
+.sg-train-roll { animation: sg-train-roll var(--loop) infinite; }
+@keyframes sg-train-roll {
+  0% { rotate: 0deg; animation-timing-function: linear; }
+  29% { rotate: var(--r1); animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); }
+  44% { rotate: var(--r2); animation-timing-function: linear; }
+  59% { rotate: var(--r2); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); }
+  72% { rotate: var(--r4); animation-timing-function: linear; }
+  94%, 100% { rotate: var(--r5); }
+}
+/*
+ * A carroceria (e as lâmpadas do The Rich) balança nas juntas dos trilhos só enquanto o trem anda: os trancos têm forças
+ * diferentes e voltam ao repouso na parada (44% a 59%). --dy e --rot vêm de cada carro, com um atraso pequeno para não
+ * balançarem juntos.
+ */
+.sg-train-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sg-train-sway var(--loop) ease-in-out infinite; }
+@keyframes sg-train-sway {
+  0%, 1.5%, 3%, 4.5%, 6%, 7.5%, 9%, 10.5%, 12%, 13.5%, 15%, 16.5%, 18%, 19.5%, 21%, 22.5%, 24%, 25.5%, 27%, 28.5%, 30%, 31.5%, 33%,
+  34.5%, 36%, 37.5%, 39%, 40.5%, 42%, 43.5%, 44%, 59%, 60.5%, 62%, 63.5%, 65%, 66.5%, 68%, 69.5%, 71%, 72.5%, 74%, 75.5%, 77%, 78.5%,
+  80%, 81.5%, 83%, 84.5%, 86%, 87.5%, 89%, 90.5%, 92%, 93.5%, 94%, 100% { translate: 0 0; rotate: 0deg; }
+  0.75%, 6.75%, 11.25%, 15.75%, 21.75%, 26.25%, 30.75%, 36.75%, 41.25%, 61.25%, 67.25%, 71.75%, 76.25%, 82.25%, 86.75%,
+  91.25% { translate: 0 var(--dy); rotate: var(--rot); }
+  2.25%, 5.25%, 9.75%, 12.75%, 17.25%, 20.25%, 24.75%, 27.75%, 32.25%, 35.25%, 39.75%, 42.75%, 62.75%, 65.75%, 70.25%, 73.25%,
+  77.75%, 80.75%, 85.25%, 88.25%, 92.75% { translate: 0 calc(var(--dy) * 0.6); rotate: calc(var(--rot) * -0.7); }
+  3.75%, 8.25%, 14.25%, 18.75%, 23.25%, 29.25%, 33.75%, 38.25%, 59.75%, 64.25%, 68.75%, 74.75%, 79.25%, 83.75%,
+  89.75% { translate: 0 calc(var(--dy) * 0.4); rotate: calc(var(--rot) * 0.45); }
+}
+/*
+ * Escape da DE10: baforadas que sobem, crescem, ficam para trás e somem; o grupo todo engrossa na arrancada (59%),
+ * fica médio no cruzeiro e quase some em marcha lenta, freando e parado.
+ */
+.sg-train-exhaust { animation: sg-train-exhaust var(--loop) linear infinite; }
+@keyframes sg-train-exhaust {
+  0%, 27% { opacity: 0.5; }
+  31%, 57% { opacity: 0.16; }
+  60% { opacity: 1; }
+  68% { opacity: 0.9; }
+  76%, 92% { opacity: 0.45; }
+  94%, 100% { opacity: 0; }
+}
+.sg-train-puff { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: sg-train-puff 1.8s ease-out infinite; }
+@keyframes sg-train-puff {
+  0% { translate: 0 0; scale: 0.35; opacity: 0; }
+  8% { opacity: 0.85; }
+  100% { translate: -22px -18px; scale: 2.8; opacity: 0; }
+}
+/* Fio de fumaça do fogareiro dos vagões no inverno, mais lento e fino. */
+.sg-train-wisp { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: sg-train-wisp 2.7s ease-out infinite; }
+@keyframes sg-train-wisp {
+  0% { translate: 0 0; scale: 0.4; opacity: 0; }
+  15% { opacity: 0.6; }
+  100% { translate: -9px -9px; scale: 2.2 1.6; opacity: 0; }
+}
+/* A criança que acena pela janela. */
+.sg-train-wave { transform-box: fill-box; transform-origin: 50% 100%; animation: sg-train-wave 0.55s ease-in-out infinite alternate; }
+@keyframes sg-train-wave { from { rotate: -24deg; } to { rotate: 16deg; } }
+
+/* Sem movimento, o trem fica parado na estação, sem fumaça. */
+@media (prefers-reduced-motion: reduce) {
+  .sg-train-run, .sg-train-roll, .sg-train-sway, .sg-train-exhaust, .sg-train-puff, .sg-train-wisp, .sg-train-wave { animation: none; }
+  .sg-train-run { translate: var(--x2) 0; }
+}
+/* Barcos do Hozugawa kudari (Boats.tsx). */
+/*
+ * A descida: as paradas (translate, escala e giro) vêm calculadas no tsx em --p0..--p14, --k0..--k14 e --r0..--r14, nos
+ * mesmos % de STOPS; depois de 60% o barco já saiu por baixo e fica escondido até voltar à curva do rio. --delay põe
+ * cada barco no seu ponto do ciclo (o B vem 13 s atrás do A).
+ */
+.sg-boat-run { opacity: 0; animation: sg-boat-run 66s linear infinite; animation-delay: var(--delay); }
+@keyframes sg-boat-run {
+  0% { translate: var(--p0); scale: var(--k0); rotate: var(--r0); opacity: 0; }
+  3% { translate: var(--p1); scale: var(--k1); rotate: var(--r1); opacity: 1; }
+  8% { translate: var(--p2); scale: var(--k2); rotate: var(--r2); }
+  14% { translate: var(--p3); scale: var(--k3); rotate: var(--r3); }
+  20% { translate: var(--p4); scale: var(--k4); rotate: var(--r4); }
+  26% { translate: var(--p5); scale: var(--k5); rotate: var(--r5); }
+  32% { translate: var(--p6); scale: var(--k6); rotate: var(--r6); }
+  37% { translate: var(--p7); scale: var(--k7); rotate: var(--r7); }
+  41% { translate: var(--p8); scale: var(--k8); rotate: var(--r8); }
+  45% { translate: var(--p9); scale: var(--k9); rotate: var(--r9); }
+  48% { translate: var(--p10); scale: var(--k10); rotate: var(--r10); }
+  51% { translate: var(--p11); scale: var(--k11); rotate: var(--r11); }
+  54% { translate: var(--p12); scale: var(--k12); rotate: var(--r12); }
+  57% { translate: var(--p13); scale: var(--k13); rotate: var(--r13); opacity: 1; }
+  60%, 100% { translate: var(--p14); scale: var(--k14); rotate: var(--r14); opacity: 0; }
+}
+/* Ao fundo vai o desenho sem os detalhes miúdos; troca pelo completo em 16–18,5%, quando o barco passa de y ≈ 500. */
+.sg-boat-far { animation: sg-boat-far 66s linear infinite; animation-delay: var(--delay); }
+.sg-boat-near { opacity: 0; animation: sg-boat-near 66s linear infinite; animation-delay: var(--delay); }
+@keyframes sg-boat-far { 0%, 16% { opacity: 1; } 18.5%, 100% { opacity: 0; } }
+@keyframes sg-boat-near { 0%, 16% { opacity: 0; } 18.5%, 100% { opacity: 1; } }
+/* O casco jogando na correnteza (a água em volta não balança junto). */
+.sg-boat-bob { animation: sg-boat-bob 4.6s ease-in-out infinite alternate; }
+@keyframes sg-boat-bob { from { translate: 0 -1px; rotate: -0.5deg; } to { translate: 0 1px; rotate: 0.6deg; } }
+
+/* Remada do barqueiro da proa: o remo gira no tolete (--swing), os braços acompanham e o corpo vai e volta. */
+.sg-boat-row { animation: sg-boat-row 2.8s ease-in-out infinite; }
+@keyframes sg-boat-row { 0%, 100% { rotate: calc(var(--swing) * -1); } 55% { rotate: var(--swing); } }
+.sg-boat-lean { animation: sg-boat-lean 2.8s ease-in-out infinite; }
+@keyframes sg-boat-lean { 0%, 100% { translate: 1.5px -1px; } 55% { translate: -2px 1.5px; } }
+/* O respingo da pá entra quando o remo chega ao fim da remada. */
+.sg-boat-splash { opacity: 0; transform-box: fill-box; transform-origin: center; animation: sg-boat-splash 2.8s ease-out infinite; }
+@keyframes sg-boat-splash { 0%, 45% { opacity: 0; scale: 0.5; } 55% { opacity: 1; scale: 1; } 85%, 100% { opacity: 0; scale: 1.4; } }
+
+/* O leme da popa, devagar de um lado ao outro, e o barqueiro inclinando junto. */
+.sg-boat-helm { animation: sg-boat-helm 7.2s ease-in-out infinite alternate; }
+@keyframes sg-boat-helm { from { rotate: calc(var(--swing) * -1); } to { rotate: var(--swing); } }
+.sg-boat-helm-lean { animation: sg-boat-helm-lean 7.2s ease-in-out infinite alternate; }
+@keyframes sg-boat-helm-lean { from { translate: 1.5px 0; } to { translate: -1.5px 0; } }
+
+/*
+ * A vara, num ciclo de 12 s: o barqueiro fica de frente com a vara de pé; em 52–55% vira de costas, crava a vara no leito
+ * (o anel na água) e empurra, a vara girando no ponto cravado e o corpo recuando; em 90–93% volta.
+ */
+.sg-boat-pole-rest { animation: sg-boat-pole-rest 12s ease-in-out infinite; }
+@keyframes sg-boat-pole-rest { 0%, 52%, 93%, 100% { opacity: 1; } 55%, 90% { opacity: 0; } }
+.sg-boat-pole-push { opacity: 0; animation: sg-boat-pole-push 12s ease-in-out infinite; }
+@keyframes sg-boat-pole-push { 0%, 52%, 93%, 100% { opacity: 0; } 55%, 90% { opacity: 1; } }
+.sg-boat-pole-turn { animation: sg-boat-pole-turn 12s ease-in-out infinite; }
+@keyframes sg-boat-pole-turn { 0%, 57% { rotate: -4deg; } 86%, 100% { rotate: 5deg; } }
+.sg-boat-pole-step { animation: sg-boat-pole-step 12s ease-in-out infinite; }
+@keyframes sg-boat-pole-step { 0%, 57% { translate: 0 0; } 86%, 100% { translate: 4px -3px; } }
+.sg-boat-pole-ring { opacity: 0; animation: sg-boat-pole-ring 12s ease-out infinite; }
+@keyframes sg-boat-pole-ring { 0%, 55% { opacity: 0; scale: 0.2; } 56% { opacity: 0.9; } 78%, 100% { opacity: 0; scale: 1.8; } }
+
+/* Passageiros: o aceno para o trem, o leque do verão. */
+.sg-boat-wave { animation: sg-boat-wave 0.9s ease-in-out infinite alternate; }
+@keyframes sg-boat-wave { from { rotate: -18deg; } to { rotate: 16deg; } }
+.sg-boat-fan { animation: sg-boat-fan 0.45s ease-in-out infinite alternate; }
+@keyframes sg-boat-fan { from { rotate: -22deg; } to { rotate: 18deg; } }
+/* Fumaça do fogareiro do kotatsu, no inverno. */
+.sg-boat-steam { animation: sg-boat-steam 5s ease-out infinite; }
+@keyframes sg-boat-steam { 0% { translate: 0 4px; scale: 0.6; opacity: 0; } 25% { opacity: 1; } 100% { translate: 6px -22px; scale: 1.5; opacity: 0; } }
+/* O bafo dos barqueiros no frio: sai a cada respiração, sobe um pouco e some. */
+.sg-boat-breath { opacity: 0; animation: sg-boat-breath 3.6s ease-out infinite; }
+@keyframes sg-boat-breath { 0%, 40% { translate: 0 0; scale: 0.5; opacity: 0; } 50% { opacity: 1; } 100% { translate: 3px -3px; scale: 1.4; opacity: 0; } }
+
+/* Água: o bigode da proa pulsando, a esteira abrindo, a água correndo pelo costado, a espuma da popa e do leme. */
+.sg-boat-foam { animation: sg-boat-foam 1.6s ease-in-out infinite alternate; }
+@keyframes sg-boat-foam { from { scale: 0.92 0.85; opacity: 0.75; } to { scale: 1.06 1.08; opacity: 1; } }
+.sg-boat-wake { opacity: 0; animation: sg-boat-wake 3.2s linear infinite; }
+@keyframes sg-boat-wake { 0% { translate: 0 0; scale: 0.6; opacity: 0; } 20% { opacity: 0.8; } 100% { translate: var(--d); scale: 1.3; opacity: 0; } }
+.sg-boat-wash { opacity: 0; animation: sg-boat-wash 1.6s linear infinite; }
+@keyframes sg-boat-wash { 0% { translate: 0 0; opacity: 0; } 30% { opacity: 0.9; } 100% { translate: var(--d); opacity: 0; } }
+.sg-boat-churn { animation: sg-boat-churn 1.8s ease-in-out infinite alternate; }
+@keyframes sg-boat-churn { from { scale: 0.8; opacity: 0.55; } to { scale: 1.15; opacity: 1; } }
+/* Pétalas e folhas que o barco ultrapassa, e os reflexos de sol piscando. */
+.sg-boat-drift { opacity: 0; animation: sg-boat-drift 6s linear infinite; }
+@keyframes sg-boat-drift { 0% { translate: 0 0; rotate: 0deg; opacity: 0; } 15%, 80% { opacity: 1; } 100% { translate: var(--d); rotate: 40deg; opacity: 0; } }
+.sg-boat-glint { opacity: 0; animation: sg-boat-glint 4.2s ease-in-out infinite; }
+@keyframes sg-boat-glint { 0%, 70%, 100% { opacity: 0; scale: 0.4; } 80% { opacity: 1; scale: 1; } }
+
+/* Sem movimento: o barco A parado perto, já no desenho completo; o B some. */
+@media (prefers-reduced-motion: reduce) {
+  .sg-boat * { animation: none !important; }
+  .sg-boat-run { opacity: 1; translate: var(--rest-p); scale: var(--rest-k); rotate: var(--rest-r); }
+  .sg-boat-far, .sg-boat-b, .sg-boat-pole-push, .sg-boat-wake, .sg-boat-wash, .sg-boat-splash, .sg-boat-pole-ring { opacity: 0; }
+  .sg-boat-near, .sg-boat-drift { opacity: 1; }
+}
+/* Sagano, margem e moldura: os galhos de bordo e de cerejeira balançam devagar em volta de onde entram no quadro. */
+.sg-shore-sway { animation: sg-shore-sway 10s ease-in-out infinite alternate; }
+@keyframes sg-shore-sway { from { rotate: -0.5deg; } to { rotate: 0.5deg; } }
+/* A touceira de susuki e a hortênsia vergam com o vento do rio, mais que os galhos. */
+.sg-shore-nod { animation: sg-shore-nod 5s ease-in-out infinite alternate; }
+@keyframes sg-shore-nod { from { rotate: -1.6deg; } to { rotate: 1.4deg; } }
+/* Espuma no pé das pedras: duas fileiras que se alternam, chegando e recuando um pouco. */
+.sg-shore-foam > * { animation: sg-shore-foam 2.6s ease-in-out infinite alternate; }
+.sg-shore-foam > :nth-child(2) { animation-delay: -1.3s; }
+@keyframes sg-shore-foam { from { opacity: 0.2; translate: -1.2px 0.4px; } to { opacity: 0.95; translate: 1.2px -0.4px; } }
+/* A alvéola abana a cauda sem parar. */
+.sg-shore-bob { transform-box: fill-box; transform-origin: 0% 50%; animation: sg-shore-bob 1.8s ease-in-out infinite; }
+@keyframes sg-shore-bob { 0%, 50%, 100% { rotate: 0deg; } 12%, 36% { rotate: 16deg; } 24% { rotate: -6deg; } }
+/* O mejiro mergulha o bico nas flores; o tordo bica a neve. */
+.sg-shore-peck { transform-box: fill-box; transform-origin: 80% 90%; animation: sg-shore-peck 5s ease-in-out infinite; }
+@keyframes sg-shore-peck { 0%, 64%, 100% { rotate: 0deg; } 70%, 80% { rotate: -18deg; } 75% { rotate: -9deg; } }
+.sg-shore-dip { transform-box: fill-box; transform-origin: 70% 100%; animation: sg-shore-dip 7s ease-in-out infinite; }
+@keyframes sg-shore-dip { 0%, 58%, 100% { rotate: 0deg; } 64%, 76% { rotate: 34deg; } 70% { rotate: 26deg; } }
+/* Garganta da perereca. */
+.sg-shore-throat { transform-box: fill-box; transform-origin: center; animation: sg-shore-throat 1.1s ease-in-out infinite alternate; }
+@keyframes sg-shore-throat { from { scale: 0.7; } to { scale: 1.2; } }
+/* O lagarto ergue a cabeça de vez em quando; o caranguejo acena com a pinça grande. */
+.sg-shore-look { transform-box: fill-box; transform-origin: 100% 60%; animation: sg-shore-look 6s ease-in-out infinite; }
+@keyframes sg-shore-look { 0%, 70%, 100% { rotate: 0deg; } 76%, 90% { rotate: 14deg; } }
+.sg-shore-claw { transform-box: fill-box; transform-origin: 0% 100%; animation: sg-shore-claw 3.4s ease-in-out infinite; }
+@keyframes sg-shore-claw { 0%, 55%, 100% { rotate: 0deg; } 65%, 85% { rotate: -24deg; } 75% { rotate: -12deg; } }
+/* Os amenbo deslizam na poça aos trancos e param. */
+.sg-shore-skate { animation: sg-shore-skate 4s ease-in-out infinite alternate; }
+@keyframes sg-shore-skate { 0%, 30% { translate: 0 0; } 45%, 70% { translate: 6px 0.6px; } 85%, 100% { translate: 3px -0.4px; } }
+@media (prefers-reduced-motion: reduce) {
+  .sg-shore-sway, .sg-shore-nod, .sg-shore-foam > *, .sg-shore-bob, .sg-shore-peck, .sg-shore-dip, .sg-shore-throat, .sg-shore-look,
+  .sg-shore-claw, .sg-shore-skate { animation: none; }
+}
+/* Sagano Torokko, clima (Weather.tsx): a camada de uma estação entra com fade; a que sai some pela transição de opacidade. */
+.sg-weather-in { animation: sg-weather-in 4s ease backwards; }
+@keyframes sg-weather-in { from { opacity: 0; } }
+
+/* Lençóis que descem um período e voltam sem emenda; partículas soltas que caem, balançam, giram e viram no ar. */
+.sg-weather-sheet { animation: sg-weather-sheet linear infinite; }
+@keyframes sg-weather-sheet { from { translate: 0 0; } to { translate: var(--dx) 720px; } }
+.sg-weather-sway { animation: sg-weather-sway ease-in-out infinite alternate; }
+@keyframes sg-weather-sway { from { translate: calc(var(--sway) * -1) 0; } to { translate: var(--sway) 0; } }
+.sg-weather-fall { animation: sg-weather-fall linear infinite; }
+@keyframes sg-weather-fall { from { translate: 0 var(--from); } to { translate: var(--dx) var(--to); } }
+.sg-weather-tumble {
+  transform-box: fill-box; transform-origin: center;
+  animation-name: sg-weather-spin, sg-weather-flip; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite;
+}
+@keyframes sg-weather-spin { to { rotate: 360deg; } }
+@keyframes sg-weather-flip { to { scale: 1 var(--flat); } }
+
+/* Rajadas (hanafubuki, pó de neve) que cruzam o quadro e esperam fora dele até a próxima. */
+.sg-weather-gust { animation: sg-weather-gust ease-in infinite; }
+@keyframes sg-weather-gust { 0% { translate: var(--from); } 30%, 100% { translate: var(--to); } }
+/* Névoa e o que boia no rio: vão e voltam devagar com a correnteza e o vento do vale. */
+.sg-weather-drift { animation: sg-weather-drift ease-in-out infinite alternate; }
+@keyframes sg-weather-drift { to { translate: var(--dx) 0; } }
+/* Fiapos de kawagiri nas encostas e o vapor do rio no inverno: aparecem, sobem e se desfazem. */
+.sg-weather-rise { opacity: 0; animation: sg-weather-rise ease-in-out infinite; }
+@keyframes sg-weather-rise { 0% { opacity: 0; translate: 0 0; } 35%, 60% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+
+/* Libélulas: pairam, viram e disparam entre três pontos; as asas vibram e o corpo treme no ar parado. */
+.sg-weather-patrol { animation: sg-weather-patrol ease-in-out infinite; }
+@keyframes sg-weather-patrol {
+  0%, 20% { translate: var(--a); scale: var(--f3) 1; }
+  22% { translate: var(--a); scale: var(--f1) 1; }
+  28%, 46% { translate: var(--b); scale: var(--f1) 1; }
+  48% { translate: var(--b); scale: var(--f2) 1; }
+  54%, 72% { translate: var(--c); scale: var(--f2) 1; }
+  74% { translate: var(--c); scale: var(--f3) 1; }
+  80%, 100% { translate: var(--a); scale: var(--f3) 1; }
+}
+.sg-weather-hover { animation: sg-weather-hover ease-in-out infinite alternate; }
+@keyframes sg-weather-hover { to { translate: 0.6px -1.4px; } }
+.sg-weather-whir { animation: sg-weather-whir 0.07s linear infinite alternate; }
+@keyframes sg-weather-whir { to { scale: 1 0.62; } }
+/* A haguro-tombo abre e fecha as asas negras devagar, como uma borboleta. */
+.sg-weather-clap { animation: sg-weather-clap 0.34s ease-in-out infinite alternate; }
+@keyframes sg-weather-clap { to { rotate: -40deg; scale: 1 0.7; } }
+
+/* Casal de aka-tombo em tandem: voa rente à água e desce para tocá-la em três pontos; na volta vira de frente. */
+.sg-weather-dip { animation: sg-weather-dip ease-in-out infinite; }
+@keyframes sg-weather-dip {
+  0%, 4% { translate: var(--x1) var(--y1); scale: 1 1; }
+  8% { translate: var(--x1) calc(var(--y1) + var(--depth)); }
+  12% { translate: var(--x1) var(--y1); }
+  37% { translate: var(--x2) var(--y2); }
+  41% { translate: var(--x2) calc(var(--y2) + var(--depth)); }
+  45% { translate: var(--x2) var(--y2); }
+  70% { translate: var(--x3) var(--y3); }
+  74% { translate: var(--x3) calc(var(--y3) + var(--depth)); }
+  78% { translate: var(--x3) var(--y3); scale: 1 1; }
+  80%, 96% { scale: -1 1; }
+  98% { scale: 1 1; }
+  100% { translate: var(--x1) var(--y1); }
+}
+.sg-weather-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: sg-weather-ring ease-out infinite; }
+@keyframes sg-weather-ring { 0%, 8% { opacity: 0; scale: 0.3; } 9% { opacity: 0.9; scale: 0.3; } 30%, 100% { opacity: 0; scale: 1.9; } }
+
+/* Borboletas: batem as asas, sobem e descem a cada batida e vagueiam pela margem. */
+.sg-weather-beat { animation: sg-weather-beat ease-in-out infinite alternate; }
+@keyframes sg-weather-beat { to { scale: 0.22 1; } }
+.sg-weather-bob { animation: sg-weather-bob ease-in-out infinite alternate; }
+@keyframes sg-weather-bob { to { translate: 0 -3px; } }
+.sg-weather-flutter { animation: sg-weather-flutter ease-in-out infinite; }
+@keyframes sg-weather-flutter { 0%, 100% { translate: var(--a); } 36% { translate: var(--b); } 70% { translate: var(--c); } }
+/* Andorinhas e martim-pescador: um risco rente ao rio de uma beirada à outra; o resto da volta esperam fora do quadro. */
+.sg-weather-dash { animation: sg-weather-dash ease-in-out infinite; }
+@keyframes sg-weather-dash {
+  0% { translate: var(--a); rotate: var(--ra); }
+  8% { translate: var(--b); rotate: var(--rb); }
+  16%, 100% { translate: var(--c); rotate: var(--rc); }
+}
+
+/* Verão: o sol que cintila na água, o borrifo que salta nas corredeiras e a nuvem de mosquitinhos. */
+.sg-weather-glint { opacity: 0; animation: sg-weather-glint ease-in-out infinite; }
+@keyframes sg-weather-glint { 0%, 55%, 100% { opacity: 0; } 75% { opacity: 1; } }
+.sg-weather-spray { opacity: 0; animation: sg-weather-spray ease-out infinite; }
+@keyframes sg-weather-spray { 0% { opacity: 0; translate: 0 2px; } 15% { opacity: 0.95; } 50% { translate: var(--dx) var(--dy); } 100% { opacity: 0; translate: calc(var(--dx) * 2) 3px; } }
+.sg-weather-breathe { animation: sg-weather-breathe ease-in-out infinite alternate; }
+@keyframes sg-weather-breathe { from { opacity: 0.45; } to { opacity: 1; } }
+.sg-weather-midge { animation: sg-weather-midge linear infinite; }
+@keyframes sg-weather-midge { 25% { translate: 1.6px -2px; } 50% { translate: -1.2px 1px; } 75% { translate: 2px 1.6px; } }
+
+/* Raios de sol que respiram com as nuvens que passam e a poeira que acende dentro deles. */
+.sg-weather-ray { animation: sg-weather-ray ease-in-out infinite alternate; }
+@keyframes sg-weather-ray { from { opacity: 0.5; } to { opacity: 1; } }
+.sg-weather-mote { animation: sg-weather-mote ease-in-out infinite; }
+@keyframes sg-weather-mote { 0%, 100% { translate: 0 0; opacity: 0.25; } 50% { translate: 14px -9px; opacity: 1; } }
+/* Fios de teia que só aparecem quando pegam o sol. */
+.sg-weather-silk { animation: sg-weather-silk ease-in-out infinite alternate; }
+@keyframes sg-weather-silk { from { opacity: 0.1; } to { opacity: 0.85; } }
+
+/* Sem movimento, as partículas ficam onde estão desenhadas; os bichos e as rajadas, sem posição fixa, somem. */
+@media (prefers-reduced-motion: reduce) {
+  .sg-weather * { animation: none !important; }
+  .sg-weather-patrol, .sg-weather-flutter, .sg-weather-dash, .sg-weather-dip, .sg-weather-gust, .sg-weather-ring, .sg-weather-spray { visibility: hidden; }
+  .sg-weather-rise { opacity: 0.6; }
+}

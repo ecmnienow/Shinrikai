@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { FpsMeter, PageTitle } from '../../components/common'
 import { Modal } from '../../components/Dialogs'
 import { SEASON_MS, SEASONS, type Season } from '../../components/places/season'
@@ -103,7 +103,9 @@ export function PlacesPage() {
         </div>
         {/* Em tela cheia vai só o desenho, centrado no preto, e as estações seguem passando. */}
         <Stage>
-          <Art key={selected} season={season} />
+          <Suspense fallback={<p className="notice">Carregando…</p>}>
+            <Art key={selected} season={season} />
+          </Suspense>
         </Stage>
       </section>
     </main>

@@ -1,0 +1,52 @@
+.battle .gasha { width: 100%; height: auto; max-height: 300px; color: var(--text); }
+.gasha .hit { animation: dragon-hit 0.35s; }
+.gasha .attack { animation: dragon-attack 0.5s; }
+/* Ossos, mandíbula e queda são SMIL (Gashadokuro.tsx); aqui ficam o brilho dos olhos, a fumaça, os fogos-fátuos e a névoa. */
+.gasha-glow { transform-box: fill-box; transform-origin: center; animation: gasha-glow 1.6s ease-in-out infinite; }
+.gasha-glow.dying { animation: gasha-dying 2.4s linear infinite; }
+.gasha-onibi { transform-box: fill-box; transform-origin: 50% 70%; animation: gasha-onibi 3.4s ease-in-out var(--delay) infinite; }
+.gasha-puff { transform-box: fill-box; transform-origin: center; opacity: 0; animation: gasha-puff var(--dur) ease-out var(--delay) infinite; }
+.gasha-wisp { opacity: 0; animation: gasha-wisp 6s ease-in-out var(--delay) infinite; }
+.gasha-aura { animation: gasha-aura 3s ease-in-out infinite alternate; }
+@keyframes gasha-puff { 0% { translate: 0 0; scale: 0.4; opacity: 0; } 12% { opacity: 0.75; } 55% { opacity: 0.4; } 100% { translate: var(--dx) -130px; scale: 3; opacity: 0; } }
+@keyframes gasha-wisp { 0% { translate: 0 10px; opacity: 0; } 30% { opacity: 0.85; } 100% { translate: 18px -50px; opacity: 0; } }
+@keyframes gasha-aura { from { opacity: 0.5; } to { opacity: 1; } }
+/* Osso que se solta: cai de onde estava (--fx, --fy, girado --spin) até o lugar no chão, quando a faixa chega. */
+.gasha-drop { transform-box: fill-box; transform-origin: center; animation: gasha-drop 0.8s cubic-bezier(0.55, 0, 1, 0.45) both; }
+@keyframes gasha-drop { from { translate: var(--fx) var(--fy); rotate: var(--spin); } }
+.gasha-mist { animation: gasha-mist 7s ease-in-out var(--delay) infinite alternate; }
+@keyframes gasha-glow { 0%, 100% { opacity: 0.75; scale: 1; } 50% { opacity: 1; scale: 1.12; } }
+@keyframes gasha-dying { 0%, 18%, 24%, 60%, 64%, 100% { opacity: 0.8; } 20%, 62% { opacity: 0.1; } 40% { opacity: 0.5; } }
+@keyframes gasha-onibi { 0%, 100% { translate: 0 0; scale: 1 1; opacity: 0.8; } 30% { scale: 0.9 1.15; opacity: 1; } 50% { translate: 4px -10px; } 70% { scale: 1.08 0.92; opacity: 0.7; } }
+@keyframes gasha-mist { from { translate: -14px 0; opacity: 0.7; } to { translate: 14px -2px; opacity: 1; } }
+/* Terra da cova no gashadokuro: raízes balançando, torrões caindo do tórax, lascas no golpe e miasma no ataque. */
+.gasha-root { transform-box: fill-box; transform-origin: 50% 0; animation: gasha-root 3.2s ease-in-out calc(var(--i) * -0.6s) infinite alternate; }
+@keyframes gasha-root { from { rotate: -6deg; } to { rotate: 6deg; } }
+.gasha-crumb { opacity: 0; animation: gasha-crumb 7s ease-in var(--delay) infinite; }
+@keyframes gasha-crumb { 0%, 80% { translate: 0 0; opacity: 0; } 82% { opacity: 1; } 100% { translate: 0 70px; opacity: 0; } }
+.gasha-chip, .gasha-breath { opacity: 0; }
+.hit .gasha-chip { transform-box: fill-box; transform-origin: center; animation: gasha-chip 0.7s ease-out both; }
+@keyframes gasha-chip { 0% { opacity: 1; translate: 0 0; } 70% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) calc(var(--dy) + 30px); rotate: var(--spin); } }
+.attack .gasha-breath { transform-box: fill-box; transform-origin: center; animation: gasha-breath 1.4s ease-out calc(var(--i) * 0.08s) both; }
+@keyframes gasha-breath { 0% { opacity: 0; translate: 0 0; scale: 0.4; } 20% { opacity: 1; } 100% { opacity: 0; translate: calc(-120px - var(--i) * 30px) calc(var(--i) * 6px); scale: 2.4; } }
+.attack .gasha-glow { animation: gasha-flare 0.8s ease-out; }
+.attack .gasha-roar { animation: gasha-roar 0.9s ease-in-out; }
+@keyframes gasha-roar { 25%, 60% { rotate: -22deg; } }
+.gasha-soul { opacity: 0; animation: gasha-soul 7s ease-in-out var(--delay) infinite; }
+@keyframes gasha-soul { 0% { translate: 0 10px; scale: 0.7; opacity: 0; } 25% { opacity: 1; } 70% { opacity: 0.7; } 100% { translate: 26px -110px; scale: 1.3 1.6; opacity: 0; } }
+@keyframes gasha-flare { 30% { scale: 1.8; opacity: 1; } }
+/* Isca do gashadokuro: os ossos do mato voam para o buraco, a terra espirra e ele sobe tremendo; curado, afunda. */
+.gasha-rise { animation: gasha-rise 2.6s ease-out both; }
+.gasha-sink { animation: gasha-sink 1.6s ease-in both; }
+@keyframes gasha-rise { 0%, 32% { translate: 0 320px; } 48% { translate: 3px 180px; } 60% { translate: -3px 110px; } 72% { translate: 2px 50px; } 86% { translate: -1px 10px; } 100% { translate: 0 0; } }
+@keyframes gasha-sink { to { translate: 0 320px; } }
+.gasha-gather { transform-box: fill-box; transform-origin: center; animation: gasha-gather 0.9s ease-in var(--delay) both; }
+@keyframes gasha-gather { 20% { translate: 0 -8px; rotate: 10deg; } to { translate: var(--fx) var(--fy); scale: 0.3; opacity: 0; } }
+.gasha-scatter { transform-box: fill-box; transform-origin: center; animation: gasha-scatter 0.9s ease-out calc(0.7s + var(--delay)) both; }
+@keyframes gasha-scatter { from { translate: var(--fx) var(--fy); scale: 0.3; opacity: 0; } }
+.gasha-clod { animation: gasha-clod 1.2s ease-out var(--delay) both; }
+@keyframes gasha-clod { 0% { translate: 0 0; opacity: 0; } 8% { opacity: 1; } 55% { translate: var(--dx) var(--dy); } 100% { translate: calc(var(--dx) * 1.4) 14px; opacity: 0; } }
+.gasha-reed { transform-box: fill-box; transform-origin: 50% 100%; animation: soma-sway 5s ease-in-out calc(var(--i) * -1.3s) infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .gasha * { animation: none !important; transition: none !important; }
+}

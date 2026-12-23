@@ -157,7 +157,7 @@ const placed = (p: Piece) => {
 }
 
 /**
- * Ossos caindo de onde estão em pé até o chão, girando até deitar e quicando (o index.css anima). Soltos em vida
+ * Ossos caindo de onde estão em pé até o chão, girando até deitar e quicando (o BoneDragon.css anima). Soltos em vida
  * (speed), correm para trás com o chão e somem; na derrota ficam no chão.
  */
 // Como a pilha entra: parada já no chão, caindo, ou do chão até o esqueleto (a queda ao contrário).

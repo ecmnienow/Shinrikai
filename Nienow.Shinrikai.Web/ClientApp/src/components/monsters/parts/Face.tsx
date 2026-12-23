@@ -1,4 +1,5 @@
 import { shade, useDef, type Pt } from '../../battle/art'
+import './Face.css'
 
 /**
  * Rosto feminino em três quartos, virado para a esquerda, na estética moe dos animes atuais: crânio grande, olhos

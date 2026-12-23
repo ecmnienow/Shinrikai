@@ -370,7 +370,7 @@ function arms(x: Ctx, pose: Pose, sleeve: Tone, fore: Tone, when?: Season[], dro
     s.put(0, bone(f, E, mix(E, H, 0.86), 0.042 * g, 0.035 * g), dimmed(fore, k), more)
     s.put(0.1, oval(f, H[0], H[1], 0.036), shade(skin, k), more)
   }
-  const swing = (delay: number, under: boolean) => move(x, 'step', f.at(main[0][0], main[0][1]), vars({ '--amp': '20deg', '--pace': secs(x.pace), '--delay': secs(delay * x.pace) }), under)
+  const swing = (delay: number, under: boolean) => move(x, 'step', f.at(main[0][0], main[0][1]), vars({ '--swing': '20deg', '--pace': secs(x.pace), '--delay': secs(delay * x.pace) }), under)
   const loose = x.walking && pose === 'rest'
   const other: Arm = BOTH.has(pose) ? main : table.rest
   if (side) limb(loose ? swing(0, true) : c.far, other.map(([u, v]): Pt => [u + (BOTH.has(pose) ? 0.04 : -0.02), v]) as Arm, 0.82)
@@ -386,7 +386,7 @@ function arms(x: Ctx, pose: Pose, sleeve: Tone, fore: Tone, when?: Season[], dro
     if (loose && side) ink = swing(-1, false)
     else if (pose === 'rope') ink = move(x, 'pull', f.at(main[0][0], main[0][1]))
     else if (RAISE.has(pose) && !hidden) {
-      ink = move(x, 'raise', f.at(main[0][0], main[0][1]), vars({ '--amp': `${f.flip * (pose === 'point' ? 18 : 42)}deg`, '--dur': secs(7 + noise(n + 85) * 8), '--delay': secs(-noise(n + 86) * 14) }))
+      ink = move(x, 'raise', f.at(main[0][0], main[0][1]), vars({ '--swing': `${f.flip * (pose === 'point' ? 18 : 42)}deg`, '--dur': secs(7 + noise(n + 85) * 8), '--delay': secs(-noise(n + 86) * 14) }))
     }
     limb(ink, main)
   }
@@ -879,7 +879,7 @@ function build(p: Cast) {
   const shadow = dot([base[0] + 0.3 * k, base[1] - 0.05 * k], 0.46 * k, 0.15 * k)
   const { c } = x
   const fxOf = ({ fx, at, style, ink }: Move): Fx => ({ fx, at, style, pieces: ink.take() })
-  const step = (i: number) => vars({ '--amp': `${amp}deg`, '--pace': secs(x.pace), '--delay': secs(i ? -x.pace : 0) })
+  const step = (i: number) => vars({ '--swing': `${amp}deg`, '--pace': secs(x.pace), '--delay': secs(i ? -x.pace : 0) })
   const legPieces: Piece[] = walking ? c.legs.map((leg, i): Fx => ({ fx: 'step', at: f.at(0, 0.9), style: step(i), pieces: leg.take() })) : c.legs.flatMap((leg) => leg.take())
   // A cabeça vira de vez em quando (um passo curto para o lado); no inverno, o bafo sai da boca de alguns.
   const headPieces: Piece[] = !walking && noise(n + 79) < 0.45
@@ -897,12 +897,12 @@ function build(p: Cast) {
   const body: Piece[] = walking
     ? [...legPieces, { fx: 'bob', at: hip, style: vars({ '--pace': secs(x.pace) }), pieces: upper }]
     : p.pose === 'pray'
-      ? [...legPieces, { fx: 'bow', at: hip, style: vars({ '--amp': `${f.flip * 26}deg`, '--dur': secs(8 + noise(n + 77) * 5), '--delay': secs(-noise(n + 78) * 12) }), pieces: upper }]
+      ? [...legPieces, { fx: 'bow', at: hip, style: vars({ '--swing': `${f.flip * 26}deg`, '--dur': secs(8 + noise(n + 77) * 5), '--delay': secs(-noise(n + 78) * 12) }), pieces: upper }]
       : [...legPieces, ...upper]
   const when = p.on ?? (noise(n + 71) < 0.32 ? [0, 1, 2] : noise(n + 73) < 0.1 ? [0, 2, 3] : noise(n + 75) < 0.1 ? [1, 2, 3] : undefined)
   if (!walking) {
     const idle = p.idle ?? (p.pose !== 'pray' && noise(n + 76) < 0.6 ? 'sway' : '')
-    const sway = vars({ '--amp': `${num(0.7 + noise(n + 74) * 1.3)}deg`, '--dur': secs(2.6 + noise(n + 72) * 3.4), '--delay': secs(-noise(n + 70) * 6) })
+    const sway = vars({ '--swing': `${num(0.7 + noise(n + 74) * 1.3)}deg`, '--dur': secs(2.6 + noise(n + 72) * 3.4), '--delay': secs(-noise(n + 70) * 6) })
     return { shadow: dim < 1 ? '' : shadow, when, fig: { fx: idle, at: base, style: sway, pieces: body, on: when } as Fx }
   }
   const run = vars({ '--to': `${num(to[0])}px ${num(to[1])}px`, '--dur': secs(p.dur ?? 30), '--delay': secs(p.delay ?? -noise(n + 68) * (p.dur ?? 30)) })

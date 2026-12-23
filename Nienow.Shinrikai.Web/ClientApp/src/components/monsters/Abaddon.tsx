@@ -20,7 +20,7 @@ const STEPS = 28
 const LURE_STEPS = 3
 // Contado em inteiros, para o fim da isca cair perto dos 87,5% dos outros (3 de 28) e as faixas do Dragon nos 7, 14 e 21.
 const stepOf = (hp: number, max: number) => (max > 0 && hp > 0 ? Math.min(STEPS - 1, Math.max(0, Math.floor(((max - hp) * STEPS) / max + 1e-9))) : STEPS)
-// Duração do gelo estourando (wake) ou se refazendo (sleep), a mesma das animações do Cocytus no index.css.
+// Duração do gelo estourando (wake) ou se refazendo (sleep), a mesma das animações do Cocytus no Cocytus.css.
 const WAKE_MS = 2800
 
 // Chifres da coroa: o degrau em que cada um quebra (o último na porta, diante do anjo); na soberba caem os tocos.
@@ -432,7 +432,7 @@ const RIME = samples(16).map((u, k): Pt => [150 + u * 136, 89 - Math.sin(u * Mat
 
 /*
  * Fumaça da narina: enxofre negro no abismo, que cessa na ira; dali em diante sai do focinho um hálito de luz.
- * Desenhada aqui, no lugar da do Dragon (escondida no index.css), para trocar de cor.
+ * Desenhada aqui, no lugar da do Dragon (escondida no Abaddon.css), para trocar de cor.
  */
 function Breath({ n }: { n: number }) {
   if (STILL || n < LURE_STEPS || n >= STEPS) return null

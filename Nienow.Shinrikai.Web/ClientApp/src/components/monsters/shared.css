@@ -1,0 +1,84 @@
+/* O que mais de uma criatura ou cenário usa. Vem com o Dragon.tsx, que toda criatura importa; o que é de uma peça só fica na folha dela. */
+@keyframes dragon-hit { 25% { translate: -10px 0; } 75% { translate: 10px 0; } }
+@keyframes dragon-attack { 50% { translate: -40px 10px; scale: 1.06; } }
+@keyframes dragon-lunge { 0%, 55%, 100% { rotate: 0deg; } 20% { rotate: calc(var(--amp) * 9deg); } 32% { rotate: calc(var(--amp) * -11deg); } 42% { rotate: calc(var(--amp) * -4deg); } }
+@keyframes dragon-ember { 0%, 100% { opacity: 0.55; } 25% { opacity: 0.95; } 45% { opacity: 0.6; } 70% { opacity: 1; } }
+@keyframes dragon-fall { from { translate: 0 0; rotate: 0deg; scale: 1; } }
+@keyframes cyber-die { 0% { opacity: 1; } 15% { opacity: 0.2; } 25% { opacity: 1; } 40% { opacity: 0.1; } 55% { opacity: 0.7; } 70%, 100% { opacity: 0.08; } }
+@keyframes cyber-flicker { 0% { opacity: 1; } 7% { opacity: 0.35; } 10% { opacity: 1; } 52% { opacity: 0.7; } 55% { opacity: 1; } 80% { opacity: 0.2; } 82% { opacity: 1; } }
+@keyframes barrow-out { to { opacity: 0; } }
+@keyframes barrow-shake { 25% { translate: 2px -1px; } 75% { translate: -2px 1px; } }
+@keyframes barrow-in { from { opacity: 0; } }
+@keyframes bake-drip { from { translate: 0 0; opacity: 1; } to { translate: 0 12px; opacity: 0; } }
+@keyframes bake-gone { to { opacity: 0; } }
+@keyframes shojo-cloud { from { translate: -10px 0; } to { translate: 14px 2px; } }
+@keyframes nue-drift { to { translate: 14px -3px; scale: 1.15 1.1; } }
+.seiryoden-star { animation: seiryoden-twinkle 3s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
+.seiryoden-mist { transform-box: fill-box; transform-origin: center; animation: nue-drift 9s ease-in-out calc(var(--i) * -2.4s) infinite alternate; }
+@keyframes seiryoden-flutter { from { rotate: -4deg; } to { rotate: 5deg; } }
+@keyframes seiryoden-twinkle { to { opacity: 0.1; } }
+@keyframes seiryoden-glow { from { opacity: 0.7; } }
+@keyframes yuki-thrust { 0%, 100% { rotate: var(--arm); } 40% { rotate: calc(var(--arm) + 8deg); translate: -6px 0; } }
+@keyframes yuki-shard { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: 180deg; } }
+@keyframes yuki-blink { 0%, 93%, 98%, 100% { opacity: 0; } 94%, 97% { opacity: 1; } }
+@keyframes yuki-fall-piece { from { translate: var(--from); rotate: var(--turn); } }
+@keyframes yuki-ooze { 0% { stroke-dashoffset: 16; opacity: 1; } 70% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes yuki-drop { 0% { opacity: 0; translate: 0 0; scale: 0.4; } 25% { opacity: 1; translate: 0 0; scale: 1; } 90% { opacity: 1; } 100% { opacity: 0; translate: 0 var(--fall); } }
+@keyframes yuki-pool { from { scale: 0; } }
+@keyframes joro-bleed { from { opacity: 0; } }
+.joren-water { animation: joren-water 1.2s linear infinite; }
+@keyframes joren-water { to { stroke-dashoffset: -36; } }
+.joren-water.slow { animation-duration: 2.6s; }
+@keyframes nure-ripple { from { scale: 0.4; opacity: 0.8; } to { scale: 1.7; opacity: 0; } }
+@keyframes nure-quake { 20%, 60% { translate: -4px 2px; } 40%, 80% { translate: 4px -2px; } }
+@keyframes nure-column { 0% { opacity: 0.9; scale: 1 0; } 40% { opacity: 0.8; scale: 1 1; } 100% { opacity: 0; scale: 1.4 1.1; } }
+@keyframes nure-heal { 0% { opacity: 0; scale: 0.4; } 35% { opacity: 1; } 100% { opacity: 0; scale: 1.3; } }
+/* Respiração no peito das mulheres: os seios sobem e enchem de leve a cada fôlego, por cima do balanço do ciclo da isca
+   (só scale, para não brigar com o translate dele). */
+@keyframes bust-breath { 0%, 100% { scale: 1; } 45% { scale: 1.018 1.03; } }
+@keyframes tamamo-jiggle {
+  0%, 4%, 8%, 16.5%, 20.5%, 29%, 33%, 41.5%, 45.5%, 54%, 58%, 68.8%, 73%, 100% { translate: 0 0; }
+  5%, 17.5%, 30%, 42.5%, 55% { translate: 0 2.4px; }
+  6%, 18.5%, 31%, 43.5%, 56% { translate: 0 -1.6px; }
+  7%, 19.5%, 32%, 44.5%, 57% { translate: 0 0.8px; }
+  69.5% { translate: 0 4px; } 70.5% { translate: 0 -2.8px; } 71.8% { translate: 0 1.4px; }
+}
+@keyframes tamamo-shy { 0%, 69.5%, 90%, 98%, 100% { rotate: 0deg; } 71.5%, 73.5%, 94% { rotate: -4deg; } 77.5%, 86% { rotate: 6deg; } }
+@keyframes garden-fade { from { opacity: 1; } }
+@keyframes nasu-appear { from { opacity: 0; } }
+.nigo-hum { animation: nigo-hum 2.2s ease-in-out infinite; }
+@keyframes nigo-hum { 50% { opacity: 0.55; } }
+.nigo-led { animation: nigo-led 3s steps(1, end) infinite; }
+@keyframes nigo-led { 0%, 100% { opacity: 1; } 62% { opacity: 0.25; } 68% { opacity: 1; } 74% { opacity: 0.25; } 80% { opacity: 1; } }
+.nigo-spin { animation: spin 7s linear infinite; }
+.nigo-spin.back { animation: spin 4.6s linear infinite reverse; }
+@keyframes ancient-shard { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 85% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--turn); } }
+@keyframes ancient-flash { 0% { opacity: 0; scale: 0.2; } 25% { opacity: 1; } 100% { opacity: 0; scale: 3; } }
+@keyframes ancient-shock { 0% { opacity: 0.9; scale: 0.6; } 100% { opacity: 0; scale: 2.2; } }
+@keyframes ancient-blink { 0%, 90%, 100% { scale: 1 1; } 94% { scale: 1 0.08; } }
+@keyframes ancient-pulse { 50% { opacity: 0.5; } }
+@keyframes ancient-spark { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+@keyframes bio-roar { 25%, 70% { rotate: 14deg; } }
+@keyframes bio-spread { 30%, 65% { rotate: 14deg; } }
+@keyframes bio-drip { 0% { opacity: 0; translate: 0 0; } 10%, 45% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 var(--fall); } }
+@keyframes bio-strike { 0% { opacity: 0.8; } 100% { opacity: 0; } }
+@keyframes bio-spark { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+@keyframes bio-pool { from { scale: 0.2 1; opacity: 0; } }
+@keyframes bio-jet { 0% { opacity: 1; translate: 0 0; } 80% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+@keyframes bio-sway { from { rotate: calc(var(--a, 4deg) * -1); } to { rotate: var(--a, 4deg); } }
+@keyframes bio-fling { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 85% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--turn); } }
+@keyframes bio-arc { 0%, 30%, 60% { opacity: 1; } 15%, 45%, 100% { opacity: 0; } }
+@keyframes bio-ring { 0% { opacity: 0.9; scale: 0.4; } 100% { opacity: 0; scale: 4; } }
+@keyframes bio-tremor { 0%, 80%, 100% { translate: 0 0; } 84% { translate: 1.5px -0.5px; } 88% { translate: -1.5px 0.5px; } 92% { translate: 1px 0; } }
+@keyframes cosmic-ooze { 0% { opacity: 0; scale: 0.06 0.03; } 12% { opacity: 1; } 40% { scale: 0.6 1.2; } 62% { scale: 1.1 0.88; } 80% { scale: 0.96 1.04; } 100% { opacity: 1; scale: 1 1; } }
+@keyframes cosmic-twinkle { 50% { opacity: 0.15; } }
+@keyframes cosmic-spin { to { rotate: 360deg; } }
+@keyframes cosmic-bob { from { translate: 0 -1.5px; } to { translate: 0 1.5px; } }
+@keyframes cosmic-ink { 0% { opacity: 0.85; scale: 0.3; translate: 0 0; } 100% { opacity: 0; scale: 2.6; translate: var(--dx) var(--dy); } }
+@keyframes cosmic-psy { 0% { opacity: 0.9; scale: 0.4; } 100% { opacity: 0; scale: 3.6 2.6; } }
+@keyframes cosmic-rise { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: 0 -120px; } }
+@keyframes cosmic-cloud { 0% { opacity: 0; scale: 0.3; } 20% { opacity: 0.9; } 100% { opacity: 0.25; scale: 2.2; translate: 0 -30px; } }
+@keyframes cosmic-shock { 0% { opacity: 0.9; scale: 0.2; } 100% { opacity: 0; scale: 2.4; } }
+@keyframes bayou-fade { to { opacity: 0; } }
+@keyframes bayou-gone { to { opacity: 0; } }
+@keyframes bayou-flare { 0% { opacity: 0; scale: 0.4; } 40% { opacity: 1; scale: 1.2; } 70% { opacity: 0.8; scale: 1; } 100% { opacity: 0; scale: 2; } }

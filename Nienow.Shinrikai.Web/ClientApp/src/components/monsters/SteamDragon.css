@@ -1,0 +1,97 @@
+/*
+ * Dragão a vapor (SteamDragon.tsx): engrenagens, ponteiros e a chave de corda giram na origem do grupo transladado (só
+ * rotate e scale, que o Firefox faz no compositor); o vapor e a fumaça sobem em bolhas, o fogo da fornalha tremeluz.
+ */
+.steam-lair { position: relative; }
+.steam-lair > .dragon + .dragon { position: absolute; top: 0; left: 0; pointer-events: none; }
+.steam-lair > svg.dragon:first-child > g.dragon-glide { transition: opacity 0.9s ease-out 0.5s; }
+.steam-lair.hidden > svg.dragon:first-child > g.dragon-glide, .steam-lair.hidden > svg.dragon:first-child > ellipse { opacity: 0; }
+/* Voltando à isca, o dragão em pé some logo, enquanto a isca dobrada aparece (steam-sleep), que não o cobre inteiro. */
+.steam-lair.hidden > svg.dragon:first-child > g.dragon-glide { transition: opacity 0.8s ease-in; }
+.steam-lair.wake > svg.dragon:first-child { animation: barrow-shake 0.12s linear 0.1s 5; }
+.steam-spin { animation: steam-spin var(--t) linear infinite; animation-direction: var(--dir); }
+@keyframes steam-spin { to { rotate: 360deg; } }
+.steam-run { animation: steam-run var(--t) linear infinite; }
+.steam-focus { animation: steam-focus 4.6s ease-in-out infinite alternate; }
+.steam-flap { transform-box: fill-box; transform-origin: 0 0; animation: steam-flap 3.4s ease-in-out infinite alternate; }
+@keyframes steam-flap { from { rotate: -1deg; } to { rotate: 1.6deg; } }
+@keyframes steam-focus { from { rotate: calc(var(--a) * -1); } to { rotate: var(--a); } }
+@keyframes steam-run { to { translate: var(--dx) var(--dy); } }
+.steam-hand { animation: steam-spin var(--t) linear infinite; }
+.steam-key { animation: steam-key var(--t) ease-in-out infinite alternate; }
+@keyframes steam-key { from { scale: 1 1; } to { scale: -1 1; } }
+.steam-key.turn { animation-name: steam-key-turn; }
+@keyframes steam-key-turn { from { scale: 1 1; } to { scale: 1 -1; } }
+.steam-needle { animation: steam-needle 0.7s ease-in-out infinite alternate; }
+@keyframes steam-needle { to { translate: 0 0; rotate: 4deg; } }
+.steam-puff { transform-box: fill-box; transform-origin: center; opacity: 0; animation: steam-puff 2s ease-out var(--d) infinite; }
+@keyframes steam-puff { 0% { opacity: 0; scale: 0.4; translate: 0 0; } 20% { opacity: 0.7; } 100% { opacity: 0; scale: 2.6; translate: var(--dx) var(--dy); } }
+.steam-smoke { transform-box: fill-box; transform-origin: center; opacity: 0; animation: steam-smoke var(--t) ease-out var(--d) infinite; }
+@keyframes steam-smoke { 0% { opacity: 0; scale: 0.5; translate: 0 0; } 20% { opacity: 0.75; } 100% { opacity: 0; scale: 3; translate: 26px -34px; } }
+.steam-jet { transform-box: fill-box; transform-origin: 0 50%; animation: steam-jet 0.35s ease-in-out infinite alternate; }
+@keyframes steam-jet { to { scale: 0.75 1.2; opacity: 0.5; } }
+.steam-flicker { animation: steam-flicker 1.3s ease-in-out infinite alternate; }
+@keyframes steam-flicker { 30% { opacity: 0.75; } 60% { opacity: 1; } 100% { opacity: 0.85; } }
+.steam-glow { animation: ancient-pulse 2.2s ease-in-out infinite; }
+.steam-drip { opacity: 0; animation: bio-drip 2.4s ease-in var(--d, 0s) infinite; }
+.steam-chip, .steam-crack-in { animation: barrow-in 0.9s ease-out backwards; }
+.steam-pool { transform-box: fill-box; transform-origin: center; animation: bio-pool 3s ease-out backwards; }
+.steam-burst { transform-box: fill-box; transform-origin: center; opacity: 0; animation: steam-burst 1.1s ease-out backwards; }
+@keyframes steam-burst { 0% { opacity: 0.9; scale: 0.3; } 100% { opacity: 0; scale: 2.4; translate: -14px -16px; } }
+.steam-spark { opacity: 0; animation: ancient-spark 0.8s ease-out; }
+/* A isca: o relógio de mil anos, que treme na última fase e estoura ao acordar. */
+.steam-tremor { animation: bio-tremor 1.6s linear infinite; }
+.steam-blink { transform-box: fill-box; transform-origin: center; animation: ancient-blink 4s ease-in-out infinite; }
+.steam-shard, .steam-cloud, .steam-flash, .steam-shock { opacity: 0; transform-box: fill-box; transform-origin: center; }
+/* Ao acordar, as asas da caixa começam a se abrir e a cabeça se ergue (steam-unfold) antes de o latão estourar. */
+.steam-wake .steam-clock-stand { animation: barrow-out 0.3s ease-in 0.2s forwards; }
+.steam-wake .steam-clock-body { animation: barrow-out 0.3s ease-in 0.4s forwards; }
+.steam-wake .steam-unfold { animation: steam-unfold 0.6s ease-out forwards; }
+@keyframes steam-unfold { to { rotate: var(--a); } }
+.steam-twitch { animation: steam-twitch 0.5s ease-in-out infinite alternate; }
+@keyframes steam-twitch { from { rotate: -8deg; } to { rotate: 10deg; } }
+.steam-wake .steam-shard { animation: ancient-shard 1.3s cubic-bezier(0.2, 0.6, 0.6, 1) backwards; }
+.steam-wake .steam-cloud { animation: steam-cloud 1.8s ease-out backwards; }
+@keyframes steam-cloud { 0% { opacity: 0.95; scale: 0.4; } 100% { opacity: 0; scale: 3; translate: 0 -30px; } }
+.steam-wake .steam-flash { animation: ancient-flash 1s ease-out 0.1s; }
+.steam-wake .steam-shock { animation: ancient-shock 1s ease-out 0.15s; }
+.steam-sleep { animation: barrow-in 1.2s ease-out backwards; }
+/* Peças soltas pendendo de um ponto (barra da grade, corrente), a válvula de segurança que salta e as bolhas do visor. */
+.steam-dangle { animation: steam-dangle 1.8s ease-in-out infinite alternate; }
+@keyframes steam-dangle { from { rotate: -14deg; } to { rotate: 14deg; } }
+.steam-pop { animation: steam-pop 0.9s steps(2) infinite; }
+@keyframes steam-pop { 50% { rotate: 7deg; } }
+.steam-bubble { opacity: 0; animation: steam-bubble 1.4s ease-in var(--d) infinite; }
+@keyframes steam-bubble { 10% { opacity: 0.9; } 100% { opacity: 0; translate: 0 var(--rise); } }
+/* O obturador da lente pisca (as duas lâminas fecham até o meio e abrem), o sino da isca bate e os fios rompidos faíscam. */
+.steam-shutter { transform-box: fill-box; transform-origin: 50% 0; scale: 1 0; animation: steam-shutter 5.2s ease-in-out infinite; }
+.steam-shutter.low { transform-origin: 50% 100%; }
+@keyframes steam-shutter { 0%, 92%, 100% { scale: 1 0; } 96% { scale: 1 1; } }
+.steam-strike { animation: steam-strike 0.25s ease-in infinite alternate; }
+@keyframes steam-strike { from { rotate: 0deg; } to { rotate: -28deg; } }
+.steam-ring { opacity: 0; animation: steam-ring 0.5s ease-out var(--d) infinite; }
+@keyframes steam-ring { 0% { opacity: 0.9; translate: 0 0; } 100% { opacity: 0; translate: 5px 0; } }
+.steam-zap { opacity: 0; animation: steam-zap 1.8s steps(1) infinite; }
+/* O arqueiro karakuri da isca: puxado e solto se alternam, e a flecha voa até o alvo enquanto ele puxa a próxima. */
+.steam-aim { animation: steam-aim var(--t) steps(1) infinite; }
+.steam-aim.loose { animation-name: steam-loose; }
+@keyframes steam-aim { 0% { opacity: 1; } 70% { opacity: 0; } }
+@keyframes steam-loose { 0% { opacity: 0; } 70% { opacity: 1; } }
+.steam-beam { animation: steam-flicker 2.2s ease-in-out infinite alternate; }
+/* O balanço do relógio da isca vai e volta; na derrota, as brasas despejadas no chão esfriam uma a uma. */
+.steam-balance { animation: steam-balance var(--t) ease-in-out infinite alternate; }
+@keyframes steam-balance { from { rotate: -110deg; } to { rotate: 110deg; } }
+.steam-cool { animation: steam-cool 9s ease-in forwards; }
+@keyframes steam-cool { 0% { opacity: 1; } 100% { opacity: 0; } }
+/* Peças do dragão a vapor (Mech): a placa que se solta estoura num rolo de vapor com os rebites; na pilha, nada mais
+   gira, treme, fumega, chia nem acende. */
+.steam-blast { transform-box: fill-box; transform-origin: center; opacity: 0; animation: steam-blast 0.9s ease-out var(--delay); }
+@keyframes steam-blast { 0% { scale: 0.3; opacity: 0.95; } 100% { scale: 2.6; opacity: 0; } }
+.steam-pile .steam-spin, .steam-pile .steam-run, .steam-pile .steam-focus, .steam-pile .steam-key, .steam-pile .steam-needle, .steam-pile .steam-dangle, .steam-pile .steam-pop, .steam-pile .steam-shutter, .steam-pile .steam-flicker { animation: none; }
+.steam-pile .steam-puff, .steam-pile .steam-smoke, .steam-pile .steam-jet, .steam-pile .steam-drip, .steam-pile .steam-bubble, .steam-pile .steam-beam, .steam-pile .steam-glow { display: none; }
+.steam-arrow { opacity: 0; animation: steam-arrow var(--t) linear infinite; }
+@keyframes steam-arrow { 0%, 69% { opacity: 0; translate: 0 0; } 70% { opacity: 1; translate: 0 0; } 82% { opacity: 1; translate: var(--dx) var(--dy); } 83%, 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+@keyframes steam-zap { 0%, 6% { opacity: 1; } 3% { opacity: 0.4; } 9%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .steam-spin, .steam-run, .steam-focus, .steam-flap, .steam-twitch, .steam-hand, .steam-key, .steam-needle, .steam-puff, .steam-smoke, .steam-jet, .steam-flicker, .steam-glow, .steam-drip, .steam-tremor, .steam-blink, .steam-dangle, .steam-pop, .steam-bubble, .steam-shutter, .steam-strike, .steam-ring, .steam-zap, .steam-aim, .steam-arrow, .steam-beam, .steam-balance { animation: none; }
+}

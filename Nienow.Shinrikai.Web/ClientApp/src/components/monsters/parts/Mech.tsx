@@ -547,7 +547,7 @@ export function pieceKit(pieces: Piece[], { steps, pile, Mark, burst }: { steps:
   }
 
   /**
-   * Peças caindo de onde estão até o chão, girando até deitar e quicando (o index.css anima, com as classes do dragão de
+   * Peças caindo de onde estão até o chão, girando até deitar e quicando (o BoneDragon.css anima, com as classes do dragão de
    * ossos); a que estoura solta o burst da aparência. Soltas em vida (speed), correm
    * para trás com o chão e somem; paradas, ficam no chão. A pilha pode crescer: cada peça nova lê o lugar ao entrar e só
    * ela cai, as outras seguem deitadas.

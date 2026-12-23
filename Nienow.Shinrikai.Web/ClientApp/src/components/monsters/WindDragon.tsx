@@ -9,7 +9,7 @@ import { Teotihuacan } from '../scenes/Teotihuacan'
  * asa de penas de voo ultramarinas sob coberteiras turquesa, crista e cauda com plumas verdes e um babado de penas na
  * raiz do pescoço. Em vez de fogo ele sopra rajadas. Caminha por Teotihuacan; com a vida quase cheia, é a estátua de
  * pedra sobre o pedestal, de olhos de obsidiana, e o primeiro golpe a acorda: a pedra estoura em lascas e a cor volta às
- * penas (a transição de cor fica no index.css, enquanto dura WAKE_MS).
+ * penas (a transição de cor fica no WindDragon.css, enquanto dura WAKE_MS).
  */
 const LURE = 0.875
 const WAKE_MS = 2600

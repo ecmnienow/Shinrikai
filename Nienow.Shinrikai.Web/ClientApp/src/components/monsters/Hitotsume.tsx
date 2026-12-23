@@ -64,7 +64,7 @@ const legJoints = (hip: Pt, { ankle, foot }: Leg) => {
 /*
  * Patrulha depois da isca: de pé, o mecha avança um passo com cada pé, para com a mira firme e recua para o lugar. Cada
  * quadro dá o deslocamento do quadril, do tornozelo de cá e do de lá (para a frente é -x, o pé sobe em -y); as juntas
- * giram além da pose o que o ik pede, e o index.css (hm-gait-t, hm-gait-r) passa pelos 11 quadros nos seus percentuais.
+ * giram além da pose o que o ik pede, e o Hitotsume.css (hm-gait-t, hm-gait-r) passa pelos 11 quadros nos seus percentuais.
  */
 const GAIT: [Pt, Pt, Pt][] = [
   [[0, 0], [0, 0], [0, 0]],
@@ -106,7 +106,7 @@ const keyed = (values: string[]) => Object.fromEntries(values.map((v, i) => [`--
 const spin = (degs?: number[]) => degs && { className: 'hm-gait-r', style: keyed(degs.map((d) => `${num(d)}deg`)) }
 const shift = (pts?: Pt[]) => pts && { className: 'hm-gait-t', style: keyed(pts.map(([x, y]) => `${num(x)}px ${num(y)}px`)) }
 
-/** Junta: grupo deslocado para at e girado deg graus em volta dele, com transição (index.css, .hm-j). */
+/** Junta: grupo deslocado para at e girado deg graus em volta dele, com transição (Hitotsume.css, .hm-j). */
 const J = ({ at = [0, 0], deg = 0, className = '', children }: { at?: Pt; deg?: number; className?: string; children: ReactNode }) => (
   <g className={`hm-j ${className}`} style={{ translate: `${num(at[0])}px ${num(at[1])}px`, rotate: `${num(deg)}deg` }}>{children}</g>
 )

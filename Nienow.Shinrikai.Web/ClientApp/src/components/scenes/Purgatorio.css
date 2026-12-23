@@ -1,0 +1,110 @@
+/* O caminho de Dante (ver Purgatorio.tsx). */
+.purg-in { animation: barrow-in 1.2s ease-out backwards; }
+.purg-flake { animation: purg-flake linear infinite; }
+@keyframes purg-flake { from { translate: 340px -10px; } to { translate: -340px 30px; } }
+.purg-pillar { transform-box: fill-box; transform-origin: center; opacity: 0; animation: purg-pillar linear infinite; }
+@keyframes purg-pillar { 0% { opacity: 0; scale: 0.6; translate: 0 0; } 15% { opacity: 0.8; } 100% { opacity: 0; scale: 3.2; translate: 6px -210px; } }
+.purg-flow { animation: purg-flow 1.6s linear infinite; }
+@keyframes purg-flow { to { stroke-dashoffset: -16; } }
+.purg-sail { animation: purg-sail 2.4s ease-in-out infinite alternate; }
+@keyframes purg-sail { to { translate: 0 -1.5px; } }
+.purg-reed { animation: purg-reed 3s ease-in-out infinite alternate; }
+@keyframes purg-reed { from { rotate: -4deg; } to { rotate: 5deg; } }
+.purg-fade { transition: opacity 2s ease-in-out; }
+.purg-gleam { animation: purg-gleam 3s ease-in-out infinite; }
+@keyframes purg-gleam { 0%, 80%, 100% { opacity: 0; } 88% { opacity: 1; } }
+.purg-voice { animation: purg-voice 9s linear infinite; }
+@keyframes purg-voice { 0% { translate: 0 0; opacity: 0; } 10% { opacity: 0.8; } 85% { opacity: 0.8; } 100% { translate: -820px 0; opacity: 0; } }
+.purg-fog { transform-box: fill-box; transform-origin: center; animation: purg-fog 9s ease-in-out infinite alternate; }
+@keyframes purg-fog { from { translate: -20px 0; scale: 0.9; opacity: 0.6; } to { translate: 30px -6px; scale: 1.2; opacity: 1; } }
+.purg-run { animation: purg-run 0.36s ease-in-out infinite alternate; }
+@keyframes purg-run { to { translate: -3px -1.5px; } }
+.purg-quake { animation: barrow-shake 0.14s linear 10; }
+.purg-gloria { opacity: 0; animation: purg-gloria 6s ease-in-out infinite; }
+@keyframes purg-gloria { 30%, 60% { opacity: 0.9; } }
+.purg-bird { animation: purg-bird 14s linear infinite; }
+@keyframes purg-bird { from { translate: 360px 0; } to { translate: -360px -20px; } }
+.purg-petal { transform-box: fill-box; transform-origin: center; animation: purg-petal linear infinite; }
+@keyframes purg-petal { 0% { translate: 0 0; rotate: 0deg; } 50% { translate: var(--dx) 170px; rotate: 200deg; } 100% { translate: 0 340px; rotate: 400deg; } }
+.purg-bloom { transform-box: fill-box; transform-origin: center; animation: abaddon-sprout 1s ease-out backwards; }
+.purg-ring { animation: purg-ring linear infinite; }
+@keyframes purg-ring { to { stroke-dashoffset: -14; } }
+@media (prefers-reduced-motion: reduce) { :is([class^="purg-"], [class*=" purg-"]) { animation: none !important; } }
+.purg-drip { opacity: 0; animation: purg-drip linear infinite; }
+@keyframes purg-drip { 0% { translate: 0 0; opacity: 0; } 10% { opacity: 0.9; } 90% { translate: 0 var(--dy); opacity: 0.9; } 100% { translate: 0 var(--dy); opacity: 0; } }
+.purg-twinkle { transform-box: fill-box; transform-origin: center; animation: abaddon-twinkle 2.2s ease-in-out infinite; }
+.purg-spark { opacity: 0; animation: purg-spark ease-out infinite; }
+@keyframes purg-spark { 0% { translate: 0 0; opacity: 0; } 20% { opacity: 1; } 60% { translate: 6px -18px; opacity: 0.9; } 100% { translate: 10px 0; opacity: 0; } }
+.purg-vision { opacity: 0; animation: purg-vision 9s ease-in-out infinite; }
+@keyframes purg-vision { 10%, 28% { opacity: 1; } 38% { opacity: 0; } }
+.purg-turn { animation: purg-turn 12s linear infinite; }
+@keyframes purg-turn { to { rotate: 360deg; } }
+.purg-butt { animation: purg-butt 2.6s ease-in-out infinite; }
+@keyframes purg-butt { 0%, 70%, 100% { translate: 0 0; } 80% { translate: var(--dx) 0; } }
+.purg-serpent { animation: purg-serpent 9s linear infinite; }
+@keyframes purg-serpent { 0% { translate: 40px 0; opacity: 0; } 10%, 60% { opacity: 1; } 70% { translate: -30px 0; } 100% { translate: 80px 0; opacity: 0; } }
+.purg-circle { animation: purg-turn 30s linear infinite; }
+.purg-twinkle-text { animation: purg-voice-glow 3s ease-in-out infinite; }
+@keyframes purg-voice-glow { 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) {
+  .purg-butt, .purg-serpent, .purg-circle, .purg-twinkle-text { animation: none; }
+}
+.purg-gust { opacity: 0; animation: purg-gust linear infinite; }
+@keyframes purg-gust { 0% { translate: 0 0; opacity: 0; } 15% { opacity: 0.6; } 85% { opacity: 0.6; } 100% { translate: -720px 4px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .purg-gust { animation: none; }
+}
+/* Natural burella: morcegos fugindo para a saída, batendo as asas, e a poeira parada nos fachos de luz. */
+.purg-bat { opacity: 0; animation: purg-bat linear infinite; }
+@keyframes purg-bat { 0% { translate: 0 0; opacity: 0; } 10% { opacity: 0.9; } 85% { opacity: 0.9; } 100% { translate: var(--dx) var(--dy); opacity: 0; } }
+.purg-flap { transform-box: fill-box; transform-origin: center; animation: purg-flap 0.22s ease-in-out infinite alternate; }
+@keyframes purg-flap { to { scale: 1 -0.6; } }
+.purg-mote { animation: purg-mote ease-in-out infinite alternate; }
+@keyframes purg-mote { to { translate: var(--dx) var(--dy); } }
+@media (prefers-reduced-motion: reduce) {
+  .purg-bat, .purg-flap, .purg-mote { animation: none; }
+}
+/* Praia: o redemoinho sobre a nau de Ulisses, o trapo da vela, a espuma indo e vindo, o junco que renasce e o lume no mar. */
+.purg-whirl { animation: purg-whirl linear infinite; }
+@keyframes purg-whirl { to { stroke-dashoffset: -44; } }
+.purg-rag { transform-box: fill-box; transform-origin: top left; animation: purg-rag 1.6s ease-in-out infinite alternate; }
+@keyframes purg-rag { to { rotate: -12deg; } }
+.purg-wash { animation: purg-wash 4s ease-in-out infinite; }
+@keyframes purg-wash { 0%, 100% { translate: 0 0; opacity: 0.7; } 50% { translate: 0 2.4px; opacity: 0.2; } }
+.purg-regrow { animation: purg-regrow 4s ease-out infinite; }
+@keyframes purg-regrow { 0%, 10% { scale: 1 0; } 30%, 100% { scale: 1 1; } }
+.purg-approach { animation: purg-approach 2s ease-in-out infinite alternate; }
+@keyframes purg-approach { to { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) {
+  .purg-whirl, .purg-rag, .purg-wash, .purg-regrow, .purg-approach { animation: none; }
+}
+/* Porta: o canto saindo pela fresta, a poeira dos gonzos e Lúcia subindo de volta ao céu. */
+.purg-sound { transform-box: fill-box; transform-origin: center bottom; animation: purg-sound 3s ease-out infinite; }
+@keyframes purg-sound { from { scale: 0.4; opacity: 0.8; } to { scale: 2.6; translate: 0 -24px; opacity: 0; } }
+.purg-dust { animation: purg-dust linear infinite; }
+@keyframes purg-dust { from { translate: 0 0; opacity: 0.8; } to { translate: 2px 60px; opacity: 0; } }
+.purg-lucia { animation: purg-lucia 10s ease-in-out infinite; }
+@keyframes purg-lucia { 0%, 100% { translate: 0 0; opacity: 0.9; } 50% { translate: 0 -12px; opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) {
+  .purg-sound, .purg-dust, .purg-lucia { animation: none; }
+}
+/* Avareza: as costas dos de bruços tremendo no choro. */
+.purg-sob { transform-box: fill-box; transform-origin: center bottom; animation: purg-sob 1.4s ease-in-out infinite alternate; }
+@keyframes purg-sob { to { scale: 1 1.12; } }
+@media (prefers-reduced-motion: reduce) {
+  .purg-sob { animation: none; }
+}
+/* Éden: as folhas tremendo na brisa sempre igual e os raios de luz entre as árvores. */
+.purg-leaves { transform-box: fill-box; transform-origin: center bottom; animation: purg-leaves 3.4s ease-in-out infinite alternate; }
+@keyframes purg-leaves { to { rotate: 1.6deg; translate: 0.6px 0; } }
+.purg-ray { animation: purg-ray 6s ease-in-out infinite alternate; }
+@keyframes purg-ray { from { opacity: 0.04; } }
+@media (prefers-reduced-motion: reduce) {
+  .purg-leaves, .purg-ray { animation: none; }
+}
+/* Luxúria: as brasas que sobem do muro de fogo e se apagam no ar. */
+.purg-ember { opacity: 0; animation: purg-ember ease-out infinite; }
+@keyframes purg-ember { 10% { opacity: 1; } 100% { translate: 8px -110px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .purg-ember { animation: none; }
+}

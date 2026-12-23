@@ -138,7 +138,7 @@ const yawKeys = (aims: Aim[]): Key[] => looped(aims.flatMap((aim): Key[] => {
   const far = Math.abs(yaw) > 90
   return [[t + leave, 0], ...(far ? [[t + leave + 0.35, -7 * Math.sign(yaw)]] as Key[] : []), [t + reach - 0.1, yaw + Math.sign(yaw) * (far ? 7 : 2), TURN], [t + reach + 0.45, yaw], [t + back, yaw], [t + home - 0.4, far ? -5 * Math.sign(yaw) : 0, TURN], [t + home, 0]]
 }))
-/** A investida da cabeça (dragon-lunge, no index.css), que aqui pula os tiros. */
+/** A investida da cabeça (dragon-lunge, no shared.css), que aqui pula os tiros. */
 const lungeKeys = (amp: number, cycle: number): Key[] => {
   const period = cycle * 2
   return Array.from({ length: amp > 0 ? Math.floor(LASER_LOOP / period) : 0 }, (_, k) => k * period).filter((t) => t > 0 && !busy(t, t + period * 0.55))

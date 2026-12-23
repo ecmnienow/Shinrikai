@@ -5,7 +5,7 @@ import { useEffect, type RefObject } from 'react'
  * lista de pintura dele inteira a cada quadro (no Firefox, até a dos svgs vizinhos), e o custo vem do número de
  * elementos vivos, não do que mudou: no Kinkaku-ji, 10 mil dos 12 mil nós nunca se mexem. Cada trecho de irmãos parados
  * é então desenhado uma vez num svg à parte, que entra como <image> no lugar deles, e os originais ficam com
- * data-baked (display: none no index.css). A imagem continua vetorial: o navegador a redesenha no tamanho da tela, sem
+ * data-baked (display: none no places.css). A imagem continua vetorial: o navegador a redesenha no tamanho da tela, sem
  * perda na tela cheia.
  *
  * Só no Firefox: o Chrome já pinta só o que mudou e, com as imagens, redesenha cada uma inteira a cada ladrilho repintado

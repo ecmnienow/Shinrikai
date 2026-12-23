@@ -43,7 +43,7 @@ const SLEEVE_MOUTH = 'M302 146C298 152 296 160 296 170C294 196 294 222 298 246'
 // Passa das bordas da manga, que recorta as pontas das faixas.
 const SLEEVE_TOP = 'M306 148.6C316 150.6 328 153.6 340 156.4C348 158.2 356 159.6 364 160.6'
 // A manga do braço do leque é uma peça à parte, pendurada no antebraço: em repouso cai baixa, com a borda de cima na
-// altura do pulso e a gola à mostra acima dela. Ao erguer a mão ela gira para cima (pivô no canto de dentro, index.css), cobre a
+// altura do pulso e a gola à mostra acima dela. Ao erguer a mão ela gira para cima (pivô no canto de dentro, TamamoNoMae.css), cobre a
 // gola e fica atravessada no antebraço. A bainha é a borda de fora, a abertura larga do kimono, do pulso até o pé.
 const SWING_SLEEVE = 'M300 198C318 193 340 188 358 185C366 205 373 236 371 267C346 260 320 252 296 245C295 230 296 214 300 198Z'
 const SWING_MOUTH = 'M358 185C366 205 373 236 371 267'

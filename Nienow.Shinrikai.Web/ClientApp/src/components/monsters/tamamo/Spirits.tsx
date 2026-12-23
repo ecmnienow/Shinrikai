@@ -7,7 +7,7 @@ import { GOLD } from './look'
  * Os espíritos e a magia em volta da Tamamo: o céu do disfarce (lua e estrelas), a sombra da raposa de nove caudas que
  * se projeta atrás dela, o hagoromo, os kitsunebi, os ataques dela e os golpes do aluno. A luz vem da lua, no alto à
  * esquerda (116, 46), e do fogo-fátuo, que é laranja por fora e quase branco no miolo. Tudo que anima já tinha classe no
- * index.css; o detalhe novo vai dentro dos mesmos grupos, para mover junto.
+ * TamamoNoMae.css; o detalhe novo vai dentro dos mesmos grupos, para mover junto.
  */
 
 // Kitsunebi em volta dela, que ela perde um a um, em proporção à vida que resta fora da isca.

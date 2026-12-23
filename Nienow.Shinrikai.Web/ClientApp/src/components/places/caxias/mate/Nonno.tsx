@@ -5,7 +5,7 @@ import { NONNO, SKIN, type Cloth } from './wardrobe'
 /**
  * O nonno que toma o chimarrão, sentado de frente, em centímetros, com o assento a 44 do chão e o meio do corpo em x = 0. O
  * braço de cá (à direita da tela) é articulado no cotovelo: leva a cuia à boca e volta, e a cuia gira ao contrário para
- * ficar sempre de pé. A volta dura 16 s, no compasso da nonna (index.css, cx-mate-*).
+ * ficar sempre de pé. A volta dura 16 s, no compasso da nonna (Caxias.css, cx-mate-*).
  */
 const HAIR = ['#F2F0EA', '#CFCBC2', '#98938A']
 

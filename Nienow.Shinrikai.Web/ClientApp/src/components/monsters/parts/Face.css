@@ -1,0 +1,13 @@
+/* Rosto (Face.tsx) das mulheres: no golpe e no ataque, a expressão de dor ou o grito cobre o rosto por um instante; na
+   isca da Tamamo-no-Mae e da Jorōgumo, o ciclo de 24 s passa por susto, vergonha, sorriso de canto e piscadela. */
+.face-react, .face-gasp, .face-shy, .face-smirk, .face-wink { opacity: 0; }
+.hit .face-hurt, .attack .face-shout { animation: face-react 0.9s ease-out; }
+.face-gasp { animation: face-gasp 24s infinite; }
+.face-shy { animation: tamamo-fluster 24s infinite; }
+.face-smirk { animation: tamamo-smirk 24s infinite; }
+.face-wink { animation: tamamo-wink 24s infinite; }
+@keyframes face-react { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes face-gasp { 0%, 69.5%, 74%, 100% { opacity: 0; } 70.5%, 73% { opacity: 1; } }
+@keyframes tamamo-fluster { 0%, 73.5%, 94%, 100% { opacity: 0; } 75%, 88% { opacity: 1; } }
+@keyframes tamamo-wink { 0%, 91.5%, 96.5%, 100% { opacity: 0; } 92.5%, 95.5% { opacity: 1; } }
+@keyframes tamamo-smirk { 0%, 90%, 100% { opacity: 0; } 92%, 99% { opacity: 1; } }

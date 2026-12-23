@@ -1,0 +1,60 @@
+/* Ginza (Ginza.tsx): o gás dos lampiões tremeluz, a fumaça sobe das chaminés e as estrelas piscam. */
+.ginza-fade { transition: opacity 2.5s ease-in-out; }
+.ginza-flicker { animation: steam-flicker 2.4s ease-in-out infinite alternate; }
+.ginza-gasflame { transform-box: fill-box; transform-origin: 50% 100%; animation: ginza-gasflame 0.5s ease-in-out var(--d) infinite alternate; }
+@keyframes ginza-gasflame { to { scale: 0.8 1.15; } }
+.ginza-puff { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ginza-puff 6s ease-out var(--d) infinite; }
+@keyframes ginza-puff { 0% { opacity: 0; scale: 0.4; translate: 0 0; } 15% { opacity: 0.7; } 100% { opacity: 0; scale: 3.4; translate: var(--dx) var(--dy); } }
+.ginza-forge { animation: steam-flicker 1.6s ease-in-out infinite alternate; }
+.ginza-twinkle { animation: ancient-pulse 3s ease-in-out var(--d) infinite; }
+/* Rodas, polias e o ponteiro giram em volta do centro da própria caixa (o aro inteiro está no grupo). */
+.ginza-spin { transform-box: fill-box; transform-origin: center; animation: ginza-spin var(--t) linear infinite; }
+@keyframes ginza-spin { to { rotate: 360deg; } }
+.ginza-crow { opacity: 0; animation: ginza-crow var(--t) linear var(--d) infinite; }
+@keyframes ginza-crow { 0% { opacity: 0; translate: 0 0; } 10%, 90% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.ginza-flap { transform-box: fill-box; transform-origin: center; animation: ginza-flap 0.35s ease-in-out var(--d) infinite alternate; }
+@keyframes ginza-flap { to { scale: 1 -0.6; } }
+.ginza-drift { opacity: 0; animation: ginza-drift 16s linear var(--d) infinite; }
+@keyframes ginza-drift { 0% { opacity: 0; translate: -60px 0; } 30%, 70% { opacity: var(--o); } 100% { opacity: 0; translate: 80px -10px; } }
+.ginza-ember { opacity: 0; animation: ginza-ember var(--t) ease-out var(--d) infinite; }
+@keyframes ginza-ember { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.ginza-bell { transform-box: fill-box; transform-origin: 50% 0; animation: ginza-bell 0.4s ease-in-out infinite alternate; }
+@keyframes ginza-bell { from { rotate: -16deg; } to { rotate: 16deg; } }
+/* O matoi gira na vara: achatar as franjas de um lado ao outro parece a volta delas. */
+.ginza-matoi { transform-box: fill-box; transform-origin: center; animation: ginza-matoi 0.7s ease-in-out infinite alternate; }
+@keyframes ginza-matoi { to { scale: -1 1; } }
+.ginza-pump { transform-box: fill-box; transform-origin: center; animation: ginza-pump 0.6s ease-in-out infinite alternate; }
+@keyframes ginza-pump { from { rotate: -12deg; } to { rotate: 12deg; } }
+.ginza-jet { animation: steam-flicker 0.3s ease-in-out infinite alternate; }
+.ginza-pour { transform-box: fill-box; transform-origin: 100% 0; animation: ginza-pour 3s ease-in-out infinite alternate; }
+@keyframes ginza-pour { to { rotate: -8deg; } }
+.ginza-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: ginza-sway 4s ease-in-out var(--d) infinite alternate; }
+@keyframes ginza-sway { from { rotate: -1.5deg; } to { rotate: 1.5deg; } }
+.ginza-swing { transform-box: fill-box; transform-origin: 50% 0; animation: ginza-swing 2.4s ease-in-out infinite alternate; }
+@keyframes ginza-swing { from { rotate: calc(-1 * var(--a)); } to { rotate: var(--a); } }
+.ginza-flag { transform-box: fill-box; transform-origin: 0 50%; animation: ginza-flag 1.2s ease-in-out infinite alternate; }
+@keyframes ginza-flag { to { scale: 0.86 1; } }
+.ginza-wag { transform-box: fill-box; transform-origin: 0 100%; animation: ginza-wag 0.3s ease-in-out infinite alternate; }
+@keyframes ginza-wag { from { rotate: -14deg; } to { rotate: 14deg; } }
+.ginza-trot { animation: ginza-trot 0.5s ease-in-out infinite alternate; }
+@keyframes ginza-trot { to { translate: 0 -0.8px; } }
+/* O povo da isca a vapor: olha em volta, aponta a corda disparada e, quando o olho abre, recua tremendo; os riquixás passam. */
+.ginza-look { transform-box: fill-box; transform-origin: 50% 100%; animation: ginza-look 3.2s ease-in-out var(--d) infinite alternate; }
+@keyframes ginza-look { from { rotate: -7deg; } to { rotate: 5deg; } }
+.ginza-point { animation: ginza-point 0.7s ease-in-out var(--d) infinite alternate; }
+@keyframes ginza-point { from { rotate: -10deg; } to { rotate: 12deg; } }
+.ginza-tremble { animation: ginza-tremble 0.16s steps(1) infinite; }
+@keyframes ginza-tremble { 25% { translate: 0.5px -0.3px; } 50% { translate: -0.4px 0.2px; } 75% { translate: 0.3px 0.4px; } }
+.ginza-hop { animation: ginza-hop 0.35s ease-in-out infinite alternate; }
+@keyframes ginza-hop { to { translate: 0 -2px; } }
+.ginza-twirl { transform-box: fill-box; transform-origin: 50% 100%; animation: ginza-twirl 2.6s ease-in-out var(--d) infinite alternate; }
+@keyframes ginza-twirl { from { rotate: -6deg; } to { rotate: 6deg; } }
+.ginza-pass { animation: ginza-pass var(--t) linear var(--d) infinite; }
+@keyframes ginza-pass { from { translate: var(--x0) 0; } to { translate: var(--x1) 0; } }
+.ginza-rear { transform-box: fill-box; transform-origin: 100% 100%; animation: ginza-rear 1.6s ease-in-out infinite; }
+@keyframes ginza-rear { 0%, 100% { rotate: 0deg; } 40%, 60% { rotate: 12deg; } }
+.ginza-leaf { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ginza-leaf var(--t) linear var(--d) infinite; }
+@keyframes ginza-leaf { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 15%, 80% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: 540deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .ginza-flicker, .ginza-gasflame, .ginza-puff, .ginza-forge, .ginza-twinkle, .ginza-spin, .ginza-crow, .ginza-flap, .ginza-drift, .ginza-ember, .ginza-bell, .ginza-matoi, .ginza-pump, .ginza-jet, .ginza-pour, .ginza-sway, .ginza-swing, .ginza-flag, .ginza-wag, .ginza-trot, .ginza-leaf, .ginza-look, .ginza-point, .ginza-tremble, .ginza-hop, .ginza-twirl, .ginza-pass, .ginza-rear { animation: none; }
+}

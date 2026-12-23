@@ -1,0 +1,69 @@
+/* No CyberDragon, o impulso pertence ao crânio, não ao conjunto cervical inteiro.
+   Assim a raiz externa permanece presa ao gimbal enquanto a cabeça gira sobre o encaixe.
+   A regra global continua valendo para os demais dragões. */
+.cyber-lair .dragon-head { animation: none; }
+.cyber-lair .dragon-skull { animation: dragon-lunge calc(var(--cycle) * 2) ease-in-out infinite; }
+/* Dragão cibernético (CyberDragon): o neon da armadura respira; ao cair, a placa estoura num clarão e o neon morre
+   piscando. A pele de energia da asa tremeluz. */
+.cyber-neon { animation: cyber-hum 2.4s ease-in-out infinite; }
+@keyframes cyber-hum { 50% { opacity: 0.6; } }
+/* Sem a bateria, só nas células auxiliares: neon e turbina piscam uma última vez e ficam fracos; o olho segue aceso. */
+.cyber-drained .cyber-neon, .cyber-drained .cyber-power:not(.cyber-eye) { animation: cyber-drain 1.6s steps(1, end) forwards; }
+@keyframes cyber-drain { 0% { opacity: 1; } 12% { opacity: 0.2; } 22% { opacity: 0.9; } 40% { opacity: 0.15; } 55% { opacity: 0.6; } 75%, 100% { opacity: 0.22; } }
+.cyber-pile .cyber-neon { animation: cyber-die 1.4s steps(1, end) forwards; }
+.cyber-burst { transform-box: fill-box; transform-origin: center; opacity: 0; animation: cyber-burst 0.5s ease-out var(--delay); }
+@keyframes cyber-burst { 0% { scale: 0.3; opacity: 1; } 100% { scale: 1.9; opacity: 0; } }
+.cyber-flicker { animation: cyber-flicker 1.1s steps(1, end) infinite; }
+/* Na isca, desligado na doca: deitado inteiro na pose da derrota (rest do Dragon, com a classe dead, mas sem a
+   queda nem o tremor do golpe), com neon, olho e reator (cyber-power) apagados; só a carga corre pelos cabos. Ao
+   ligar (cyber-boot), o console mostra 起動, a carga acelera, o reator acende, o neon desperta, o olho acende por
+   último (--at), os plugues saltam, a talha recolhe os cabos e o do chão cai; 1,2 s depois apoia as patas uma por vez
+   (cyber-rise) e, com as quatro no chão, levanta (cyber-stand): o corpo sobe e o pescoço, a cabeça e as asas desfazem
+   os giros da derrota (os mesmos do .dragon.dead), enquanto o Dragon leva os ossos das patas e a cauda à pose de andar. Antes de levantar, o manômetro da doca sobe
+   com a bomba (cyber-pressure) e, já com pressão, cada junta dá um tranco curto de calibração, de trás para a frente
+   (cyber-calibrate, --cal), terminando antes do cyber-stand: vai a --cal-r e quica em --cal-b. Nas patas, que já
+   tocam o chão, os dois ficam do lado que ergue o pé (o da frente sobe girando para +, o de trás para -), para a garra
+   não entrar no piso. Só rotate, que o Firefox gira no compositor. */
+@property --cyber-rest-t { syntax: '*'; inherits: false; }
+@property --cyber-rest-r { syntax: '*'; inherits: false; }
+@property --cyber-rest-s { syntax: '*'; inherits: false; }
+.cyber-lair .dragon.dead > g, .cyber-lair .dragon.dead :is(.dragon-leg, .dragon-head, .dragon-skull, .dragon-wing) { animation: none; }
+.cyber-lair > .dragon:last-child > g { --cyber-rest-t: 0 54px; }
+/* As patas deitadas, erguidas e pousadas giram nos ossos (legTurn do CyberDragon), no relógio deles: o giro da derrota
+   fica de fora até ele estar de pé. */
+.cyber-lair:is(.cyber-off, .cyber-boot) .dragon.dead .dragon-leg { rotate: 0deg; }
+.cyber-lair .dragon-leg.front { --cal: 0.52s; --cal-r: 3deg; --cal-b: 0.6deg; }
+.cyber-lair .dragon-leg.hind { --cal: 0.4s; --cal-r: -5deg; --cal-b: -1deg; }
+.cyber-lair .dragon-head { --cyber-rest-r: -48deg; --cal: 0.76s; --cal-r: 3deg; --cal-b: -1.5deg; }
+.cyber-lair .dragon-skull { --cyber-rest-r: 40deg; --cal: 0.86s; --cal-r: 3deg; --cal-b: -1.5deg; }
+.cyber-lair .dragon-wing { --cyber-rest-r: 26deg; --cyber-rest-s: 0.7 0.5; --cal: 0.64s; --cal-r: 3deg; --cal-b: -1.5deg; }
+.cyber-boot:not(.cyber-stand) .dragon.dead :is(.dragon-leg, .dragon-head, .dragon-skull, .dragon-wing) { animation: cyber-calibrate 0.32s ease-in-out var(--cal) both; }
+@keyframes cyber-calibrate { 0%, 100% { rotate: var(--cyber-rest-r, 0deg); } 30% { rotate: calc(var(--cyber-rest-r, 0deg) + var(--cal-r)); } 65% { rotate: calc(var(--cyber-rest-r, 0deg) + var(--cal-b)); } }
+.cyber-gauge { transform-box: fill-box; transform-origin: center; rotate: -118deg; }
+.cyber-boot .cyber-gauge { animation: cyber-pressure 0.9s cubic-bezier(0.3, 0, 0.4, 1) 0.1s both; }
+@keyframes cyber-pressure { 0% { rotate: -118deg; } 50% { rotate: 92deg; } 64% { rotate: 76deg; } 78% { rotate: 85deg; } 90% { rotate: 80.5deg; } 100% { rotate: 81.6deg; } }
+.cyber-stand > .dragon:last-child > g, .cyber-stand > .dragon:last-child :is(.dragon-head, .dragon-skull, .dragon-wing) {
+  /* Mesma duração e curva do settle dos ossos (SETTLE e keySplines no Dragon): o corpo sobe no mesmo passo em que as
+     patas esticam. */
+  animation: cyber-stand 0.8s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+/* O Firefox dispara a transição de translate do .dragon-glide quando o dead sai, e transição vence animação: o corpo
+   subia devagar com a pata já esticada. Ao levantar, só o cyber-stand leva o corpo; a de rotate (a cabeça caída) e a
+   de translate da derrota ficam. */
+.cyber-stand > .dragon:last-child > g { transition-property: rotate; }
+@keyframes cyber-stand { from { translate: var(--cyber-rest-t, 0 0); rotate: var(--cyber-rest-r, 0deg); scale: var(--cyber-rest-s, 1); } }
+.cyber-off .cyber-neon, .cyber-off .cyber-power { animation: none; opacity: 0.08; }
+.cyber-boot .cyber-neon { animation: cyber-wake 1s ease-in 0.1s both; }
+.cyber-boot .cyber-power { animation: cyber-wake 1s ease-in var(--at) both; }
+@keyframes cyber-wake { 0%, 70% { opacity: 0.08; } 78% { opacity: 1; } 84% { opacity: 0.3; } 100% { opacity: 1; } }
+.cyber-flow { animation: cyber-flow 1.2s linear infinite; }
+@keyframes cyber-flow { to { stroke-dashoffset: -12; } }
+.cyber-boot .cyber-flow { animation-duration: 0.25s; }
+.cyber-boot .cyber-cable { animation: cyber-unplug 0.9s ease-in var(--delay) forwards; }
+@keyframes cyber-unplug { 12% { translate: 0 -7px; } 25% { translate: 0 -4px; } 100% { translate: 0 -300px; } }
+.cyber-boot .cyber-cable.drop { animation-name: cyber-drop; }
+@keyframes cyber-drop { 12% { translate: -5px -4px; } 100% { translate: 14px 60px; opacity: 0; } }
+.cyber-blink { opacity: 0; animation: cyber-blink 0.5s steps(2, end) 0.2s 4 forwards; }
+@keyframes cyber-blink { to { opacity: 1; } }
+/* A garra do polegar da asa, que o Dragon pinta com o degradê de osso, em aço (a regra do CSS vence o atributo). */
+.cyber-lair [data-wing] > use:last-child { fill: url(#cyber-claw); }

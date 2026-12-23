@@ -1,0 +1,12 @@
+/* Fundo do Cocito (CocitoDepths): almas caindo pelo funil, hálito dos gigantes, dentes batendo e neve correndo no gelo. */
+.coc-fall { opacity: 0; animation: coc-fall linear infinite; }
+@keyframes coc-fall { 0% { translate: 0 0; opacity: 0; } 10% { opacity: 0.8; } 80% { opacity: 0.6; } 100% { translate: 10px 160px; opacity: 0; } }
+.coc-breath { transform-box: fill-box; transform-origin: center; opacity: 0; animation: coc-breath 3.2s ease-out infinite; }
+@keyframes coc-breath { 0% { opacity: 0; scale: 0.4; translate: 0 0; } 20% { opacity: 0.6; } 100% { opacity: 0; scale: 2.4; translate: -14px -10px; } }
+.coc-chatter { animation: coc-chatter 0.18s steps(2) infinite alternate; }
+@keyframes coc-chatter { to { translate: 0 0.6px; } }
+.coc-drift { opacity: 0; animation: coc-drift linear infinite; }
+@keyframes coc-drift { 0% { translate: 0 0; opacity: 0; } 20% { opacity: 0.6; } 80% { opacity: 0.6; } 100% { translate: -260px 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .coc-fall, .coc-breath, .coc-chatter, .coc-drift { animation: none; }
+}

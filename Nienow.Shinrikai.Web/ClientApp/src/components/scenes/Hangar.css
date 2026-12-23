@@ -1,0 +1,33 @@
+@media (prefers-reduced-motion: reduce) { .hangar * { animation: none !important; } }
+
+/* Hangar (Hangar.tsx), o cenário do dragão cibernético II. */
+.hangar-smog { animation: hangar-smog 14s ease-in-out infinite alternate; }
+@keyframes hangar-smog { to { translate: 9px -3px; } }
+.hangar-beacon { animation: hangar-beacon 1.8s linear infinite; }
+@keyframes hangar-beacon { 0%, 100% { scale: 1 1; } 25% { scale: 0.05 1; } 50% { scale: -1 1; } 75% { scale: -0.05 1; } }
+.hangar-flicker { animation: cyber-flicker 1.7s steps(1, end) var(--delay, 0s) infinite; }
+.hangar-lamp-loose { rotate: 34deg; animation: hangar-lamp 2.6s ease-in-out infinite alternate; }
+@keyframes hangar-lamp { from { rotate: 24deg; } to { rotate: 40deg; } }
+.hangar-claw-loose { transform-box: fill-box; transform-origin: 80% 10%; rotate: 38deg; translate: 6px 18px; }
+.hangar-crane { animation: hangar-crane 34s ease-in-out infinite; }
+@keyframes hangar-crane { 0%, 20%, 100% { translate: 0 0; } 50%, 70% { translate: 46px 0; } }
+.hangar-hook { transform-box: fill-box; transform-origin: 50% 0; animation: hangar-hook 3.8s ease-in-out infinite alternate; }
+@keyframes hangar-hook { from { rotate: -3deg; } to { rotate: 3deg; } }
+.hangar-crew { transition: translate 2.6s linear, opacity 0.4s 2.2s; }
+.hangar-crew.flee { translate: -110px 0; opacity: 0; }
+.hangar-ember { animation: nigo-hum 1.6s ease-in-out infinite; }
+.hangar-fire { transform-box: fill-box; transform-origin: 50% 100%; animation: hangar-fire 0.55s ease-in-out var(--delay) infinite alternate; }
+@keyframes hangar-fire { from { scale: 1 0.92; rotate: -2deg; } to { scale: 0.94 1.12; rotate: 3deg; } }
+.hangar-puff { opacity: 0; transform-box: fill-box; transform-origin: center; animation: hangar-puff var(--t) linear var(--delay) infinite; }
+@keyframes hangar-puff { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; translate: 24px -210px; scale: 1.9; } }
+/* O alvo sente o ataque: treme com o feixe, salta com o golpe de chão e verga com o vendaval. */
+.hangar-target { transform-origin: 640px 318px; }
+.nigo.plasma .hangar-target { animation: hangar-recoil 1.1s linear 1.4s; }
+@keyframes hangar-recoil { 10%, 50% { rotate: 2.4deg; } 20%, 40% { rotate: 1.4deg; } 30%, 60% { rotate: 2.8deg; } 80% { rotate: -0.8deg; } }
+.nigo.slam .hangar-target { animation: hangar-jump 0.6s ease-out 1.32s; }
+@keyframes hangar-jump { 30% { translate: 0 -7px; rotate: 2deg; } 60% { translate: 0 0; rotate: -1.2deg; } 78% { translate: 0 -2px; } }
+.nigo.gale .hangar-target { animation: hangar-bend 3.2s ease-in-out; }
+@keyframes hangar-bend { 24%, 46%, 70% { rotate: 5deg; } 34%, 57% { rotate: 2deg; } 88% { rotate: -1deg; } }
+.nigo.gale .hangar-hook { animation: hangar-hook 0.4s ease-in-out 8 alternate; }
+.hangar-alert { opacity: 0.05; animation: hangar-alert 1.8s ease-in-out infinite; }
+@keyframes hangar-alert { 50% { opacity: 0.13; } }

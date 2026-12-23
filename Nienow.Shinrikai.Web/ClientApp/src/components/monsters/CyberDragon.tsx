@@ -2810,7 +2810,7 @@ const ORDER: BonePart[] = ['front', 'farFront', 'hind', 'farHind']
 const RISE = ORDER.flatMap((part, i): [BonePart, Step, number][] => [[part, 'lift', i * SETTLE_MS], [part, 'set', (i + 1) * SETTLE_MS]])
 const NEXT: Partial<Record<Power, [Power, number]>> = { boot: ['rise', 1200], rise: ['stand', (ORDER.length + 1) * SETTLE_MS], stand: ['on', 1400] }
 const kindOf = (part: BonePart) => (part === 'front' || part === 'farFront' ? 'front' : 'hind')
-// Giro da pata deitada no pivô dela (turn da Leg): o da derrota no index.css, que aqui fica de fora (ver
+// Giro da pata deitada no pivô dela (turn da Leg): o da derrota no Dragon.css, que aqui fica de fora (ver
 // .cyber-lair:is(.cyber-off, .cyber-boot)). Erguida e pousada, as poses já estão no lugar, sem giro.
 const REST_TURN = { front: 80, hind: 8 }
 // Pose com o nó dos dedos em knuckle (no desenho do corpo baixo), o punho (ou jarrete) em knuckle + wrist, a raiz em
@@ -3089,7 +3089,7 @@ function useSound(lair: RefObject<HTMLDivElement | null>, { n, power, steps, s, 
         case 'bone-fall': land(e.target as SVGGElement); break
       }
     }
-    // Peça caindo (bone-fall, index.css): toca o chão a 75% da animação e quica até o fim. Na pilha da derrota caem mais de
+    // Peça caindo (bone-fall, BoneDragon.css): toca o chão a 75% da animação e quica até o fim. Na pilha da derrota caem mais de
     // cem: no máximo duas por fatia de 40 ms, para virar chuva de destroços e não um chiado.
     const slots = new Map<number, number>()
     const land = (piece: SVGGElement) => {

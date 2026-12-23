@@ -1,0 +1,53 @@
+/* Isca do Ryū: a tromba-d'água sobe, gira e se desfaz enquanto ele sai do fundo (ryu-surfacing, juntas mais lentas). */
+.itsu-spout { opacity: 0; }
+.itsu-spout.rise { animation: itsu-spout 2.6s ease-in-out both; }
+.itsu-spout.sink { animation: itsu-spout 1.4s ease-in-out both; }
+.itsu-twist { animation: itsu-twist 0.5s linear infinite; }
+.itsu-spray { transform-box: fill-box; transform-origin: center; animation: itsu-spray 0.9s ease-out calc(var(--i) * -0.1s) infinite; }
+@keyframes itsu-spout { 0% { opacity: 0; scale: 1 0.2; } 20%, 70% { opacity: 0.9; scale: 1 1; } 100% { opacity: 0; scale: 1.3 1; } }
+@keyframes itsu-twist { to { translate: 0 22px; } }
+@keyframes itsu-spray { 0% { scale: 0.6; opacity: 0.8; } 100% { scale: 1.5; opacity: 0; translate: 0 -10px; } }
+/* Cenário de Itsukushima: céu, maré e luzes trocam por transição entre as faixas; ondas correm em laço de um
+   comprimento de onda; raios piscam a cada --every. */
+.itsu-fade, .itsu-light-fade { transition: opacity 1.6s ease-in-out; }
+.itsu-tide { transition: transform 2.4s ease-in-out; }
+.itsu-spout { transform-box: view-box; transform-origin: 330px 258px; }
+.itsu-wave { animation: itsu-wave var(--speed) linear infinite; }
+.itsu-light { animation: itsu-light 5s ease-in-out calc(var(--i) * -1.3s) infinite alternate; }
+.itsu-light circle { animation: itsu-flicker 1.4s ease-in-out calc(var(--i) * -0.4s) infinite alternate; }
+.itsu-star { animation: seiryoden-twinkle 3s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
+.itsu-drift { animation: shojo-cloud 16s ease-in-out calc(var(--i) * -2.7s) infinite alternate; }
+.itsu-lamp { animation: itsu-flicker 2s ease-in-out calc(var(--i) * -0.5s) infinite alternate; }
+.itsu-glitter { animation: itsu-flicker 1.2s ease-in-out infinite alternate; }
+.itsu-rain { animation: itsu-rain 0.55s linear infinite; }
+.itsu-bolt { opacity: 0; animation: itsu-bolt var(--every) linear calc(var(--i) * var(--every) * -0.45) infinite; }
+.itsu-strike { opacity: 0; animation: itsu-strike 0.7s ease-out; }
+.itsu-strike rect { opacity: 0.35; }
+.itsu-shadow { animation: itsu-shadow 7s ease-in-out infinite alternate; }
+.itsu-ripple { transform-box: fill-box; transform-origin: center; opacity: 0; animation: itsu-ripple 3s ease-out calc(var(--i) * 1s) infinite; }
+@keyframes itsu-wave { from { translate: 0 0; } to { translate: var(--len) 0; } }
+@keyframes itsu-light { from { translate: -6px 1px; } to { translate: 10px -1px; } }
+@keyframes itsu-flicker { from { opacity: 0.7; } to { opacity: 1; } }
+@keyframes itsu-rain { to { translate: -12px 330px; } }
+@keyframes itsu-bolt { 0%, 90% { opacity: 0; } 91% { opacity: var(--peak, 1); } 92.5% { opacity: calc(var(--peak, 1) * 0.2); } 94% { opacity: var(--peak, 1); } 97%, 100% { opacity: 0; } }
+.itsu-deer { transition: opacity 1.2s ease-in, transform 1.4s ease-in; }
+.itsu-graze { transform-box: view-box; transform-origin: 7px -7px; animation: itsu-graze 6s ease-in-out calc(var(--i) * -2.3s) infinite; }
+.itsu-boat { animation: itsu-boat 26s ease-in-out infinite alternate; }
+.itsu-heron { translate: 760px 0; animation: itsu-heron 22s linear var(--delay) infinite; }
+.itsu-flap { transform-box: fill-box; transform-origin: 50% 100%; animation: itsu-flap 0.9s ease-in-out infinite alternate; }
+.itsu-onusa { transform-box: view-box; transform-origin: -3px -18px; animation: itsu-onusa 1.6s ease-in-out infinite alternate; }
+.itsu-splash { transform-box: fill-box; transform-origin: center; opacity: 0; animation: itsu-ripple 0.9s ease-out calc(var(--i) * -0.27s) infinite; }
+.itsu-spray-up { transform-box: fill-box; transform-origin: 50% 100%; animation: itsu-spray-up 1.3s ease-out calc(var(--i) * -0.23s) infinite; }
+.itsu-glint { animation: itsu-glint 7s ease-in-out infinite; }
+.itsu-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: itsu-ripple 1.2s ease-out calc(var(--i) * 0.35s) 2 backwards; }
+.itsu-dawn-in { animation: barrow-in 2s ease-out 1.6s backwards; }
+@keyframes itsu-graze { 0%, 40%, 100% { rotate: 62deg; } 55%, 85% { rotate: 0deg; } }
+@keyframes itsu-boat { from { translate: -40px 0; } to { translate: 60px 0; } }
+@keyframes itsu-heron { from { translate: 760px 0; } to { translate: -80px -20px; } }
+@keyframes itsu-flap { from { scale: 1 1; } to { scale: 1 -0.7; } }
+@keyframes itsu-onusa { from { rotate: -30deg; } to { rotate: 25deg; } }
+@keyframes itsu-spray-up { 0% { scale: 1 0.1; opacity: 0.9; } 60% { scale: 1 1; opacity: 0.7; } 100% { scale: 1.3 1.1; opacity: 0; } }
+@keyframes itsu-glint { 0%, 55%, 100% { opacity: 0; } 62%, 80% { opacity: 1; } }
+@keyframes itsu-strike { 0% { opacity: 1; } 12% { opacity: 0.3; } 22% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes itsu-shadow { from { translate: -30px 0; } to { translate: 50px 4px; } }
+@keyframes itsu-ripple { 0% { scale: 0.3; opacity: 0.9; } 100% { scale: 2.6; opacity: 0; } }

@@ -1,0 +1,123 @@
+/* Colônia (Colony.tsx): o céu em cunhas, os holofotes, a sirene, o fogo do casario e, na derrota, o dia que volta. */
+.colony-day { opacity: 0; transition: opacity 5s ease-in 2.5s; }
+.colony.s4 .colony-day { opacity: 1; }
+.colony-lights { transition: opacity 4s 2.5s; }
+.colony.s4 .colony-lights { opacity: 0; }
+.colony-twinkle { animation: colony-twinkle 2.4s ease-in-out calc(var(--i) * 0.5s) infinite alternate; }
+.colony-dock { animation: colony-twinkle 2s ease-in-out infinite alternate; }
+.colony-beam { animation: colony-sweep 7s ease-in-out infinite alternate; }
+.colony-beam.late { animation-duration: 9s; animation-direction: alternate-reverse; }
+.colony-train { animation: colony-train 16s linear infinite; }
+.colony-siren { animation: colony-siren 1.4s linear infinite; }
+.colony-bell { animation: colony-bell 0.5s ease-in-out infinite alternate; }
+.colony-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: colony-flame 0.45s ease-in-out calc(var(--i) * -0.13s) infinite alternate; }
+.colony-glow { animation: colony-glow 1.1s ease-in-out infinite alternate; }
+.colony-burn { animation: colony-burn 0.3s steps(2) infinite alternate; }
+.colony-lit { transition: opacity 1s; }
+.colony-column circle { opacity: 0; transform-box: fill-box; transform-origin: center; animation: colony-smoke 4.2s ease-out calc(var(--i) * 4.2s) infinite; }
+.colony-lantern { animation: colony-swing 3.2s ease-in-out infinite alternate; }
+.colony.alarm .colony-lantern { animation-duration: 1.2s; }
+.colony-noren { transform-box: fill-box; transform-origin: 50% 0; animation: colony-noren 4s ease-in-out infinite alternate; }
+.colony-noren.late { animation-delay: -1.6s; }
+.colony-mekago { transition: rotate 1.4s cubic-bezier(0.5, 0, 0.9, 0.4) 0.6s; }
+.colony:not(.lure) .colony-mekago { rotate: -76deg; }
+.colony-spark { animation: hm-sparkle 0.9s steps(1) infinite; }
+@keyframes colony-twinkle { to { opacity: 0.15; } }
+@keyframes colony-sweep { from { rotate: -28deg; } to { rotate: 24deg; } }
+@keyframes colony-train { from { translate: 500px 0; } to { translate: -140px 0; } }
+@keyframes colony-siren { to { rotate: 360deg; } }
+@keyframes colony-bell { from { rotate: -14deg; } to { rotate: 14deg; } }
+@keyframes colony-flame { to { scale: 0.8 1.18; } }
+@keyframes colony-glow { to { opacity: 0.55; } }
+@keyframes colony-burn { to { opacity: 0.6; } }
+/* A fumaça sobe e fica para trás do giro da colônia (Coriolis), sempre desviando para o mesmo lado. */
+@keyframes colony-smoke { 0% { opacity: 0; translate: 0 0; scale: 0.6; } 15% { opacity: 0.85; } 100% { opacity: 0; translate: -38px -110px; scale: 4; } }
+@keyframes colony-swing { from { rotate: -6deg; } to { rotate: 6deg; } }
+@keyframes colony-noren { to { rotate: 2deg; } }
+@media (prefers-reduced-motion: reduce) { .colony * { animation: none !important; transition: none !important; } }
+/* Colonos que fogem pela rua enquanto soa o alarme, cada um no seu passo. */
+.colony-runner { animation: colony-run var(--dur) linear calc(var(--i) * -2.3s) infinite; }
+.colony-runner .colony-legs { animation: colony-legs 0.3s steps(2) infinite; }
+@keyframes colony-run { from { translate: 520px 0; } to { translate: -60px 0; } }
+@keyframes colony-legs { to { scale: -1 1; } }
+/* Colônia, segunda passada: o céu de fora girando com o cilindro, faróis nas outras terras, nuvens, porto, banho público,
+   a rua (máquina de bebidas, vigia, gato, bombeiros, drone) e a volta do dia. */
+.colony-sky { animation: colony-spin 128s linear infinite; }
+.colony-night { transition: opacity 4s 2.5s; }
+.colony.s4 .colony-night { opacity: 0; }
+.colony-car { animation: colony-car var(--dur) ease-in calc(var(--i) * -1.9s) infinite; }
+.colony-car.back { animation-direction: reverse; animation-timing-function: ease-out; }
+.colony-clouds { animation: colony-clouds 60s ease-in-out infinite alternate; }
+.colony-berth { animation: colony-blink 2.4s steps(1) calc(var(--i) * 0.2s) infinite; }
+.colony-ship { opacity: 0; animation: colony-ship 14s ease-in calc(var(--i) * -3.5s) infinite; }
+.colony-ship.in { animation-direction: reverse; animation-timing-function: ease-out; }
+.colony-strobe { animation: colony-blink 1s steps(1) infinite; }
+.colony-steam { opacity: 0; transform-box: fill-box; transform-origin: center; animation: colony-steam 5s ease-out calc(var(--i) * 1s) infinite; }
+.colony-shadow { animation: colony-shadow 9s ease-in-out calc(var(--i) * -2s) infinite alternate; }
+.colony-flicker { animation: colony-flicker 2.2s steps(1) infinite; }
+.colony-truck { animation: colony-arrive 3s cubic-bezier(0.2, 0.6, 0.3, 1) both; }
+.colony-beacon { transform-box: fill-box; transform-origin: center; animation: colony-beacon 0.6s ease-in-out infinite alternate; }
+.colony-water { animation: colony-water 0.7s linear calc(var(--i) * -0.23s) infinite; }
+.colony-splash { opacity: 0; transform-box: fill-box; transform-origin: center; animation: colony-splash 0.5s ease-out calc(var(--i) * -0.17s) infinite; }
+.colony-drone { animation: colony-drone 16s ease-in-out infinite alternate; }
+.colony-rotor { transform-box: fill-box; transform-origin: center; animation: colony-rotor 0.08s linear infinite alternate; }
+.colony-blink { animation: colony-blink 1.2s steps(1) calc(var(--i) * 0.6s) infinite; }
+.colony-watch { animation: colony-watch 46s linear infinite; }
+.colony-watch .colony-legs { animation: colony-legs 0.7s steps(2) infinite; }
+.colony-tail { transform-box: fill-box; transform-origin: 100% 100%; animation: colony-tail 1.2s ease-in-out infinite alternate; }
+.colony-breath { transform-box: fill-box; transform-origin: 50% 100%; animation: colony-breath 3.4s ease-in-out infinite alternate; }
+.colony-leak { animation: colony-leak 0.8s ease-in calc(var(--i) * -0.27s) infinite; }
+.colony-ember { opacity: 0; animation: colony-ember 3.6s ease-out calc(var(--i) * -0.6s) infinite; }
+.colony-pall { animation: colony-pall 20s ease-in-out infinite alternate; }
+.colony-birds { animation: colony-birds 28s linear infinite; }
+.colony-wing { transform-box: fill-box; transform-origin: 50% 100%; animation: colony-wing 0.4s ease-in-out calc(var(--i) * -0.13s) infinite alternate; }
+.colony-sweep { animation: colony-broom 0.9s ease-in-out infinite alternate; }
+@keyframes colony-spin { to { rotate: -360deg; } }
+@keyframes colony-car { from { translate: 9px 0; scale: 0.3; } to { translate: 130px 0; scale: 2.6; } }
+@keyframes colony-clouds { from { rotate: -4deg; } to { rotate: 5deg; } }
+@keyframes colony-blink { 0% { opacity: 1; } 50% { opacity: 0.15; } }
+@keyframes colony-ship { 0% { opacity: 0; translate: 4px 0; scale: 0.3; } 10%, 80% { opacity: 1; } 100% { opacity: 0; translate: 80px 0; scale: 1.6; } }
+@keyframes colony-steam { 0% { opacity: 0; translate: 0 0; scale: 0.6; } 15% { opacity: 0.7; } 100% { opacity: 0; translate: -26px -48px; scale: 3.4; } }
+@keyframes colony-shadow { from { translate: -3px 0; } to { translate: 3px 0; } }
+@keyframes colony-flicker { 0% { opacity: 1; } 30% { opacity: 0.25; } 34% { opacity: 1; } 70% { opacity: 0.3; } 74% { opacity: 1; } }
+@keyframes colony-arrive { from { translate: 120px 0; } }
+@keyframes colony-beacon { from { opacity: 0.3; scale: 0.7; } to { opacity: 1; scale: 1.2; } }
+@keyframes colony-water { 0% { translate: 0 0; opacity: 1; } 50% { translate: -8px -36px; } 100% { translate: -7px -59px; opacity: 0.4; } }
+@keyframes colony-splash { from { opacity: 0.8; scale: 0.4; } to { opacity: 0; scale: 1.6; } }
+@keyframes colony-drone { 0% { translate: -30px 0; } 50% { translate: 10px -6px; } 100% { translate: 44px 2px; } }
+@keyframes colony-rotor { to { scale: 0.3 1; } }
+@keyframes colony-watch { from { translate: 500px 0; } to { translate: 130px 0; } }
+@keyframes colony-tail { from { rotate: -8deg; } to { rotate: 10deg; } }
+@keyframes colony-breath { to { scale: 1 1.08; } }
+@keyframes colony-leak { from { translate: 0 0; opacity: 1; } to { translate: 0 9px; opacity: 0.3; } }
+@keyframes colony-ember { 0% { opacity: 0; translate: 0 0; } 10% { opacity: 1; } 100% { opacity: 0; translate: -26px -96px; } }
+@keyframes colony-pall { to { translate: -24px -4px; } }
+@keyframes colony-birds { from { translate: -40px 10px; } to { translate: 540px -14px; } }
+@keyframes colony-wing { to { scale: 1 -0.6; } }
+@keyframes colony-broom { from { rotate: -10deg; } to { rotate: 12deg; } }
+.colony-strike { animation: colony-strike 0.25s ease-in infinite alternate; }
+.colony-rainbow { opacity: 0; animation: colony-fade-in 4s ease-in 6s both; }
+.colony-dawn { opacity: 0; transition: opacity 5s ease-in 2.5s; }
+.colony.s4 .colony-dawn { opacity: 1; }
+@keyframes colony-strike { from { rotate: -20deg; } to { rotate: 30deg; } }
+@keyframes colony-fade-in { to { opacity: 1; } }
+.colony-wave { opacity: 0; transform-box: fill-box; transform-origin: center; animation: colony-wave 1.5s ease-out calc(var(--i) * 0.5s) infinite; }
+.colony-moth { animation: colony-moth calc(0.9s + var(--i) * 0.23s) linear infinite; }
+.colony-drone.hit { animation: colony-drone-hit 3s ease-in-out infinite alternate; }
+.colony-puff { opacity: 0; transform-box: fill-box; transform-origin: center; animation: colony-puff 1.8s ease-out calc(var(--i) * 0.6s) infinite; }
+.colony-ladder { transition: rotate 4s ease-in-out 1s; }
+@keyframes colony-wave { from { opacity: 0.8; scale: 0.6; } to { opacity: 0; scale: 2.2; } }
+@keyframes colony-moth { to { rotate: 360deg; } }
+@keyframes colony-drone-hit { from { translate: -10px 4px; rotate: 8deg; } to { translate: 6px 10px; rotate: 16deg; } }
+@keyframes colony-puff { 0% { opacity: 0.8; translate: 0 0; scale: 0.6; } 100% { opacity: 0; translate: -10px -14px; scale: 3; } }
+.colony-baton { animation: colony-baton 0.9s ease-in-out infinite alternate; }
+@keyframes colony-baton { from { rotate: -35deg; } to { rotate: 45deg; } }
+.colony-demae { animation: colony-demae 16s linear infinite; }
+.colony-peck { animation: colony-peck 0.7s ease-in-out calc(var(--i) * 0.3s) infinite alternate; }
+@keyframes colony-demae { from { translate: 500px 0; } to { translate: -30px 0; } }
+@keyframes colony-peck { 0%, 60% { rotate: 0deg; } 100% { rotate: -40deg; } }
+.colony-furin { animation: colony-furin 2.6s ease-in-out infinite alternate; }
+@keyframes colony-furin { from { rotate: -6deg; } to { rotate: 8deg; } }
+/* O arco-íris parte do opaco e só o keyframe o esconde, para continuar visível com o movimento reduzido. */
+.colony-rainbow { opacity: 1; animation-name: colony-rainbow-in; }
+@keyframes colony-rainbow-in { from { opacity: 0; } }

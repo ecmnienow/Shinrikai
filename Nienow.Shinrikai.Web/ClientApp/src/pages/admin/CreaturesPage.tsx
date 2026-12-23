@@ -1,4 +1,4 @@
-import { memo, useEffect, useState, type DragEvent, type HTMLAttributes, type KeyboardEvent } from 'react'
+import { memo, Suspense, useEffect, useState, type DragEvent, type HTMLAttributes, type KeyboardEvent } from 'react'
 import LINES from 'virtual:creature-lines'
 import { api, errorMessage } from '../../api/client'
 import type { CreatureSetting, Response } from '../../api/types'
@@ -86,7 +86,9 @@ export const CreatureStage = memo(function CreatureStage({ creature, censored }:
       </div>
       {shown !== creature && <p className="notice">Criatura 18+: quem não pode ver conteúdo sensível enfrenta o {CREATURES[shown].name.toLowerCase()} no lugar dela.</p>}
       {isAdmin && <p className="notice error unrated">Tem camadas marcadas como sensitive, mas está classificada como livre: classifique-a como "scenes" em creatures.ts.</p>}
-      <Art hp={hp} max={stages} event={event} real={real} censored={censored} />
+      <Suspense fallback={<p className="notice">Carregando…</p>}>
+        <Art hp={hp} max={stages} event={event} real={real} censored={censored} />
+      </Suspense>
       <div className="row controls">
         <label className="inline">
           Vida <input type="range" min={0} max={stages} value={hp} aria-label={`Vida ${of}`} onChange={(e) => setHp(Number(e.target.value))} />

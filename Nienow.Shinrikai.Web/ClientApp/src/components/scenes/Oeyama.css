@@ -1,0 +1,68 @@
+/* O chão treme quando ele bate. */
+.oni.dead .oeyama { animation: oni-thud 0.4s ease-out 2.5s; }
+/*
+ * Ōeyama (Oeyama.tsx): estrelas, mar de nuvens, rio, fogueiras e tochas vivos; a cada faixa as fogueiras baixam
+ * (--fire); derrotado o oni, amanhece e a lua some. Na isca o oni dorme na caverna: olhos que piscam e o bafo do ronco.
+ */
+.oeyama-dawn { opacity: 0; transition: opacity 3s; }
+.oeyama.s4 .oeyama-dawn { opacity: 0.85; }
+.oeyama-moon, .oeyama-star { transition: opacity 3s; }
+.oeyama.s4 .oeyama-moon, .oeyama.s4 .oeyama-star { opacity: 0.1; }
+.oeyama-star { animation: oeyama-twinkle 3s ease-in-out calc(var(--i) * -0.41s) infinite alternate; }
+@keyframes oeyama-twinkle { to { opacity: 0.1; } }
+.oeyama-unkai { animation: oeyama-unkai 16s ease-in-out calc(var(--i) * -2.7s) infinite alternate; }
+@keyframes oeyama-unkai { from { translate: -14px 0; } to { translate: 14px -2px; } }
+.oeyama-ripple { animation: oeyama-ripple 2.2s linear calc(var(--i) * -0.55s) infinite; }
+@keyframes oeyama-ripple { 0% { translate: 0 0; opacity: 0; } 30% { opacity: 0.8; } 100% { translate: 10px 2px; opacity: 0; } }
+.oeyama-wash { transform-box: view-box; transform-origin: 1.6px -6.4px; animation: oeyama-wash 1.6s ease-in-out infinite; }
+@keyframes oeyama-wash { 50% { rotate: -14deg; translate: -1px 1px; } }
+.oeyama-fire { transform-box: view-box; scale: var(--fire); transition: scale 1s; }
+@keyframes oeyama-flicker { from { scale: 0.9 1.08; } to { scale: 1.08 0.92; } }
+/* Cada língua lambe no seu ritmo (--i defasa, --sway inclina); as de trás mais lentas que o miolo. */
+.oeyama-tongue { transform-box: fill-box; transform-origin: 50% 100%; animation: oeyama-lick var(--d) ease-in-out calc(var(--i) * -0.13s) infinite alternate; }
+@keyframes oeyama-lick { 0% { scale: 0.88 1.1; rotate: calc(var(--sway) * -0.5); } 45% { scale: 1.06 0.9; rotate: var(--sway); } 100% { scale: 0.96 1.16; rotate: calc(var(--sway) * 0.3); } }
+.oeyama-wisp { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: oeyama-wisp 0.9s ease-out calc(var(--i) * 0.31s) infinite; }
+@keyframes oeyama-wisp { 0% { opacity: 0; translate: 0 6px; } 25% { opacity: 0.9; } 100% { opacity: 0; translate: calc((var(--i) - 1) * 2px) -12px; scale: 0.2; } }
+.oeyama-halo { animation: oeyama-pulse 0.7s ease-in-out infinite alternate; }
+.oeyama-firelight { opacity: var(--fire); animation: oeyama-pulse 0.55s ease-in-out infinite alternate; }
+@keyframes oeyama-pulse { to { opacity: calc(var(--fire, 1) * 0.7); } }
+.oeyama-fume { opacity: 0; animation: oeyama-smoke 2.6s ease-out calc(var(--i) * 1.3s) infinite; }
+.oeyama-ember { animation: oeyama-ember 1.1s ease-in-out calc(var(--i) * -0.4s) infinite alternate; }
+@keyframes oeyama-ember { to { fill: #C8401A; } }
+.oeyama-hot { opacity: calc(var(--fire) * 0.8); }
+.oeyama-spark { animation: oeyama-spark 1.4s ease-out calc(var(--i) * 0.27s) infinite; }
+@keyframes oeyama-spark { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) -30px; } }
+.oeyama-smoke { opacity: 0; animation: oeyama-smoke 3s ease-out calc(var(--i) * 1.5s) infinite; }
+@keyframes oeyama-smoke { 0% { opacity: 0; translate: 0 6px; } 30% { opacity: 0.5; } 100% { opacity: 0; translate: 4px -18px; } }
+.oeyama-feast { opacity: calc(0.3 + var(--fire) * 0.7); transition: opacity 1s; }
+.oeyama-torch, .oeyama-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: oeyama-flicker 0.4s ease-in-out infinite alternate; }
+/* Descendo a trilha com o oni, o bando se vira para a esquerda e marcha; com ele caído, para e se vira para ele. */
+.oeyama-monk { transform-box: view-box; transform-origin: 0 0; transition: scale 0.6s; }
+.oeyama.trek .oeyama-monk { scale: -1 1; animation: oeyama-march 0.42s ease-in-out infinite alternate; }
+@keyframes oeyama-march { from { translate: 0 0; } to { translate: 0 -0.8px; } }
+/*
+ * Portões: trancados, as folhas tapam a boca, a brasa vaza pela fresta e um golpe as sacode (jolt0/jolt1 alternam
+ * para a animação repetir sem remontar as folhas, o que mataria a transição). Abrem-se girando para fora pela
+ * dobradiça (escala x passa por zero), a de lá um instante depois, e ficam abertas de viés, mais escuras.
+ */
+.oeyama-door { transform-box: view-box; transform-origin: 0 0; transform: skewY(14deg) scaleX(-0.36); filter: brightness(0.7); transition: transform 1.5s cubic-bezier(0.55, 0, 0.3, 1) calc(var(--i) * 0.25s), filter 1.5s calc(var(--i) * 0.25s); }
+.oeyama.sealed .oeyama-door { transform: skewY(0deg) scaleX(1); filter: none; }
+.oeyama-seam, .oeyama-lit-edge { opacity: 0; transition: opacity 0.4s; }
+.oeyama.sealed :is(.oeyama-seam, .oeyama-lit-edge) { opacity: 1; animation: oeyama-seam 0.5s ease-in-out infinite alternate; }
+@keyframes oeyama-seam { to { opacity: 0.55; } }
+.oeyama.sealed .oeyama-gate { animation: oeyama-snore-shake 3.2s ease-in-out infinite; }
+@keyframes oeyama-snore-shake { 30%, 60% { translate: 0 0; } 40% { translate: 0.4px 0; } 48% { translate: -0.3px 0; } }
+.oeyama.sealed .oeyama-gate.jolt0 { animation: oeyama-jolt0 0.6s ease-out, oeyama-snore-shake 3.2s ease-in-out 0.6s infinite; }
+.oeyama.sealed .oeyama-gate.jolt1 { animation: oeyama-jolt1 0.6s ease-out, oeyama-snore-shake 3.2s ease-in-out 0.6s infinite; }
+@keyframes oeyama-jolt0 { 10% { translate: 2px 0; } 25% { translate: -1.6px 0; } 45% { translate: 1px 0; } 70% { translate: -0.4px 0; } }
+@keyframes oeyama-jolt1 { 10% { translate: 2px 0; } 25% { translate: -1.6px 0; } 45% { translate: 1px 0; } 70% { translate: -0.4px 0; } }
+.oeyama-eye { transform-box: view-box; animation: oeyama-blink 5s infinite; }
+@keyframes oeyama-blink { 0%, 44%, 52%, 100% { scale: 1 0.35; } 47%, 49% { scale: 1 0.05; } }
+.oeyama-sleeper.attack .oeyama-eye, .oeyama-sleeper.hit .oeyama-eye { animation: oeyama-glare 1.2s; }
+@keyframes oeyama-glare { 15%, 70% { scale: 1.3 1.4; } }
+/* Desperto, de portões abertos: olhos arregalados que estreitam de raiva e o bafo curto saindo pelo nariz. */
+.oeyama-sleeper.awake .oeyama-eye { animation: oeyama-stare 2.6s ease-in-out infinite; }
+@keyframes oeyama-stare { 0%, 100% { scale: 1.2 1.25; } 50% { scale: 1.25 0.8; } 56% { scale: 1.25 0.1; } 60% { scale: 1.25 0.8; } }
+.oeyama-sleeper.awake .oeyama-snore { animation-duration: 1.6s; }
+.oeyama-snore { opacity: 0; transform-box: fill-box; transform-origin: center; animation: oeyama-snore 3.2s ease-out calc(var(--i) * 0.25s) infinite; }
+@keyframes oeyama-snore { 0%, 30% { opacity: 0; translate: 0 0; scale: 0.4; } 45% { opacity: 0.35; } 100% { opacity: 0; translate: -26px -10px; scale: 1.6; } }

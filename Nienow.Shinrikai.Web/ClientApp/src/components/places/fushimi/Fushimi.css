@@ -1,0 +1,134 @@
+/*
+ * Fushimi Inari Taisha (places/fushimi): céu, terra, vida, primeiro plano e clima em svgs empilhados. Só translate, rotate,
+ * scale e opacity.
+ */
+.fushimi { position: relative; isolation: isolate; }
+.fushimi svg { display: block; width: 100%; height: auto; will-change: transform; }
+.fushimi-layer { position: absolute; inset: 0; pointer-events: none; }
+.fi-sway { animation: fi-sway ease-in-out infinite alternate; }
+@keyframes fi-sway { from { rotate: -0.5deg; } to { rotate: 0.9deg; } }
+.fi-enter { animation: fi-enter 4s ease backwards; }
+@keyframes fi-enter { from { opacity: 0; } }
+.fi-leave { animation: fi-leave 4s ease forwards; }
+@keyframes fi-leave { to { opacity: 0; } }
+/* Pátio: o casal que se aproxima do portão, a vassoura da miko, o rabo do gato e os pulinhos dos pardais. */
+.fi-stroll { transform-origin: 474px 486px; animation: fi-stroll 26s linear infinite; }
+@keyframes fi-stroll { 0% { opacity: 0; scale: 1.35; } 6%, 92% { opacity: 1; } 100% { opacity: 0; scale: 0.8; } }
+.fi-walk { animation: fi-walk linear infinite; }
+@keyframes fi-walk { 0% { opacity: 0; } 6%, 92% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); scale: var(--k); } }
+.fi-still :is(.fi-life-foot, .fi-life-sole, .fi-life-hem, .fi-life-trunk, .fi-life-arm) { animation: none; }
+.fi-sweep { transform-origin: 8px -70px; animation: fi-sweep 1.5s ease-in-out infinite alternate; }
+@keyframes fi-sweep { from { rotate: 5deg; } to { rotate: -15deg; } }
+.fi-tail { transform-origin: -14px -4px; animation: fi-tail 2.6s ease-in-out infinite alternate; }
+@keyframes fi-tail { from { rotate: -12deg; } to { rotate: 16deg; } }
+.fi-hop { animation: fi-hop ease-in-out infinite; }
+@keyframes fi-hop { 0%, 60%, 100% { translate: 0 0; } 66% { translate: 9px -9px; } 72%, 86% { translate: 18px 0; } 93% { translate: 9px -9px; } }
+/* Fushimi, mata. */
+/* Fushimi, portão. */
+/* Fushimi, torii. */
+/* Fushimi, pátio. */
+.fi-life-foot { animation: fi-life-foot 1.72s linear infinite; }
+@keyframes fi-life-foot { 0%, 100% { translate: 0 1.2px; } 12% { translate: 0 -3.4px; } 26% { translate: 0 -5.2px; } 40% { translate: 0 -3.2px; } 50% { translate: 0 -1.4px; } }
+.fi-life-sole { animation: fi-life-sole 1.72s linear infinite; }
+@keyframes fi-life-sole { 0%, 34%, 98%, 100% { opacity: 0; } 8%, 24% { opacity: 1; } }
+.fi-life-trunk { animation: fi-life-trunk 1.72s ease-in-out infinite; }
+@keyframes fi-life-trunk { 0%, 100% { rotate: -0.7deg; } 25% { translate: 0 -1px; } 50% { rotate: 0.7deg; translate: 0 0; } 75% { translate: 0 -1px; } }
+.fi-life-hem { transform-origin: 0 -58px; animation: fi-life-hem 0.86s ease-in-out infinite alternate; }
+@keyframes fi-life-hem { from { rotate: 1.5deg; } 50% { scale: 1.035 1; } to { rotate: -1.5deg; } }
+.fi-life-arm { animation: fi-life-arm 0.86s ease-in-out infinite alternate; }
+@keyframes fi-life-arm { from { rotate: 2.6deg; } to { rotate: -2.6deg; } }
+.fi-life-head { transform-origin: 0 -84px; animation: fi-life-head 9s ease-in-out infinite; }
+@keyframes fi-life-head { 0%, 30%, 100% { rotate: 0deg; } 42%, 68% { rotate: 3.4deg; } 80% { rotate: -1deg; } }
+.fi-life-lean { animation: fi-life-lean 1.5s ease-in-out infinite alternate; }
+@keyframes fi-life-lean { from { rotate: 0.6deg; } to { rotate: 3deg; } }
+.fi-life-nod { transform-origin: 0 -86px; animation: fi-life-nod 1.5s ease-in-out infinite alternate; }
+@keyframes fi-life-nod { from { rotate: 7deg; } to { rotate: 3deg; } }
+.fi-life-ear { transform-origin: 6px -40px; animation: fi-life-ear 7s ease-in-out infinite; }
+@keyframes fi-life-ear { 0%, 88%, 94%, 100% { rotate: 0deg; } 91%, 97% { rotate: -5deg; } }
+.fi-life-peck { transform-origin: 4px -9px; animation: fi-life-peck 3.1s ease-in-out infinite; }
+@keyframes fi-life-peck { 0%, 40%, 52%, 100% { rotate: 0deg; } 46%, 58% { rotate: 46deg; } }
+/* Fushimi, céu e clima. */
+.fi-sky-drift { animation: fi-sky-drift ease-in-out infinite alternate; }
+@keyframes fi-sky-drift { to { translate: var(--dx) 0; } }
+.fi-sky-boil { animation: fi-sky-boil ease-in-out infinite alternate; }
+@keyframes fi-sky-boil { from { scale: 0.93; translate: 0 2px; } to { scale: 1.1; translate: 0 -4px; } }
+.fi-sky-breathe { animation: fi-sky-breathe 13s ease-in-out infinite alternate; }
+@keyframes fi-sky-breathe { from { opacity: 0.35; } to { opacity: 0.8; } }
+/* Aves: a asa bate no ombro e a mão segue atrasada no punho; a andorinha alterna batidas e planeio. */
+.fi-sky-beat { animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+@keyframes fi-sky-wing-row { 0%, 100% { scale: 1 1; } 50% { scale: 1 -0.62; } }
+@keyframes fi-sky-hand-row { 0%, 100% { rotate: 14deg; } 30% { rotate: -20deg; } 70% { rotate: 34deg; } }
+@keyframes fi-sky-wing-glide { 0%, 24%, 48%, 100% { scale: 1 0.62; } 12%, 36% { scale: 1 -0.7; } 64%, 86% { scale: 1 0.34; } }
+@keyframes fi-sky-hand-glide { 0%, 24%, 48%, 100% { rotate: 0deg; } 12%, 36% { rotate: 24deg; } 64%, 86% { rotate: 12deg; } }
+.fi-sky-fly { animation-timing-function: linear; animation-iteration-count: infinite; }
+@keyframes fi-sky-swoop {
+  0% { translate: 0 0; rotate: -4deg; } 12% { translate: -330px 34px; rotate: -10deg; } 22% { translate: -640px 58px; rotate: 6deg; }
+  32% { translate: -900px 6px; rotate: 14deg; } 42% { translate: -1150px -48px; rotate: 4deg; } 52%, 100% { translate: -1440px -60px; rotate: 0deg; }
+}
+@keyframes fi-sky-dive {
+  0% { translate: 0 0; rotate: 2deg; } 14% { translate: -420px -30px; rotate: -8deg; } 26% { translate: -760px 24px; rotate: -12deg; }
+  36% { translate: -1040px 60px; rotate: 6deg; } 48%, 100% { translate: -1440px 0; rotate: 10deg; }
+}
+@keyframes fi-sky-home { 0% { translate: 0 0; } 30% { translate: -560px -30px; } 50% { translate: -950px -8px; } 74%, 100% { translate: -1440px -26px; } }
+.fi-sky-soar { animation: fi-sky-soar 26s linear infinite; }
+@keyframes fi-sky-soar { to { rotate: 360deg; } }
+/* O que cai: a queda leva, o balanço desvia e a folha gira ou vira por dentro; os lençóis descem um período inteiro. */
+.fi-air-fall { animation: fi-air-fall linear infinite; }
+@keyframes fi-air-fall { to { translate: var(--dx) 780px; } }
+.fi-air-swing { animation: fi-air-swing ease-in-out infinite alternate; }
+@keyframes fi-air-swing { from { translate: calc(var(--sw) * -1) 0; } to { translate: var(--sw) 0; } }
+.fi-air-sheet { animation: fi-air-sheet linear infinite; }
+@keyframes fi-air-sheet { to { translate: var(--dx) 720px; } }
+.fi-air-reel { animation: fi-air-reel linear infinite; }
+@keyframes fi-air-reel { 0% { rotate: 0deg; scale: 1 1; } 25% { rotate: 80deg; scale: 0.4 1; } 50% { rotate: 170deg; scale: 1 0.8; } 75% { rotate: 280deg; scale: 0.6 1; } 100% { rotate: 360deg; scale: 1 1; } }
+.fi-air-flip { animation: fi-air-flip linear infinite; }
+@keyframes fi-air-flip { 0% { rotate: 0deg; scale: 1 1; } 25% { rotate: 50deg; scale: 0.04 1; } 50% { rotate: 80deg; scale: -1 1; } 75% { rotate: 30deg; scale: -0.04 1; } 100% { rotate: 0deg; scale: 1 1; } }
+.fi-air-front { animation: fi-air-front step-end infinite; }
+@keyframes fi-air-front { 0% { opacity: 1; } 25% { opacity: 0; } 75%, 100% { opacity: 1; } }
+.fi-air-gust { animation: fi-air-gust linear infinite; }
+@keyframes fi-air-gust { 0% { translate: 0 0; } 7% { translate: 420px -46px; } 13% { translate: 900px 24px; } 19%, 100% { translate: 1640px -70px; } }
+.fi-air-whirl { opacity: 0; animation: fi-air-whirl 27s ease-in-out infinite; }
+@keyframes fi-air-whirl { 0%, 30% { opacity: 0; translate: 0 0; scale: 0.4; } 38% { opacity: 1; scale: 1; } 58% { opacity: 1; translate: 120px -60px; scale: 1.15; } 66%, 100% { opacity: 0; translate: 170px -90px; scale: 1.7; } }
+.fi-air-spin { animation: fi-air-spin 2.8s linear infinite; }
+@keyframes fi-air-spin { to { rotate: 360deg; } }
+.fi-air-veil { animation: fi-air-veil ease-in-out infinite alternate; }
+@keyframes fi-air-veil { from { opacity: 0.35; translate: -34px 0; } to { opacity: 1; translate: 38px 8px; } }
+.fi-air-powder { opacity: 0; animation: fi-air-powder 21s ease-in infinite; }
+@keyframes fi-air-powder { 0%, 40% { opacity: 0; translate: 0 0; scale: 0.4; } 41% { opacity: 0.95; } 47%, 100% { opacity: 0; translate: 5px 150px; scale: 1.5 1.9; } }
+.fi-air-breathe { animation: fi-air-breathe ease-in-out infinite alternate; }
+@keyframes fi-air-breathe { to { opacity: 0.3; } }
+.fi-air-dust { animation: fi-air-dust ease-in-out infinite alternate; }
+@keyframes fi-air-dust { from { opacity: 0.12; translate: 0 0; } to { opacity: 0.85; translate: 18px -30px; } }
+/* Insetos: a borboleta vai aos solavancos; a libélula para no ar, dispara e para de novo. */
+.fi-air-wander { animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+@keyframes fi-air-flutter {
+  0%, 100% { translate: 0 0; } 9% { translate: -18px -26px; } 17% { translate: -44px -12px; } 27% { translate: -60px -40px; } 38% { translate: -34px -66px; }
+  49% { translate: 6px -52px; } 58% { translate: 34px -80px; } 69% { translate: 52px -44px; } 80% { translate: 30px -16px; } 90% { translate: 18px -24px; }
+}
+@keyframes fi-air-hover {
+  0%, 14% { translate: 0 0; rotate: -3deg; } 18%, 34% { translate: -96px -34px; rotate: 2deg; } 37%, 56% { translate: -150px 8px; rotate: -5deg; }
+  61%, 78% { translate: -40px -58px; rotate: 3deg; } 83%, 100% { translate: 0 0; rotate: -3deg; }
+}
+.fi-air-wing { animation: fi-air-wing ease-in-out infinite alternate; }
+@keyframes fi-air-wing { from { scale: 1 1; } to { scale: 0.16 1; } }
+.fi-air-buzz { animation: fi-air-buzz linear infinite alternate; }
+@keyframes fi-air-buzz { from { rotate: -7deg; } to { rotate: 9deg; } }
+/* Noite: nuvem fina na lua, estrela cadente, bruma e vaga-lumes. */
+.fi-night-cloud { animation: fi-night-cloud 60s ease-in-out infinite alternate; }
+@keyframes fi-night-cloud { from { translate: -36px 0; } to { translate: 44px 0; } }
+.fi-night-meteor { opacity: 0; animation: fi-night-meteor 9s linear -3s infinite; }
+@keyframes fi-night-meteor { 0%, 60% { opacity: 0; translate: 0 0; } 61% { opacity: 1; } 66%, 100% { opacity: 0; translate: 190px 0; } }
+.fi-night-mist { animation: fi-night-mist ease-in-out infinite alternate; }
+@keyframes fi-night-mist { from { opacity: 0.6; translate: 0 0; } to { opacity: 1; translate: var(--dx) 0; } }
+.fi-night-roam { animation: fi-night-roam ease-in-out infinite alternate; }
+@keyframes fi-night-roam { 0% { translate: 0 0; } 40% { translate: var(--dx) calc(var(--dy) * 0.3); } 100% { translate: calc(var(--dx) * 0.4) var(--dy); } }
+.fi-night-pulse { animation: fi-night-pulse 3.6s ease-in-out infinite; }
+@keyframes fi-night-pulse { 0%, 55%, 100% { opacity: 0.06; } 25%, 32% { opacity: 1; } }
+.fi-night-flake { opacity: 0; animation: fi-night-flake linear infinite; }
+@keyframes fi-night-flake { 0% { opacity: 0; translate: 0 0; } 30%, 65% { opacity: 0.95; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.fi-sky-mist { animation: fi-sky-mist ease-in-out infinite alternate; }
+@keyframes fi-sky-mist { from { opacity: 0.5; translate: 0 0; } to { opacity: 1; translate: var(--dx) 0; } }
+/* Fushimi, primeiro plano. */
+@media (prefers-reduced-motion: reduce) {
+  .fushimi * { animation: none !important; }
+}

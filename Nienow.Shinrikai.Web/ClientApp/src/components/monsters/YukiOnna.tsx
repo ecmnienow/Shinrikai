@@ -82,7 +82,7 @@ const backSpine = (i: number, amp: number): Pt[] => [
   [462 + 12 * amp * wave(i, 1, 0.6), 248 + 6 * amp * wave(i, 1, 0.85)],
 ]
 const backHair = (i: number, amp: number) => lock(backSpine(i, amp), 21, 30, 9, 7)
-// Derrotada, a cabeça gira -88° (tronco -80° no index.css, cabeça -8° em HEAD_TILT); LYING é o ângulo final de cada
+// Derrotada, a cabeça gira -88° (tronco -80° no YukiOnna.css, cabeça -8° em HEAD_TILT); LYING é o ângulo final de cada
 // ponto da espinha visto da raiz, já no cenário: deitado no chão, à direita da cabeça.
 const FALL_TURN = 88
 const LYING = [0, 5, 4, 3]
@@ -369,7 +369,7 @@ function useTurnOn(on: boolean, ms: number) {
  * água de degelo, escorrendo, pingando e empoçando no chão; o kanzashi e um retalho da manga caem (≤50%), o caco do
  * rosto se solta mostrando o vazio gelado, os olhos se fecham, a cabeça e o braço caem (≤25%); as agulhas de gelo do
  * chão tombam uma a uma. Derrotada, a saia se esparrama e ela deita de bruços, derretendo numa poça que se espalha, com
- * o vapor subindo. Cabelo, barra e patas do vento são SMIL; o resto fica no index.css. O único desfoque é o da sombra.
+ * o vapor subindo. Cabelo, barra e patas do vento são SMIL; o resto fica no YukiOnna.css. O único desfoque é o da sombra.
  */
 export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
   const scope = useScope()

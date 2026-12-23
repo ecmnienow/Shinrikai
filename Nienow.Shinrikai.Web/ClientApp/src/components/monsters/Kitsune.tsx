@@ -55,7 +55,7 @@ const HEAD_FIT = 'translate(350 109) scale(1.14) translate(-350 -104)'
 // Corpo realista, de 6,5 cabeças (o SD tem umas 4,5): para onde vai a altura de cada marco do corpo SD (queixo, clavícula,
 // mamilo, cintura, quadril, gancho, joelho, tornozelo e sola) e a largura, em relação ao centro (x 362), em cada altura.
 // A cabeça encolhe para 0,723 da SD presa ao queixo (HEAD_FIT_REAL); o busto sobe inteiro, sem mudar nada nele (.bust no
-// index.css), para o mamilo ficar a uma cabeça abaixo do queixo.
+// Kitsune.css), para o mamilo ficar a uma cabeça abaixo do queixo.
 const HEAD_FIT_REAL = 'translate(350 88.15) scale(.824) translate(-350 -104)'
 // Em cabeças a partir do alto (y 52, cabeça de 38,4): mamilo em 2, umbigo (y 184) em 2,9, gancho em 3,35, quase na metade
 // da altura, e joelho em 4,8; o tronco não passa da coxa.
@@ -434,7 +434,7 @@ const LAPELS = 'M346 118C350 130 353 142 354 154C355 170 357 186 358 196M362 117
 const MODEST_OPEN = 'M346 118C349 123 352.6 128 356 132C359 127 361 122 362 117Z'
 
 
-// Rajada da isca (index.css, ciclo de 24 s): golas que levantam mostrando o forro, a mão de lá que sobe e segura as duas
+// Rajada da isca (Kitsune.css, ciclo de 24 s): golas que levantam mostrando o forro, a mão de lá que sobe e segura as duas
 // golas no peito (antebraço na manga, de onde a manga pende), riscos de vento e folhas de bordo arrastadas.
 // Decote aberto pela rajada: as golas se afastam e mostram mais da encosta de dentro de cada seio, sem chegar à frente
 // deles; é o excesso que a mão fecha. Cada gola se afasta por igual de cima a baixo.
@@ -1070,7 +1070,7 @@ const HIDE_MS = 1400
  * Kitsune da batalha, alternativa ao dragão com o mesmo contrato. Raposa branca naturalista, montada com as partes de
  * kitsune/: o pelo são lâminas geradas uma vez (ruído fixo), claras ou escuras conforme o músculo de baixo. A cada faixa de
  * vida ela perde caudas (9, 7, 5, 3, 1) e kitsunebi; entre as faixas, cada ponto perdido abre um ferimento e uma trinca na
- * joia (Jewel), de onde a alma sai na derrota. As animações ficam no index.css, menos a forma das chamas e do cabelo (SMIL).
+ * joia (Jewel), de onde a alma sai na derrota. As animações ficam no Kitsune.css, menos a forma das chamas e do cabelo (SMIL).
  * É a nogitsune da estrada de Inari (InariRoad): acima de LURE da vida ela é a isca, a moça da lanterna (Nogitsune); ao sair
  * dela a moça se assusta, brotam orelhas e caudas, a máscara cai na estrada e a raposa surge da fumaça.
  */

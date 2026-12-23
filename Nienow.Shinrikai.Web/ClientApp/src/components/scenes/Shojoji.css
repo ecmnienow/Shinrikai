@@ -1,0 +1,22 @@
+/* Cenário do bake-danuki (Shojoji.tsx): estrelas, bambu e susuki ao vento, a lâmpada que tremula, a orquestra dos
+   tanuki batendo a pança (saltam no ataque e fogem a cada faixa), a palheta do monge e as notas do shamisen, as nuvens
+   cobrindo a lua e, no fim, o incenso no tanuki-zuka. */
+.shojo-star { animation: seiryoden-twinkle 3s ease-in-out calc(var(--i) * -0.7s) infinite alternate; }
+.shojo-bamboo, .shojo-plume { transform-box: view-box; animation: shojo-sway 5s ease-in-out calc(var(--i) * -1.3s) infinite alternate; }
+.shojo-glow { animation: seiryoden-glow 1.8s ease-in-out infinite alternate; }
+.shojo-hagi { transform-box: view-box; animation: shojo-sway 7s ease-in-out infinite alternate; }
+.shojo-drummer { transform-box: fill-box; transform-origin: 50% 100%; animation: shojo-bob 0.9s ease-in-out calc(var(--i) * -0.23s) infinite; }
+.shojo-drum-arm { transform-box: view-box; transform-origin: -1px -22px; animation: shojo-drum 0.9s ease-in calc(var(--i) * -0.23s) infinite; }
+.shojo-attack .shojo-drummer { animation: shojo-jump 0.6s ease-out; }
+.shojo-bachi { transform-box: view-box; transform-origin: 562px 208px; animation: shojo-strum 0.45s ease-in-out infinite alternate; }
+.shojo-note { opacity: 0; animation: shojo-note 2.4s ease-out calc(var(--i) * 0.8s) infinite; }
+.shojo-cloud { animation: shojo-cloud 14s ease-in-out calc(var(--i) * -3s) infinite alternate; }
+.shojo-grave { animation: barrow-in 1.6s ease-out 3.2s backwards; }
+.shojo-smoke { animation: shojo-smoke 3s ease-in-out infinite alternate; }
+@keyframes shojo-sway { from { rotate: -1.2deg; } to { rotate: 1.4deg; } }
+@keyframes shojo-bob { 50% { translate: 0 -1.5px; } }
+@keyframes shojo-drum { 0%, 100% { rotate: 30deg; } 45% { rotate: 0deg; } }
+@keyframes shojo-jump { 40% { translate: 0 -12px; } }
+@keyframes shojo-strum { from { rotate: -6deg; } to { rotate: 10deg; } }
+@keyframes shojo-note { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 0.7; } 100% { opacity: 0; translate: -26px -18px; } }
+@keyframes shojo-smoke { from { translate: 0 0; } to { translate: 2px -2px; } }

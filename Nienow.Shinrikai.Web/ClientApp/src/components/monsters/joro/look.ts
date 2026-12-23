@@ -52,7 +52,7 @@ export const setae = (n: number, seed: number, root: (u: number) => Pt, deg: (u:
   }).join('')
 export const px = (n: number) => `${num(n)}px`
 
-// Feridas da aranha: o escuro da fenda, a espessura da casca e a hemolinfa, que na derrota já secou (index.css).
+// Feridas da aranha: o escuro da fenda, a espessura da casca e a hemolinfa, que na derrota já secou (Jorogumo.css).
 export const CRUST = '#070A12'
 export const WALL = '#8F7740'
 export const BLOOD = { deep: `var(--hemo-deep, ${HEMOLYMPH.deep})`, base: `var(--hemo, ${HEMOLYMPH.base})`, lit: `var(--hemo-lit, ${HEMOLYMPH.lit})` }

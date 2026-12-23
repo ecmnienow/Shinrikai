@@ -152,7 +152,7 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
   const loose = s >= LOOSE && !censored
   // Derrotada sem censura, o tronco se solta da aranha e as duas metades sangram; censurada, ela tomba inteira.
   const torn = s === 4 && !censored
-  // Ao sair da isca ela se revela uma vez (index.css): a saia de mulher cai em fumaça, as patas se desdobram do quadril,
+  // Ao sair da isca ela se revela uma vez (Jorogumo.css): a saia de mulher cai em fumaça, as patas se desdobram do quadril,
   // o abdome incha, a teia se tece e o corpo de aranha a ergue. Na faixa LOOSE o kimono se abre uma vez e fica aberto
   // (censurada, fica fechado).
   const reveal = useTurnOn(!lure, 3000)

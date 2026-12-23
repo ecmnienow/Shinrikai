@@ -17,7 +17,7 @@ const BLOOD = '#5E0F0B'
 // A cabeça compensa o tronco curvado (faixa de 50%) e deitado (25%), para continuar olhando à frente.
 const HEAD_TILT = [0, 0, 6, 55, 0]
 const CYCLE = [1.5, 1.6, 2.1, 2.6, 2.4]
-// Duração da pancada no index.css (oni-slam) e de quanto em quanto tempo ela vem sozinha por faixa (0 = nunca).
+// Duração da pancada no Oni.css (oni-slam) e de quanto em quanto tempo ela vem sozinha por faixa (0 = nunca).
 const SLAM_MS = 1300
 const SLAM_EVERY = [6, 8, 11, 0, 0]
 // A noite do Ōeyama é fria: o bafo sai a cada respiração, mais curta conforme ele cansa (0 = morto, sem bafo).
@@ -763,7 +763,7 @@ function Club({ s }: { s: number }) {
 // cima, de leve, com a sola no chão e a perna de lá estendida, de dedos para cima. Giros como os da caminhada: coxa no quadril,
 // canela no joelho e pé no tornozelo.
 const DEAD_LEGS = new Map([[NEAR_HIP, { th: 22, sh: -66, ft: -30 }], [FAR_HIP, { th: -8, sh: 4, ft: 0 }]])
-// Origem só na derrota (index.css, .oni.dead): fora dela o giro das juntas é SMIL, com o centro no próprio rotate, e
+// Origem só na derrota (Oni.css, .oni.dead): fora dela o giro das juntas é SMIL, com o centro no próprio rotate, e
 // uma transform-origin deslocaria esse giro.
 const joint = (p: Pt, vars: Record<string, string> = {}) => ({ '--at': `${p[0]}px ${p[1]}px`, ...vars }) as CSSProperties
 
@@ -799,7 +799,7 @@ function Leg({ hip, fill, moves, dur, s }: { hip: Pt; fill: string; moves: Retur
   )
 }
 
-// Ponto onde a ponta do kanabō bate no chão na pancada (pose do impacto no index.css).
+// Ponto onde a ponta do kanabō bate no chão na pancada (pose do impacto no Oni.css).
 const IMPACT: Pt = [2, GROUND]
 const CRACKS = ['l-9 3l-7 -1l-8 4', 'l6 4l9 0l5 4', 'l-2 5l-6 4', 'l14 -1l8 2'].map((c) => `M${pt(IMPACT)}${c}`).join('')
 const ROCKS = [[-26, -30], [-12, -42], [6, -46], [20, -34], [34, -20], [-38, -14]].map(([dx, dy], i) => ({ dx, dy, d: `M${IMPACT[0] + i - 3} ${GROUND - 2}l2.5 -2.2l2.6 0.8l0.6 2.4l-2.2 1.6l-2.8 -0.6Z` }))

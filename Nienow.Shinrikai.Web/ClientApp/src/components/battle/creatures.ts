@@ -1,38 +1,42 @@
 import type { ComponentType } from 'react'
 import type { CreatureSetting } from '../../api/types'
-import { Abaddon } from '../monsters/Abaddon'
-import { AncientDragon } from '../monsters/AncientDragon'
-import { BakeDanuki } from '../monsters/BakeDanuki'
-import { BiomechDragon } from '../monsters/BiomechDragon'
-import { BoneDragon } from '../monsters/BoneDragon'
-import { ColourDragon } from '../monsters/ColourDragon'
-import { CosmicDragon } from '../monsters/CosmicDragon'
-import { CyberDragon } from '../monsters/CyberDragon'
-import { CyberDragonII } from '../monsters/CyberDragonII'
-import { CyberDragonIII } from '../monsters/CyberDragonIII'
-import { DemonicDragon } from '../monsters/DemonicDragon'
-import { Dracolich } from '../monsters/Dracolich'
+import { lazyArt } from '../lazyArt'
 import type { DragonEvent } from '../monsters/Dragon'
-import { Gashadokuro } from '../monsters/Gashadokuro'
-import { Hitotsume } from '../monsters/Hitotsume'
-import { HoneOnna } from '../monsters/HoneOnna'
-import { Jorogumo } from '../monsters/Jorogumo'
-import { Kasha } from '../monsters/Kasha'
-import { Kitsune } from '../monsters/Kitsune'
-import { Nekomata } from '../monsters/Nekomata'
-import { Ningyo } from '../monsters/Ningyo'
-import { Nue } from '../monsters/Nue'
-import { NureOnna } from '../monsters/NureOnna'
-import { Oni } from '../monsters/Oni'
-import { RedDragon } from '../monsters/RedDragon'
-import { Ryu } from '../monsters/Ryu'
-import { SteamDragon } from '../monsters/SteamDragon'
-import { TamamoNoMae } from '../monsters/TamamoNoMae'
-import { ThunderDragon } from '../monsters/ThunderDragon'
-import { Ubume } from '../monsters/Ubume'
-import { WindDragon } from '../monsters/WindDragon'
-import { YukiOnna } from '../monsters/YukiOnna'
-import { Zirnitra } from '../monsters/Zirnitra'
+// A base vem antes das folhas das criaturas, que mudam o que ela define com seletores do mesmo peso.
+import '../monsters/Dragon.css'
+
+const Abaddon = lazyArt(() => Promise.all([import('../monsters/Abaddon').then((m) => m.Abaddon), import('../monsters/Abaddon.css'), import('../scenes/Cocytus.css'), import('../scenes/Purgatorio.css')]))
+const AncientDragon = lazyArt(() => Promise.all([import('../monsters/AncientDragon').then((m) => m.AncientDragon), import('../monsters/AncientDragon.css'), import('../scenes/SkyRuins.css')]))
+const BakeDanuki = lazyArt(() => Promise.all([import('../monsters/BakeDanuki').then((m) => m.BakeDanuki), import('../monsters/BakeDanuki.css'), import('../scenes/Shojoji.css')]))
+const BiomechDragon = lazyArt(() => Promise.all([import('../monsters/BiomechDragon').then((m) => m.BiomechDragon), import('../monsters/BiomechDragon.css'), import('../scenes/BiomechNave.css')]))
+const BoneDragon = lazyArt(() => Promise.all([import('../monsters/BoneDragon').then((m) => m.BoneDragon), import('../monsters/BoneDragon.css'), import('../scenes/Graveyard.css')]))
+const ColourDragon = lazyArt(() => Promise.all([import('../monsters/ColourDragon').then((m) => m.ColourDragon), import('../monsters/ColourDragon.css'), import('../scenes/Gardner.css')]))
+const CosmicDragon = lazyArt(() => Promise.all([import('../monsters/CosmicDragon').then((m) => m.CosmicDragon), import('../monsters/CosmicDragon.css'), import('../scenes/Rlyeh.css')]))
+const CyberDragon = lazyArt(() => Promise.all([import('../monsters/CyberDragon').then((m) => m.CyberDragon), import('../monsters/CyberDragon.css'), import('../monsters/BoneDragon.css')]))
+const CyberDragonII = lazyArt(() => Promise.all([import('../monsters/CyberDragonII').then((m) => m.CyberDragonII), import('../monsters/CyberDragonII.css'), import('../scenes/Hangar.css')]))
+const CyberDragonIII = lazyArt(() => Promise.all([import('../monsters/CyberDragonIII').then((m) => m.CyberDragonIII), import('../monsters/CyberDragonIII.css'), import('../monsters/CyberDragon.css'), import('../monsters/BoneDragon.css')]))
+const DemonicDragon = lazyArt(() => Promise.all([import('../monsters/DemonicDragon').then((m) => m.DemonicDragon), import('../monsters/DemonicDragon.css')]))
+const Dracolich = lazyArt(() => Promise.all([import('../monsters/Dracolich').then((m) => m.Dracolich), import('../monsters/Dracolich.css'), import('../scenes/Nastrond.css')]))
+const Gashadokuro = lazyArt(() => Promise.all([import('../monsters/Gashadokuro').then((m) => m.Gashadokuro), import('../monsters/Gashadokuro.css'), import('../scenes/SomaPalace.css')]))
+const Hitotsume = lazyArt(() => Promise.all([import('../monsters/Hitotsume').then((m) => m.Hitotsume), import('../monsters/Hitotsume.css'), import('../scenes/Colony.css')]))
+const HoneOnna = lazyArt(() => Promise.all([import('../monsters/HoneOnna').then((m) => m.HoneOnna), import('../monsters/HoneOnna.css'), import('../scenes/Nezu.css')]))
+const Jorogumo = lazyArt(() => Promise.all([import('../monsters/Jorogumo').then((m) => m.Jorogumo), import('../monsters/Jorogumo.css'), import('../scenes/JorenFalls.css')]))
+const Kasha = lazyArt(() => Promise.all([import('../monsters/Kasha').then((m) => m.Kasha), import('../monsters/Kasha.css'), import('../scenes/Nobeokuri.css')]))
+const Kitsune = lazyArt(() => Promise.all([import('../monsters/Kitsune').then((m) => m.Kitsune), import('../monsters/Kitsune.css'), import('../scenes/InariRoad.css')]))
+const Nekomata = lazyArt(() => Promise.all([import('../monsters/Nekomata').then((m) => m.Nekomata), import('../monsters/Nekomata.css'), import('../scenes/Odoriba.css')]))
+const Ningyo = lazyArt(() => Promise.all([import('../monsters/Ningyo').then((m) => m.Ningyo), import('../monsters/Ningyo.css'), import('../scenes/Wakasa.css')]))
+const Nue = lazyArt(() => Promise.all([import('../monsters/Nue').then((m) => m.Nue), import('../monsters/Nue.css'), import('../scenes/Seiryoden.css')]))
+const NureOnna = lazyArt(() => Promise.all([import('../monsters/NureOnna').then((m) => m.NureOnna), import('../monsters/NureOnna.css'), import('../scenes/IwamiShore.css')]))
+const Oni = lazyArt(() => Promise.all([import('../monsters/Oni').then((m) => m.Oni), import('../monsters/Oni.css'), import('../scenes/Oeyama.css')]))
+const RedDragon = lazyArt(() => Promise.all([import('../monsters/RedDragon').then((m) => m.RedDragon), import('../monsters/RedDragon.css'), import('../scenes/Barrow.css'), import('../scenes/Geatland.css')]))
+const Ryu = lazyArt(() => Promise.all([import('../monsters/Ryu').then((m) => m.Ryu), import('../monsters/Ryu.css'), import('../scenes/Itsukushima.css')]))
+const SteamDragon = lazyArt(() => Promise.all([import('../monsters/SteamDragon').then((m) => m.SteamDragon), import('../monsters/SteamDragon.css'), import('../scenes/Ginza.css'), import('../monsters/BoneDragon.css')]))
+const TamamoNoMae = lazyArt(() => Promise.all([import('../monsters/TamamoNoMae').then((m) => m.TamamoNoMae), import('../monsters/TamamoNoMae.css'), import('../scenes/ImperialGarden.css')]))
+const ThunderDragon = lazyArt(() => Promise.all([import('../monsters/ThunderDragon').then((m) => m.ThunderDragon), import('../monsters/ThunderDragon.css'), import('../scenes/Asuka.css'), import('../monsters/Ryu.css'), import('../scenes/Itsukushima.css')]))
+const Ubume = lazyArt(() => Promise.all([import('../monsters/Ubume').then((m) => m.Ubume), import('../monsters/Ubume.css')]))
+const WindDragon = lazyArt(() => Promise.all([import('../monsters/WindDragon').then((m) => m.WindDragon), import('../monsters/WindDragon.css'), import('../scenes/Teotihuacan.css')]))
+const YukiOnna = lazyArt(() => Promise.all([import('../monsters/YukiOnna').then((m) => m.YukiOnna), import('../monsters/YukiOnna.css'), import('../scenes/SnowPass.css')]))
+const Zirnitra = lazyArt(() => Promise.all([import('../monsters/Zirnitra').then((m) => m.Zirnitra), import('../monsters/Zirnitra.css'), import('../scenes/Rethra.css')]))
 
 /**
  * Classificação de cada criatura, obrigatória em toda criatura nova. free: nada a censurar. scenes: livre, mas o desenho

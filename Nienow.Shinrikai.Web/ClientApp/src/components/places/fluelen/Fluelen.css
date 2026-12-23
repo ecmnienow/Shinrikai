@@ -1,0 +1,114 @@
+/*
+ * Flüelen: o céu embaixo e, por cima, a terra (montanhas, lago, vila e linha), a vida do lago, o vapor, o bosque do
+ * cais, o trem, a frente e o clima, cada um no seu plano do compositor. O vapor e o trem nunca são congelados na troca
+ * de estação; o trem anda por Web Animations (fluelen/Train.tsx), o resto só por translate, rotate, scale e opacity.
+ */
+.fluelen { position: relative; isolation: isolate; }
+.fluelen svg { display: block; width: 100%; height: auto; will-change: transform; }
+.fluelen-layer { position: absolute; inset: 0; pointer-events: none; }
+.fluelen-moving *, .fluelen-weather * { transition: fill 4s ease, stroke 4s ease, opacity 4s ease, stop-color 4s ease, stop-opacity 4s ease; }
+/* Céu (fluelen/Sky.tsx): nuvens que derivam, lentes do föhn que respiram, o cúmulo que incha e as aves. */
+.fl-sky-drift { animation: fl-sky-drift var(--dur) ease-in-out infinite alternate; }
+@keyframes fl-sky-drift { to { translate: var(--drift) 0; } }
+.fl-sky-breathe { animation: fl-sky-breathe var(--dur, 10s) ease-in-out infinite alternate; }
+@keyframes fl-sky-breathe { from { opacity: var(--low, 0.4); } to { opacity: 1; } }
+/* Voo em círculo: x e y em vaivém senoidal, defasados de um quarto; o corpo gira junto e as asas inclinam. */
+.fl-sky-orbit-x { animation: fl-sky-orbit-x 10s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+.fl-sky-orbit-y { animation: fl-sky-orbit-y 10s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+@keyframes fl-sky-orbit-x { from { translate: calc(var(--r) * -1) 0; } to { translate: var(--r) 0; } }
+@keyframes fl-sky-orbit-y { from { translate: 0 calc(var(--r) * -1); } to { translate: 0 var(--r); } }
+.fl-sky-turn { animation: fl-sky-turn 20s linear infinite reverse; }
+@keyframes fl-sky-turn { to { rotate: 360deg; } }
+.fl-sky-bank { transform-box: fill-box; transform-origin: center; animation: fl-sky-bank 6s ease-in-out infinite alternate; }
+@keyframes fl-sky-bank { to { scale: 1 0.8; } }
+.fl-sky-cross { animation: fl-sky-cross 6s linear infinite; }
+@keyframes fl-sky-cross { from { translate: var(--from); } to { translate: var(--to); } }
+.fl-sky-flap { transform-box: fill-box; transform-origin: center; animation: fl-sky-flap 0.3s ease-in-out infinite alternate; }
+@keyframes fl-sky-flap { to { scale: 1 var(--flap, 0.3); } }
+/* Lago (fluelen/Lake.tsx): o brilho que pisca, os veleiros que derivam e jogam, os cisnes e as gaivotas. */
+.fl-lake-glint { animation: fl-lake-glint 3s ease-in-out infinite alternate; }
+@keyframes fl-lake-glint { from { opacity: 0.05; } }
+.fl-lake-drift { animation: fl-lake-drift 60s ease-in-out infinite alternate; }
+@keyframes fl-lake-drift { to { translate: var(--dx) 0; } }
+.fl-lake-sail { animation: fl-lake-bob 3.2s ease-in-out infinite alternate; }
+.fl-lake-heel { transform-origin: 0 0; animation: fl-lake-heel 5s ease-in-out infinite alternate; }
+@keyframes fl-lake-heel { from { rotate: 3deg; } to { rotate: 9deg; } }
+.fl-lake-paddle, .fl-lake-bob { animation: fl-lake-bob 2.6s ease-in-out infinite alternate; }
+@keyframes fl-lake-bob { to { translate: 0 0.8px; } }
+.fl-lake-cross { animation: fl-lake-cross 24s linear infinite; }
+@keyframes fl-lake-cross { from { translate: var(--from); } to { translate: var(--to); } }
+/* Vapor (fluelen/Ship.tsx): o percurso é Web Animations; aqui a fumaça que fica para trás (--dx, --dy), a espuma e a bandeira. */
+.fl-ship-smoke { transform-box: fill-box; transform-origin: center; animation: fl-ship-smoke 6.3s ease-out infinite; }
+@keyframes fl-ship-smoke { from { translate: 0 0; scale: 0.5; opacity: 0.8; } to { translate: var(--dx) var(--dy); scale: 3.6; opacity: 0; } }
+.fl-ship-churn { transform-box: fill-box; transform-origin: center; animation: fl-ship-churn 0.5s ease-in-out infinite alternate; }
+@keyframes fl-ship-churn { from { scale: 0.94 0.88; opacity: 0.7; } to { scale: 1.04 1.06; opacity: 1; } }
+.fl-ship-flag { animation: fl-ship-flag 0.7s ease-in-out infinite alternate; }
+@keyframes fl-ship-flag { from { transform: skewY(-5deg); } to { transform: scale(0.86, 1) skewY(5deg); } }
+/* Frente (fluelen/Front.tsx): cada copa balança em volta da base. */
+.fl-front-sway { animation: fl-front-sway 6s ease-in-out infinite alternate; }
+@keyframes fl-front-sway { from { rotate: calc(var(--deg) * -1); } to { rotate: var(--deg); } }
+/* Clima (fluelen/Weather.tsx): a estação que entra aparece por opacidade ao montar. */
+.fl-wx-in { animation: fl-wx-in 4s ease backwards; }
+@keyframes fl-wx-in { from { opacity: 0; } }
+.fl-wx-sheet { animation: fl-wx-sheet linear infinite; }
+@keyframes fl-wx-sheet { from { translate: 0 0; } to { translate: var(--dx) 720px; } }
+.fl-wx-sway { animation: fl-wx-sway ease-in-out infinite alternate; }
+@keyframes fl-wx-sway { from { translate: calc(var(--sway) * -1) 0; } to { translate: var(--sway) 0; } }
+.fl-wx-fall { animation: fl-wx-fall linear infinite; }
+@keyframes fl-wx-fall { from { translate: var(--from); } to { translate: var(--to); } }
+.fl-wx-tumble { animation-name: fl-wx-spin, fl-wx-flip; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite; animation-direction: normal, alternate; }
+@keyframes fl-wx-spin { to { rotate: 360deg; } }
+@keyframes fl-wx-flip { to { scale: 1 0.25; } }
+.fl-wx-drift { animation: fl-wx-drift ease-in-out infinite alternate; }
+@keyframes fl-wx-drift { to { translate: var(--dx) 0; } }
+/* Rajada do föhn: as folhas pequenas só aparecem num terço do tempo. */
+.fl-wx-gust { animation: fl-wx-gust 11s ease-in-out infinite; }
+@keyframes fl-wx-gust { 0%, 55%, 100% { opacity: 0; } 65%, 85% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .fluelen-layer *, .fluelen svg * { animation: none !important; }
+  .fl-sky-cross, .fl-lake-cross, .fl-wx-fall, .fl-wx-gust { visibility: hidden; }
+}
+/* Vapor: flocos de espuma que saem das rodas e ficam para trás, no rumo da esteira (--dx, --dy). */
+.fl-ship-wake { transform-box: fill-box; transform-origin: center; animation: fl-ship-wake 4.2s linear infinite; }
+@keyframes fl-ship-wake { from { translate: 0 0; scale: 0.6; opacity: 0.9; } to { translate: var(--dx) var(--dy); scale: 1.9; opacity: 0; } }
+/* Anéis de onda em volta das aves pousadas no lago. */
+.fl-lake-ring { transform-box: fill-box; transform-origin: center; animation: fl-lake-ring 3.2s ease-out infinite; }
+@keyframes fl-lake-ring { from { scale: 0.3; opacity: 0.7; } to { scale: 1.6; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .fl-ship-wake, .fl-lake-ring { visibility: hidden; }
+}
+/* Roda do vapor: as pás passam pela boca da caixa rumo à popa, um passo de pá por volta (--dx, --dy). */
+.fl-ship-wheel { animation: fl-ship-wheel 0.55s linear infinite; }
+@keyframes fl-ship-wheel { to { translate: var(--dx) var(--dy); } }
+/* Noite (fluelen/Night.tsx): carros na estrada crescendo ao chegar, televisões tremendo, vaga-lumes piscando, pisca do avião. */
+.fl-night-drive { opacity: 0; animation: fl-night-drive 10s linear infinite; }
+@keyframes fl-night-drive {
+  0% { translate: var(--from); scale: var(--k0); opacity: 0; }
+  6%, 90% { opacity: 1; }
+  100% { translate: var(--to); scale: var(--k1); opacity: 0; }
+}
+.fl-night-tv { animation: fl-night-tv 1.4s steps(4) infinite alternate; }
+@keyframes fl-night-tv { 0% { opacity: 0.9; } 30% { opacity: 0.5; } 60% { opacity: 0.8; } 100% { opacity: 0.6; } }
+.fl-night-firefly { opacity: 0; animation: fl-night-firefly 3s ease-in-out infinite; }
+@keyframes fl-night-firefly { 40%, 60% { opacity: 0; } 50% { opacity: 1; } }
+.fl-night-strobe { animation: fl-night-strobe 1.2s steps(1) infinite; }
+@keyframes fl-night-strobe { 15% { opacity: 0; } }
+/* Céu (fluelen/Sky.tsx): o corvo que vira de costas no ar de tempos em tempos. */
+.fl-sky-roll { transform-box: fill-box; transform-origin: center; animation: fl-sky-roll 9s ease-in-out infinite; }
+@keyframes fl-sky-roll { 0%, 80%, 94%, 100% { scale: 1 1; } 87% { scale: 1 -1; } }
+@media (prefers-reduced-motion: reduce) {
+  .fl-night-drive, .fl-night-firefly { visibility: hidden; animation: none; }
+  .fl-night-tv, .fl-night-strobe, .fl-sky-roll { animation: none; }
+}
+/* Trem: balanço leve da caixa; o atraso vem por veículo (--bob), então os trechos de um carro sobem juntos. */
+.fl-train-bob { animation: fl-train-bob 0.8s ease-in-out infinite alternate; animation-delay: var(--bob, 0s); }
+@keyframes fl-train-bob { to { transform: translateY(-0.22px); } }
+@media (prefers-reduced-motion: reduce) { .fl-train-bob { animation: none; } }
+/* Trem: faísca do pantógrafo na chuva e na neve e o giro das rodas (--spin inverte no trem que se afasta). */
+.fl-train-spark { opacity: 0; animation: fl-train-spark 2.6s steps(1) infinite; }
+@keyframes fl-train-spark { 0% { opacity: 0 } 6% { opacity: 1 } 8% { opacity: 0 } 52% { opacity: 1 } 53% { opacity: 0 } }
+.fl-train-wheel { animation: fl-train-wheel 0.5s linear infinite; animation-direction: var(--spin, normal); }
+/* Só as rodas perto giram: o trem liga --wheel por trecho conforme a distância. */
+.fl-train-wheel { animation-play-state: var(--wheel, paused); }
+@keyframes fl-train-wheel { to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) { .fl-train-spark, .fl-train-wheel { animation: none; } }

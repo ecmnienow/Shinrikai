@@ -61,7 +61,7 @@ const DROWNING: [number, number, number, number][] = [[352, -84, 1, 0], [388, -1
 // Pingos da boca (x, y) e o anel que cada um abre na água.
 const DRIPS: Pt[] = [[166, 287], [186, 291], [212, 293]]
 
-/** No rio em volta da boca; ao sair da isca, some com o morto (lich-larder, no index.css). */
+/** No rio em volta da boca; ao sair da isca, some com o morto (lich-larder, no Dracolich.css). */
 export function Banquet() {
   const def = useDef()
   if (useContext(Censored)) return null

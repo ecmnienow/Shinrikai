@@ -9,7 +9,7 @@ import { HEMOLYMPH, line, pick, px } from './look'
  * Ataques e golpes, que se revezam pelo id do evento. Ataques: a rede de seda que se abre no ar, a ninhada que salta da
  * manga cuspindo fogo (as aranhas de Toriyama Sekien) e o laço que corre pelo chão, como o que ela passou no pé do
  * lenhador. Golpes: o bordado que se solta em folhas e pétalas, a hemolinfa que esguicha do abdome para um lado, a teia
- * que arrebenta e chicoteia e o rosto de porcelana que solta cacos. Cada um toca uma vez (index.css) e termina invisível; quem os remonta é a key do evento.
+ * que arrebenta e chicoteia e o rosto de porcelana que solta cacos. Cada um toca uma vez (Jorogumo.css) e termina invisível; quem os remonta é a key do evento.
  */
 const HAND: Pt = [226, 144]
 

@@ -5,7 +5,7 @@ import { light, moonward } from './near'
 /*
  * Higanbana, o lírio-aranha do equinócio, que se planta em volta dos túmulos: haste nua, sem folha, e no alto uma roda de
  * flores de tépalas finas que se dobram para trás, com os estames compridos em arco. Três moitas; a cada faixa mais hastes
- * são pisoteadas e tombam em volta do pé (classe .joro-lily, no index.css), murchas, com as pétalas soltas no chão.
+ * são pisoteadas e tombam em volta do pé (classe .joro-lily, no Jorogumo.css), murchas, com as pétalas soltas no chão.
  */
 
 /** Tépala: lança estreita que sai reta, ondula e volta sobre si; o miolo mais aceso do lado da luz. */

@@ -1908,7 +1908,7 @@ const WELDS = ([['tail', [522, 222]], ['leg0', MORPH.leg0.at], ['leg1', MORPH.le
 // Onde as patas assentam ao chegar, levantando poeira.
 const STOMP: [Pt, number][] = [[[316, 306], arrival('leg0')], [[462, 306], arrival('leg1')]]
 /*
- * As partes do corpo que se desdobram (bio-unfold, no index.css), cada uma pelo seletor dela no corpo: a parte do
+ * As partes do corpo que se desdobram (bio-unfold, no BiomechDragon.css), cada uma pelo seletor dela no corpo: a parte do
  * relevo que chega nela, a junta em torno da qual gira (na tela; ROOT_X a leva para o desenho do corpo) e a pose
  * recolhida de onde parte, [escala x, escala y, giro]. As asas saem dobradas rente ao dorso (os dedos juntos, a escala x
  * do desenho delas); as patas da frente saem esticadas para a frente, como quem cai sobre elas, e as de trás para trás,
@@ -4311,7 +4311,7 @@ export function BiomechDragon(props: { hp: number; max: number; event: DragonEve
     <div ref={box} className={`bio-lair ${entry}${walled ? ' walled' : ''}`} style={STAGE}>
       <Dragon {...props} look={look} />
       {(lured || entry === 'wake') && <Wall hp={props.hp} max={props.max} entry={entry} phase={Math.min(n, LURE_STEPS - 1)} />}
-      {/* Por último, para não tirar do corpo o :first-child que o index.css usa. */}
+      {/* Por último, para não tirar do corpo o :first-child que o BiomechDragon.css usa. */}
       <style>{FLIGHT_CSS}</style>
     </div>
   )

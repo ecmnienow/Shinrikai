@@ -1,0 +1,291 @@
+/* Hone-onna (HoneOnna.tsx) e o jardim de Nezu (Nezu.tsx). Dentro do corpo articulado só rotate, translate, scale e
+   opacity: o resto treme no Firefox. */
+.hone-body, .hone-sway, .hone-lunge, .hone-head, .hone-near-arm, .hone-far-arm, .hone-pendulum, .hone-mend-orbit { transform-box: view-box; }
+.hone .hit .hone-body { animation: dragon-hit 0.35s; }
+.hone-sway { transform-origin: 378px 292px; animation: hone-sway calc(var(--cycle) * 2) ease-in-out infinite; }
+.hone-lunge { transform-origin: 378px 292px; }
+.hone-head { transition: rotate 0.5s; }
+.hone-far-arm { transform-origin: 360px 102px; }
+.hone-near-arm { transform-origin: 399px 103px; }
+.hone-pendulum { transform-origin: 451px 112px; animation: hone-swing calc(var(--cycle) * 1.6) ease-in-out infinite; }
+@keyframes hone-sway { 25% { rotate: calc(var(--amp) * -0.8deg); } 75% { rotate: calc(var(--amp) * 0.6deg); } }
+@keyframes hone-swing { 25% { rotate: calc(var(--amp) * 5deg); } 75% { rotate: calc(var(--amp) * -4deg); } }
+/* Ataques alternados: o abraço (ela se inclina e o braço de osso avança) ou a lanterna arremessada que solta a onda de
+   fogo-fátuo. */
+.hone .attack.embrace .hone-lunge { animation: hone-lunge 0.8s ease-out; }
+.hone .attack.embrace .hone-far-arm { animation: hone-grab 0.8s ease-out; }
+.hone .attack.flare .hone-near-arm { animation: hone-heave 0.9s ease-out; }
+.hone .attack.flare .hone-pendulum { animation: hone-fling 0.9s ease-out; }
+@keyframes hone-lunge { 35% { rotate: -6deg; translate: -10px 0; } }
+@keyframes hone-grab { 35% { rotate: 10deg; } }
+@keyframes hone-heave { 30% { rotate: -9deg; } }
+@keyframes hone-fling { 30% { rotate: -38deg; } 65% { rotate: 14deg; } }
+.hone-sutra text, .hone-kaion, .hone-wave, .hone-grasp { opacity: 0; }
+.hone .hit.sutra .hone-sutra text { animation: hone-sutra 0.8s ease-in backwards; }
+.hone .hit.kaion .hone-kaion { transform-box: fill-box; transform-origin: center; animation: hone-kaion 1s ease-out; }
+.hone .attack.flare .hone-wave { animation: hone-wave 1s ease-in 0.15s; }
+.hone .attack.embrace .hone-grasp { animation: hone-grasp 0.8s ease-out 0.2s; }
+.hone-wave-fire { transform-box: fill-box; transform-origin: 50% 100%; animation: hone-lick 0.4s ease-in-out infinite alternate; }
+@keyframes hone-sutra { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 1; } 85% { opacity: 1; translate: 250px 0; } 100% { opacity: 0; translate: 262px 0; scale: 1.4; } }
+@keyframes hone-kaion { 0% { opacity: 0; scale: 0.3; } 30% { opacity: 1; } 100% { opacity: 0; scale: 1.5; } }
+@keyframes hone-wave { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: -180px -10px; } }
+@keyframes hone-grasp { 0%, 100% { opacity: 0; } 30% { opacity: 1; } }
+@keyframes hone-lick { to { scale: 0.8 1.25; } }
+/* Isca de 18 s: o rubor quando a gola desce, a mordida no lábio enquanto puxa, a vergonha com a manga na boca, a cabeça que
+   se inclina e as piscadelas enquanto chama. */
+.hone-bite-face, .hone-shy-face, .hone-wink-face, .hone-flush { opacity: 0; }
+.hone-bite-face { animation: hone-bite 18s infinite; }
+.hone-shy-face { animation: hone-shy 18s infinite; }
+.hone-wink-face { animation: hone-wink 18s infinite; }
+.hone-flush { animation: hone-flush 18s ease-in-out infinite; }
+.hone.lure .hone-head { animation: hone-coy 18s ease-in-out infinite; }
+@keyframes hone-bite { 0%, 23%, 40%, 100% { opacity: 0; } 24.5%, 38.5% { opacity: 1; } }
+@keyframes hone-shy { 0%, 42%, 57%, 100% { opacity: 0; } 43.5%, 55.5% { opacity: 1; } }
+@keyframes hone-wink { 0%, 63%, 68%, 71.5%, 76.5%, 100% { opacity: 0; } 64%, 67%, 72.5%, 75.5% { opacity: 1; } }
+@keyframes hone-flush { 0%, 24% { opacity: 0; } 36%, 82% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes hone-coy { 0%, 40%, 60%, 100% { rotate: 0deg; } 46%, 54% { rotate: 5deg; } 64%, 76% { rotate: -3deg; } }
+/* A luz: a chama que tremula, o halo e a poça no chão que pulsam com ela. */
+.hone-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: hone-flicker 0.9s ease-in-out infinite alternate; }
+.hone-lantern-halo, .hone-pool { animation: hone-glow 2.2s ease-in-out infinite; }
+.hone-wisp-eye { animation: hone-glow 1.6s ease-in-out infinite; }
+@keyframes hone-flicker { 50% { scale: 0.92 1.08; } 100% { scale: 1.04 0.95; } }
+@keyframes hone-glow { 50% { opacity: 0.75; } }
+.hone-bira, .hone-obi-end { transform-box: fill-box; transform-origin: 50% 0; animation: hone-dangle calc(var(--cycle) * 1.2) ease-in-out infinite; }
+@keyframes hone-dangle { 25% { rotate: calc(var(--amp) * 6deg); } 75% { rotate: calc(var(--amp) * -5deg); } }
+.hone-streamer-cut { animation: hone-glow 1.4s ease-in-out calc(var(--k) * -0.2s) infinite; }
+/* Fora da isca: a podridão (o que escorre, as larvas, as moscas), as lascas que caem, as hitodama que flutuam. */
+.hone-ichor { opacity: 0; animation: yuki-drop 2.4s ease-in infinite; }
+.hone-maggot { transform-box: fill-box; transform-origin: center; animation: hone-wriggle 0.7s ease-in-out infinite alternate; }
+.hone-fly-wing { transform-box: fill-box; transform-origin: 50% 100%; animation: hone-buzz 0.06s linear infinite alternate; }
+.hone-flake { opacity: 0; animation: hone-flake 6s ease-in infinite; }
+.hone-hitodama { animation: hone-float 4.6s ease-in-out infinite; }
+.hone-mark { animation: joro-bleed 0.6s ease-out backwards; }
+@keyframes hone-wriggle { from { scale: 1 1; rotate: -8deg; } to { scale: 0.8 1.2; rotate: 8deg; } }
+@keyframes hone-buzz { to { scale: 1 0.3; } }
+@keyframes hone-flake { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 10% { opacity: 0.9; } 50% { translate: -8px calc(var(--fall) * 0.5); } 90% { opacity: 0.7; } 100% { opacity: 0; translate: 4px var(--fall); rotate: 300deg; } }
+@keyframes hone-float { 0%, 100% { translate: 0 0; } 33% { translate: -4px -6px; } 66% { translate: 3px -2px; } }
+/* Revelação: a pele da moça escorrega do crânio, o vento arranca as pétalas e o chão treme; ao se refazer as pétalas
+   voltam. */
+.hone.reveal .hone-body { animation: nure-quake 0.5s 0.3s; }
+.hone-peel { opacity: 0; animation: hone-peel 1.6s ease-in; }
+.hone-petals path { transform-box: fill-box; transform-origin: center; opacity: 0; animation: hone-petal 2s ease-out backwards; }
+.hone.hide .hone-petals path { animation-direction: reverse; }
+@keyframes hone-peel { 0%, 20% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 30px; scale: 1 1.2; } }
+@keyframes hone-petal { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 80% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--turn); } }
+/* Troca de faixa: a ofuda que gruda e queima (perdendo) ou as hitodama que giram em volta dela (curada). */
+.hone-ofuda { opacity: 0; animation: hone-ofuda 1.5s ease-out; }
+.hone-ofuda-burn { transform-box: fill-box; transform-origin: 50% 100%; scale: 1 0; animation: hone-burn 1.5s ease-in; }
+.hone.shift-worse .hone-body { animation: dragon-hit 0.4s 0.3s; }
+.hone-mend-orbit { transform-origin: 378px 170px; opacity: 0; animation: hone-orbit 1.5s ease-in-out; }
+@keyframes hone-ofuda { 0% { opacity: 0; scale: 1.6; } 15%, 70% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
+@keyframes hone-burn { 0%, 35% { scale: 1 0; } 100% { scale: 1 1; } }
+@keyframes hone-orbit { 0% { opacity: 0; rotate: 0deg; } 20%, 80% { opacity: 1; } 100% { opacity: 0; rotate: 360deg; } }
+/*
+ * Derrota. O corpo, ainda com a cara de 25% (.dying), estremece com o golpe e desaba para os pés até sumir; o que flutua
+ * em volta dela e a poça de luz da lanterna se apagam junto, o fogo-fátuo estoura e o pó sobe. Ao mesmo tempo cada peça
+ * cai no monte com o seu atraso (começando quando o corpo já cede), a fumaça da lanterna sobe e a alma vai embora. A
+ * regra do corpo vem depois das do golpe para ganhar delas.
+ */
+.hone.dying .hone-body { transform-origin: 372px 296px; animation: hone-crumble 2.4s ease-in forwards; }
+@keyframes hone-crumble {
+  0% { translate: 0 0; scale: 1; rotate: 0deg; opacity: 1; }
+  5% { translate: -3px 0; }
+  10% { translate: 2.4px 0; }
+  15% { translate: -1.4px 0; }
+  20% { translate: 0 0; scale: 1; rotate: 0deg; }
+  36% { translate: 0 2px; scale: 1 0.95; rotate: 1.5deg; opacity: 1; }
+  100% { translate: -14px 34px; scale: 1.04 0.45; rotate: -10deg; opacity: 0; }
+}
+.hone.dying .hone-wisps, .hone.dying .hone-ambient, .hone.dying .hone-pool, .hone.dying .hone-flutter { animation: hone-fade-out 1.4s ease-in 0.3s forwards; }
+@keyframes hone-fade-out { to { opacity: 0; } }
+.hone-death-flare { transform-box: fill-box; transform-origin: center; opacity: 0; animation: hone-death-flare 1.3s ease-out 0.15s; }
+@keyframes hone-death-flare { 0% { opacity: 1; scale: 0.3; } 25% { opacity: 1; scale: 1.2; } 100% { opacity: 0; scale: 1.8; } }
+.hone-death-spark { opacity: 0; animation: hone-death-spark 1.6s ease-out; }
+@keyframes hone-death-spark { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--to); } }
+.hone-death-dust { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; animation: hone-death-dust 1.8s ease-out; }
+@keyframes hone-death-dust { 0% { opacity: 0.7; scale: 0.3; translate: 0 0; } 100% { opacity: 0; scale: 1.8 2.4; translate: 0 -8px; } }
+.hone-piece { --from: 0 -70px; --turn: -25deg; animation: hone-fall-piece 0.9s cubic-bezier(0.5, 0, 0.8, 1) calc(0.6s + var(--i) * 0.12s) backwards; }
+/* Escondida enquanto espera a vez, para não ficar parada no ar atrás do corpo que ainda cai. */
+@keyframes hone-fall-piece { from { translate: var(--from); rotate: var(--turn); opacity: 0; } 12% { opacity: 1; } }
+.hone-smoke { stroke-dasharray: 6 4; animation: yuki-ooze 3s linear infinite; }
+.hone-soul { opacity: 0; animation: hone-soul 5s ease-in 2.6s; }
+@keyframes hone-soul { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 1; } 100% { opacity: 0; translate: 6px -180px; } }
+@media (prefers-reduced-motion: reduce) {
+  .hone *, .hone { animation: none !important; }
+}
+.hone-flake, .hone-sutra text, .hone-ofuda, .hone-piece { transform-box: fill-box; transform-origin: center; }
+.hone-peel { transform-box: fill-box; transform-origin: 50% 0; }
+/* Hone-onna: as moedas do Sanzu, as borlas do kaiken, a corrente do hakoseko, os farelos de terra, a minhoca, os fios de
+   cabelo que caem, o fio da alma e os detalhes dos golpes (braço de osso, clarão da lanterna, fumaça da carne). */
+.hone-mon-fall { animation: hone-mon-fall 6s ease-in infinite; }
+.hone-mon-spin { transform-box: fill-box; transform-origin: center; animation: hone-mon-spin 0.5s linear infinite; }
+.hone-tassel, .hone-chain { animation: hone-dangle 2.4s ease-in-out infinite; }
+.hone-crumb { opacity: 0; animation: hone-crumb 3.2s ease-in infinite; }
+.hone-worm { transform-box: fill-box; transform-origin: 0 100%; animation: hone-worm 1.6s ease-in-out infinite alternate; }
+.hone-hair-fall { opacity: 0; transform-box: fill-box; transform-origin: center; animation: hone-hair-fall 8s linear infinite; }
+.hone-thread { animation: hone-thread 1.2s linear infinite; }
+.hone-flare, .hone-scorch path { opacity: 0; }
+.hone .attack.flare .hone-flare { animation: hone-grasp 0.7s ease-out; }
+.hone-flare-ring { transform-box: fill-box; transform-origin: center; }
+.hone .attack.flare .hone-flare-ring { animation: hone-ring 0.7s ease-out; }
+.hone-grasp-mist { transform-box: fill-box; transform-origin: center; }
+.hone .attack.embrace .hone-grasp-mist { animation: hone-ring 0.9s ease-out 0.2s backwards; }
+.hone .hit.kaion .hone-scorch path { animation: hone-scorch 1.4s ease-out 0.3s; }
+@keyframes hone-mon-fall { 0%, 60% { translate: 312px 150px; opacity: 0; } 62% { opacity: 1; } 92% { translate: 318px 296px; opacity: 1; } 100% { translate: 318px 296px; opacity: 0; } }
+@keyframes hone-mon-spin { to { scale: 0.15 1; } }
+@keyframes hone-crumb { 0% { opacity: 0; translate: 0 0; } 10% { opacity: 1; } 60%, 100% { opacity: 0; translate: 0.6px 6px; } }
+@keyframes hone-worm { to { rotate: -8deg; scale: 0.92 1; } }
+@keyframes hone-hair-fall { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 10% { opacity: 0.8; } 90% { opacity: 0.8; } 100% { opacity: 0; translate: -14px 190px; rotate: 160deg; } }
+@keyframes hone-thread { to { stroke-dashoffset: -8; } }
+@keyframes hone-ring { 0% { opacity: 0.9; scale: 0.4; } 100% { opacity: 0; scale: 2.6; } }
+@keyframes hone-scorch { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 0.6; } 100% { opacity: 0; translate: 2px -12px; } }
+.hone-sheen { animation: hone-sheen 7s ease-in-out infinite; }
+.hone-cold { opacity: 0; animation: hone-cold 3.6s ease-out infinite; }
+.hone-spider { animation: hone-spider 6s ease-in-out infinite; }
+.hone-spider-silk { transform-box: fill-box; transform-origin: 50% 0; animation: hone-silk 6s ease-in-out infinite; }
+.hone-release { opacity: 0; animation: hone-release 6s ease-out 3.4s forwards; }
+@keyframes hone-sheen { 0% { translate: 0 0; } 60%, 100% { translate: 110px 0; } }
+@keyframes hone-cold { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: -3px -14px; } }
+@keyframes hone-spider { 50% { translate: 0 14px; } }
+@keyframes hone-silk { 50% { scale: 1 1.875; } }
+@keyframes hone-release { 0% { opacity: 0; translate: 0 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: 0 -60px; } }
+.hone-drip { opacity: 0; animation: hone-drip 4s ease-in infinite; }
+.hone-ground-fire { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: hone-ground-fire 4s ease-out infinite; }
+.hone-momiji { animation: hone-dangle 2.4s ease-in-out infinite; }
+.hone-ofuda-smoke { animation: nezu-smoke 2.4s linear infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.hone-whisper { animation: hone-whisper 18s ease-out infinite; }
+.hone-pin-petal { opacity: 0; transform-box: fill-box; transform-origin: center; animation: hone-pin-petal 10s ease-in infinite; }
+@keyframes hone-drip { 0% { opacity: 0; translate: 0 0; } 5% { opacity: 1; } 40% { opacity: 1; translate: var(--to); } 41%, 100% { opacity: 0; translate: var(--to); } }
+@keyframes hone-ground-fire { 0%, 40% { opacity: 0; scale: 0.3; } 45% { opacity: 1; scale: 1; } 80% { opacity: 0.6; scale: 0.8 1.2; } 100% { opacity: 0; scale: 0.4; } }
+@keyframes hone-whisper { 0%, 45% { opacity: 0; translate: 0 0; } 52% { opacity: 0.8; } 70%, 100% { opacity: 0; translate: -40px -6px; } }
+@keyframes hone-pin-petal { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 5% { opacity: 1; } 90% { opacity: 0.9; } 100% { opacity: 0; translate: -30px 230px; rotate: 540deg; } }
+.hone-threads { transform-box: fill-box; transform-origin: 50% 0; animation: hone-dangle 2s ease-in-out infinite; }
+.hone-beetle { animation: hone-beetle 9s linear infinite; }
+.hone-lost-streamer { opacity: 0; animation: hone-lost-streamer 7s ease-in infinite; }
+@keyframes hone-beetle { 0% { translate: 0 0; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { translate: 40px 6px; opacity: 0; } }
+@keyframes hone-lost-streamer { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; translate: -60px 130px; rotate: -60deg; } }
+.hone-dangle-cord { animation: hone-dangle 2.8s ease-in-out infinite; }
+/* Hone-onna, detalhes: as mariposas batendo asa, a lágrima que pinga, a centopeia que serpenteia, a névoa da barra, o karan-koron
+   alternado dos geta e o hálito frio. */
+.hone-moth-wing { transform-box: fill-box; transform-origin: 100% 50%; animation: hone-flap 0.12s linear infinite alternate; }
+.hone-tear-drop { opacity: 0; animation: yuki-drop 2.8s ease-in infinite; }
+.hone-mukade { animation: hone-crawl 0.3s ease-in-out infinite alternate; }
+.hone-mist { animation: hone-mist 7s ease-in-out infinite; }
+.hone-karan, .hone-koron { opacity: 0; animation: hone-step 2.4s infinite; }
+.hone-koron { animation-delay: 1.2s; }
+.hone-breath { opacity: 0; animation: hone-breath calc(var(--cycle) * 1.5) ease-out infinite; }
+@keyframes hone-crawl { to { translate: 0 0.3px; } }
+@keyframes hone-mist { 0%, 100% { translate: 0 0; opacity: 0.6; } 50% { translate: -14px -2px; opacity: 1; } }
+@keyframes hone-step { 0%, 45%, 100% { opacity: 0; translate: 0 0; } 5% { opacity: 0.9; } 35% { opacity: 0; translate: 0 -6px; } }
+@keyframes hone-breath { 0% { opacity: 0; translate: 6px 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: -16px -3px; } }
+/* Hone-onna, detalhes: o orvalho que escorre e brilha, as borboletas, a poça que mostra a verdade, o juzu que se
+   desfaz, as raízes da cova, o pó de osso do golpe, as fagulhas da lanterna, as mãos que saem da terra e o coração de fogo. */
+.hone-dew-run { animation: hone-dew-run 11s ease-in infinite; }
+@keyframes hone-dew-run { 0%, 70% { translate: 0 0; opacity: 1; } 92% { translate: 0 var(--run); opacity: 1; } 100% { translate: 0 var(--run); opacity: 0; } }
+.hone-dew-glint { animation: hone-glint 3s ease-in-out infinite; }
+@keyframes hone-glint { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+.hone-bfly-wings { animation: hone-flap 0.24s ease-in-out infinite alternate; }
+@keyframes hone-flap { to { scale: 1 0.18; } }
+.hone-ripple { transform-box: fill-box; transform-origin: center; opacity: 0; animation: hone-ripple 4.6s ease-out infinite; }
+@keyframes hone-ripple { 0% { scale: 0.1; opacity: 0.8; } 100% { scale: 1; opacity: 0; } }
+.hone-mirror { animation: hone-mirror 3s ease-in-out infinite alternate; }
+@keyframes hone-mirror { to { translate: 0.6px 0; } }
+.hone-mirror-truth { animation: hone-mirror-truth 7s linear infinite; }
+@keyframes hone-mirror-truth { 0%, 100% { opacity: 0.12; } 45% { opacity: 0.2; } 50%, 58% { opacity: 0.85; } 64% { opacity: 0.15; } }
+.hone-bead-fall { animation: hone-bead-fall 5s ease-in infinite; }
+@keyframes hone-bead-fall { 0%, 60% { translate: 0 0; opacity: 1; } 100% { translate: 0 22px; opacity: 0; } }
+.hone-root { animation: hone-root 4s ease-in-out infinite alternate; }
+@keyframes hone-root { from { rotate: -3deg; } to { rotate: 3deg; } }
+.hone-dust, .hone-spark, .hone-grave-hand, .hone-grave-soil { opacity: 0; }
+.hone .hit .hone-dust { animation: hone-burst 1s ease-out 0.25s backwards; }
+.hone .attack.flare .hone-spark { animation: hone-burst 1.1s ease-out calc(0.15s + var(--k) * 0.03s) backwards; }
+@keyframes hone-burst { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--to); } }
+.hone .attack.embrace .hone-grave-soil { animation: hone-grave-soil 1.4s ease-out backwards; }
+@keyframes hone-grave-soil { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 1; } }
+.hone .attack.embrace .hone-grave-hand { animation: hone-grave-hand 1.4s ease-out calc(var(--k) * 0.12s) backwards; }
+@keyframes hone-grave-hand { 0% { opacity: 0; translate: 0 14px; } 25% { opacity: 1; translate: 0 0; } 70% { opacity: 1; translate: 0 -1px; } 100% { opacity: 0; translate: 0 12px; } }
+.hone-heart { transform-box: fill-box; transform-origin: 50% 80%; animation: hone-heart 1.6s ease-in-out infinite; }
+@keyframes hone-heart { 0%, 100% { scale: 1; opacity: 0.8; } 12% { scale: 1.18; opacity: 1; } 24% { scale: 0.96; } 36% { scale: 1.1; } }
+.hone-lantern-moth { animation: hone-moth-beat 0.3s ease-in-out infinite alternate; }
+@keyframes hone-moth-beat { to { translate: 0.4px -0.3px; opacity: 0.18; } }
+.hone-pine-shade { animation: hone-pine-shade 5s ease-in-out infinite alternate; }
+@keyframes hone-pine-shade { to { translate: 2px 1px; } }
+.hone-echo { opacity: 0; animation: hone-echo 9s linear infinite; }
+@keyframes hone-echo { 0%, 40%, 62%, 100% { opacity: 0; } 46% { opacity: 0.35; } 50% { opacity: 0.1; } 54% { opacity: 0.4; } }
+.hone-rain-drip { opacity: 0; animation: hone-rain-drip 1.6s ease-in infinite; }
+@keyframes hone-rain-drip { 0% { opacity: 0.9; translate: 0 0; } 100% { opacity: 0.5; translate: 0 var(--fall); } }
+.hone-slug { animation: hone-slug 20s linear infinite alternate; }
+@keyframes hone-slug { to { translate: 0 -6px; } }
+.hone-finger-fire { transform-box: fill-box; transform-origin: 50% 0; animation: hone-flicker 0.5s ease-in-out infinite alternate; }
+.hone-mark-smoke { opacity: 0; animation: hone-mark-smoke 4s ease-out infinite; }
+@keyframes hone-mark-smoke { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 0.5; } 100% { opacity: 0; translate: 1px -8px; } }
+.hone-gold-dust, .hone-cold-breath { opacity: 0; }
+.hone .hit.kaion .hone-gold-dust { animation: hone-gold-dust 1.6s ease-in backwards; }
+@keyframes hone-gold-dust { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 1; } 100% { opacity: 0; translate: 0 40px; } }
+.hone .attack.embrace .hone-cold-breath { animation: hone-cold-breath 1.2s ease-out backwards; }
+@keyframes hone-cold-breath { 0% { opacity: 0; translate: 20px 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: -20px 0; } }
+.hone-heap-glint { opacity: 0; animation: hone-glint-pop 3.6s ease-in-out infinite; }
+@keyframes hone-glint-pop { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+.hone-moan { opacity: 0; animation: hone-moan 5s ease-out infinite; }
+@keyframes hone-moan { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 0.8; } 50% { translate: calc(var(--shake) * -1) -4px; } 100% { opacity: 0; translate: var(--shake) -10px; } }
+.hone-lantern-smoke { opacity: 0; animation: hone-mark-smoke 4s ease-out infinite; }
+.hone-suzu { animation: hone-suzu 1.8s ease-in-out infinite alternate; }
+@keyframes hone-suzu { from { rotate: -12deg; } to { rotate: 12deg; } }
+.hone-foot-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: hone-flicker 0.7s ease-in-out infinite alternate; }
+.hone-lantern-trail { opacity: 0; }
+.hone .attack.flare .hone-lantern-trail { animation: hone-lantern-trail 0.9s ease-out calc(0.1s + var(--k) * 0.06s) backwards; }
+@keyframes hone-lantern-trail { 0%, 100% { opacity: 0; } 20% { opacity: 0.7; } }
+.hone-long-shadow { transform-origin: 372px 297px; animation: hone-long-shadow 6s ease-in-out infinite alternate; }
+@keyframes hone-long-shadow { to { scale: 1.12 1; } }
+.hone-ember { animation: hone-glint 1.4s ease-in-out infinite; }
+.hone-incense-smoke { stroke-dasharray: 3 2; animation: yuki-ooze 3s linear infinite; }
+.hone-crow-peck { transform-box: fill-box; transform-origin: 0% 100%; animation: hone-peck 2.6s ease-in-out infinite; }
+@keyframes hone-peck { 0%, 60%, 100% { rotate: 0deg; } 70% { rotate: 38deg; } 76% { rotate: 30deg; } 82% { rotate: 40deg; } }
+.hone-frog-throat { transform-box: fill-box; transform-origin: center; animation: hone-throat 0.8s ease-in-out infinite alternate; }
+@keyframes hone-throat { to { scale: 1.5; } }
+.hone-frog-jump { animation: hone-frog-jump 0.8s ease-in forwards; }
+@keyframes hone-frog-jump { 40% { translate: 6px -6px; } 100% { translate: 12px 4px; opacity: 0; } }
+.hone-lash { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.hone .attack.embrace .hone-lash { animation: hone-lash 1.2s ease-out calc(var(--k) * 0.06s) backwards; }
+@keyframes hone-lash { 0% { stroke-dashoffset: 1; opacity: 1; } 40% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: -1; opacity: 0; } }
+.hone-tooth { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.hone .hit .hone-tooth { animation: hone-tooth 1.2s ease-in 0.2s backwards; }
+@keyframes hone-tooth { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 90% { opacity: 1; } 100% { opacity: 0; translate: -6px 216px; rotate: 540deg; } }
+.hone-miasma { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.hone .attack.embrace .hone-miasma { animation: hone-miasma 1.2s ease-out calc(var(--k) * 0.15s) backwards; }
+@keyframes hone-miasma { 0% { opacity: 0.6; scale: 0.6; } 100% { opacity: 0; scale: 1.5; } }
+.hone-bloom { transform-box: fill-box; transform-origin: 50% 100%; animation: hone-bloom 4s ease-out backwards; }
+@keyframes hone-bloom { from { scale: 0.2 0.4; } to { scale: 1; } }
+.hone-rays { animation: hone-glow 2.2s ease-in-out infinite; }
+.hone-scrap, .hone-ember-fall { opacity: 0; }
+.hone .hit.sutra .hone-scrap { animation: hone-burst 1.4s ease-out calc(0.1s + var(--k) * 0.04s) backwards; }
+.hone .attack.flare .hone-ember-fall { animation: hone-ember-fall 1.2s ease-in calc(0.4s + var(--k) * 0.5s) backwards; }
+@keyframes hone-ember-fall { 0% { opacity: 1; translate: 0 0; } 85% { opacity: 1; } 100% { opacity: 0; translate: -4px var(--fall); } }
+.hone-floater { animation: hone-floater 12s ease-in-out infinite alternate; }
+@keyframes hone-floater { to { translate: 5px 0.6px; } }
+.hone-wax { opacity: 0; animation: hone-wax 3.2s ease-in infinite; }
+@keyframes hone-wax { 0%, 60% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 40px; } }
+.hone-frost-crawl { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.hone .attack.embrace .hone-frost-crawl { animation: hone-frost-crawl 1.6s ease-out calc(var(--k) * 0.12s) backwards; }
+@keyframes hone-frost-crawl { 0% { stroke-dashoffset: 1; opacity: 0.9; } 60% { stroke-dashoffset: 0; opacity: 0.9; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.hone-snail { animation: hone-snail 30s linear infinite alternate; }
+@keyframes hone-snail { to { translate: -5px -1px; } }
+.hone-firefly { animation: hone-firefly 7s ease-in-out infinite alternate; }
+@keyframes hone-firefly { 33% { translate: 4px -3px; } 66% { translate: -2px -6px; } 100% { translate: 3px 2px; } }
+.hone-firefly-blink { animation: hone-glint 1.8s ease-in-out infinite; }
+.hone-skull-rim { animation: hone-glow 1.6s ease-in-out infinite; }
+.hone-skull-bonji, .hone-skull-chip { opacity: 0; }
+.hone .hit.sutra .hone-skull-bonji { animation: hone-skull-bonji 1.8s ease-out 0.1s backwards; }
+@keyframes hone-skull-bonji { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+.hone .hit .hone-skull-chip { animation: hone-burst 0.9s ease-out 0.15s backwards; }
+.hone-orbit-beetle { animation: hone-orbit-beetle 9s ease-in-out infinite alternate; }
+@keyframes hone-orbit-beetle { 30% { translate: 1px 8px; } 60% { translate: 0 16px; } 100% { translate: 2px 22px; } }
+.hone-centi { animation: hone-centi 2.6s ease-in-out infinite alternate; }
+@keyframes hone-centi { to { translate: -2px -1.2px; } }
+.hone-centi-legs { animation: hone-centi-legs 0.24s steps(2) infinite; }
+@keyframes hone-centi-legs { 50% { opacity: 0.3; } }
+.hone-skull-drop { animation: hone-skull-drop 5s ease-in infinite; }
+@keyframes hone-skull-drop { 0%, 70% { translate: 0 0; opacity: 0.9; } 90% { translate: 0 4px; opacity: 0.9; } 100% { translate: 0 9px; opacity: 0; } }
+.hone-skull-dew { animation: hone-glow 4s ease-in-out infinite; }
+.hone-skull-ant { animation: hone-skull-ant 6.3s linear infinite; }
+@keyframes hone-skull-ant { 0% { translate: 1.4px 6px; opacity: 0; } 12%, 80% { opacity: 1; } 100% { translate: -1.4px -6px; opacity: 0; } }

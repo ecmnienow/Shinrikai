@@ -1,0 +1,4 @@
+/* Rethra (Rethra.tsx): as fogueiras trocam de cor e o céu muda aos poucos; o javali sobe devagar do lago. */
+.rethra-fade { transition: opacity 2.5s ease-in-out; }
+.rethra-omen { animation: rethra-omen 2.5s ease-out backwards; }
+@keyframes rethra-omen { from { opacity: 0; translate: 0 8px; } }

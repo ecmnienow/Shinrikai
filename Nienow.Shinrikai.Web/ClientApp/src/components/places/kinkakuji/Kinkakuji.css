@@ -1,0 +1,262 @@
+.kinkakuji { position: relative; isolation: isolate; }
+.kinkakuji svg { display: block; width: 100%; height: auto; }
+.kinkakuji-layer { position: absolute; inset: 0; pointer-events: none; }
+.kinkakuji-weather * { transition: fill 4s ease, stroke 4s ease, opacity 4s ease, stop-color 4s ease, stop-opacity 4s ease; }
+/* Ouro do pavilhão na água: as cristas acesas piscam fora de passo e escorregam com a onda; as cintilas abrem e fecham. */
+.kk-gold-glint { animation: kk-gold-glint 3.6s ease-in-out infinite; }
+@keyframes kk-gold-glint { 50% { opacity: 0.12; translate: 2px 0; } }
+.kk-gold-spark { transform-box: fill-box; transform-origin: center; scale: 0; animation: kk-gold-spark var(--spark) ease-in-out infinite; }
+@keyframes kk-gold-spark { 40%, 100% { scale: 0; opacity: 0; } 20% { scale: 1; opacity: 1; } }
+/* Faixa de sol que escorrega pela fachada dourada de tempos em tempos e some fora do recorte das paredes. */
+.kk-pav-gleam { animation: kk-pav-gleam 13s cubic-bezier(.45, 0, .55, 1) infinite; }
+@keyframes kk-pav-gleam { 24%, 100% { translate: 340px 0; } }
+/* O sol na folha: a estrela respira e gira de leve, como o brilho que tremula conforme o ar se mexe. */
+.kk-pav-star { transform-box: fill-box; transform-origin: center; animation: kk-pav-star 5s ease-in-out infinite; }
+@keyframes kk-pav-star { 0%, 100% { scale: 0.72; rotate: -4deg; opacity: 0.7; } 50% { scale: 1.06; rotate: 4deg; opacity: 1; } }
+/* Céu do Kinkaku-ji: nuvens que derivam devagar e as aves de cada estação. */
+.kk-sky-drift { animation: kk-sky-drift var(--dur) ease-in-out infinite alternate; }
+.kk-sky-still { animation-play-state: paused; }
+@keyframes kk-sky-drift { to { translate: var(--drift) 0; } }
+
+/* Andorinhas: volta fechada pelos oito pontos, virando o corpo no rumo de cada trecho. */
+.kk-sky-loop { animation: kk-sky-loop 7s linear infinite; }
+@keyframes kk-sky-loop {
+  0% { translate: var(--p0); rotate: var(--a0); }
+  12.5% { translate: var(--p1); rotate: var(--a1); }
+  25% { translate: var(--p2); rotate: var(--a2); }
+  37.5% { translate: var(--p3); rotate: var(--a3); }
+  50% { translate: var(--p4); rotate: var(--a4); }
+  62.5% { translate: var(--p5); rotate: var(--a5); }
+  75% { translate: var(--p6); rotate: var(--a6); }
+  87.5% { translate: var(--p7); rotate: var(--a7); }
+  100% { translate: var(--p0); rotate: var(--a8); }
+}
+/* Duas batidas rápidas e um planeio. */
+.kk-sky-swallow { transform-box: fill-box; transform-origin: center; animation: kk-sky-swallow 1.3s ease-in-out infinite; }
+@keyframes kk-sky-swallow { 0%, 45%, 59%, 73%, 100% { scale: 1 1; } 52%, 66% { scale: 1 0.2; } }
+
+/* Voo em círculo: x e y em vaivém senoidal, defasados de um quarto; o corpo gira junto. */
+.kk-sky-orbit-x { animation: kk-sky-orbit-x 10s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+.kk-sky-orbit-y { animation: kk-sky-orbit-y 10s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
+.kk-sky-turn { animation: kk-sky-turn 20s linear infinite; }
+@keyframes kk-sky-orbit-x { from { translate: calc(var(--r) * -1) 0; } to { translate: var(--r) 0; } }
+@keyframes kk-sky-orbit-y { from { translate: 0 calc(var(--r) * -1); } to { translate: 0 var(--r); } }
+@keyframes kk-sky-turn { from { rotate: var(--turn0); } to { rotate: var(--turn1); } }
+/* A cauda do milhafre torce em torno da raiz. */
+.kk-sky-tail { transform-box: fill-box; transform-origin: 100% 50%; animation: kk-sky-tail 3.4s ease-in-out infinite alternate; }
+@keyframes kk-sky-tail { from { rotate: -9deg; } to { rotate: 9deg; } }
+
+/* Travessia de fora a fora (gansos, corvos) e a batida de asas. */
+.kk-sky-cross { animation: kk-sky-cross 40s linear infinite; }
+@keyframes kk-sky-cross { from { translate: var(--from); } to { translate: var(--to); } }
+.kk-sky-flap { transform-box: fill-box; transform-origin: center; animation: kk-sky-flap 0.5s ease-in-out infinite alternate; }
+@keyframes kk-sky-flap { to { scale: 1 var(--flap, 0.22); } }
+/* Lago do Kinkaku-ji: ondulações que derivam, brilhos, círculos na água e os bichos. Só translate, rotate, scale e
+   opacity, e nada disso dentro dos grupos espelhados. */
+.kk-pond-ripple { animation: kk-pond-ripple 16s ease-in-out infinite alternate; }
+.kk-pond-ripple.b { animation-duration: 23s; animation-delay: -9s; }
+@keyframes kk-pond-ripple { from { translate: -10px 0; opacity: 0.15; } to { translate: 12px 0.6px; opacity: 0.45; } }
+.kk-pond-glint { opacity: 0; animation: kk-pond-glint 3.6s ease-in-out infinite; }
+@keyframes kk-pond-glint { 40%, 60% { opacity: 1; } }
+.kk-pond-ring { transform-box: fill-box; transform-origin: center; animation: kk-pond-ring 3.2s ease-out infinite; }
+@keyframes kk-pond-ring { from { scale: 0.1; opacity: 0.9; } to { scale: 1; opacity: 0; } }
+/* A carpa sobe de vez em quando: o círculo abre num instante e a água fica lisa até a próxima. */
+.kk-pond-rise { transform-box: fill-box; transform-origin: center; animation: kk-pond-rise 11s ease-out infinite; }
+@keyframes kk-pond-rise { 0% { scale: 0.05; opacity: 0; } 2% { opacity: 0.8; } 35%, 100% { scale: 1; opacity: 0; } }
+.kk-pond-swim { animation: kk-pond-swim 60s linear infinite; }
+@keyframes kk-pond-swim { 0% { translate: 0 0; opacity: 0; } 10%, 90% { opacity: 1; } 100% { translate: var(--dx) var(--dy); opacity: 0; } }
+.kk-pond-tail { animation: kk-pond-tail 1.4s ease-in-out infinite alternate; }
+@keyframes kk-pond-tail { from { rotate: -14deg; } to { rotate: 14deg; } }
+.kk-pond-float { animation: kk-pond-float 40s ease-in-out infinite alternate; }
+@keyframes kk-pond-float { from { translate: calc(var(--dx, 12px) * -1) 0; } to { translate: var(--dx, 12px) 0.8px; } }
+/* Mergulhão: boia, some num mergulho, volta à tona mais adiante; o círculo abre onde ele afundou. */
+.kk-pond-dive { animation: kk-pond-dive 16s ease-in-out infinite; }
+@keyframes kk-pond-dive {
+  0% { translate: 0 0; opacity: 1; }
+  50% { translate: 8px 0; opacity: 1; }
+  53% { translate: 10px 2px; opacity: 0; }
+  75% { translate: -18px 2px; opacity: 0; }
+  78% { translate: -18px 0; opacity: 1; }
+  100% { translate: 0 0; opacity: 1; }
+}
+.kk-pond-dive-ring { transform-box: fill-box; transform-origin: center; animation: kk-pond-dive-ring 16s ease-out infinite; }
+@keyframes kk-pond-dive-ring { 0%, 52% { translate: 10px 0; scale: 0.1; opacity: 0; } 53% { opacity: 0.8; } 66%, 100% { translate: 10px 0; scale: 1.6; opacity: 0; } }
+.kk-pond-bob { animation: kk-pond-bob 2.6s ease-in-out infinite alternate; }
+@keyframes kk-pond-bob { to { translate: 0.4px 0.5px; } }
+.kk-pond-sway { animation: kk-pond-sway 6s ease-in-out infinite alternate; }
+@keyframes kk-pond-sway { to { translate: 1.6px 0.4px; } }
+.kk-pond-whirl { animation: kk-pond-whirl 3s linear infinite; }
+@keyframes kk-pond-whirl { to { rotate: 360deg; } }
+.kk-pond-melt { opacity: 0; animation: kk-pond-melt 4.4s ease-out infinite; }
+@keyframes kk-pond-melt { 5% { opacity: 0.9; } 40%, 100% { opacity: 0; } }
+/* A rajada cruza o lago em 14 s e depois a água fica lisa até a próxima. */
+.kk-pond-gust { opacity: 0; animation: kk-pond-gust 36s linear infinite; }
+@keyframes kk-pond-gust {
+  0% { translate: -120px 0; opacity: 0; }
+  6% { opacity: 1; }
+  34% { opacity: 1; }
+  40% { translate: 1400px -30px; opacity: 0; }
+  100% { translate: 1400px -30px; opacity: 0; }
+}
+.kk-pond-pop { opacity: 0; transform-box: fill-box; transform-origin: center; animation: kk-pond-pop 9s ease-out infinite; }
+@keyframes kk-pond-pop { 0% { opacity: 0; scale: 0.3; } 1% { opacity: 1; } 2.4% { opacity: 0; scale: 1.6; } 100% { opacity: 0; } }
+.kk-pond-fly { opacity: 0; animation: kk-pond-fly 70s linear infinite; animation-delay: -6s; }
+@keyframes kk-pond-fly {
+  0% { translate: 0 0; opacity: 0; }
+  1% { opacity: 1; }
+  38% { opacity: 1; }
+  40% { translate: 1400px -46px; opacity: 0; }
+  100% { translate: 1400px -46px; opacity: 0; }
+}
+.kk-pond-flap { animation: kk-pond-flap 0.9s ease-in-out infinite alternate; }
+@keyframes kk-pond-flap { to { scale: 1 -0.5; } }
+/* O amenbō desliza aos trancos: parado, um impulso, parado de novo. */
+.kk-pond-skate { animation: kk-pond-skate 7s ease-out infinite; }
+@keyframes kk-pond-skate { 0%, 20% { translate: 0 0; } 26%, 55% { translate: 9px -1px; } 61%, 80% { translate: 4px 1.4px; } 88%, 100% { translate: 0 0; } }
+/* Névoa: as faixas se arrastam devagar; o vapor do inverno sobe, abre e some. */
+.kk-pond-mist { animation: kk-pond-mist 50s ease-in-out infinite alternate; }
+@keyframes kk-pond-mist { from { translate: calc(var(--dx) * -1) 0; } to { translate: var(--dx) -1px; } }
+.kk-pond-steam { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: kk-pond-steam 9s ease-out infinite; }
+@keyframes kk-pond-steam { 0% { scale: 0.5; opacity: 0; } 30% { opacity: 0.9; } 100% { translate: 0 -16px; scale: 1.7 2.4; opacity: 0; } }
+/* Libélula pondo: desce até a ponta tocar a água (o círculo nasce aí) e sobe; mesmo ritmo do kk-pond-ring de 1,6 s. */
+.kk-pond-dip { animation: kk-pond-dip 1.6s ease-in-out infinite; }
+@keyframes kk-pond-dip { 0% { translate: 0 0; } 50% { translate: 1px -7px; } 100% { translate: 0 0; } }
+/* Margens do Kinkaku-ji: o balanço lento dos galhos da moldura e os bichinhos pousados. Só rotate e scale. */
+.kk-shore-sway { animation: kk-shore-sway 9s ease-in-out infinite alternate; }
+@keyframes kk-shore-sway { from { rotate: -0.45deg; } to { rotate: 0.45deg; } }
+/* O mejiro baixa a cabeça para a flor de vez em quando. */
+.kk-shore-peck { transform-box: fill-box; transform-origin: 80% 90%; animation: kk-shore-peck 6s ease-in-out infinite; }
+@keyframes kk-shore-peck { 0%, 68%, 100% { rotate: 0deg; } 74%, 82% { rotate: -16deg; } 78% { rotate: -8deg; } }
+/* Garganta da perereca que enche e esvazia. */
+.kk-shore-throat { transform-box: fill-box; transform-origin: center; animation: kk-shore-throat 1.1s ease-in-out infinite alternate; }
+@keyframes kk-shore-throat { from { scale: 0.7; } to { scale: 1.15; } }
+/* A alvéola abana a cauda em rajadas curtas, com pausas. */
+.kk-shore-bob { transform-box: fill-box; transform-origin: 0% 60%; animation: kk-shore-bob 2.4s ease-in-out infinite; }
+@keyframes kk-shore-bob { 0%, 40%, 100% { rotate: 0deg; } 10%, 30% { rotate: -14deg; } 20% { rotate: 6deg; } }
+@media (prefers-reduced-motion: reduce) { .kk-shore-sway, .kk-shore-peck, .kk-shore-throat, .kk-shore-bob { animation: none; } }
+/* Kinkaku-ji, clima (Weather.tsx): a camada de uma estação entra com fade; a que sai some pela transição de opacidade. */
+.kk-weather-in { animation: kk-weather-in 4s ease backwards; }
+@keyframes kk-weather-in { from { opacity: 0; } }
+
+/* Lençóis que descem um período e voltam sem emenda; partículas soltas que caem, balançam, giram e viram no ar. */
+.kk-weather-sheet { animation: kk-weather-sheet linear infinite; }
+@keyframes kk-weather-sheet { from { translate: 0 0; } to { translate: var(--dx) 720px; } }
+.kk-weather-sway { animation: kk-weather-sway ease-in-out infinite alternate; }
+@keyframes kk-weather-sway { from { translate: calc(var(--sway) * -1) 0; } to { translate: var(--sway) 0; } }
+.kk-weather-fall { animation: kk-weather-fall linear infinite; }
+@keyframes kk-weather-fall { from { translate: 0 var(--from); } to { translate: var(--dx) var(--to); } }
+.kk-weather-tumble {
+  transform-box: fill-box; transform-origin: center;
+  animation-name: kk-weather-spin, kk-weather-flip; animation-timing-function: linear, ease-in-out; animation-iteration-count: infinite;
+}
+@keyframes kk-weather-spin { to { rotate: 360deg; } }
+@keyframes kk-weather-flip { to { scale: 1 var(--flat); } }
+
+/* Rajadas (hanafubuki, pó de neve) que cruzam o quadro e esperam fora dele até a próxima. */
+.kk-weather-gust { animation: kk-weather-gust ease-in infinite; }
+@keyframes kk-weather-gust { 0% { translate: var(--from); } 30%, 100% { translate: var(--to); } }
+.kk-weather-drift { animation: kk-weather-drift ease-in-out infinite alternate; }
+@keyframes kk-weather-drift { to { translate: var(--dx) 0; } }
+
+/* Libélulas: pairam, viram e disparam entre três pontos; as asas vibram e o corpo treme no ar parado. */
+.kk-weather-patrol { animation: kk-weather-patrol ease-in-out infinite; }
+@keyframes kk-weather-patrol {
+  0%, 20% { translate: var(--a); scale: var(--f3) 1; }
+  22% { translate: var(--a); scale: var(--f1) 1; }
+  28%, 46% { translate: var(--b); scale: var(--f1) 1; }
+  48% { translate: var(--b); scale: var(--f2) 1; }
+  54%, 72% { translate: var(--c); scale: var(--f2) 1; }
+  74% { translate: var(--c); scale: var(--f3) 1; }
+  80%, 100% { translate: var(--a); scale: var(--f3) 1; }
+}
+.kk-weather-hover { animation: kk-weather-hover ease-in-out infinite alternate; }
+@keyframes kk-weather-hover { to { translate: 0.6px -1.4px; } }
+.kk-weather-whir { animation: kk-weather-whir 0.07s linear infinite alternate; }
+@keyframes kk-weather-whir { to { scale: 1 0.62; } }
+
+/* Casal de aka-tombo em tandem: voa rente à água e desce para tocá-la em três pontos; na volta vira de frente. */
+.kk-weather-dip { animation: kk-weather-dip ease-in-out infinite; }
+@keyframes kk-weather-dip {
+  0%, 4% { translate: var(--x1) var(--y1); scale: 1 1; }
+  8% { translate: var(--x1) calc(var(--y1) + var(--depth)); }
+  12% { translate: var(--x1) var(--y1); }
+  37% { translate: var(--x2) var(--y2); }
+  41% { translate: var(--x2) calc(var(--y2) + var(--depth)); }
+  45% { translate: var(--x2) var(--y2); }
+  70% { translate: var(--x3) var(--y3); }
+  74% { translate: var(--x3) calc(var(--y3) + var(--depth)); }
+  78% { translate: var(--x3) var(--y3); scale: 1 1; }
+  80%, 96% { scale: -1 1; }
+  98% { scale: 1 1; }
+  100% { translate: var(--x1) var(--y1); }
+}
+.kk-weather-ring { transform-box: fill-box; transform-origin: center; opacity: 0; animation: kk-weather-ring ease-out infinite; }
+@keyframes kk-weather-ring { 0%, 8% { opacity: 0; scale: 0.3; } 9% { opacity: 0.9; scale: 0.3; } 30%, 100% { opacity: 0; scale: 1.9; } }
+
+/* Borboletas: batem as asas, sobem e descem a cada batida e vagueiam pela margem. */
+.kk-weather-beat { animation: kk-weather-beat ease-in-out infinite alternate; }
+@keyframes kk-weather-beat { to { scale: 0.22 1; } }
+.kk-weather-bob { animation: kk-weather-bob ease-in-out infinite alternate; }
+@keyframes kk-weather-bob { to { translate: 0 -3px; } }
+.kk-weather-flutter { animation: kk-weather-flutter ease-in-out infinite; }
+@keyframes kk-weather-flutter { 0%, 100% { translate: var(--a); } 36% { translate: var(--b); } 70% { translate: var(--c); } }
+.kk-weather-ageha { animation: kk-weather-ageha 19s ease-in-out infinite; }
+@keyframes kk-weather-ageha {
+  0%, 100% { translate: 60px 612px; rotate: 10deg; }
+  16% { translate: 180px 652px; rotate: -6deg; }
+  30% { translate: 300px 598px; rotate: 14deg; }
+  44% { translate: 424px 650px; rotate: 4deg; }
+  50% { translate: 436px 640px; rotate: -10deg; }
+  66% { translate: 262px 690px; rotate: -18deg; }
+  84% { translate: 124px 640px; rotate: -4deg; }
+}
+
+/* Verão: o sol que cintila na água, o ar quente que treme sobre as pedras e a nuvem de mosquitinhos. */
+.kk-weather-glint { opacity: 0; animation: kk-weather-glint ease-in-out infinite; }
+@keyframes kk-weather-glint { 0%, 55%, 100% { opacity: 0; } 75% { opacity: 1; } }
+.kk-weather-shimmer { animation: kk-weather-shimmer ease-in-out infinite alternate; }
+@keyframes kk-weather-shimmer { from { opacity: 0.3; translate: -2px 0; } to { opacity: 1; translate: 2px -0.6px; } }
+.kk-weather-midge { animation: kk-weather-midge linear infinite; }
+@keyframes kk-weather-midge { 25% { translate: 1.6px -2px; } 50% { translate: -1.2px 1px; } 75% { translate: 2px 1.6px; } }
+/* A lufada que acende o reflexo de repente, e a libélula que deixa o junco, dá uma volta e pousa de novo. */
+.kk-weather-flash { opacity: 0; animation: kk-weather-flash ease-out infinite; }
+@keyframes kk-weather-flash { 0%, 86% { opacity: 0; translate: 0 0; } 88% { opacity: 1; } 91% { opacity: 0.3; } 94% { opacity: 0.9; } 100% { opacity: 0; translate: 6px 0; } }
+.kk-weather-perch { animation: kk-weather-perch 16s ease-in-out infinite; }
+@keyframes kk-weather-perch {
+  0%, 62%, 92%, 100% { translate: 0 0; }
+  66% { translate: -6px -14px; }
+  72% { translate: -34px -26px; }
+  80% { translate: 10px -34px; }
+  88% { translate: 4px -10px; }
+}
+
+/* Outono: os raios dourados respiram com as nuvens que passam e a poeira acende dentro deles. */
+.kk-weather-ray { animation: kk-weather-ray ease-in-out infinite alternate; }
+@keyframes kk-weather-ray { from { opacity: 0.5; } to { opacity: 1; } }
+.kk-weather-mote { animation: kk-weather-mote ease-in-out infinite; }
+@keyframes kk-weather-mote { 0%, 100% { translate: 0 0; opacity: 0.25; } 50% { translate: 14px -9px; opacity: 1; } }
+/* Fios de teia que só aparecem quando pegam o sol. */
+.kk-weather-silk { animation: kk-weather-silk ease-in-out infinite alternate; }
+@keyframes kk-weather-silk { from { opacity: 0.1; } to { opacity: 0.85; } }
+
+/* Inverno: o tufo de neve que despenca de um galho e se desfaz no ar. */
+.kk-weather-powder { transform-box: fill-box; transform-origin: 50% 0; opacity: 0; animation: kk-weather-powder 15s ease-in infinite; }
+@keyframes kk-weather-powder {
+  0% { opacity: 0; translate: 0 0; scale: 0.5; }
+  1% { opacity: 0.95; }
+  25%, 100% { opacity: 0; translate: var(--dx) 240px; scale: 2.2; }
+}
+/* Floco que desce, pousa na neve do galho e se funde nela. */
+.kk-weather-land { animation: kk-weather-land ease-out infinite; }
+@keyframes kk-weather-land {
+  0% { opacity: 0; translate: var(--dx) -90px; }
+  4% { opacity: 0.95; }
+  40%, 82% { opacity: 0.95; translate: 0 0; }
+  95%, 100% { opacity: 0; translate: 0 0; }
+}
+
+/* Sem movimento, as partículas ficam onde estão desenhadas; os bichos e as rajadas, sem posição fixa, somem. */
+@media (prefers-reduced-motion: reduce) {
+  .kk-weather * { animation: none !important; }
+  .kk-weather-patrol, .kk-weather-flutter, .kk-weather-ageha, .kk-weather-dip, .kk-weather-gust, .kk-weather-powder, .kk-weather-ring { visibility: hidden; }
+}

@@ -728,7 +728,7 @@ const lookOf = (n: number): DragonLook => ({
 
 /*
  * Isca, nos degraus 0 a 2 (vida acima de 87,5%, como a dos outros): ele é o ídolo de bronze do templo, erguido sobre o
- * altar de pedra (o corpo sobe ALTAR_RISE, no index.css), entre dois braseiros, com os sacerdotes ajoelhados, as velas
+ * altar de pedra (o corpo sobe ALTAR_RISE, no Zirnitra.css), entre dois braseiros, com os sacerdotes ajoelhados, as velas
  * e as oferendas. É o próprio Dragon com a aparência de bronze, parado no primeiro quadro. Cada golpe é uma fase:
  *  0. intacto, de olhos fechados; as velas e os braseiros ardem laranja e as fogueiras de Rethra também;
  *  1. o bronze racha: o violeta vaza pelos sulcos, pela pálpebra e pelas nervuras das asas, o altar racha, as chamas

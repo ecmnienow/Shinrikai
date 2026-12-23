@@ -309,7 +309,7 @@ const LOOK: DragonLook = {
 /**
  * Isca: com a vida quase cheia (acima de 87,5%, como a dos outros) ele espreita submerso no rio de Náströnd, só com a
  * cabeça fora do veneno, comendo (Banquet) o morto que boia diante do focinho, com os corvos pousados nele e na cabeça. É o
- * próprio Dragon, parado no primeiro quadro, descido sob a linha d'água (nastrond-sunk no index.css). Ao sair dela
+ * próprio Dragon, parado no primeiro quadro, descido sob a linha d'água (nastrond-sunk no Nastrond.css). Ao sair dela
  * (rise) os corvos levantam voo, o morto afunda puxado por ele, o veneno espirra e o corpo sobe do rio em RISE_MS; só
  * então ele anda, montado de novo já com o cenário, do mesmo quadro em que parou. Curado de volta à isca (sink),
  * afunda de novo com o rio se fechando sobre ele (Surge), e a isca volta: o morto boiando e os corvos pousando.
@@ -323,7 +323,7 @@ const SUNK_LOOK: DragonLook = { ...LOOK, scene: undefined, ground: undefined }
 const CORPSE: Pt = [104, 302]
 const LURE_CROWS: [Pt, boolean][] = [[[96, 295], false], [[116, 296], true], [[232, 251], false]]
 const BUBBLES = [[150, 0], [138, 1.3], [160, 2.4], [146, 3.1]]
-// Saída do colosso (rise) e volta ao fundo (sink), as mesmas peças em tempos diferentes (index.css): o veneno incha num
+// Saída do colosso (rise) e volta ao fundo (sink), as mesmas peças em tempos diferentes (Nastrond.css): o veneno incha num
 // morro sobre o corpo, com espuma na crista, brilhos e lençóis escorrendo pelos lados, e desaba; colunas de água
 // estouram ao longo do dorso dentro de uma névoa; borrifos voam em arco (cada gota: x, para onde vai, altura, raio,
 // sorteio do atraso); duas ondas quebram, cada uma com outra menor atrás (para fora ao subir, fechando sobre ele ao

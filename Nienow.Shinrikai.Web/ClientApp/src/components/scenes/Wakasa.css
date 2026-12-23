@@ -1,0 +1,114 @@
+/* Costa de Obama atrás da Ningyo (Wakasa.tsx): estrelas, nuvens, mar, fogos, a gruta, as camélias e a tempestade. */
+.wakasa-star { animation: wakasa-twinkle 3.2s ease-in-out infinite alternate; }
+@keyframes wakasa-twinkle { from { opacity: 0.9; } to { opacity: 0.3; } }
+.wakasa-cloud { animation: wakasa-drift 16s ease-in-out infinite alternate; }
+@keyframes wakasa-drift { to { translate: var(--drift) 0; } }
+.wakasa-glimmer { opacity: 0; animation: wakasa-glimmer 7s infinite; }
+@keyframes wakasa-glimmer { 0%, 90% { opacity: 0; } 92% { opacity: 0.35; } 94% { opacity: 0; } 95% { opacity: 0.25; } 100% { opacity: 0; } }
+.wakasa-town { animation: wakasa-twinkle 2.4s ease-in-out infinite alternate; }
+.wakasa-glitter { animation: wakasa-glitter 2.4s ease-in-out infinite; }
+@keyframes wakasa-glitter { 50% { opacity: 0.15; } }
+.wakasa-swell path { animation: wakasa-swell 4s ease-in-out infinite alternate; }
+@keyframes wakasa-swell { to { translate: var(--swell) calc(var(--swell) * 0.4); } }
+.wakasa-caps { animation: wakasa-caps 3s ease-in-out infinite; }
+@keyframes wakasa-caps { 50% { opacity: 0.1; translate: -4px 1px; } }
+.wakasa-fire { animation: wakasa-flicker 1.3s ease-in-out infinite; }
+@keyframes wakasa-flicker { 30% { opacity: 0.7; } 60% { opacity: 1; } 80% { opacity: 0.8; } }
+.wakasa-glow { animation: wakasa-flicker 1.6s ease-in-out infinite; }
+.wakasa-nun { transition: opacity 1.5s; }
+.wakasa-shide { transform-box: fill-box; transform-origin: 50% 0; animation: wakasa-flutter 1.4s ease-in-out infinite alternate; }
+@keyframes wakasa-flutter { from { rotate: calc(var(--wind) * -1); } to { rotate: var(--wind); } }
+.wakasa-bush { transform-box: view-box; animation: wakasa-flutter 3s ease-in-out infinite alternate; }
+.wakasa-falling { opacity: 0; animation: wakasa-fall 9s ease-in infinite; }
+@keyframes wakasa-fall { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 6% { opacity: 1; translate: 0 0; } 30% { translate: 4px var(--drop); rotate: 140deg; } 34% { translate: 8px calc(var(--drop) - 2px); } 85% { opacity: 1; translate: 10px var(--drop); rotate: 180deg; } 100% { opacity: 0; translate: 10px var(--drop); rotate: 180deg; } }
+.wakasa-fisher { transition: translate 2.4s cubic-bezier(0.4, 0, 0.3, 1), scale 2.4s; }
+.wakasa-rock { transform-box: fill-box; transform-origin: 50% 100%; animation: wakasa-rock 3.2s ease-in-out infinite; }
+@keyframes wakasa-rock { 25% { rotate: -3deg; } 75% { rotate: 3deg; } }
+.wakasa-oar { transform-box: fill-box; transform-origin: 100% 0; animation: wakasa-row 2.4s ease-in-out infinite; }
+@keyframes wakasa-row { 50% { rotate: 22deg; } }
+.wakasa-surge { animation: wakasa-surge 3.6s ease-in-out infinite; }
+@keyframes wakasa-surge { 50% { translate: -8px 3px; opacity: 0.12; } }
+.wakasa-hotaru { animation: wakasa-hotaru 4s ease-out infinite; }
+@keyframes wakasa-hotaru { 0% { opacity: 0; } 8% { opacity: 0.9; } 30%, 100% { opacity: 0; } }
+.wakasa-crab { animation: wakasa-crab 6s ease-in-out infinite alternate; }
+@keyframes wakasa-crab { 40%, 60% { translate: 0 0; } 100% { translate: 10px 0; } }
+.wakasa-rain path { animation: wakasa-rain 0.8s linear infinite; }
+@keyframes wakasa-rain { from { translate: 0 -40px; } to { translate: var(--lean) 300px; } }
+.wakasa-splash { stroke: #C8D8E8; stroke-width: 0.5; transform-box: fill-box; transform-origin: center; animation: wakasa-ring 1.2s ease-out infinite; }
+@keyframes wakasa-ring { from { scale: 0.2; opacity: 0.8; } to { scale: 1.6; opacity: 0; } }
+.wakasa-bolt { opacity: 0; animation: wakasa-bolt 0.7s ease-out; }
+@keyframes wakasa-bolt { 0%, 30% { opacity: 1; } 15% { opacity: 0.3; } 100% { opacity: 0; } }
+.wakasa-flash { opacity: 0.25; }
+.wakasa-burst circle { opacity: 0; animation: ningyo-spray 1s ease-out; }
+.wakasa-flap { transform-box: fill-box; transform-origin: center; animation: wakasa-flap 0.6s ease-in-out infinite alternate; }
+@keyframes wakasa-flap { to { scale: 1 0.3; } }
+.wakasa-sun { animation: wakasa-dawn 3s ease-out backwards; }
+@keyframes wakasa-dawn { from { opacity: 0; translate: 0 20px; } }
+.wakasa-meteor { opacity: 0; stroke-dasharray: 60; stroke-dashoffset: 60; animation: wakasa-meteor 14s linear infinite; }
+@keyframes wakasa-meteor { 0% { opacity: 0; stroke-dashoffset: 60; } 1% { opacity: 1; } 5% { opacity: 0; stroke-dashoffset: -60; } 100% { opacity: 0; stroke-dashoffset: -60; } }
+.wakasa-scud { animation: wakasa-scud 18s linear infinite; }
+@keyframes wakasa-scud { from { translate: -60px 0; } to { translate: 760px 0; } }
+.wakasa-far-bolt { opacity: 0; animation: wakasa-far-bolt 8s infinite; }
+@keyframes wakasa-far-bolt { 0%, 88% { opacity: 0; } 89% { opacity: 1; } 90% { opacity: 0.2; } 91% { opacity: 0.9; } 94%, 100% { opacity: 0; } }
+.wakasa-ray { animation: wakasa-ray 6s ease-in-out infinite alternate; }
+@keyframes wakasa-ray { from { opacity: 0.4; } to { opacity: 1; } }
+.wakasa-rainbow { animation: wakasa-dawn 6s ease-out backwards; }
+.wakasa-swing { transform-box: fill-box; transform-origin: 50% 0; animation: wakasa-flutter 2.2s ease-in-out infinite alternate; }
+.wakasa-pinwheel { animation: wakasa-spin 4s linear infinite; }
+@keyframes wakasa-spin { to { rotate: 360deg; } }
+.wakasa-bat { transform-box: fill-box; transform-origin: center; animation: wakasa-flap 0.18s ease-in-out infinite alternate; }
+.wakasa-jelly { animation: wakasa-jelly 5s ease-in-out infinite; }
+@keyframes wakasa-jelly { 50% { translate: 1px -4px; } }
+.wakasa-beam { animation: wakasa-beam 7s ease-in-out infinite; }
+@keyframes wakasa-beam { 0%, 100% { scale: 1 1; opacity: 0.9; } 45% { scale: 0.08 1; opacity: 0.2; } 50% { scale: -0.08 1; opacity: 0.2; } 55% { scale: -0.6 1; opacity: 0.5; } 75% { scale: 0.2 1; opacity: 0.3; } }
+.wakasa-fog { animation: wakasa-fog 40s linear infinite alternate; }
+@keyframes wakasa-fog { to { translate: 120px 0; } }
+.wakasa-curtain { animation: wakasa-drift 12s ease-in-out infinite alternate; opacity: 0.7; }
+.wakasa-stream { animation: wakasa-stream 1s linear infinite; }
+@keyframes wakasa-stream { to { stroke-dashoffset: -8; } }
+.wakasa-weed { transform-box: fill-box; transform-origin: 50% 100%; animation: wakasa-weed 2.6s ease-in-out infinite alternate; }
+@keyframes wakasa-weed { from { rotate: -12deg; } to { rotate: 12deg; } }
+.wakasa-legs { animation: wakasa-legs 0.4s steps(2) infinite; }
+@keyframes wakasa-legs { 50% { translate: 0.4px 0; } }
+.wakasa-lace { animation: wakasa-surge 3.6s ease-in-out infinite; }
+.wakasa-spray circle { opacity: 0; animation: wakasa-spray var(--every, 5s) ease-out var(--wait, 0s) infinite; }
+@keyframes wakasa-spray { 0% { opacity: 0; translate: 0 0; } 2% { opacity: 1; translate: 0 0; } 14% { opacity: 1; translate: var(--dx) var(--dy); } 24% { opacity: 0; translate: calc(var(--dx) * 1.2) calc(var(--dy) + 30px); } 100% { opacity: 0; } }
+.wakasa-wake { animation: wakasa-stream 0.8s linear infinite; }
+.wakasa-flop { transform-box: fill-box; transform-origin: center; animation: wakasa-flop 1.8s ease-in-out infinite; }
+@keyframes wakasa-flop { 0%, 70%, 100% { rotate: 0deg; } 75% { rotate: 30deg; translate: 0 -1px; } 82% { rotate: -20deg; } }
+.wakasa-candle { animation: wakasa-candle 0.9s ease-in-out infinite alternate; }
+@keyframes wakasa-candle { 30% { scale: 0.9 1.1; } 60% { scale: 1.05 0.9; rotate: 4deg; } 100% { scale: 1 1.05; rotate: -3deg; } }
+.wakasa-drip { opacity: 0; animation: wakasa-drip 4.6s ease-in infinite; }
+@keyframes wakasa-drip { 0%, 60% { opacity: 0; translate: 0 0; } 62% { opacity: 1; translate: 0 0; } 80% { opacity: 1; translate: 0 40px; } 81%, 100% { opacity: 0; translate: 0 40px; } }
+.wakasa-islet-surf { animation: wakasa-surge 2.8s ease-in-out infinite; }
+.wakasa-strike { opacity: 0; animation: wakasa-bolt 0.9s ease-out; }
+.wakasa-streak { animation: wakasa-streak 3s linear infinite; }
+@keyframes wakasa-streak { from { translate: -10px 0; opacity: 0; } 30%, 70% { opacity: 1; } to { translate: 30px 0; opacity: 0; } }
+.wakasa-roller { transform-box: fill-box; transform-origin: 0 100%; animation: wakasa-roller 7s ease-in infinite; }
+@keyframes wakasa-roller { 0% { scale: 1 0.2; opacity: 0; } 15% { opacity: 1; } 60% { scale: 1 1; translate: 20px 0; } 75% { scale: 1.05 0.6; translate: 30px 6px; opacity: 0.8; } 90%, 100% { scale: 1.1 0.1; translate: 36px 10px; opacity: 0; } }
+.wakasa-gust { animation: wakasa-gust 4s linear infinite; }
+@keyframes wakasa-gust { from { translate: -20px var(--y, 0); } to { translate: 700px calc(var(--y, 0) + 60px); } }
+.wakasa-tumble { animation: wakasa-spin 0.9s linear infinite; }
+.wakasa-look { transform-box: fill-box; transform-origin: 40% 50%; animation: wakasa-look 7s steps(1) infinite; }
+@keyframes wakasa-look { 0%, 40% { scale: 1 1; } 41%, 70% { scale: -1 1; } }
+.wakasa-dry { transform-box: fill-box; transform-origin: 50% 100%; animation: wakasa-dry 1.6s ease-in-out infinite alternate; }
+@keyframes wakasa-dry { to { scale: 1 0.7; } }
+.wakasa-bob { animation: wakasa-jelly 2.6s ease-in-out infinite; }
+.wakasa-dive { animation: wakasa-dive 9s ease-in-out infinite; }
+@keyframes wakasa-dive { 0%, 45% { translate: 0 0; opacity: 1; } 50% { translate: 0 6px; opacity: 0; } 85% { translate: 0 6px; opacity: 0; } 90%, 100% { translate: 0 0; opacity: 1; } }
+.wakasa-school { animation: wakasa-school 12s ease-in-out infinite; }
+@keyframes wakasa-school { 0% { translate: 120px 300px; } 30% { translate: 220px 310px; } 31% { translate: 220px 310px; scale: -1 1; } 60% { translate: 140px 296px; scale: -1 1; } 61% { scale: 1 1; } 100% { translate: 120px 300px; } }
+.wakasa-peek { animation: wakasa-peek 6s ease-in-out infinite; }
+@keyframes wakasa-peek { 0%, 100% { translate: 0 0; } 40%, 60% { translate: 0.6px -0.8px; } }
+.wakasa-sheen { animation: wakasa-sheen 3.6s ease-out infinite; }
+@keyframes wakasa-sheen { 0% { opacity: 0; } 10% { opacity: 0.55; } 100% { opacity: 0.05; } }
+.wakasa-near-rain path { animation: wakasa-near-rain 0.6s linear infinite; }
+@keyframes wakasa-near-rain { from { translate: 0 -20px; } to { translate: var(--lean) 400px; } }
+.wakasa-tide { animation: wakasa-tide 26s ease-in-out infinite alternate; }
+@keyframes wakasa-tide { from { translate: var(--x) var(--y); } to { translate: calc(var(--x) + 30px) calc(var(--y) + 4px); } }
+.wakasa-spark { opacity: 0; animation: wakasa-spark 1.4s ease-out infinite; }
+@keyframes wakasa-spark { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 1.5px -9px; } }
+.wakasa-hop { animation: wakasa-hop 2.2s ease-in-out infinite; }
+@keyframes wakasa-hop { 0%, 40%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: 2px -3px; } 60% { translate: 4px 0; rotate: 20deg; } 80% { rotate: 20deg; } }
+.wakasa-haul { transform-box: fill-box; transform-origin: 50% 100%; animation: wakasa-haul 1.6s ease-in-out infinite; }
+@keyframes wakasa-haul { 50% { rotate: -25deg; } }

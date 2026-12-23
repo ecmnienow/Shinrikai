@@ -30,7 +30,7 @@ const NURE_FACE = FACES[9]
 const COLD_FACE: FacePalette = { skin: SKIN[0], lid: '#3E7A6A', iris: ['#D6DE78', '#5E7E24'], lips: '#7A5A78', blush: '#D0A8B8', brow: '#1E2422' }
 const LURE_FACE: FacePalette = { skin: LURE_SKIN, lid: '#B87A7A', iris: ['#C89A78', '#5A3424'], lips: '#C24A5E', blush: '#F09AA6', brow: '#2A1E1A' }
 // Isca (acima de 87,5% da vida, como as outras mulheres): ela está na poça da maré com a água pela cintura, lavando o
-// cabelo, e a serpente fica escondida (só a sombra aparece sob a água). Tudo que é dela desce 64 (index.css).
+// cabelo, e a serpente fica escondida (só a sombra aparece sob a água). Tudo que é dela desce 64 (NureOnna.css).
 const WATERLINE = 256
 
 // Cabeça da Tamamo-no-Mae ampliada, como na Jorōgumo e na Yuki-onna.
@@ -405,7 +405,7 @@ const drops = (list: [Pt, number][], fill: (k: number) => string) => list.map(([
   <circle key={k} r={r} fill={fill(k)} style={{ '--dx': `${num(dx)}px`, '--dy': `${num(dy)}px` } as CSSProperties} />
 ))
 
-// A fisga do golpe do aluno, com os furos que ela deixa e os espirros; tudo apagado até o evento (index.css).
+// A fisga do golpe do aluno, com os furos que ela deixa e os espirros; tudo apagado até o evento (NureOnna.css).
 function Spear() {
   return (
     <g transform={`translate(${pt(SPEAR_AT)}) rotate(${SPEAR_TURN})`}>
@@ -457,7 +457,7 @@ function Impact({ children }: { children: ReactNode }) {
   )
 }
 
-// A pedra do golpe do aluno, com o vergão que ela deixa e as lascas; tudo apagado até o evento (index.css).
+// A pedra do golpe do aluno, com o vergão que ela deixa e as lascas; tudo apagado até o evento (NureOnna.css).
 function Pebble({ lure }: { lure: boolean }) {
   return (
     <g transform={`translate(${pt(PEBBLE_AT)})`}>
@@ -807,7 +807,7 @@ function TidePool() {
  * refaz. Derrotada, o tronco tomba de rosto para a rocha, a serpente se estica sem vida e o cabelo se esparrama como alga.
  *
  * O corpo é animado pelo rig (useRig, em nure/): tronco, braços, dedos, cabelo e serpente são calculados a cada quadro e
- * entregues aos traços com data-r. Golpes, ondas e sangue ficam no index.css. Censurada (censored), ela usa biquíni na
+ * entregues aos traços com data-r. Golpes, ondas e sangue ficam no NureOnna.css. Censurada (censored), ela usa biquíni na
  * isca e uma placa de escamas no peito na cobra, e a mão de lá mexe no cabelo e no pente em vez de acariciar o seio.
  */
 export function NureOnna({ hp, max, event, censored = false }: { hp: number; max: number; event: DragonEvent | null; censored?: boolean }) {

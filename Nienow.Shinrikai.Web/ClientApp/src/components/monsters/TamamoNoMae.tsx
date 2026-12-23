@@ -244,7 +244,7 @@ function useOfuda(event: DragonEvent | null) {
  * a leitura e o significado. Ao sair da isca ela se revela (clarão, caudas, orelhas e chamas) e cada virada da lenda
  * mostra um rótulo N5 (月, 火, 風, 雲, 竹, 石). Golpes do aluno: ofuda, as flechas dos caçadores a partir de 25% e a
  * flecha final; ataques dela, que a curam com a aura pulsando: o vento do leque com folhas, a rajada de kitsunebi
- * (≤50%) e o miasma (≤25%). As animações ficam no index.css. Censurada (censored), a isca fica vestida como fora dela,
+ * (≤50%) e o miasma (≤25%). As animações ficam no TamamoNoMae.css. Censurada (censored), a isca fica vestida como fora dela,
  * sem colo à mostra nem gola puxada: só cora e pisca no mesmo ciclo.
  */
 export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; max: number; event: DragonEvent | null; censored?: boolean }) {
@@ -255,7 +255,7 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
   const lure = hp > max * LURE
   // lure é o disfarce humano (sem orelhas, caudas nem chamas); bare, o kimono caído e a gola puxada, que a censura tira.
   const bare = lure && !censored
-  // Ao sair da isca ela se revela uma vez (index.css): um clarão, as caudas se abrem da lombar, as orelhas saltam e as
+  // Ao sair da isca ela se revela uma vez (TamamoNoMae.css): um clarão, as caudas se abrem da lombar, as orelhas saltam e as
   // chamas acendem. Cada virada da lenda mostra o seu rótulo N5.
   const reveal = useFresh(lure, 2600) && !lure
   const phase = lure ? 0 : s + 1

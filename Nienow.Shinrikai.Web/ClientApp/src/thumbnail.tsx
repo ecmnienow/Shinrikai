@@ -1,7 +1,7 @@
-import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { CREATURES, shownCreature, type Creature } from './components/battle/creatures'
+import { WhenReady } from './lazyBench'
 
 /*
  * Bancada do scripts/thumbnails.mjs (thumbnail.html): a criatura da query (c) com a vida cheia, sempre na versão
@@ -26,11 +26,13 @@ const freeze = () => {
 if (creature == null) document.body.dataset.ready = 'true'
 else {
   const { Art, stages } = CREATURES[creature]
-  flushSync(() => createRoot(document.getElementById('root')!).render(
-    <div className="battle thumbnail censored">
-      <Art hp={stages} max={stages} event={null} censored />
-    </div>,
-  ))
   // Dois quadros, para entrar o que as criaturas desenham no primeiro requestAnimationFrame.
-  requestAnimationFrame(() => requestAnimationFrame(freeze))
+  const settle = () => void requestAnimationFrame(() => requestAnimationFrame(freeze))
+  createRoot(document.getElementById('root')!).render(
+    <div className="battle thumbnail censored">
+      <WhenReady onReady={settle}>
+        <Art hp={stages} max={stages} event={null} censored />
+      </WhenReady>
+    </div>,
+  )
 }

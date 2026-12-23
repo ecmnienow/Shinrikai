@@ -1,0 +1,21 @@
+.wind-lair.wake .teo-plinth { animation: teo-crumble 1.4s ease-in 0.5s forwards; }
+@keyframes teo-crumble { 30% { translate: 1px 1px; } to { translate: 0 18px; opacity: 0; } }
+.wind-lair.sleep .teo-plinth { animation: wind-show 1.2s ease-out backwards; }
+/* Teotihuacan: nuvens correndo, capim e pirules deitando no vento (--bend), redemoinhos, poeira, folhas e chuva. */
+.teo-drift { animation: teo-drift var(--drift) linear infinite; }
+@keyframes teo-drift { from { translate: -680px 0; } to { translate: 0 0; } }
+.teo-sway { transform-box: view-box; animation: teo-sway calc(1.6s + var(--i) * 0.13s) ease-in-out infinite alternate; }
+@keyframes teo-sway { from { rotate: calc(var(--bend) * 0.4); } to { rotate: var(--bend); } }
+.teo-devil { animation: teo-devil 7s ease-in-out calc(var(--i) * -3s) infinite alternate; }
+@keyframes teo-devil { from { translate: -60px 0; } to { translate: 80px 0; } }
+.teo-spin { animation: teo-spin 0.6s linear infinite; }
+@keyframes teo-spin { to { stroke-dashoffset: -24; } }
+.teo-mote { animation: teo-mote var(--t) linear var(--d) infinite; }
+@keyframes teo-mote { from { translate: -20px var(--y); } 50% { translate: 330px calc(var(--y) - 14px); } to { translate: 700px var(--y); } }
+.teo-leaf { animation-name: teo-leaf; }
+@keyframes teo-leaf { from { translate: -20px var(--y); rotate: 0deg; } 50% { translate: 330px calc(var(--y) - 24px); rotate: 300deg; } to { translate: 700px var(--y); rotate: 620deg; } }
+.teo-rain { animation: teo-rain var(--t) linear var(--d) infinite; }
+@keyframes teo-rain { from { translate: var(--x) -20px; } to { translate: calc(var(--x) + 30px) 340px; } }
+.teo-calm .teo-rain { animation-name: teo-drizzle; }
+@keyframes teo-drizzle { from { translate: var(--x) -20px; } to { translate: var(--x) 340px; } }
+@media (prefers-reduced-motion: reduce) { .teo * { animation: none !important; } }

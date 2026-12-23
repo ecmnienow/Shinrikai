@@ -1,0 +1,76 @@
+/* Odoriba: estrelas, nuvens, a roda de gatos dançando (e fugindo), o susuki ao vento, o noren, a lanterna do
+   aprendiz, os tenugui no varal, o galo do amanhecer e a névoa. */
+.odo-star { animation: odo-twinkle 3s ease-in-out calc(var(--i) * -0.43s) infinite; }
+.odo-moon { transition: translate 2.5s ease-in-out, opacity 2.5s; }
+.odo-cloud { animation: odo-drift 9s ease-in-out calc(var(--i) * -2s) infinite alternate; }
+.odo-dancer, .odo-flee { transform-box: fill-box; transform-origin: 50% 100%; }
+.odo-dancer { animation: odo-dance 1.1s ease-in-out calc(var(--d) * -1.1s) infinite; }
+.odo-flee { animation: odo-flee 1.2s ease-in forwards; }
+.odo-susuki, .odo-noren, .odo-lantern { transform-box: view-box; }
+.odo-susuki { transform-origin: 0 0; animation: odo-sway 3.6s ease-in-out calc(var(--i) * -0.5s) infinite; }
+.odo-noren { animation: odo-noren 4s ease-in-out infinite; }
+.odo-lantern { animation: odo-swing 2.6s ease-in-out infinite; }
+.odo-hanging { transform-box: fill-box; transform-origin: 50% 0; animation: odo-flutter 3s ease-in-out calc(var(--i) * -1.2s) infinite; }
+.odo-hit, .odo-attack { animation: odo-startle 0.5s ease-out; }
+.odo-window { animation: odo-window 2s steps(4) infinite alternate; }
+.odo-rooster { animation: odo-crow 2.4s ease-in-out infinite; }
+.odo-crow { opacity: 0; animation: odo-call 2.4s ease-out calc(var(--i) * 0.12s) infinite; }
+.odo-offering { animation: odo-land 1.6s ease-out 0.6s both; }
+.odo-mist ellipse { animation: odo-mist 12s ease-in-out calc(var(--i) * -2.4s) infinite alternate; }
+@keyframes odo-twinkle { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.3; } }
+@keyframes odo-drift { from { translate: -6px 0; } to { translate: 6px 0; } }
+@keyframes odo-dance { 0%, 100% { translate: 0 0; rotate: -8deg; } 25% { translate: 0 -3px; } 50% { translate: 0 0; rotate: 8deg; } 75% { translate: 0 -3px; } }
+@keyframes odo-flee { 20% { translate: 0 -4px; rotate: 0deg; } 100% { translate: 90px 6px; opacity: 0; rotate: 20deg; } }
+@keyframes odo-sway { 0%, 100% { rotate: -3deg; } 50% { rotate: 4deg; } }
+@keyframes odo-noren { 0%, 100% { rotate: -1.5deg; } 50% { rotate: 1.5deg; } }
+@keyframes odo-swing { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+@keyframes odo-flutter { 0%, 100% { rotate: -3deg; } 50% { rotate: 4deg; } }
+@keyframes odo-startle { 20% { translate: 2px -2px; } 40% { translate: -2px 0; } 60% { translate: 1px -1px; } }
+@keyframes odo-window { from { opacity: 0.25; } to { opacity: 0.4; } }
+@keyframes odo-crow { 0%, 60%, 100% { rotate: 0deg; } 70%, 85% { rotate: -10deg; } }
+@keyframes odo-call { 0%, 65% { opacity: 0; } 75% { opacity: 1; } 100% { opacity: 0; translate: 6px -3px; } }
+@keyframes odo-land { from { translate: -200px -60px; rotate: -40deg; opacity: 0; } 20% { opacity: 1; } }
+@keyframes odo-mist { from { translate: -20px 0; } to { translate: 20px 0; } }
+
+/* Odoriba, acréscimos: os braços e o nó do tenugui de cada gatinho da roda, os gansos diante da lua, os morcegos e os
+   corvos batendo asas, a coruja que vira a cabeça e pisca, a lua tremendo na tina, a lanterna do beiral, a vassoura
+   do patrão, a concha do aprendiz no golpe, a fumaça das cozinhas e o Fuji que se acende no amanhecer. */
+.odo-arm, .odo-knot, .odo-owl-head, .odo-broom, .odo-ladle { transform-box: view-box; }
+.odo-arm { transform-origin: 0 0; animation: odo-arm 1.1s ease-in-out calc(var(--d) * -1.1s) infinite; }
+.odo-knot { transform-origin: 4.8px -28.6px; animation: odo-flutter 0.9s ease-in-out calc(var(--d) * -0.9s) infinite; }
+.odo-geese { animation: odo-geese 40s linear infinite; }
+.odo-goose, .odo-wing { transform-box: fill-box; transform-origin: 50% 60%; animation: odo-flap 0.7s ease-in-out calc(var(--i) * -0.23s) infinite alternate; }
+.odo-wing { animation-duration: 0.18s; }
+.odo-crows .odo-wing { animation-duration: 0.5s; }
+.odo-bat { animation: odo-bat 5s ease-in-out calc(var(--i) * -1.7s) infinite; }
+.odo-crows { animation: odo-crows 14s linear calc(var(--i) * -0.8s) infinite; }
+.odo-owl-head { transform-origin: 0 -7.6px; animation: odo-look 7s ease-in-out infinite; }
+.odo-owl-eye { transform-box: fill-box; transform-origin: center; animation: odo-blink 4.6s infinite; }
+.odo-ripple { animation: odo-ripple 3.2s ease-in-out infinite alternate; }
+.odo-hit .odo-ripple, .odo-attack .odo-ripple { animation-duration: 0.3s; }
+.odo-flame { animation: odo-window 1.4s steps(3) infinite alternate; }
+.odo-broom { animation: odo-broom 1.6s ease-in-out infinite; }
+.odo-hit .odo-ladle { animation: odo-throw 0.6s ease-out; }
+.odo-smoke { animation: odo-smoke 6s ease-out calc(var(--i) * -1.4s) infinite; }
+.odo-alpenglow { animation: odo-dawn 4s ease-out both; }
+@keyframes odo-arm { 0%, 100% { rotate: calc(var(--side) * -30deg); } 50% { rotate: calc(var(--side) * 25deg); } }
+@keyframes odo-geese { from { translate: -60px 6px; } to { translate: 60px -6px; } }
+@keyframes odo-flap { from { scale: 1 1; } to { scale: 1 -0.6; } }
+@keyframes odo-bat { 0%, 100% { translate: 0 0; } 25% { translate: 22px -10px; } 50% { translate: 6px 12px; } 75% { translate: -20px -4px; } }
+@keyframes odo-crows { from { translate: -40px 8px; } to { translate: 240px -30px; } }
+@keyframes odo-look { 0%, 40%, 100% { rotate: 0deg; } 50%, 70% { rotate: 35deg; } 80% { rotate: -20deg; } }
+@keyframes odo-blink { 0%, 94%, 100% { scale: 1 1; } 97% { scale: 1 0.1; } }
+@keyframes odo-ripple { from { scale: 1 1; opacity: 0.7; } to { scale: 1.3 1; opacity: 0.4; } }
+@keyframes odo-broom { 0%, 100% { rotate: 0deg; } 50% { rotate: 14deg; } }
+@keyframes odo-throw { 30% { rotate: -50deg; } 60% { rotate: 30deg; } }
+@keyframes odo-smoke { from { translate: 0 0; opacity: 0; } 20% { opacity: 0.5; } to { translate: 8px -18px; opacity: 0; } }
+@keyframes odo-dawn { from { opacity: 0; } }
+.odo-meteor { opacity: 0; animation: odo-meteor 9s ease-in 2s infinite; }
+@keyframes odo-meteor { 0%, 94% { opacity: 0; translate: 0 0; } 96% { opacity: 0.9; } 100% { opacity: 0; translate: 40px 16px; } }
+.odo-walk { animation: odo-walk 30s linear both; }
+@keyframes odo-walk { from { translate: 60px 0; } to { translate: -120px 2px; } }
+.odo-moth { animation: odo-moth 2.2s linear calc(var(--i) * -1.3s) infinite; }
+@keyframes odo-moth { from { rotate: 0deg; } 50% { scale: 1.4 0.8; } to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .odo-dancer, .odo-susuki, .odo-arm, .odo-knot, .odo-geese, .odo-goose, .odo-wing, .odo-bat, .odo-crows, .odo-owl-head, .odo-smoke, .odo-broom, .odo-moth, .odo-walk, .odo-meteor { animation: none; }
+}

@@ -1,0 +1,164 @@
+/*
+ * Caxias do Sul (places/caxias): céu, terra, vida, parreiral, moldura e clima em svgs empilhados. Só translate, rotate,
+ * scale e opacity.
+ */
+.caxias { position: relative; isolation: isolate; }
+.caxias svg { display: block; width: 100%; height: auto; will-change: transform; }
+.caxias-layer { position: absolute; inset: 0; pointer-events: none; }
+.cx-enter { animation: cx-enter 4s ease backwards; }
+@keyframes cx-enter { from { opacity: 0; } }
+.cx-leave { animation: cx-leave 4s ease forwards; }
+@keyframes cx-leave { to { opacity: 0; } }
+.cx-drift { animation: cx-drift ease-in-out infinite alternate; }
+@keyframes cx-drift { from { translate: calc(var(--dx) * -1) 0; } to { translate: var(--dx) 0; } }
+.cx-sway { animation: cx-sway ease-in-out infinite alternate; }
+@keyframes cx-sway { from { rotate: -0.7deg; } to { rotate: 0.9deg; } }
+/* Sino: umas badaladas, que vão morrendo, a cada 24 s. */
+.cx-bell { animation: cx-bell 24s ease-in-out infinite; }
+@keyframes cx-bell {
+  0%, 34%, 100% { rotate: 0deg; } 2% { rotate: 20deg; } 5% { rotate: -22deg; } 8% { rotate: 22deg; } 11% { rotate: -21deg; } 14% { rotate: 19deg; }
+  17% { rotate: -15deg; } 20% { rotate: 11deg; } 23% { rotate: -7deg; } 26% { rotate: 4deg; } 30% { rotate: -2deg; }
+}
+.cx-smoke { opacity: 0; animation: cx-smoke linear infinite; }
+@keyframes cx-smoke { 0% { opacity: 0; translate: 0 2px; scale: 0.35; } 12% { opacity: 0.9; } 55% { translate: 14px -44px; scale: 1.5; } 100% { opacity: 0; translate: 52px -86px; scale: 2.9; } }
+/* O casal: cada pé sobe e volta, e o tronco acompanha. */
+.cx-step { animation: cx-step 1.2s ease-in-out infinite; }
+@keyframes cx-step { 0%, 50%, 100% { translate: 0 0; } 25% { translate: 0 -5px; } }
+.cx-bob { animation: cx-bob 0.6s ease-in-out infinite alternate; }
+@keyframes cx-bob { to { translate: 0 -1.4px; } }
+/* Aves e borboletas. */
+.cx-peck { transform-origin: 1px -9px; animation: cx-peck 6.8s ease-in-out infinite; }
+@keyframes cx-peck { 0%, 46%, 58%, 70%, 100% { rotate: 0deg; } 51%, 54%, 63%, 66% { rotate: 46deg; } }
+.cx-run { animation: cx-run ease-in-out infinite; }
+@keyframes cx-run { 0%, 30%, 100% { translate: 0 0; } 36%, 62% { translate: 30px 3px; } 68%, 90% { translate: 12px -2px; } }
+/* Canário: dois pulinhos e uma bicada. */
+.cx-hop { animation: cx-hop 5.2s ease-in-out infinite; }
+@keyframes cx-hop { 0%, 40%, 100% { translate: 0 0; } 44% { translate: 4px -5px; } 48%, 60% { translate: 8px 0; } 64% { translate: 4px -4px; } 68% { translate: 0 0; } }
+.cx-crumb { transform-origin: 1px -4px; animation: cx-crumb 3.4s ease-in-out infinite; }
+@keyframes cx-crumb { 0%, 50%, 62%, 74%, 100% { rotate: 0deg; } 56%, 68% { rotate: 50deg; } }
+.cx-tilt { transform-origin: 6px -28px; animation: cx-tilt 7s ease-in-out infinite; }
+@keyframes cx-tilt { 0%, 22%, 58%, 100% { rotate: 0deg; } 27%, 40% { rotate: -14deg; } 64%, 78% { rotate: 12deg; } }
+.cx-flap { transform-origin: 0 -1px; animation: cx-flap ease-in-out infinite alternate; }
+@keyframes cx-flap { from { scale: 1 1; } to { scale: 1 -0.6; } }
+.cx-cross { animation: cx-cross linear infinite; }
+@keyframes cx-cross { 0% { translate: 0 0; } 55%, 100% { translate: 1420px -46px; } }
+.cx-swoop { animation: cx-swoop linear infinite; }
+@keyframes cx-swoop {
+  0% { translate: 0 0; rotate: 8deg; } 12% { translate: 300px 34px; rotate: -10deg; } 24% { translate: 620px -40px; rotate: 4deg; }
+  36% { translate: 940px 10px; rotate: 12deg; } 50%, 100% { translate: 1420px 40px; rotate: -4deg; }
+}
+.cx-flutter { animation: cx-flutter ease-in-out infinite; }
+@keyframes cx-flutter {
+  0%, 100% { translate: 0 0; } 9% { translate: 22px -26px; } 17% { translate: 50px -10px; } 27% { translate: 74px -44px; } 38% { translate: 42px -70px; }
+  49% { translate: -4px -54px; } 58% { translate: -34px -82px; } 69% { translate: -56px -40px; } 80% { translate: -30px -12px; } 90% { translate: -14px -22px; }
+}
+.cx-wing { animation: cx-wing 0.24s ease-in-out infinite alternate; }
+@keyframes cx-wing { from { scale: 1 1; } to { scale: 0.2 1; } }
+/* O que cai e o que flutua no ar. */
+.cx-fall { animation: cx-fall linear infinite; }
+@keyframes cx-fall { to { translate: var(--dx) 780px; } }
+.cx-swing { animation: cx-swing ease-in-out infinite alternate; }
+@keyframes cx-swing { from { translate: -15px 0; } to { translate: 15px 0; } }
+.cx-reel { animation: cx-reel linear infinite; }
+@keyframes cx-reel { 0% { rotate: 0deg; scale: 1 1; } 25% { rotate: 80deg; scale: 0.4 1; } 50% { rotate: 170deg; scale: 1 0.8; } 75% { rotate: 280deg; scale: 0.6 1; } 100% { rotate: 360deg; scale: 1 1; } }
+.cx-mote { animation: cx-mote ease-in-out infinite alternate; }
+@keyframes cx-mote { from { opacity: 0.1; translate: 0 0; } to { opacity: 0.85; translate: 26px -40px; } }
+.cx-mist { animation: cx-mist ease-in-out infinite alternate; }
+@keyframes cx-mist { from { opacity: 0.55; translate: calc(var(--dx) * -1) 0; } to { opacity: 1; translate: var(--dx) 0; } }
+.cx-spark { animation: cx-spark ease-in-out infinite alternate; }
+@keyframes cx-spark { from { opacity: 0; } to { opacity: 0.95; } }
+.cx-breathe { animation: cx-breathe 11s ease-in-out infinite alternate; }
+@keyframes cx-breathe { from { opacity: 0.6; } }
+/* Noite: vaga-lumes. */
+.cx-roam { animation: cx-roam ease-in-out infinite alternate; }
+@keyframes cx-roam { 0% { translate: 0 0; } 40% { translate: var(--dx) calc(var(--dy) * 0.3); } 100% { translate: calc(var(--dx) * 0.4) var(--dy); } }
+.cx-pulse { animation: cx-pulse 3.4s ease-in-out infinite; }
+@keyframes cx-pulse { 0%, 55%, 100% { opacity: 0.05; } 25%, 32% { opacity: 1; } }
+/* Caxias, pátio. A galinha baixa o corpo e o pescoço no mesmo compasso, para o bico chegar no chão. */
+.cx-yard-peck { transform-origin: 6px -26px; animation: cx-yard-peck 7.4s ease-in-out infinite; }
+@keyframes cx-yard-peck { 0%, 24%, 58%, 100% { rotate: 0deg; } 30%, 36%, 42%, 50% { rotate: 98deg; } 33%, 39% { rotate: 78deg; } 74%, 82% { rotate: -9deg; } }
+.cx-yard-tilt { transform-origin: 0 -12px; animation: cx-yard-tilt 7.4s ease-in-out infinite; }
+@keyframes cx-yard-tilt { 0%, 24%, 58%, 100% { rotate: 0deg; } 30%, 50% { rotate: 17deg; } }
+.cx-yard-roam { animation: cx-yard-roam 24s ease-in-out infinite; }
+@keyframes cx-yard-roam { 0%, 26%, 100% { translate: 0 0; } 31%, 55% { translate: 26px 3px; } 60%, 88% { translate: 44px -4px; } }
+.cx-yard-crow { transform-origin: 7px -30px; animation: cx-yard-crow 19s ease-in-out infinite; }
+@keyframes cx-yard-crow { 0%, 40%, 58%, 100% { rotate: 0deg; } 20%, 28% { rotate: 12deg; } 44%, 53% { rotate: -24deg; scale: 1.08; } }
+.cx-yard-hang { animation: cx-yard-hang 4s ease-in-out infinite alternate; }
+@keyframes cx-yard-hang { from { rotate: -2.6deg; scale: 0.97 1; } to { rotate: 3.4deg; scale: 1.02 0.99; } }
+.cx-yard-fume { opacity: 0; animation: cx-yard-fume 8.5s linear infinite; }
+@keyframes cx-yard-fume { 0% { opacity: 0; translate: 0 2px; scale: 0.4; } 14% { opacity: 0.8; } 55% { translate: 9px -34px; scale: 1.5; } 100% { opacity: 0; translate: 34px -72px; scale: 2.8; } }
+/* Caxias, parreiral. */
+.cx-vines-sway { animation: cx-vines-sway ease-in-out infinite alternate; }
+@keyframes cx-vines-sway { from { rotate: -1.5deg; } 40% { rotate: 0.6deg; } 60% { rotate: 0deg; } to { rotate: 1.9deg; } }
+/* O sabiá: uma visita de 40 s; o voo (fly) e o pouso (sit) se trocam no instante em que ele toca o poste. */
+.cx-vines-visit { animation: cx-vines-visit 40s ease-in-out infinite; }
+@keyframes cx-vines-visit {
+  0% { translate: -260px -520px; animation-timing-function: ease-out; } 4.5% { translate: 0 0; } 60% { translate: 0 0; animation-timing-function: ease-in; }
+  62% { translate: 30px -26px; animation-timing-function: linear; } 67%, 100% { translate: 520px -250px; }
+}
+.cx-vines-fly { opacity: 0; animation: cx-vines-fly 40s step-end infinite; }
+@keyframes cx-vines-fly { 0%, 60% { opacity: 1; } 4.3%, 68% { opacity: 0; } }
+.cx-vines-sit { animation: cx-vines-sit 40s step-end infinite; }
+@keyframes cx-vines-sit { 0%, 60% { opacity: 0; } 4.3% { opacity: 1; } }
+.cx-vines-flap { transform-origin: 0 -11px; animation: cx-vines-flap 0.2s ease-in-out infinite alternate; }
+@keyframes cx-vines-flap { from { scale: 1 1; } to { scale: 1 -0.55; } }
+.cx-vines-look { transform-origin: -7px -18px; animation: cx-vines-look 6.3s ease-in-out infinite; }
+@keyframes cx-vines-look { 0%, 18%, 52%, 100% { rotate: 0deg; } 22%, 34% { rotate: 14deg; } 38%, 48% { rotate: -9deg; } 70%, 76% { rotate: 5deg; } }
+.cx-vines-hop { animation: cx-vines-hop 9.7s ease-out infinite; }
+@keyframes cx-vines-hop { 0%, 60%, 66%, 72%, 100% { translate: 0 0; } 63% { translate: 0 -5px; } 69% { translate: 0 -3px; } }
+.cx-vines-bee { animation: cx-vines-bee ease-in-out infinite; }
+@keyframes cx-vines-bee {
+  0%, 16%, 100% { translate: 0 0; } 24% { translate: 13px -9px; } 31% { translate: 26px 4px; } 38%, 52% { translate: 17px 15px; } 60% { translate: -6px 24px; }
+  68% { translate: -24px 9px; } 76%, 88% { translate: -13px -5px; }
+}
+.cx-vines-dew { opacity: 0; animation: cx-vines-dew ease-in-out infinite; }
+@keyframes cx-vines-dew { 0%, 58%, 100% { opacity: 0; scale: 0.5; } 76% { opacity: 1; scale: 1; } }
+.cx-vines-drop { animation: cx-vines-drop linear infinite; }
+@keyframes cx-vines-drop {
+  0% { translate: 0 0; rotate: -8deg; opacity: 0; animation-timing-function: ease-in-out; } 6% { opacity: 1; } 22% { rotate: 10deg; animation-timing-function: ease-in-out; } 40% { translate: 0 0; rotate: -14deg; animation-timing-function: ease-in-out; }
+  50% { translate: var(--dx) 34px; rotate: 60deg; animation-timing-function: ease-in-out; } 60% { translate: calc(var(--dx) * -0.4) 72px; rotate: 20deg; animation-timing-function: ease-in-out; } 70% { translate: calc(var(--dx) * 0.9) 112px; rotate: 96deg; scale: 1 0.7; animation-timing-function: ease-in-out; }
+  80% { translate: calc(var(--dx) * 0.2) 146px; rotate: 70deg; scale: 1 0.4; } 94% { translate: calc(var(--dx) * 0.2) 146px; rotate: 70deg; scale: 1 0.4; opacity: 1; } 100% { translate: calc(var(--dx) * 0.2) 146px; rotate: 70deg; scale: 1 0.4; opacity: 0; }
+}
+/* Caxias, moldura e chão. */
+.cx-near-lean { animation: cx-near-lean ease-in-out infinite alternate; }
+@keyframes cx-near-lean { from { rotate: -1.1deg; } to { rotate: 1.8deg; } }
+/*
+ * Caxias, chimarrão (mate/): uma volta de 16 s. Ele toma (até 38%), baixa a cuia (48%), ela serve (60 a 76%) e a cuia sobe de
+ * novo. O antebraço gira no cotovelo e a cuia gira ao contrário, no mesmo compasso, para ficar de pé.
+ */
+.cx-mate-arm { transform-origin: 23px -76px; animation: cx-mate-arm 16s ease-in-out infinite; }
+@keyframes cx-mate-arm { 0%, 38%, 100% { rotate: -136deg; } 48%, 84% { rotate: 30deg; } }
+.cx-mate-level { animation: cx-mate-level 16s ease-in-out infinite; }
+@keyframes cx-mate-level { 0%, 38%, 100% { rotate: 136deg; } 48%, 84% { rotate: -30deg; } }
+.cx-mate-sip { transform-origin: 0 -106px; animation: cx-mate-sip 16s ease-in-out infinite; }
+@keyframes cx-mate-sip { 0%, 6%, 34%, 100% { rotate: 0deg; translate: 0 1.4px; } 44%, 88% { rotate: 7deg; translate: 0 0; } }
+.cx-mate-watch { transform-origin: 0 -104px; animation: cx-mate-watch 16s ease-in-out infinite; }
+@keyframes cx-mate-watch { 0%, 40%, 100% { rotate: -6deg; } 50%, 80% { rotate: -11deg; translate: -0.8px 1px; } }
+.cx-mate-pour { transform-origin: -17px -73px; animation: cx-mate-pour 16s ease-in-out infinite; }
+@keyframes cx-mate-pour { 0%, 50%, 82%, 100% { rotate: 0deg; } 59%, 75% { rotate: -44deg; } }
+.cx-mate-tip { animation: cx-mate-tip 16s ease-in-out infinite; }
+@keyframes cx-mate-tip { 0%, 53%, 80%, 100% { rotate: 0deg; } 61%, 74% { rotate: -26deg; } }
+.cx-mate-stream { opacity: 0; animation: cx-mate-stream 16s linear infinite; }
+@keyframes cx-mate-stream { 0%, 61%, 75%, 100% { opacity: 0; } 62.5%, 73.5% { opacity: 0.95; } }
+.cx-mate-served { opacity: 0; animation: cx-mate-served 16s ease-in-out infinite; }
+@keyframes cx-mate-served { 0%, 48%, 88%, 100% { opacity: 0; } 54%, 84% { opacity: 1; } }
+.cx-mate-sipped { animation: cx-mate-sipped 16s ease-in-out infinite; }
+@keyframes cx-mate-sipped { 0%, 38% { opacity: 1; } 44%, 94% { opacity: 0; } 100% { opacity: 1; } }
+.cx-mate-steam { opacity: 0; animation: cx-mate-steam 3.2s linear infinite; }
+@keyframes cx-mate-steam { 0% { opacity: 0; translate: 0 2px; scale: 0.5; } 25% { opacity: 0.9; } 100% { opacity: 0; translate: 5px -24px; scale: 2.1; } }
+.cx-mate-breathe { transform-origin: 0 -56px; animation: cx-mate-breathe 2.6s ease-in-out infinite alternate; }
+@keyframes cx-mate-breathe { to { scale: 1.006 1.012; } }
+.cx-mate-bliss { opacity: 0; animation: cx-mate-bliss 16s linear infinite; }
+@keyframes cx-mate-bliss { 0%, 7%, 31%, 100% { opacity: 0; } 9%, 29% { opacity: 1; } }
+.cx-mate-blink { opacity: 0; animation: cx-mate-blink 5.3s step-end infinite; }
+@keyframes cx-mate-blink { 0%, 100% { opacity: 0; } 94% { opacity: 1; } 97% { opacity: 0; } }
+.cx-mate-doghead { transform-origin: -14px -16px; animation: cx-mate-doghead 11s ease-in-out infinite; }
+@keyframes cx-mate-doghead { 0%, 20%, 100% { rotate: 0deg; } 28%, 52% { rotate: 7deg; } 62%, 84% { rotate: -4deg; } }
+.cx-mate-ear { transform-origin: -9px -44px; animation: cx-mate-ear 6.4s ease-in-out infinite; }
+@keyframes cx-mate-ear { 0%, 80%, 90%, 100% { rotate: 0deg; } 84%, 94% { rotate: -16deg; } }
+.cx-mate-tail { transform-origin: 35px -5px; animation: cx-mate-tail 0.42s ease-in-out infinite alternate; }
+@keyframes cx-mate-tail { from { rotate: -2deg; } to { rotate: -20deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .caxias * { animation: none !important; }
+  .cx-fall, .cx-smoke, .cx-cross, .cx-swoop { visibility: hidden; }
+}

@@ -1,0 +1,11 @@
+/* Ruínas sobre as nuvens (SkyRuins.tsx): a tempestade escurece devagar, o raio pisca nas nuvens e as ilhas flutuam. */
+.ruins-fade { transition: opacity 2.5s ease-in-out; }
+.ruins-flash { opacity: 0; animation: ruins-flash var(--t) steps(1) var(--d) infinite; }
+@keyframes ruins-flash { 0% { opacity: 0.9; } 3% { opacity: 0; } 5% { opacity: 0.7; } 8%, 100% { opacity: 0; } }
+.ruins-drift { animation: ruins-drift 7s ease-in-out var(--d) infinite; }
+@keyframes ruins-drift { 50% { translate: 0 -4px; } }
+.ruins-fall { animation: ruins-fall 2.4s ease-in-out infinite; }
+@keyframes ruins-fall { 50% { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) {
+  .ruins-flash, .ruins-drift, .ruins-fall { animation: none; }
+}

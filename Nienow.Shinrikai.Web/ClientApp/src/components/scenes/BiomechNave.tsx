@@ -2173,7 +2173,7 @@ const LITTER = [[8, 324], [30, 328], [100, 326], [124, 316], [660, 326], [676, 3
 const JAWBONE = 'M104 322Q110 318 118 320L120 323Q112 322 108 326Q104 326 104 322Z'
 
 /*
- * O santuário no despertar dele (só sob .nave-niche, ver o index.css): os olhos dos guardiões acendem no clarão do
+ * O santuário no despertar dele (só sob .nave-niche, ver o BiomechNave.css): os olhos dos guardiões acendem no clarão do
  * peito, o círculo do chão relampeja, e no rugido o relicário trinca, a pilha de crânios desaba, o que pende do teto se
  * solta (os atrasos de DROPS, com os tocos de corrente e o pó no teto), cai cinza e o vapor escapa do reservatório.
  */

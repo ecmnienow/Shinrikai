@@ -1,0 +1,55 @@
+.inari-gust-grass { transform-box: view-box; }
+.kitsune.lure .inari-gust-grass { transform-origin: 0 0; animation: inari-gust-grass 24s ease-in-out infinite; }
+.kitsune.lure .inari-gust-drift { animation: inari-gust-drift 24s ease-in-out infinite; }
+@keyframes inari-gust-grass { 0%, 56%, 84%, 100% { rotate: 0deg; } 62% { rotate: 28deg; } 65% { rotate: 18deg; } 68% { rotate: 30deg; } 72% { rotate: 22deg; } 78% { rotate: 10deg; } }
+@keyframes inari-gust-drift { 0%, 56% { translate: 0 0; opacity: 1; } 70% { translate: 70px -10px; opacity: 0.2; } 76%, 84% { translate: 0 0; opacity: 0; } 92%, 100% { opacity: 1; } }
+/* Estrada de Inari: estrelas piscando, nuvens à deriva, lanternas do cortejo das raposas balançando (e se inflamando no
+   ataque dela), susuki ao vento; derrotada, amanhece. */
+/* O que se move devagar anda em passos de uma fração de pixel (steps): em movimento contínuo, cada um manda repintar o cenário 60 vezes por segundo. */
+.inari-star { animation: inari-twinkle 3.4s steps(6) infinite; }
+.inari-cloud { animation: inari-drift 18s steps(90) infinite alternate; }
+.inari-bobbing { animation: inari-bob 2.2s steps(4) infinite; }
+.inari-flare .inari-lantern { transform-box: fill-box; transform-origin: center; animation: inari-flare 0.9s ease-out; }
+.inari-susuki { transform-box: fill-box; transform-origin: 50% 100%; animation: inari-sway 4s steps(24) infinite; }
+.inari-dawn { transition: opacity 3s; }
+.inari-morning { animation: inari-fade-in 3s ease-out; }
+.inari-sunrise { animation: inari-rise 4s ease-out; }
+.inari-firefly { animation: inari-firefly 5s steps(14) infinite; }
+@keyframes inari-rise { from { translate: 0 24px; opacity: 0; } }
+@keyframes inari-firefly { 0%, 100% { opacity: 0.1; translate: 0 0; } 30% { opacity: 1; } 50% { translate: 6px -4px; } 70% { opacity: 0.9; } }
+@keyframes inari-twinkle { 50% { opacity: 0.3; } }
+@keyframes inari-drift { to { translate: -24px 0; } }
+@keyframes inari-bob { 50% { translate: 0 -1.5px; } }
+@keyframes inari-flare { 30% { scale: 1.7; } }
+@keyframes inari-sway { 50% { rotate: 4deg; } }
+@keyframes inari-fade-in { from { opacity: 0; } }
+/* Estrada de Inari, fundo (scenes/inari: Sky, Hills, Paddies). */
+.inari-rays { transform-origin: 0 0; animation: inari-rays 14s ease-in-out infinite alternate; }
+@keyframes inari-rays { from { rotate: -1.5deg; } to { rotate: 1.5deg; } }
+.inari-hearth { transform-origin: 0 0; animation: inari-hearth 8s steps(22) infinite; }
+@keyframes inari-hearth { 0%, 100% { rotate: -3deg; opacity: 0.5; } 50% { rotate: 4deg; opacity: 1; } }
+.inari-mist { animation: inari-mist 26s steps(80) infinite alternate; }
+@keyframes inari-mist { from { translate: -9px 0; } to { translate: 12px 0; } }
+.inari-walk { animation: inari-walk 2.2s steps(2) infinite; }
+@keyframes inari-walk { 50% { translate: 0 -0.5px; } }
+.inari-blaze { transform-origin: 0 0; opacity: 0; animation: inari-blaze 0.9s ease-out; }
+@keyframes inari-blaze { 0% { scale: 0.6 0.2; opacity: 0; } 30% { scale: 1 1; opacity: 1; } 100% { scale: 0.7 1.3; opacity: 0; } }
+.inari-ripple { animation: inari-ripple 7s steps(18) infinite; }
+@keyframes inari-ripple { 0%, 100% { translate: -2px 0; opacity: 0.35; } 50% { translate: 3px 0.3px; opacity: 1; } }
+.inari-vanish { transition: opacity 1.2s; }
+.inari-wisp { opacity: 0; animation: inari-wisp 3s ease-out; }
+@keyframes inari-wisp { 0% { opacity: 0; } 15% { opacity: 0.85; } 100% { opacity: 0; translate: 2px -7px; } }
+/* Estrada de Inari, perto (scenes/inari: Shrine, Road, Front). */
+/* Chamas e fumaça das velas; no ataque dela o fogo fica azul (inari-foxfire); o que se parte cai uma vez (inari-fallen). */
+.inari-wick, .inari-foxfire, .inari-smoke { transform-box: fill-box; transform-origin: 50% 100%; }
+.inari-wick { animation: inari-wick 1.7s steps(3) infinite; }
+.inari-foxfire { opacity: 0; animation: inari-foxfire 1.6s ease-out; }
+.inari-smoke { opacity: 0; animation: inari-smoke 5s ease-out infinite; }
+.inari-fallen { animation: inari-fallen 0.7s cubic-bezier(.5, 0, .9, .6) backwards; }
+.inari-rope, .inari-shide { transform-box: fill-box; transform-origin: 50% 0; animation: inari-sway 3.2s ease-in-out infinite; }
+.inari-ember { animation: inari-ember 2.4s ease-in-out infinite alternate; }
+@keyframes inari-wick { 0%, 100% { scale: 1 1; } 25% { scale: 0.9 1.14; } 50% { scale: 1.08 0.9; } 75% { scale: 0.94 1.07; } }
+@keyframes inari-foxfire { 0% { opacity: 0; scale: 0.5; } 14% { opacity: 1; scale: 1.5; } 62% { opacity: 1; scale: 1.2; } 100% { opacity: 0; scale: 0.9; } }
+@keyframes inari-smoke { 0% { opacity: 0; translate: 0 3px; } 25% { opacity: 0.7; } 100% { opacity: 0; translate: -3px -9px; } }
+@keyframes inari-fallen { from { translate: 0 -46px; opacity: 0; } 70% { translate: 0 0; opacity: 1; } 85% { translate: 0 -2px; } }
+@keyframes inari-ember { from { opacity: 0.35; } }

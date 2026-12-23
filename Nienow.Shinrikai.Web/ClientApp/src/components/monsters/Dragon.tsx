@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type SVGProps } from 'react'
 import { add, angleOf, at, curveOf, DefsScope, dist, frame, ik, noise, num, pathOf, polar, pt, samples, scoped, STILL, useDef, useScope, wrap, type Pt, type Shape } from '../battle/art'
+import './shared.css'
 
 /** Evento da última correção: golpe do aluno (acertos) ou ataque do dragão (erros). */
 /**
@@ -29,7 +30,7 @@ export type Field = { rims: string; glints: string; light: string; dark: string;
  * Pata articulada, de perfil. rest: juntas em pé (ombro ou quadril, cotovelo ou joelho, punho ou jarrete, nó dos dedos
  * e ponta dos dedos); half: meia largura da pele em cada junta até o nó dos dedos; bulge: músculo no meio de cada
  * osso; digits e claws: dedos (base, ponta) e garras em pé; spur: a espora atrás do jarrete (ou do punho), virada
- * para trás; dead: ângulo de cada osso deitado, antes do giro que o index.css soma na derrota; origin: centro desse
+ * para trás; dead: ângulo de cada osso deitado, antes do giro que o Dragon.css soma na derrota; origin: centro desse
  * giro.
  */
 type Limb = { rest: Pt[]; half: number[]; bulge: number[]; digits: Pt[][]; claws: number[][]; spur: number[]; dead: number[]; origin: Pt }
@@ -39,7 +40,7 @@ const FAR = ['#54201d', '#51211e', '#49302d', '#3d3331', '#302d2c']
 const MEMBRANE = ['#713021', '#713021', '#67352c', '#55413c', '#423b39']
 const FAR_MEMBRANE = ['#45180f', '#45180f', '#3f1f19', '#332724', '#282423']
 const BELLY = ['#A8714A', '#A3704D', '#8E6F5A', '#766760', '#615B57']
-// Na derrota o index.css ainda gira a cabeça (-22°) e gira e dobra a asa (26°) por cima destes valores: no total, a
+// Na derrota o Dragon.css ainda gira a cabeça (-22°) e gira e dobra a asa (26°) por cima destes valores: no total, a
 // cabeça deita no chão e a asa fica sobre o dorso.
 const HEAD_TILT = [0, 0, -4, -12, -9]
 const WING_DROOP = [0, 0, 6, 8, 4]
@@ -2236,7 +2237,7 @@ export function DragonHead({ s, look = DRAGON, fire = 0, fireBegin, jaw, asleep 
  * quebrado, asa rasgada e sangue (≤50%), cor apagada, cabeça e asa caídas e olho fechando (≤25%), derrota deitada
  * de olho fechado (0). Parado, ele investe com a cabeça, recolhe, abre e bate as asas, abana a cauda (a ponta passa de trás para a frente do corpo) e marcha no lugar, cada vez
  * menos conforme se machuca; da narina sai fumaça e brilha a brasa. Os passos, a cauda, as asas e o balanço do corpo são SMIL (as
- * patas dobram nas juntas, com o pé plantado; a cauda, nas vértebras), o resto fica no index.css; o único desfoque é o da sombra no chão, que
+ * patas dobram nas juntas, com o pé plantado; a cauda, nas vértebras), o resto fica no Dragon.css; o único desfoque é o da sombra no chão, que
  * não se mexe.
  */
 export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: number; event: DragonEvent | null; look?: DragonLook }) {

@@ -1,0 +1,67 @@
+/* Zirnitra (Zirnitra.tsx): o fogo infernal das fendas, das runas, do peito e do olho pulsa; o icor estica nos rasgos e
+   pinga até o chão; a fumaça da bruxaria sobe das costas; cada golpe estoura faíscas; derrotado, as chamas do chão morrem. */
+.zirnitra-pulse { animation: zirnitra-pulse 2.4s ease-in-out infinite; }
+@keyframes zirnitra-pulse { 50% { opacity: 0.55; } }
+.zirnitra-drip { transform-box: fill-box; transform-origin: 50% 0; animation: zirnitra-drip var(--t) ease-in-out infinite; }
+@keyframes zirnitra-drip { 50% { scale: 1 1.35; } }
+.zirnitra-wisp { transform-box: fill-box; transform-origin: center; opacity: 0; animation: zirnitra-wisp 4s ease-out infinite; }
+@keyframes zirnitra-wisp { 0% { translate: 0 0; scale: 0.5; opacity: 0; } 20% { opacity: 0.7; } 100% { translate: var(--dx) var(--dy); scale: 2.2; opacity: 0; } }
+.zirnitra-fall { opacity: 0; animation: zirnitra-fall 3s ease-in infinite; }
+@keyframes zirnitra-fall { 0% { translate: 0 0; opacity: 1; } 22% { translate: 0 var(--dy); opacity: 1; } 30%, 100% { translate: 0 var(--dy); opacity: 0; } }
+.zirnitra-spark { opacity: 0; animation: zirnitra-spark 0.7s ease-out; }
+@keyframes zirnitra-spark { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.zirnitra-sigil { transform-box: fill-box; transform-origin: center; opacity: 0; animation: zirnitra-sigil 1.6s ease-out; }
+@keyframes zirnitra-sigil { 0% { opacity: 0; scale: 0.3; } 20% { opacity: 1; } 70% { opacity: 0.85; scale: 1; } 100% { opacity: 0; scale: 1.05; } }
+.zirnitra-dying { transform-box: fill-box; transform-origin: 50% 100%; animation: zirnitra-dying 1.6s ease-in-out infinite; }
+@keyframes zirnitra-dying { 50% { scale: 0.7 0.5; opacity: 0.4; } }
+/* Isca do Zirnitra, o ídolo de bronze: o Dragon parado (a cabeça não investe, a narina não fumega) com o santuário
+   (Shrine) por cima. Ao acordar o chão treme, as velas se apagam soltando fumaça, as lascas do bronze saltam e caem, um
+   clarão estoura no olho e o bronze escurece até a pele (as cores do corpo passam aos poucos); curado, o santuário volta. */
+.zirnitra-lair { position: relative; }
+.zirnitra-lair > .dragon + .dragon { position: absolute; top: 0; left: 0; }
+.zirnitra-lair.idol .dragon-head { animation: none; }
+.zirnitra-lair.idol .dragon-smoke, .zirnitra-lair.idol .dragon-ember { display: none; }
+/* No ídolo, o que o Dragon pinta com cor própria (chifres, dentes, garras, espinhos, boca) também é de bronze. */
+.zirnitra-lair.idol svg.dragon > g :is([fill="url(#dragon-horn)"], [fill="url(#dragon-tooth)"], [fill="url(#dragon-claw)"]) { fill: url(#zirnitra-bronze); }
+.zirnitra-lair.idol svg.dragon > g [fill="#E2D1B4"] { fill: #C89A58; }
+.zirnitra-lair.idol svg.dragon > g [fill="#6B5A4C"] { fill: #5A3E1C; }
+.zirnitra-lair.idol svg.dragon > g [fill="url(#dragon-mouth)"] { fill: #2A1A0A; }
+.zirnitra-lair svg.dragon > g path, .zirnitra-lair svg.dragon > g use { transition: fill 1.6s ease-in-out, stroke 1.6s ease-in-out; }
+.zirnitra-lair.wake > svg.dragon:first-child { animation: barrow-shake 0.12s linear 0.1s 6; }
+.zirnitra-flake, .zirnitra-flash, .zirnitra-snuff { opacity: 0; }
+.zirnitra-wake { animation: barrow-out 0.6s ease-in 1.6s forwards; }
+.zirnitra-wake .zirnitra-wick, .zirnitra-wake .zirnitra-lamp { animation: barrow-out 0.3s ease-in 0.1s forwards; }
+.zirnitra-snuff, .zirnitra-flake, .zirnitra-flash { transform-box: fill-box; transform-origin: center; }
+.zirnitra-wake .zirnitra-snuff { animation: zirnitra-snuff 1.4s ease-out 0.2s; }
+@keyframes zirnitra-snuff { 0% { opacity: 0.7; translate: 0 0; scale: 0.5; } 100% { opacity: 0; translate: -6px -26px; scale: 2.4; } }
+.zirnitra-wake .zirnitra-flake { animation: zirnitra-flake 1.2s cubic-bezier(0.3, 0, 0.8, 0.6) backwards; }
+@keyframes zirnitra-flake { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 15% { translate: calc(var(--dx) * 0.3) -10px; } 85% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--turn); } }
+.zirnitra-wake .zirnitra-flash { animation: zirnitra-flash 1s ease-out 0.15s; }
+@keyframes zirnitra-flash { 0% { opacity: 0; scale: 0.2; } 25% { opacity: 1; } 100% { opacity: 0; scale: 2.5; } }
+.zirnitra-sleep { animation: barrow-in 1.2s ease-out backwards; }
+/* Zirnitra, degraus: o rasgo, a rachadura ou o bronze descascado do degrau novo entra aos poucos. */
+.zirnitra-tear { animation: zirnitra-tear 0.9s ease-out backwards; }
+@keyframes zirnitra-tear { 0% { opacity: 0; } 30% { opacity: 1; } }
+.zirnitra-crack-in { animation: barrow-in 0.9s ease-out backwards; }
+/* Isca em fases: o ídolo fica erguido sobre o altar (ALTAR_TOP) e, ao acordar, salta dele na transição da dragon-glide;
+   a cada fase o chão solta poeira, os sacerdotes recuam e o círculo de runas acende; ao acordar, o altar se despedaça. */
+/* A reação de golpe do Dragon (dragon-hit) anima o translate do corpo e, enquanto dura, tiraria o ídolo do altar. */
+.zirnitra-lair.idol svg.dragon > g.dragon-glide { translate: 0 -26px; animation: none; }
+.zirnitra-dust { transform-box: fill-box; transform-origin: center; opacity: 0; animation: zirnitra-dust 1.4s ease-out var(--d, 0s); }
+@keyframes zirnitra-dust { 0% { opacity: 0.8; scale: 0.4; translate: 0 0; } 100% { opacity: 0; scale: 2.6; translate: var(--dx) -14px; } }
+.zirnitra-recoil { animation: barrow-in 0.6s ease-out backwards; }
+.zirnitra-sigil-lit { animation: barrow-in 1.4s ease-out backwards; }
+.zirnitra-block { transform-box: fill-box; transform-origin: center; }
+.zirnitra-wake .zirnitra-block { animation: zirnitra-block 0.9s cubic-bezier(0.4, 0, 1, 1) 0.15s forwards; }
+@keyframes zirnitra-block { 0% { translate: 0 0; rotate: 0deg; opacity: 1; } 100% { translate: var(--dx) var(--dy); rotate: var(--turn); opacity: 0; } }
+.zirnitra-wake .zirnitra-brazier { animation: barrow-out 0.5s ease-in 0.3s forwards; }
+/* Zirnitra, despertar: o baque ao cair do altar (onda de choque e fendas de luz no chão) e, na última fase da isca,
+   o hálito violeta saindo da narina do ídolo. */
+.zirnitra-shock, .zirnitra-rift { opacity: 0; }
+.zirnitra-shock, .zirnitra-breath { transform-box: fill-box; transform-origin: center; }
+.zirnitra-wake .zirnitra-shock { animation: zirnitra-shock 0.9s ease-out 0.75s; }
+@keyframes zirnitra-shock { 0% { opacity: 0.9; scale: 0.3; } 100% { opacity: 0; scale: 3.2; } }
+.zirnitra-wake .zirnitra-rift { animation: zirnitra-rift 1.3s ease-out 0.75s forwards; }
+@keyframes zirnitra-rift { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0.6; } }
+.zirnitra-breath { opacity: 0; animation: zirnitra-breath 2.4s ease-out var(--d) infinite; }
+@keyframes zirnitra-breath { 0% { opacity: 0; translate: 0 0; scale: 0.5; } 30% { opacity: 0.5; } 100% { opacity: 0; translate: -12px -20px; scale: 2.6; } }
