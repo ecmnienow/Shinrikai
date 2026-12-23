@@ -28,6 +28,7 @@ import { Ryu } from '../monsters/Ryu'
 import { SteamDragon } from '../monsters/SteamDragon'
 import { TamamoNoMae } from '../monsters/TamamoNoMae'
 import { ThunderDragon } from '../monsters/ThunderDragon'
+import { Ubume } from '../monsters/Ubume'
 import { WindDragon } from '../monsters/WindDragon'
 import { YukiOnna } from '../monsters/YukiOnna'
 import { Zirnitra } from '../monsters/Zirnitra'
@@ -85,6 +86,7 @@ export const CREATURES = {
   kasha: { name: 'Nekomata (Kasha)', Art: Kasha, of: 'do kasha', won: 'Você expulsou o kasha!', lost: 'O kasha venceu esta rodada.', stages: 12, rating: 'scenes' },
   nekomata: { name: 'Nekomata (Totsuka)', Art: Nekomata, of: 'da nekomata', won: 'Você derrotou a nekomata!', lost: 'A nekomata venceu esta rodada.', stages: 12, rating: 'free' },
   nureOnna: { name: 'Nure-onna', Art: NureOnna, of: 'da nure-onna', won: 'Você derrotou a nure-onna!', lost: 'A nure-onna venceu esta rodada.', stages: 12, rating: 'scenes' },
+  ubume: { name: 'Ubume', Art: Ubume, of: 'da ubume', won: 'Você libertou a ubume!', lost: 'A ubume venceu esta rodada.', stages: 12, rating: 'scenes' },
   honeOnna: { name: 'Hone-onna', Art: HoneOnna, of: 'da hone-onna', won: 'Você derrotou a hone-onna!', lost: 'A hone-onna venceu esta rodada.', stages: 12, rating: 'scenes' },
   ningyo: { name: 'Ningyo', Art: Ningyo, of: 'da ningyo', won: 'Você devolveu a ningyo ao mar!', lost: 'A ningyo venceu esta rodada.', stages: 12, rating: 'scenes' },
   hitotsume: { name: 'Mecha (Hitotsume)', Art: Hitotsume, of: 'do Hitotsume', won: 'Você derrubou o Hitotsume!', lost: 'O Hitotsume venceu esta rodada.', stages: 16, rating: 'free' },

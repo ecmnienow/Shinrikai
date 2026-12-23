@@ -34,7 +34,7 @@ function bodyAt(mood: Mood, t: number): Frame {
   const amp = lure ? 0.6 : AMPLITUDE[s]
   const sway = amp * (-2.5 * Math.sin(phase) - 0.25 * (1 - Math.cos(2 * phase)) + 0.45 * Math.sin(phase * 1.61))
   const late = amp * -2.5 * Math.sin(phase - 0.5)
-  return { sway, drop: 0, head: (lure ? 0 : HEAD_TILT[s]) + headTurn(mood, t) - 0.45 * late }
+  return { sway, drop: 0, head: (lure ? 0 : HEAD_TILT[s]) + (mood.stand ? mood.stand.head(t) : headTurn(mood, t)) - 0.45 * late }
 }
 const toScene = ({ sway, drop }: Frame, q: Pt): Pt => add(turnAt(WAIST, q, sway), [0, drop])
 const toBody = ({ sway, drop }: Frame, [x, y]: Pt): Pt => turnAt(WAIST, [x, y - drop], -sway)
@@ -108,8 +108,9 @@ type Field = {
   writhe: number
 }
 /** Superfície onde o cabelo se deita: a pedra na queda, a água da poça na isca e as voltas da serpente na cobra. */
-const floorOf = ({ t, mood: { s, lure, marks } }: Field, seed: number) => {
+const floorOf = ({ t, mood: { s, lure, marks, stand } }: Field, seed: number) => {
   const n = noise(seed + 0.7)
+  if (stand) return stand.floor(t) + 13 * n
   if (s === 4) return GROUND - 6 + 10 * n
   return (lure ? 253 : 240) + 13 * n - sunk(marks, lure, t)
 }
@@ -141,7 +142,7 @@ function field(mood: Mood, t: number): Field {
   jolt(marks.worse, 40, 1, 1.9, 0.5)
   jolt(marks.better, -14, 0.6, 1.4)
   jolt(lastToss(mood, t), 20, 0.9, 1.5)
-  return { mood, t, frame, trail, amp: lure ? 0.7 : AMPLITUDE[s], writhe: lure ? 0 : [0, 3, 13, 7, 0][s] }
+  return { mood, t, frame, trail, amp: lure ? 0.7 : AMPLITUDE[s], writhe: lure || mood.stand ? 0 : [0, 3, 13, 7, 0][s] }
 }
 
 /** Fio que cai de root: devolve os nós no cenário. */
@@ -273,7 +274,7 @@ function lockLine(f: Field, side: Side, grip: Pt | undefined): { line: Pt[]; pin
   const dead = mood.s === 4
   const free = strand(f, { ...lock, lie: side === 'near' ? 1 : -1, to: mood.lure || side === 'near' ? lock.to : 77 }, dead ? floorOf(f, lock.seed) : undefined)
   const { along, force } = grip ? holdOf(side, mood, t) : { along: 0.5, force: 0 }
-  const bounce = released(side, mood, t).reduce((sum, since) => sum + ring(since, 1.25, 1.5), 0)
+  const bounce = (grip ? released(side, mood, t) : []).reduce((sum, since) => sum + ring(since, 1.25, 1.5), 0)
   const held = inside(free, free.map(() => 0), along, 0)
   const to = grip ? toScene(frame, grip) : held
   const line = free.map(([x, y], k): Pt => {

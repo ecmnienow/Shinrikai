@@ -13,7 +13,7 @@ import type { Frame } from './strands'
 
 /** Um path de coordenadas absolutas partido em comandos e pontos, pronto para ser redesenhado noutra forma. */
 type Cut = { cmd: string; points: Pt[] }[]
-function cut(d: string): Cut {
+export function cut(d: string): Cut {
   let y = 0
   return [...d.matchAll(/([MLCQHZ])([^MLCQHZ]*)/g)].map(([, cmd, rest]) => {
     const n = (rest.match(/-?\d*\.?\d+/g) ?? []).map(Number)
@@ -24,7 +24,7 @@ function cut(d: string): Cut {
     return { cmd, points }
   })
 }
-const redraw = (parts: Cut, warp: (p: Pt) => Pt) => parts.map(({ cmd, points }) => cmd + points.map((p) => p2(warp(p))).join(' ')).join('')
+export const redraw = (parts: Cut, warp: (p: Pt) => Pt) => parts.map(({ cmd, points }) => cmd + points.map((p) => p2(warp(p))).join(' ')).join('')
 
 /** Tronco nu em três quartos, virado para a esquerda: ombro de cá baixo, cintura fina e o quadril virando serpente. */
 const BODY = 'M353.2 110.6C352.8 116.8 345.6 119.6 339.4 123.8C336.6 125.8 334.4 128.4 333 131C331 135 331 139 332 143C333 150 334 157 335 164C336 172 338 179 338 186C337 194 335.5 200 335 206H390.5C389.5 200 387 194 386 186C386 179 388 172 389 164C390 157 391 150 392 143C393 139 393 135 391 131C389.6 128.4 387.4 125.8 384.6 123.8C378 119.6 370.2 116.8 369.2 110.6Z'
@@ -105,6 +105,7 @@ function armpit(side: Side, [sx, sy]: V3, lift: number) {
   return `M${p2(fold[0])}${smooth(fold)}M${p2(deep[0])}${smooth(deep)}`
 }
 
+/** Pinta o tronco e devolve a deformação dele, para a roupa de outra mulher acompanhar os mesmos ombros. */
 export function drawTorso(ink: Pen, mood: Mood, t: number, frame: Frame, shrugs: Record<Side, Pt>) {
   const air = breathing(mood, t)
   const warp = warpOf(shrugs, air, frame.head)
@@ -126,4 +127,5 @@ export function drawTorso(ink: Pen, mood: Mood, t: number, frame: Frame, shrugs:
   }
   const [cx, cy] = shoulderAt('near', shrugs.near)
   ink.d('shoulder.near', disc(cx, cy + 0.9, 6.2))
+  return warp
 }

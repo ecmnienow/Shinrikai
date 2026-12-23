@@ -10,11 +10,13 @@ import { clamp, lerp, mix3, plateau, ramp, track, type V3 } from './kin'
  * antes de o braço chegar e assentam depois. O da isca mora em bath.ts. O idle de cada faixa repete sem fim; ataque, golpe, revelação e troca de faixa
  * entram por cima dele e devolvem o braço de onde ele estiver.
  */
-type Pose = { wrist: V3; pole: V3; turn: number; flex: number; tilt: number; grip: Grip }
+export type Pose = { wrist: V3; pole: V3; turn: number; flex: number; tilt: number; grip: Grip }
 /** Marcos do relógio do svg em que cada coisa começou; -Infinity quando já estava assim desde a montagem. */
 export type Marks = { attack: number; hit: number; reveal: number; hide: number; worse: number; better: number; dead: number }
 /** strike conta os ataques, que se revezam entre três botes diferentes; caress é a isca sem censura, em que a mão de lá acaricia o seio. */
-export type Mood = { s: number; lure: boolean; caress: boolean; marks: Marks; strike: number }
+export type Mood = { s: number; lure: boolean; caress: boolean; marks: Marks; strike: number; stand?: Stand }
+/** Outra mulher com este corpo, de pé na água (a ubume): onde ela apara o cabelo e para onde a cabeça se vira. */
+export type Stand = { floor: (t: number) => number; head: (t: number) => number }
 
 /*
  * Cobra desperta (até a metade da vida): o braço de cá ondula para o aluno como uma cabeça de cobra, chama, vira a palma
@@ -191,7 +193,7 @@ const IDLE: Record<Side, Clip[]> = {
 const FAR_CYCLE = PROUD_FAR.length + TWIRLING.length
 
 // Gestos de uma vez só, contados do evento. weight diz quanto eles mandam no braço a cada instante.
-type Beat = Record<Side, Clip> & { weight: (t: number) => number }
+export type Beat = Record<Side, Clip> & { weight: (t: number) => number }
 /** Bote: recolhe as garras junto da cabeça, atira os braços com o tronco e fecha os dedos no aluno. */
 const ATTACK: Beat = {
   near: clip(1.1, [
@@ -361,12 +363,12 @@ const FALLEN: Record<Side, Pose> = {
   far: { wrist: [392, 208, 20], pole: [1, 0, 0.3], turn: 78, flex: 28, tilt: 0, grip: gripTrack([[0, 'limp'], [1, 'limp']])(0) },
 }
 
-const read = (side: Side, { arm, grip, anatomic }: Clip, t: number): Pose => {
+export const read = (side: Side, { arm, grip, anatomic }: Clip, t: number): Pose => {
   const [x, y, z, px, py, pz, spin, flex, tilt] = arm(t)
   const [wrist, pole]: [V3, V3] = [[x, y, z], [px, py, pz]]
   return { wrist, pole, turn: anatomic ? spin : turnOnScreen(posture(side, wrist, pole), side, spin), flex, tilt, grip: grip(t) }
 }
-const blend = (side: Side, a: Pose, b: Pose, u: number): Pose => {
+export const blend = (side: Side, a: Pose, b: Pose, u: number): Pose => {
   if (u <= 0) return a
   const [x, y, z] = mix3(a.wrist, b.wrist, u)
   // De uma pose a outra, a mão que passaria rente ao ombro faz a volta por fora: ali o cotovelo não teria para onde ir.

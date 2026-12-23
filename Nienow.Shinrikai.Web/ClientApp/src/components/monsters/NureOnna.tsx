@@ -166,7 +166,7 @@ const POOL = blob([364, 264], 142, 24, 21, 0.1)
  * Verdadeiro só por ms depois de on virar verdadeiro: marca uma passagem que anima uma vez. A troca é guardada no
  * próprio render, senão o estado novo aparece um quadro antes da animação.
  */
-function useTurnOn(on: boolean, ms: number) {
+export function useTurnOn(on: boolean, ms: number) {
   const [was, setWas] = useState(on)
   const [fresh, setFresh] = useState(false)
   if (was !== on) {
