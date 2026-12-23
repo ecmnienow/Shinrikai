@@ -1,15 +1,18 @@
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { CREATURES, shownCreature, type Creature } from './components/battle/creatures'
+import { PLACES } from './components/places/places'
 import { WhenReady } from './lazyBench'
 
 /*
  * Bancada do scripts/thumbnails.mjs (thumbnail.html): a criatura da query (c) com a vida cheia, sempre na versão
- * censurada, parada no primeiro quadro, e body com data-ready quando pronta. Sem criatura, só expõe ao script as que têm
- * miniatura (window.creatures): a 18+ fica de fora, inteira sensível.
+ * censurada, parada no primeiro quadro, e body com data-ready quando pronta. Sem criatura, só expõe ao script o que
+ * tem miniatura (window.drawings): os lugares, que ele abre em place.html, e as criaturas, menos a 18+, inteira sensível.
  */
 const creature = new URLSearchParams(location.search).get('c') as Creature | null
-Object.assign(window, { creatures: (Object.keys(CREATURES) as Creature[]).filter((c) => shownCreature(c, false) === c) })
+Object.assign(window, {
+  drawings: { creatures: (Object.keys(CREATURES) as Creature[]).filter((c) => shownCreature(c, false) === c), places: Object.keys(PLACES) },
+})
 
 const freeze = () => {
   document.querySelectorAll('svg').forEach((s) => {

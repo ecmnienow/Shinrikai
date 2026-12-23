@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Suspense, useEffect, useRef, useState } from 'react'
+import LINES from 'virtual:place-lines'
 import { FpsMeter, PageTitle } from '../../components/common'
 import { Modal } from '../../components/Dialogs'
 import { SEASON_MS, SEASONS, type Season } from '../../components/places/season'
@@ -65,6 +66,25 @@ function Stage({ children }: { children: ReactNode }) {
   )
 }
 
+// Cada lugar de dia, na primavera, gerado por `npm run thumbnails` (scripts/thumbnails.mjs).
+const THUMBNAILS = import.meta.glob<string>('../../assets/places/*.webp', { eager: true, query: '?url', import: 'default' })
+
+/** Miniatura: só a imagem, para o lugar do palco ser o único desenho montado na página. */
+function PlaceThumb({ place, active, onSelect }: { place: Place; active: boolean; onSelect: () => void }) {
+  const src = THUMBNAILS[`../../assets/places/${place}.webp`]
+  return (
+    <div className={`card creature-card ${active ? 'selected' : ''}`}>
+      <button type="button" className="stack" aria-pressed={active} onClick={onSelect}>
+        <strong>{PLACES[place].name}</strong>
+        {src == null ? <span className="censored-art">Sem miniatura: rode npm run thumbnails.</span> : <img src={src} alt="" draggable={false} />}
+        <span className="muted creature-lines" title="Linhas de código, sem a base que os lugares compartilham">
+          Cenário: {LINES[place].toLocaleString('pt-BR')} linhas
+        </span>
+      </button>
+    </div>
+  )
+}
+
 /** O lugar escolhido numa estação; passando as estações, cada uma fica SEASON_MS e a troca é a transição do desenho. */
 export function PlacesPage() {
   const places = Object.keys(PLACES) as Place[]
@@ -80,13 +100,15 @@ export function PlacesPage() {
     setSeason(s)
     setCycle(false)
   }
+  // O palco fica no topo: escolhido lá embaixo, o lugar só aparece se a página subir até ele.
+  const select = (p: Place) => {
+    setSelected(p)
+    window.scrollTo(0, 0)
+  }
   const { name, local, Art } = PLACES[selected]
   return (
     <main className="stack">
       <PageTitle>Lugares ({places.length})</PageTitle>
-      <div className="row places">
-        {places.map((p) => <button key={p} type="button" aria-pressed={p === selected} onClick={() => setSelected(p)}>{PLACES[p].name}</button>)}
-      </div>
       <section className="card stack place-stage">
         <div className="row">
           <strong>{name}</strong>
@@ -108,6 +130,9 @@ export function PlacesPage() {
           </Suspense>
         </Stage>
       </section>
+      <div className="grid2">
+        {places.map((p) => <PlaceThumb key={p} place={p} active={p === selected} onSelect={() => select(p)} />)}
+      </div>
     </main>
   )
 }

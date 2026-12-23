@@ -1,10 +1,10 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { creatureLines } from './scripts/creature-lines.mjs'
+import { creatureLines, placeLines } from './scripts/code-lines.mjs'
 
 // Em dev, /api é encaminhado para a API .NET (Nienow.Shinrikai.Api, porta 5080) — sem CORS.
 export default defineConfig({
-  plugins: [react(), creatureLines()],
+  plugins: [react(), creatureLines(), placeLines()],
   server: {
     port: 5173,
     proxy: {

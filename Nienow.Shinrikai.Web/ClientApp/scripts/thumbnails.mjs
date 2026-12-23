@@ -1,14 +1,13 @@
-// Gera as miniaturas da página de criaturas em src/assets/creatures: o primeiro quadro de cada criatura com a vida
-// cheia, desenhado pela bancada thumbnail.html num Chrome (ou Edge) headless. Sempre a versão censurada, porque as
-// imagens vão para o repositório; a 18+ não ganha imagem. Rodar de novo ao mudar o desenho de uma criatura:
-// npm run thumbnails [-- criatura ...]
+// Gera, num Chrome (ou Edge) headless, as miniaturas das páginas de criaturas e de lugares. Em src/assets/creatures, o
+// primeiro quadro de cada criatura com a vida cheia (bancada thumbnail.html), sempre na versão censurada, porque as
+// imagens vão para o repositório; a 18+ não ganha imagem. Em src/assets/places, cada lugar de dia, na primavera (bancada
+// place.html). Rodar de novo ao mudar um desenho: npm run thumbnails [-- criatura ou lugar ...]
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer } from 'vite'
 
-const OUT = 'src/assets/creatures'
 const only = process.argv.slice(2)
 const browser = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome']
   .find((path) => path && existsSync(path))
@@ -43,11 +42,11 @@ const send = (method, params = {}) => new Promise((resolve) => {
 })
 const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value
 // Abre a bancada e devolve a caixa da arte quando ela estiver parada.
-const open = async (query) => {
+const open = async (page) => {
   const load = new Promise((resolve) => (loaded = resolve))
-  await send('Page.navigate', { url: `${vite.resolvedUrls.local[0]}thumbnail.html?${query}` })
+  await send('Page.navigate', { url: `${vite.resolvedUrls.local[0]}${page}` })
   await load
-  return evaluate(`new Promise((resolve) => { const wait = () => document.body.dataset.ready ? resolve(document.querySelector('.thumbnail')?.getBoundingClientRect().toJSON()) : setTimeout(wait, 50); wait() })`)
+  return evaluate(`new Promise((resolve) => { const wait = () => document.body.dataset.ready ? resolve(document.querySelector('#root > div')?.getBoundingClientRect().toJSON()) : setTimeout(wait, 50); wait() })`)
 }
 
 await send('Page.enable')
@@ -55,13 +54,18 @@ await send('Page.enable')
 await send('Emulation.setDeviceMetricsOverride', { width: 600, height: 800, deviceScaleFactor: 2, mobile: false })
 await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] })
 await send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } })
-await open('')
-mkdirSync(OUT, { recursive: true })
-for (const creature of await evaluate('window.creatures')) {
-  if (only.length > 0 && !only.includes(creature)) continue
-  const { x, y, width, height } = await open(`c=${creature}`)
+await open('thumbnail.html')
+const { creatures, places } = await evaluate('window.drawings')
+const shots = [
+  ...creatures.map((name) => ({ name, dir: 'src/assets/creatures', page: `thumbnail.html?c=${name}` })),
+  ...places.map((name) => ({ name, dir: 'src/assets/places', page: `place.html?p=${name}&t=6` })),
+]
+for (const { name, dir, page } of shots) {
+  if (only.length > 0 && !only.includes(name)) continue
+  const { x, y, width, height } = await open(page)
   const { data } = await send('Page.captureScreenshot', { format: 'webp', quality: 85, clip: { x, y, width, height, scale: 1 }, captureBeyondViewport: true })
-  const file = join(OUT, `${creature}.webp`)
+  mkdirSync(dir, { recursive: true })
+  const file = join(dir, `${name}.webp`)
   writeFileSync(file, Buffer.from(data, 'base64'))
   console.log(file)
 }

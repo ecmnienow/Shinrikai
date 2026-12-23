@@ -54,7 +54,7 @@ em `tests/Nienow.Shinrikai.Tests/Legacy` (não refatore essas cópias).
 - Interface como em produção: `npm --prefix Nienow.Shinrikai.Web/ClientApp run build` e
   `dotnet run --project Nienow.Shinrikai.Web` (porta 5090).
 - Banco local: `database/create-database.ps1`.
-- Miniaturas da página de criaturas, depois de criar ou mudar o desenho de uma:
-  `npm --prefix Nienow.Shinrikai.Web/ClientApp run thumbnails [-- criatura ...]` (precisa de Chrome ou Edge).
+- Miniaturas das páginas de criaturas e de lugares, depois de criar ou mudar um desenho:
+  `npm --prefix Nienow.Shinrikai.Web/ClientApp run thumbnails [-- criatura ou lugar ...]` (precisa de Chrome ou Edge).
 
 Para a arquitetura detalhada, consulte [docs/CODEBASE_MAP.md](docs/CODEBASE_MAP.md).
