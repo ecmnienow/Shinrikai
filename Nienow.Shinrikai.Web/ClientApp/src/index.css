@@ -1893,12 +1893,12 @@ details { margin-top: 0.75rem; }
 .joro-abdomen { transform-origin: 412px 228px; animation: joro-pulse var(--cycle) ease-in-out infinite; }
 .joro-head { transform-origin: 354px 116px; transition: transform 0.4s; }
 .joro-far-sleeve { transform-origin: 390px 132px; }
-.joro-web { transform-origin: 410px 110px; animation: joro-web calc(var(--cycle) * 3) ease-in-out infinite; }
+/* A teia é ancorada na rocha e não balança inteira: girá-la redesenharia todos os fios a cada quadro (3 fps no Firefox). */
+.joro-web { transform-origin: 410px 110px; }
 .joro-dangle { transform-origin: 402px 56px; animation: joro-dangle var(--cycle) ease-in-out infinite; }
 .joro-dew { animation: joro-dew 3s ease-in-out infinite; }
 @keyframes joro-sway { 25% { rotate: calc(var(--amp) * -2.5deg); } 75% { rotate: calc(var(--amp) * 1.5deg); } }
 @keyframes joro-pulse { 50% { scale: calc(1 + var(--amp) * 0.035); rotate: calc(var(--amp) * -2deg); } }
-@keyframes joro-web { 50% { rotate: calc(var(--amp) * 1deg); scale: calc(1 + var(--amp) * 0.01); } }
 @keyframes joro-dangle { 0%, 100% { rotate: calc(var(--amp) * -8deg); } 50% { rotate: calc(var(--amp) * 8deg); } }
 @keyframes joro-dew { 50% { opacity: 0.25; } }
 /* O braço estendido chama o aluno com a mão e cai conforme ela se machuca; o ataque reaproveita o empurrão da yuki-onna. */
@@ -1908,11 +1908,6 @@ details { margin-top: 0.75rem; }
 .joro-arm { transform-origin: 328px 134px; animation: joro-beckon calc(var(--cycle) * 2) ease-in-out infinite; }
 .joro .attack .joro-arm { animation: yuki-thrust 0.5s; }
 @keyframes joro-beckon { 0%, 100% { rotate: var(--arm); } 50% { rotate: calc(var(--arm) + var(--amp) * 5deg); } }
-/* Ataque: fios de seda disparados da mão; golpe: tufos de seda e ouro voando do peito. */
-.joro-silk, .joro-tufts > * { opacity: 0; }
-.joro-tufts > * { transform-box: fill-box; transform-origin: center; }
-.joro .attack .joro-silk { transform-box: fill-box; transform-origin: 100% 50%; animation: yuki-gust 0.8s ease-out; }
-.joro .hit .joro-tufts > * { animation: yuki-shard 0.6s ease-out; }
 /* Derrotada, o corpo de aranha desaba com as patas encolhidas e o tronco tomba para a frente, de rosto no chão; braço e
    manga de lá giram antes para caírem estendidos à frente e pendendo, e não para cima. */
 .joro.dead .joro-pose { translate: 0 46px; animation: dragon-fall 1.2s ease-in; }
@@ -1923,11 +1918,14 @@ details { margin-top: 0.75rem; }
 .joro.dead.torn .joro-upper { translate: -38px 2px; }
 .joro-bleed { animation: joro-bleed 0.5s ease-out 0.7s backwards; }
 @keyframes joro-bleed { from { opacity: 0; } }
-.joro-drip { stroke-dasharray: 40; animation: joro-drip 2.4s ease-in 1s backwards; }
-@keyframes joro-drip { from { stroke-dashoffset: 40; } }
+.joro-drip-in { transform-box: view-box; transform-origin: 365px 200px; animation: joro-drip-in 2.4s ease-in 1s backwards; }
+@keyframes joro-drip-in { from { scale: 1 0; } }
 .joro-pool { transform-box: fill-box; transform-origin: center; animation: joro-pool 3s ease-out 1s backwards; }
 @keyframes joro-pool { from { scale: 0; } }
-.joro.dead .joro-arm { rotate: 85deg; animation: joro-slump 1.2s ease-in; }
+/* O braço fica deitado no chão com a mão à vista; a manga, que pendia, murcha contra a terra. */
+.joro.dead .joro-arm { rotate: 101deg; animation: joro-slump 1.2s ease-in; }
+.joro.dead .joro-arm-cloth { transform-box: view-box; transform-origin: 292px 150px; scale: 1 0.26; animation: joro-flatten 1.2s ease-in; }
+@keyframes joro-flatten { 0%, 45% { scale: 1; } }
 .joro.dead .joro-far-sleeve { rotate: 90deg; animation: joro-slump 1.2s ease-in; }
 @keyframes joro-slump { 0%, 25% { translate: 0 0; rotate: 0deg; } }
 /* Isca, no mesmo ciclo de 24 s da Tamamo-no-Mae: puxa a aba da gola cinco vezes e o seio balança a cada puxão; na
@@ -1988,17 +1986,43 @@ details { margin-top: 0.75rem; }
 /* Lírio pisoteado: tomba sobre a base do caule e as pétalas soltas aparecem depois de ele cair. */
 .joro-lily { transform-box: view-box; transition: rotate 0.7s cubic-bezier(0.5, 0, 0.7, 1.25); }
 .joro-petals { animation: joro-bleed 0.6s ease-out 0.6s backwards; }
+/* Golpes da Jorōgumo (joro/Strikes.tsx), uma vez cada: a rede sai da mão girando e se abre, a ninhada salta em arco e cospe
+   fogo ao pousar, o laço corre pelo chão e se enrola; o bordado voa, a hemolinfa esguicha e a teia arrebentada chicoteia. */
+.joro-net, .joro-net-lines, .joro-leap, .joro-spit, .joro-creep > *, .joro-noose, .joro-coil, .joro-burst, .joro-fly, .joro-spray, .joro-lash { opacity: 0; }
+.joro-net { animation: joro-net 1.1s cubic-bezier(0.2, 0.7, 0.3, 1); }
+.joro-net-lines { animation: joro-net-lines 0.9s ease-out; }
+.joro-leap { animation: joro-leap 1.2s linear backwards; }
+.joro-spit { transform-origin: 0 0; animation: joro-spit 0.62s ease-out backwards; }
+.joro-creep > * { stroke-dasharray: 1; animation: joro-creep 1.1s ease-out; }
+.joro-noose { transform-box: view-box; transform-origin: 112px 295.6px; animation: joro-noose 1.3s ease-in-out; }
+.joro-coil { animation: joro-coil 0.8s cubic-bezier(0.3, 0, 0.3, 1.4) backwards; }
+.joro-burst { transform-origin: 0 0; animation: joro-burst 0.5s ease-out; }
+.joro-fly { animation: joro-fly 1.1s cubic-bezier(0.15, 0.7, 0.5, 1) backwards; }
+.joro-spray { transform-origin: 0 0; animation: joro-spray 0.7s cubic-bezier(0.1, 0.8, 0.4, 1); }
+.joro-lash { transform-origin: 0 0; animation: joro-lash 0.8s ease-out; }
+@keyframes joro-net { 0% { opacity: 1; translate: var(--dx) var(--dy); scale: 0.08; rotate: -160deg; } 45% { opacity: 1; translate: 0 0; scale: 1.05; rotate: 0deg; } 70% { opacity: 1; scale: 0.96; } 100% { opacity: 0; translate: -10px 8px; scale: 1; } }
+@keyframes joro-net-lines { 0% { opacity: 0; } 20%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes joro-leap { 0% { opacity: 0; translate: 0 0; } 8% { opacity: 1; } 17% { translate: calc(var(--dx) * 0.5) calc(var(--dy) * 0.5 + var(--arc)); } 32%, 82% { opacity: 1; translate: var(--dx) var(--dy); } 100% { opacity: 0; translate: var(--dx) calc(var(--dy) + 8px); } }
+@keyframes joro-spit { 0% { opacity: 0; scale: 0.1 0.4; } 30% { opacity: 1; scale: 1.1 1; } 65% { opacity: 1; scale: 1 1.12; } 100% { opacity: 0; scale: 1.25 0.6; } }
+@keyframes joro-creep { 0% { opacity: 1; stroke-dashoffset: 1; } 40%, 75% { opacity: 1; stroke-dashoffset: 0; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes joro-noose { 0%, 18% { opacity: 0; scale: 0.3 0.4; } 34%, 46% { opacity: 1; scale: 1; } 60%, 82% { opacity: 1; scale: 0.36 0.7; } 100% { opacity: 0; scale: 0.32 0.6; } }
+@keyframes joro-coil { 0% { opacity: 0; scale: 2.2 1.6; } 35% { opacity: 1; scale: 0.86 0.9; } 50%, 75% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 0.8; } }
+@keyframes joro-burst { 0% { opacity: 1; scale: 0.2; } 60% { opacity: 1; } 100% { opacity: 0; scale: 1.5; } }
+@keyframes joro-fly { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 55% { opacity: 1; translate: var(--dx) var(--dy); } 100% { opacity: 0; translate: calc(var(--dx) * 1.12) calc(var(--dy) + 34px); rotate: var(--turn); } }
+@keyframes joro-spray { 0% { opacity: 1; scale: 0.15; } 45% { opacity: 1; scale: 1; translate: 0 0; } 100% { opacity: 0; scale: 1.12; translate: 4px 18px; } }
+@keyframes joro-lash { 0% { opacity: 1; rotate: 0deg; } 35% { opacity: 1; rotate: var(--turn); } 60% { opacity: 1; rotate: calc(var(--turn) * 0.6); } 100% { opacity: 0; rotate: calc(var(--turn) * 0.75); translate: 0 10px; } }
+/* Machos e hóspedes da teia recuam para o miolo a cada faixa (joro/Guests.tsx). */
+.joro-guest { transition: translate 2.2s cubic-bezier(0.5, 0, 0.3, 1); }
+.joro.reveal .joro-guests { animation: joro-bleed 0.8s ease-out 2.2s backwards; }
+.joro-farewell { animation: joro-bleed 2s ease-out 2.4s backwards; }
+/* Enfeite e retalho que caem: somem do corpo e aparecem no chão no fim da queda. */
+.joro-pin { animation: joro-pin 0.7s cubic-bezier(0.5, 0, 0.9, 0.6) backwards; }
+@keyframes joro-pin { 0% { opacity: 0; translate: var(--from-x) var(--from-y); } 15% { opacity: 1; } 80% { translate: 0 0; } 90% { translate: 0 -5px; } 100% { translate: 0 0; } }
 /* Cachoeira de Jōren atrás da Jorōgumo (JorenFalls.tsx): a água desce em fios e a névoa do poço respira. */
 .joren-water { animation: joren-water 1.2s linear infinite; }
 @keyframes joren-water { to { stroke-dashoffset: -36; } }
-.joren-mist { animation: joren-mist 6s ease-in-out infinite; }
-@keyframes joren-mist { 50% { opacity: 0.55; } }
 .joren-water.slow { animation-duration: 2.6s; }
-.joren-ripple, .joren-firefly, .joren-splash > * { transform-box: fill-box; transform-origin: center; }
-.joren-ripple { opacity: 0; animation: joren-ripple 3s ease-out calc(var(--i) * -1s) infinite; }
-.joren-firefly { animation: joren-firefly 5s ease-in-out calc(var(--i) * -0.73s) infinite alternate; }
-.joren-glint { animation: seiryoden-glow 1.8s ease-in-out infinite alternate; }
-.joren-spiderling { animation: joren-dangle 4s ease-in-out calc(var(--i) * -1.1s) infinite alternate; }
+.joren-splash > * { transform-box: fill-box; transform-origin: center; }
 .joren-mists { transition: opacity 1.2s; }
 .joren-attack .joren-web { animation: joren-tremble 0.7s ease-out; }
 .joren-splash > * { opacity: 0; }
@@ -2007,24 +2031,22 @@ details { margin-top: 0.75rem; }
 .joren-drag, .joren-voice { opacity: 0; }
 .joro.reveal .joren-drag { animation: joren-drag 1.4s cubic-bezier(0.5, 0, 0.8, 0.6) 0.3s backwards; }
 .joro.reveal .joren-voice { animation: joren-voice 3s ease-in-out 0.8s backwards; }
-.joro.dead .joren-night { opacity: 0; animation: garden-fade 2s ease-in; }
 .joren-dawn { animation: nasu-appear 2.4s ease-out; }
-.joren-ray { animation: nasu-appear 2.4s ease-out, joren-ray 5s ease-in-out 2.4s infinite alternate; }
-@keyframes joren-ripple { 0% { opacity: 0.8; scale: 0.3; } 100% { opacity: 0; scale: 2.2; } }
-@keyframes joren-firefly { 0%, 40% { opacity: 0.15; } 55%, 70% { opacity: 1; } 100% { opacity: 0.2; translate: var(--dx) var(--dy); } }
-@keyframes joren-dangle { from { translate: 0 calc(var(--len) * -0.4); } to { translate: 0 0; } }
+.joren-scatter { opacity: 0; animation: joren-scatter 1.8s ease-in; }
+@keyframes joren-scatter { 0% { opacity: 1; } 100% { opacity: 0; translate: 0 -46px; } }
+/* A coroa de água que o poço ergue no acerto do aluno (joren/Pool.tsx). */
+.joren-crown { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; }
+.joren-hit .joren-crown { animation: joren-crown 0.7s ease-out; }
+@keyframes joren-crown { 0% { opacity: 0.9; scale: 0.4 0.1; } 40% { opacity: 0.85; scale: 1; } 100% { opacity: 0; scale: 1.3 0.2; } }
 @keyframes joren-tremble { 20% { translate: 2px -1px; } 40% { translate: -2px 1px; } 60% { translate: 1px 0; } }
 @keyframes joren-splash { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
 @keyframes joren-drag { 0% { opacity: 1; translate: 0 0; } 70% { opacity: 1; scale: 0.9; } 100% { opacity: 0; translate: -70px -12px; scale: 0.5; } }
 @keyframes joren-voice { 0% { opacity: 0; translate: 0 8px; } 25%, 70% { opacity: 0.9; } 100% { opacity: 0; translate: 0 -10px; } }
-@keyframes joren-ray { to { opacity: 0.55; } }
-/* Hemolinfa da Jorōgumo (Jorogumo.tsx): escorre da ferida, a gota cai da borda do abdome até o chão (--fall) e a poça
-   cresce devagar; derrotada, o corpo já está no chão e não pinga mais. */
-.joro-ooze { stroke-dasharray: 48; animation: joro-drip 2s ease-in backwards; }
-.joro-drop { opacity: 0; animation: joro-drop-fall 1.6s ease-in infinite; }
-@keyframes joro-drop-fall { 0% { opacity: 0; translate: 0 0; scale: 0.4; } 25% { opacity: 1; translate: 0 0; scale: 1; } 90% { opacity: 1; } 100% { opacity: 0; translate: 0 var(--fall); } }
-.joro.dead .joro-drop { display: none; }
+/* Hemolinfa da Jorōgumo (joro/Abdomen.tsx, joro/Wounds.tsx): a poça cresce devagar sob a ferida. */
 .joro-hemo-pool { transform-box: fill-box; transform-origin: center; animation: joro-pool 4s ease-out backwards; }
+.joro-wound { animation: joro-bleed 0.4s ease-out backwards; }
+/* Derrotada, a hemolinfa das feridas já secou. */
+.joro.dead { --hemo: #23536B; --hemo-deep: #0F2C3D; --hemo-lit: #4C7F95; }
 /* Nure-onna (NureOnna.tsx): respira e lambe o aluno com a língua. O balanço do tronco, a cabeça, os braços, o cabelo, a
    serpente e o tombo da derrota são do rig (monsters/nure/rig.ts), que gira .nure-upper e .nure-head a cada quadro. */
 .battle .nure { width: 100%; height: auto; max-height: 300px; color: var(--text); }
