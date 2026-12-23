@@ -8,6 +8,7 @@ import { BoneDragon } from '../monsters/BoneDragon'
 import { ColourDragon } from '../monsters/ColourDragon'
 import { CosmicDragon } from '../monsters/CosmicDragon'
 import { CyberDragon } from '../monsters/CyberDragon'
+import { CyberDragonII } from '../monsters/CyberDragonII'
 import { CyberDragonIII } from '../monsters/CyberDragonIII'
 import { DemonicDragon } from '../monsters/DemonicDragon'
 import { Dracolich } from '../monsters/Dracolich'
@@ -63,6 +64,7 @@ export const CREATURES = {
   dracolich: { name: 'Dracolich (Níðhöggr)', Art: Dracolich, of: 'do dracolich', won: 'Você derrotou o dracolich!', lost: 'O dracolich venceu esta rodada.', stages: 12, rating: 'scenes' },
   boneDragon: { name: 'Dragão de ossos', Art: BoneDragon, of: 'do dragão de ossos', won: 'Você desmontou o dragão de ossos!', lost: 'O dragão de ossos venceu esta rodada.', stages: 12, rating: 'free' },
   cyberDragon: { name: 'Dragão cibernético', Art: CyberDragon, of: 'do dragão cibernético', won: 'Você desmontou o dragão cibernético!', lost: 'O dragão cibernético venceu esta rodada.', stages: 20, rating: 'free', sound: true },
+  cyberDragonII: { name: 'Dragão cibernético II (Nigōki)', Art: CyberDragonII, of: 'do Nigōki', won: 'Você derrubou o Nigōki!', lost: 'O Nigōki venceu esta rodada.', stages: 20, rating: 'free', sound: true },
   cyberDragonIII: { name: 'Dragão cibernético III (Sangōki)', Art: CyberDragonIII, of: 'do Sangōki', won: 'Você desmontou o Sangōki!', lost: 'O Sangōki venceu esta rodada.', stages: 20, rating: 'free', sound: true },
   windDragon: { name: 'Dragão do vento (Ehécatl)', Art: WindDragon, of: 'do dragão do vento', won: 'Você acalmou o dragão do vento!', lost: 'O dragão do vento venceu esta rodada.', stages: 12, rating: 'free' },
   zirnitra: { name: 'Dragão demoníaco (Zirnitra)', Art: Zirnitra, of: 'do Zirnitra', won: 'Você derrotou o Zirnitra!', lost: 'O Zirnitra venceu esta rodada.', stages: 24, rating: 'free' },

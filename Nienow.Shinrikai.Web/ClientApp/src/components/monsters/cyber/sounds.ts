@@ -287,6 +287,24 @@ export function crash(at = 0) {
   duck(0.5, 2, at)
 }
 
+// ——— Gestos do segundo dragão (CyberDragonII) ———
+
+/** Batida de asa: o ar empurrado pela membrana, num sopro grave que sobe e cede, e o motor do ombro. size (0 a 1) é a força. */
+export function wing(at = 0, size = 1, pan = 0) {
+  noise({ at, color: 'pink', filter: 'bandpass', from: 180, to: 700, q: 0.8, dur: 0.5, attack: 0.16, hold: 0.05, gain: 0.5 * size, pan, wet: 0.35 })
+  mass(at, 0.5, size, pan)
+  motor(at, 0.45, { rate: 0.55, rateTo: 0.85, gain: 0.16 * size, pan })
+}
+
+/** Bufada: o vapor curto saindo das narinas. */
+export const snort = (at = 0, pan = HEAD) => sample('steam', { at, offset: 0.9, dur: 0.6, rate: 1.05, gain: 0.12, pan, wet: 0.25, attack: 0.02, fade: 0.45 })
+
+/** Rosnado: o rugido de máquina, bem mais grave e baixo, com o peito roncando por baixo. */
+export function growl(at = 0, pan = HEAD) {
+  sample('roar-robot', { at, dur: 1.7, rate: 0.5, gain: 0.16, pan, wet: 0.35, attack: 0.25, fade: 0.8, muffle: 1400 })
+  mass(at, 1.8, 0.45, pan)
+}
+
 // ——— Falhas do corpo ———
 
 /** Desliga: a máquina perde a rotação até parar e o relé abre. */
