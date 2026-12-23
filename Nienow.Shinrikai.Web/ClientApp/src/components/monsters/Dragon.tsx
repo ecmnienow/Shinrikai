@@ -419,7 +419,7 @@ const DOWN: WingPose = { arm: -108, fore: -120, fan: [-18, -6, 8, 22], beat: 125
 const WING_STEPS: [number, WingPose][] = [[0, OPEN], [1, OPEN], [1.5, HALF], [2, FOLDED], [4.5, FOLDED], [5, HALF], [5.6, STRETCH], [6.2, OPEN],
   [7, OPEN], [7.35, UP], [7.6, DOWN], [8.05, UP], [8.3, DOWN], [8.9, OPEN], [10, OPEN]]
 // Duração do ciclo da asa (s) por faixa de dano; da penúltima em diante, parada (recolhida na penúltima).
-const WING_EVERY = [10, 12, 15, 0, 0]
+export const WING_EVERY = [10, 12, 15, 0, 0]
 
 /**
  * Valor de uma medida da pose no tempo t (cíclico, 0 a 10) por curva de Hermite entre as poses-chave: o gesto passa
@@ -457,7 +457,7 @@ const WING_T = (() => {
   for (let t = 0; t < 9.999; t += busy(t) ? 0.1 : 0.5) ts.push(t)
   return [...ts, 10]
 })()
-const WING_TIMES = WING_T.map((t) => (t / 10).toFixed(4)).join(';')
+export const WING_TIMES = WING_T.map((t) => (t / 10).toFixed(4)).join(';')
 /** Mistura de duas poses: a (0) a b (1). */
 const blend = (a: WingPose, b: WingPose, u: number): WingPose => {
   const mix = (p: number, q: number) => p + (q - p) * u
@@ -1634,7 +1634,7 @@ export const wingActuatorGeometry = (s: number, far: boolean, pose: WingPose): W
   }
 }
 
-const wingCyclePoses = (s: number, still?: boolean): WingPose[] =>
+export const wingCyclePoses = (s: number, still?: boolean): WingPose[] =>
   s >= 3 || still ? [FOLDED] : STILL || WING_EVERY[s] === 0 ? [poseAt(0)] : WING_T.map(poseAt)
 
 // Pinos do cotovelo e do punho: os centros vêm da mesma cinemática que desenha úmero, rádio/ulna e dedos.
@@ -1879,7 +1879,7 @@ function Breath({ period, begin, agenda }: { period: number; begin: string; agen
  * no chão, asas fechadas, pescoço e cabeça no chão), sem andar nem cuspir fogo; ao sair dela as patas e a cauda passam
  * à pose nova em SETTLE, e as partes que o CSS da derrota gira ficam para a aparência animar.
  */
-type DragonPart = 'farWing' | 'wing' | 'tail' | 'farHind' | 'hind'
+export type DragonPart = 'farWing' | 'wing' | 'tail' | 'farHind' | 'hind'
 export type BonePart = 'front' | 'hind' | 'farFront' | 'farHind' | 'tail'
 /** O que o pescoço articulado (DragonLook.poise) recebe: a cabeça, se ainda está presa, a amplitude e o ciclo do movimento parado e a inclinação da faixa. */
 export type Poise = { head: ReactNode; amp: number; cycle: number; tilt: number }
@@ -1917,6 +1917,8 @@ export type DragonLook = {
   defs?: ReactNode
   scene?: (s: number, speed: number, late: number) => ReactNode
   stump?: ReactNode
+  /** Embrulha cada parte caída no chão, nas coordenadas dela presa, com o que a aparência põe nela (corte, espasmo); com ele, a cauda e a pata levam para lá também as peças de tail, limb e shin. */
+  fallen?: (part: DragonPart, piece: ReactNode) => ReactNode
   torso?: (s: number, extra: boolean, late: number) => ReactNode
   neck?: (s: number, late: number) => ReactNode
   /** Pescoço que se dobra: desenha o pescoço e leva a cabeça na ponta dele, no lugar de neck. */
@@ -1945,6 +1947,8 @@ export type DragonLook = {
   limb?: (kind: 'front' | 'hind', s: number) => ReactNode
   /** O que vai na canela (k 1) e no metatarso (k 2) da pata de cá, nas coordenadas de repouso da pata (FRONT_LIMB/HIND_LIMB). */
   shin?: (kind: 'front' | 'hind', k: number, s: number) => ReactNode
+  /** O mesmo na pata de lá: a coxa ou o ombro (k 0), a canela (1) e o metatarso (2). */
+  farLeg?: (kind: 'front' | 'hind', k: number) => ReactNode
   /** O que vai em cada vértebra k da cauda, por baixo dos espinhos: x ao longo do osso (0 a TAIL_LEN[k]), y de cima (-TAIL_HALF[k]) para a barriga. */
   tail?: (k: number, s: number) => ReactNode
   head?: (s: number, jaw: JawMotion) => ReactNode
@@ -2274,6 +2278,8 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const { bare, bone } = look
   const bones = (part: BonePart) => bone && ((k: number, poses?: Pt[][]) => bone(part, k, s, poses))
   const shins = (kind: 'front' | 'hind') => look.shin && ((k: number) => look.shin?.(kind, k, s))
+  const farLeg = (kind: 'front' | 'hind') => look.farLeg && { rot: look.farLeg(kind, 0), shin: (k: number) => look.farLeg?.(kind, k) }
+  const lying = (part: DragonPart, piece: ReactNode) => look.fallen?.(part, piece) ?? piece
   // Inclinações e o encaixe do pescoço em CSS (.dragon-glide), para passarem de uma faixa a outra sem salto.
   const tilt = { rotate: `${crawling ? CRAWL_TILT : 0}deg`, transformOrigin: `${CRAWL_PIVOT[0]}px ${CRAWL_PIVOT[1]}px` } as CSSProperties
   const tailPose = look.rest ? (look.laid ? LAID : 4) : crawling ? 5 + Number(late === 2) : band
@@ -2421,10 +2427,10 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
       {!bare && (['farWing', 'wing', 'tail', 'farHind'] as const).some(fell) && (
         <svg overflow="visible">
           <g key={`drop-${s}`} transform="translate(-24 0)">
-            {fell('farWing') && <Drop origin={FAR_WING_PIVOT} to={FALLEN.farWing} falling={drops('farWing')}><g transform={`translate(${pt(FAR_WING_OFFSET)})`}><Wing s={s} look={look} far limp /></g></Drop>}
-            {fell('tail') && <Drop origin={[516, 192]} to={FALLEN.tail} falling={drops('tail')}><Tail s={4} fill={skin} belly={belly} blade={far} back plume={plume} /></Drop>}
-            {fell('farHind') && <Drop origin={[528, 196]} to={FALLEN.farHind} falling={drops('farHind')}><Leg limb={SEVERED_HIND} kind="hind" phase={0} s={4} fill={skin} fields={hindCoat} loose dx={32} dy={-4} />{look.stump}</Drop>}
-            {fell('wing') && <Drop origin={SHOULDER} to={FALLEN.wing} falling={drops('wing')}><Wing s={s} look={look} limp /></Drop>}
+            {fell('farWing') && <Drop origin={FAR_WING_PIVOT} to={FALLEN.farWing} falling={drops('farWing')}>{lying('farWing', <g transform={`translate(${pt(FAR_WING_OFFSET)})`}><Wing s={s} look={look} far limp /></g>)}</Drop>}
+            {fell('tail') && <Drop origin={[516, 192]} to={FALLEN.tail} falling={drops('tail')}>{lying('tail', <Tail s={4} fill={skin} belly={belly} blade={far} back plume={plume} vertebra={look.fallen ? look.tail : undefined} />)}</Drop>}
+            {fell('farHind') && <Drop origin={[528, 196]} to={FALLEN.farHind} falling={drops('farHind')}>{lying('farHind', <><Leg limb={SEVERED_HIND} kind="hind" phase={0} s={4} fill={skin} fields={hindCoat} rot={look.fallen ? look.limb?.('hind', s) : undefined} shin={look.fallen ? shins('hind') : undefined} loose dx={32} dy={-4} />{look.stump}</>)}</Drop>}
+            {fell('wing') && <Drop origin={SHOULDER} to={FALLEN.wing} falling={drops('wing')}>{lying('wing', <Wing s={s} look={look} limp />)}</Drop>}
           </g>
         </svg>
       )}
@@ -2448,8 +2454,8 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
 
         {/* Andar em sequência lateral: trás de cá, frente de cá, trás de lá, frente de lá, a um quarto de ciclo. */}
         <HipBalance s={band} active={hipBalanceActive} feet>
-        <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.farFront} s={band} fill={far} dx={24} dy={-3} bones={bones('farFront')} turn={look.legTurn?.('farFront')} pose={look.legPose?.('farFront') ?? frontPose} />
-        {kept('farHind') && <g className="dragon-glide" style={tilt}><Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.farHind} s={band} fill={far} dx={s === 4 ? 14 : 32} dy={-4} bones={bones('farHind')} turn={look.legTurn?.('farHind')} pose={look.legPose?.('farHind') ?? (look.rest ? RESTING.hind : crawling ? TUCKED : undefined)} /></g>}
+        <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.farFront} s={band} fill={far} dx={24} dy={-3} {...farLeg('front')} bones={bones('farFront')} turn={look.legTurn?.('farFront')} pose={look.legPose?.('farFront') ?? frontPose} />
+        {kept('farHind') && <g className="dragon-glide" style={tilt}><Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.farHind} s={band} fill={far} dx={s === 4 ? 14 : 32} dy={-4} {...farLeg('hind')} bones={bones('farHind')} turn={look.legTurn?.('farHind')} pose={look.legPose?.('farHind') ?? (look.rest ? RESTING.hind : crawling ? TUCKED : undefined)} /></g>}
         </HipBalance>
 
         <g className="dragon-glide" style={tilt}>
