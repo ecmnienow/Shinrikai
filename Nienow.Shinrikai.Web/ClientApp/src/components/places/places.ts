@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { Caxias } from './caxias/Caxias'
 import { Fluelen } from './fluelen/Fluelen'
 import { Fushimi } from './fushimi/Fushimi'
 import { Kinkakuji } from './kinkakuji/Kinkakuji'
@@ -6,7 +7,7 @@ import { Kiyomizu } from './kiyomizu/Kiyomizu'
 import { Sagano } from './sagano/Sagano'
 import type { Season } from './season'
 
-export type Place = 'kinkakuji' | 'sagano' | 'kiyomizu' | 'fushimi' | 'fluelen'
+export type Place = 'kinkakuji' | 'sagano' | 'kiyomizu' | 'fushimi' | 'fluelen' | 'caxias'
 
 /** Lugares da página Lugares: o desenho, que recebe a estação, e o texto do "?" (a história e a paisagem). */
 export const PLACES: Record<Place, { name: string; local: string; Art: ComponentType<{ season: Season }>; history: string; landscape: string }> = {
@@ -125,5 +126,26 @@ export const PLACES: Record<Place, { name: string; local: string; Art: Component
       'seco que desce dos Alpes, é famoso em Uri: limpa o céu, empilha nuvens lenticulares sobre os cumes e arranca ' +
       'as folhas do outono. Na primavera os pomares florescem e ainda há neve no alto; no verão o lago se enche de ' +
       'veleiros; no outono as faias e os lariços douram a encosta; no inverno a neve desce até a água.',
+  },
+  caxias: {
+    name: 'Caxias do Sul',
+    local: 'Réplica de Caxias 1885 · Rio Grande do Sul, Brasil',
+    Art: Caxias,
+    history:
+      'A colônia nasceu em 1875, quando os primeiros imigrantes italianos subiram a serra até o Campo dos Bugres e abriram ' +
+      'os lotes na mata. A Réplica de Caxias, inaugurada na Festa da Uva de 1978, reproduz dois quarteirões da antiga Rua ' +
+      'Grande, hoje avenida Júlio de Castilhos, como eram em 1885: as casas de tábua, a igreja com o campanário separado e ' +
+      'o coreto. Fica no parque da Festa da Uva, onde também está o monumento Jesus Terceiro Milênio.\n\n' +
+      'A festa começou em 1931, como uma exposição de uvas, e virou a maior da cidade, no tempo da vindima. Em 1972, foi com ' +
+      'ela que a televisão brasileira fez a sua primeira transmissão oficial em cores.',
+    landscape:
+      'Caxias fica no planalto, no alto da serra. As araucárias adultas, de tronco reto e copa em taça, marcam o horizonte ' +
+      'atrás das casas, e o parreiral em latada, o jeito dos colonos de conduzir a videira, cobre a frente do gramado como ' +
+      'um teto de folhas. As estações são as do hemisfério sul: na primavera brotam a parreira e as azaleias, com o ' +
+      'ipê-amarelo em flor; o verão é a vindima, de janeiro a março, com as hortênsias azuis; no outono a parreira e os ' +
+      'plátanos amarelam e é tempo de pinhão, que a gralha-azul enterra e às vezes esquece, plantando a araucária. O ' +
+      'inverno é de geada e cerração: o gramado amanhece branco e derrete com o sol, e a neve é rara. A cena aproxima o ' +
+      'parreiral, que no parque é menor. No banco do gramado, dois nonnos dividem o chimarrão, a erva-mate na cuia, tomada ' +
+      'pela bomba e servida com água da térmica: costume guarani que virou hábito de todo o Rio Grande do Sul.',
   },
 }
