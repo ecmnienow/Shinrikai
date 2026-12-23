@@ -6,7 +6,7 @@ import { Throat } from './Kitsune'
 import { GLOW, NOTCH } from './NureOnna'
 import { Face, FACES, type Expression, type FacePalette } from './parts/Face'
 import { CAP, Hand, LEFT_CUFF, LEFT_CUFF_MOUTH, LEFT_HAND, LURE, NECK } from './TamamoNoMae'
-import { COLLAR, Fingers, flow, framesOf, Hair, HAND, lock, OBI, SLEEVE, SLEEVE_BACK, SLEEVE_FOLDS, SLEEVE_TORN, TORSO, UNDER_COLLAR, wave } from './YukiOnna'
+import { COLLAR, Fingers, flow, framesOf, Hair, HAND, HAND_FIT, lock, OBI, SLEEVE, SLEEVE_BACK, SLEEVE_FOLDS, SLEEVE_TORN, TORSO, UNDER_COLLAR, wave } from './YukiOnna'
 
 // Kimono, pele e listras do abdome perdem o brilho a cada faixa; o ouro dos bordados e da teia se apaga junto.
 const KIMONO = ['#24173F', '#231A3A', '#241F35', '#27242F', '#29282C']
@@ -801,25 +801,27 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
                   </g>
 
                   <g className="joro-arm">
-                    <path d={HAND} fill={skin} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
-                    <Fingers tone="#B08A80" nail={RED} />
+                    <g transform={HAND_FIT}>
+                      <path d={HAND} fill={skin} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
+                      <Fingers tone="#B08A80" nail={RED} />
+                    </g>
                     <path d={s < 2 ? SLEEVE : SLEEVE_TORN} fill={kimono} stroke={EDGE} strokeWidth={0.8} />
                     <g clipPath={def.url('joro-sleeve-clip')}>
-                      <rect x="256" y="126" width="78" height="100" fill={def.url('joro-sleeve')} />
+                      <rect x="244" y="126" width="90" height="100" fill={def.url('joro-sleeve')} />
                       <path d={SLEEVE_FOLDS} fill="none" stroke="#000000" strokeWidth={0.8} opacity={0.35} />
                       <g fill="none" stroke="#E3B54A" strokeWidth={0.6} opacity={GOLD[s] * 0.8}>
                         {GLYPH_SPOTS.slice(1, 3).map(([x, y]) => <path key={x} d={GLYPH} transform={`translate(${x} ${y})`} />)}
                       </g>
-                      <path d="M261 200C264 216 270 222 278 224C292 225 306 214 318 200" fill="none" stroke={RED} strokeWidth={3} />
+                      <path d="M249.1 200C252.6 216 259.6 222 269 224C285.4 225 301.8 214 315.8 200" fill="none" stroke={RED} strokeWidth={3} />
                     </g>
-                    <path d="M266 137L262 157" stroke={RED} strokeWidth={2.2} strokeLinecap="round" />
+                    <path d="M254.9 137L250.3 157" stroke={RED} strokeWidth={2.2} strokeLinecap="round" />
                   </g>
                 </g>
               </g>
             </g>
 
             <g className="joro-silk">
-              <path d="M232 144L70 96M232 144L52 140M232 144L68 188M232 144L110 116M232 144L104 168" fill="none" stroke={def.url('joro-silk')} strokeWidth={1.1} strokeLinecap="round" />
+              <path d="M225 144L70 96M225 144L52 140M225 144L68 188M225 144L110 116M225 144L104 168" fill="none" stroke={def.url('joro-silk')} strokeWidth={1.1} strokeLinecap="round" />
               <path d={GLYPH} transform="translate(64 142) scale(5)" fill="none" stroke="#FFF4D0" strokeWidth={0.2} />
             </g>
             <g className="joro-tufts" transform="translate(362 150)">

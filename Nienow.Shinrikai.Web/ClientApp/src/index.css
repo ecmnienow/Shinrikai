@@ -671,7 +671,7 @@ details { margin-top: 0.75rem; }
 /* Mãos e seios do tamanho do corpo realista: a mão encolhe em volta do pulso (no espaço de Hand e de HAND) e o seio em
    volta da raiz no peito (origem em Mound), com a aréola de volta ao tamanho dela (Areola). */
 .nogitsune.real .nogitsune-palm { transform-box: view-box; transform-origin: 301px 150px; scale: 0.78; }
-.nogitsune.real .nogitsune-palm.near { transform-origin: 264px 143px; }
+.nogitsune.real .nogitsune-palm.near { transform-origin: 254.6px 143.4px; }
 .nogitsune.real .nogitsune-mound { transform-box: view-box; scale: 0.8; }
 .nogitsune.real .nogitsune-areola { transform-box: view-box; scale: 1.25; }
 .nogitsune-clutch { opacity: 0; transform-origin: 410px 184px; animation: nogitsune-clutch 24s ease-in-out infinite; }
@@ -1940,20 +1940,16 @@ details { margin-top: 0.75rem; }
 @keyframes joro-drop-fall { 0% { opacity: 0; translate: 0 0; scale: 0.4; } 25% { opacity: 1; translate: 0 0; scale: 1; } 90% { opacity: 1; } 100% { opacity: 0; translate: 0 var(--fall); } }
 .joro.dead .joro-drop { display: none; }
 .joro-hemo-pool { transform-box: fill-box; transform-origin: center; animation: joro-pool 4s ease-out backwards; }
-/* Nure-onna (NureOnna.tsx): balança sobre a espiral da serpente, respira, estende a mão ao aluno e lambe com a língua. */
+/* Nure-onna (NureOnna.tsx): respira e lambe o aluno com a língua. O balanço do tronco, a cabeça, os braços, o cabelo, a
+   serpente e o tombo da derrota são do rig (monsters/nure/rig.ts), que gira .nure-upper e .nure-head a cada quadro. */
 .battle .nure { width: 100%; height: auto; max-height: 300px; color: var(--text); }
 .nure .hit { animation: dragon-hit 0.35s 0.16s; }
-.nure-pose, .nure-lift, .nure-upper, .nure-head, .nure-arm, .nure-far-arm, .nure-coils, .nure-breath { transform-box: view-box; }
-.nure-upper { transform-origin: 362px 192px; animation: nure-sway calc(var(--cycle) * 2) ease-in-out infinite; }
-.nure-head { transform-origin: 354px 116px; transition: rotate 0.5s; }
+.nure-pose, .nure-lift, .nure-upper, .nure-head, .nure-coils, .nure-breath { transform-box: view-box; }
+.nure-upper { transform-origin: 362px 192px; }
+.nure-head { transform-origin: 354px 116px; }
 .nure-breath { transform-origin: 362px 136px; animation: nure-breath var(--cycle) ease-in-out infinite; }
-.nure-arm { transform-origin: 332px 136px; animation: nure-reach calc(var(--cycle) * 2) ease-in-out infinite; }
-.nure-far-arm { transform-origin: 389px 137px; }
-@keyframes nure-sway { 25% { rotate: calc(var(--amp) * -3deg); } 75% { rotate: calc(var(--amp) * 2deg); } }
 @keyframes nure-breath { 50% { scale: 1 calc(1 + var(--amp) * 0.025); } }
-@keyframes nure-reach { 50% { rotate: calc(var(--amp) * 6deg); } }
 .nure:not(.lure) .attack .nure-lift { animation: nure-lunge 0.7s ease-out; }
-.nure .attack .nure-arm { animation: yuki-thrust 0.5s; }
 @keyframes nure-lunge { 35% { rotate: -14deg; } }
 /* A cauda chicoteia no ataque, girando a volta de trás em torno da curva da direita. */
 .nure-tail { transform-box: view-box; transform-origin: 548px 268px; }
@@ -2025,14 +2021,13 @@ details { margin-top: 0.75rem; }
 .nure-spear-gash path { stroke-dasharray: 10; animation: nure-trickle 1.4s ease-in 0.9s backwards; }
 @keyframes nure-gash { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes nure-trickle { from { stroke-dashoffset: 10; } }
-/* Água: pinga do cabelo, do queixo e dos dedos; as feridas da serpente sangram, as poças crescem e as escamas sobem. */
+/* Água: pinga do queixo (a do cabelo e a dos dedos são do rig); as feridas da serpente sangram, as poças crescem e as escamas sobem. */
 .nure-drop { opacity: 0; animation: yuki-drop 1.8s ease-in infinite; }
 .nure-ooze { stroke-dasharray: 16; animation: yuki-ooze 2.2s ease-in infinite; }
 .nure-pool { transform-box: fill-box; transform-origin: center; animation: yuki-pool 3s ease-out backwards; }
 .nure-wound, .nure-scales, .nure-scratch { animation: joro-bleed 0.6s ease-out backwards; }
 .nure-kushi { animation: yuki-fall-piece 0.9s cubic-bezier(0.5, 0, 0.8, 1) backwards; }
-/* Isca: na poça, ela lava o cabelo de olhos fechados e cabeça baixa, depois ergue o rosto e pede, com um sorriso de
-   canto no fim do ciclo. Ela sobe da poça ao se revelar e afunda de novo ao voltar para a isca. A subida, a descida e a
+/* Isca: na poça, ela lava o cabelo. Ela sobe da poça ao se revelar e afunda de novo ao voltar para a isca. A subida, a descida e a
    água são animações, não transições: o golpe que acompanha a troca remonta o grupo (key do evento), e uma transição
    perdida deixava o tronco já na poça com a cauda ainda de pé; a animação recomeça junto com a da cauda. */
 .nure-lift { transform-origin: 362px 192px; }
@@ -2049,13 +2044,6 @@ details { margin-top: 0.75rem; }
 @keyframes nure-fill { from { opacity: 0; } }
 .nure-ripple { transform-box: fill-box; transform-origin: center; animation: nure-ripple 3s ease-out infinite; }
 @keyframes nure-ripple { from { scale: 0.4; opacity: 0.8; } to { scale: 1.7; opacity: 0; } }
-.nure.lure .nure-head { animation: nure-bow 18s ease-in-out infinite; }
-.nure-wash-face, .nure-sly-face { opacity: 0; }
-.nure-wash-face { animation: nure-wash 18s infinite; }
-.nure-sly-face { animation: nure-sly 18s infinite; }
-@keyframes nure-bow { 0%, 40% { rotate: 7deg; } 46%, 100% { rotate: 0deg; } }
-@keyframes nure-wash { 0%, 42% { opacity: 1; } 43%, 100% { opacity: 0; } }
-@keyframes nure-sly { 0%, 77%, 90%, 100% { opacity: 0; } 78%, 89% { opacity: 1; } }
 .nure.reveal { animation: nure-quake 0.5s 0.3s; }
 .nure.reveal .nure-coils { animation: nure-coil-rise 1.6s cubic-bezier(0.3, 1.3, 0.5, 1) 0.2s backwards; }
 .nure.hide .nure-coils { animation: nure-coil-sink 1.8s ease-in forwards; }
@@ -2107,16 +2095,6 @@ details { margin-top: 0.75rem; }
   58% { translate: 0 1px; scale: 1 0.98; }
   78% { translate: 0 -0.4px; scale: 1 1.01; }
 }
-/* Derrotada, o tronco tomba de rosto para a rocha (a serpente e o cabelo se esticam junto, em SMIL) e os braços se
-   deitam à frente dela. */
-.nure.dead .nure-upper { rotate: -95deg; translate: 0 66px; animation: nure-slump 1.2s ease-in; }
-.nure.dead .nure-arm { rotate: 95deg; animation: nure-slump 1.2s ease-in; }
-.nure.dead .nure-far-arm { rotate: 15deg; animation: nure-slump 1.2s ease-in; }
-/* Tombada, o cotovelo de lá aparece atrás do tronco, mas a mão sairia pela borda do quadril: some na queda. */
-.nure.dead .nure-far-hand { opacity: 0; animation: nure-hand-hide 1.2s; }
-@keyframes nure-hand-hide { 0%, 60% { opacity: 1; } }
-.nure.dead .nure-drop { display: none; }
-@keyframes nure-slump { 0%, 15% { rotate: 0deg; translate: 0 0; } }
 /* Litoral de Iwami atrás da Nure-onna (IwamiShore.tsx): nuvens, chuva, ondas, a lanterna do barco e o ushi-oni. */
 .iwami-clouds > g { animation: iwami-drift 14s ease-in-out infinite alternate; }
 .iwami-part > g { opacity: 0.45; transition: opacity 3s; }
@@ -2290,14 +2268,10 @@ details { margin-top: 0.75rem; }
 .tamamo-ribbon { animation: tamamo-ribbon calc(var(--cycle) * 2) ease-in-out infinite; }
 .tamamo-star { transform-box: fill-box; transform-origin: center; animation: tamamo-star 3s ease-in-out infinite; }
 @keyframes tamamo-ribbon { 50% { translate: calc(var(--amp) * 4px) calc(var(--amp) * -5px); } }
-/* Contrário de nure-bow em volta da raiz da mecha de cá (NEAR_ROOT, no espaço de HEAD): ela fica a prumo. */
-.nure-plumb { transform-box: view-box; transform-origin: 342px 64px; transition: rotate 0.5s; }
-.nure.lure .nure-plumb { animation: nure-plumb 18s ease-in-out infinite; }
 @keyframes tamamo-star { 50% { opacity: 0.3; scale: 0.6; } }
 /* Ataque: abana o leque e lança uma rajada de kitsunebi; golpe: tufos de pelo dourado voando do peito. */
 .tamamo-blast, .tamamo-sparks > * { opacity: 0; }
 .tamamo .attack .tamamo-fan { animation: tamamo-flick 0.5s; }
-@keyframes nure-plumb { 0%, 40% { rotate: -7deg; } 46%, 100% { rotate: 0deg; } }
 .tamamo .attack .tamamo-blast { transform-box: fill-box; transform-origin: 100% 50%; animation: tamamo-blast 0.8s ease-out; }
 .tamamo .hit .tamamo-sparks > * { transform-box: fill-box; transform-origin: center; animation: tamamo-spark 0.7s ease-out; }
 @keyframes tamamo-flick { 40% { rotate: 22deg; } }

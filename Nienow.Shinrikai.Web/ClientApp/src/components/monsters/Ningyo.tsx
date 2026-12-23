@@ -444,13 +444,13 @@ const FOAM = 'M214 274C226 270 236 276 250 274C266 272 278 278 296 277C316 276 3
 const FOAM_LACE = Array.from({ length: 26 }, (_, k) => `M${num(214 + k * 11 + noise(k + 90) * 6)} ${num(278 + noise(k + 91) * 5)}q3 -2 6 0`).join('')
 
 // Braço de cá revelado, estendido para o aluno (a mão de ossos, fishHand); o de lá desce com a mão apoiada na laje (os
-// dois com os números da Nure-onna). Na isca o de cá penteia a mecha puxada por cima do ombro.
+// dois medidos no corpo dela: caído, o cotovelo chega à cintura e o pulso à altura do quadril). Na isca o de cá penteia a mecha puxada por cima do ombro.
 const SHOULDER: Pt = [332, 136]
-const NEAR_ELBOW: Pt = [298, 149]
-const NEAR_WRIST: Pt = [266, 147]
+const NEAR_ELBOW: Pt = [289, 152.4]
+const NEAR_WRIST: Pt = [250.6, 150]
 const FAR_SHOULDER: Pt = [389, 137]
-const FAR_ELBOW: Pt = [409, 164]
-const FAR_WRIST: Pt = [402, 190]
+const FAR_ELBOW: Pt = [423, 168]
+const FAR_WRIST: Pt = [416, 206]
 const FAR_ARM = capsule(FAR_SHOULDER, FAR_ELBOW, 6.6, 5.2) + capsule(FAR_ELBOW, FAR_WRIST, 5.2, 4.6)
 // Pente: a mão desce pela mecha devagar (70% do ciclo de 6 s) e volta depressa ao alto. O punho corre numa curva do
 // queixo até o quadril, e o cotovelo, pela cinemática do braço, desce junto ao flanco sem nunca virar para dentro.
@@ -463,7 +463,7 @@ const quad = ([a, b, c]: Pt[], t: number): Pt => [0, 1].map((n) => (1 - t) ** 2 
 const COMB_ALL = Array.from({ length: COMB_FRAMES + 1 }, (_, i) => {
   const t = strokeAt(i)
   const wrist = quad(COMB_PATH, t)
-  const elbow = ik(SHOULDER, wrist, 34, 30, -1)
+  const elbow = ik(SHOULDER, wrist, dist(SHOULDER, NEAR_ELBOW), dist(NEAR_ELBOW, NEAR_WRIST), -1)
   // Rumo do antebraço desenrolado abaixo de zero, para o giro interpolado não dar a volta pelo outro lado em ±180°.
   const a = angleOf(elbow, wrist)
   return { t, wrist, elbow, arm: capsule(SHOULDER, elbow, 7, 5.4) + capsule(elbow, wrist, 5.4, 4.6), turn: a > 0 ? a - 360 : a }
@@ -638,7 +638,7 @@ const SHRIEK = [0, 0.12, 0.24].map((delay, k) => ({ delay, d: `M${-12 - k * 14} 
 // Golpe do aluno: escamas e água que voam.
 const SHARDS: Pt[] = [[-26, -18], [-34, 6], [-12, 26], [18, -28], [28, 14], [6, -34], [-20, -30], [32, -6]]
 // Gotas que pingam do cabelo, do queixo e dos dedos; derrotada, para de pingar.
-const DRIPS: Pt[] = [[448, 230], [352, 106], [262, 152], [404, 198], [318, 172]]
+const DRIPS: Pt[] = [[448, 230], [352, 106], [244, 156], [418, 216], [318, 172]]
 const STREAMS = 'M327 156C326 163 328 169 331 176M398 146C399 153 399 161 397 168M372 176C372 182 373 188 372 196'
 
 // Leva o conteúdo (desenhado em volta de 0, 0) pelos pontos de cada quadro.
@@ -2502,8 +2502,8 @@ function FingerDrips({ frames, dur }: { frames: Reach[]; dur: string }) {
  */
 const TRICEPS = `M${pt(add(mix(FAR_SHOULDER, FAR_ELBOW, 0.2), polar(5.6, angleOf(FAR_SHOULDER, FAR_ELBOW) + 90)))}Q${pt(add(mix(FAR_SHOULDER, FAR_ELBOW, 0.55), polar(7.2, angleOf(FAR_SHOULDER, FAR_ELBOW) + 90)))} ${pt(add(mix(FAR_SHOULDER, FAR_ELBOW, 0.88), polar(4.6, angleOf(FAR_SHOULDER, FAR_ELBOW) + 90)))}`
 const FOREARM_TENDONS = [-1.4, 0, 1.4].map((o) => `M${pt(add(mix(FAR_ELBOW, FAR_WRIST, 0.5), polar(o, angleOf(FAR_ELBOW, FAR_WRIST) + 90)))}L${pt(add(mix(FAR_ELBOW, FAR_WRIST, 0.94), polar(o * 0.8, angleOf(FAR_ELBOW, FAR_WRIST) + 90)))}`).join('')
-const PRINT: Pt = [399, 209]
-const SQUEEZED: Pt[] = [[392.4, 208.4], [395.8, 209.6], [404.6, 209.2], [407, 208]]
+const PRINT: Pt = [413, 229]
+const SQUEEZED: Pt[] = [[406.4, 228.4], [409.8, 229.6], [418.6, 229.2], [421, 228]]
 function FarLoad({ lure, dead, tone, glow, dur }: { lure: boolean; dead: boolean; tone: string; glow: string; dur: string }) {
   const load = lure ? null : BOUNCE.map((u) => 0.25 + (0.6 * Math.max(0, swayAt(u))) / 1.8)
   const timing = { dur, repeatCount: 'indefinite' }

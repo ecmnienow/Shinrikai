@@ -228,7 +228,7 @@ const REST: [Pt, Pt] = [[352.4, 145.3], [388.5, 157]]
 const COLLAR: [Pt, Pt] = [[382, 140], [394, 104]]
 const PULL: [Pt, Pt] = [[374, 143], [404, 121]]
 const LIPS: [Pt, Pt] = [[340, 120], [366, 88]]
-const BECKON: [Pt, Pt] = [[334, 128], [316, 104]]
+const BECKON: [Pt, Pt] = [[328, 131], [307, 101]]
 const LURE_KEYS: Key[] = [
   [0, ...REST, 0], [3, ...REST, 0],
   [4.2, ...COLLAR, 30], [5.2, ...PULL, 10], [6.8, ...PULL, 10],
@@ -252,7 +252,7 @@ const LURE_POSES = Array.from({ length: LURE_FRAMES + 1 }, (_, i) => keyAt(LURE_
 const slipAt = (t: number) => ease((t - 4.2) / 1) - ease((t - 15.2) / 1.2)
 const LURE_SLIP = Array.from({ length: LURE_FRAMES + 1 }, (_, i) => slipAt((18 * i) / LURE_FRAMES))
 // Fora da isca: o braço de lá estendido para o aluno, de mão em garra, e o de cá com a lanterna; derrotada, caídos.
-const REACH: ArmPose = { shoulder: FRONT_SHOULDER, dome: FRONT_DOME, elbow: [331, 124], wrist: [298, 117], flex: 8 }
+const REACH: ArmPose = { shoulder: FRONT_SHOULDER, dome: FRONT_DOME, elbow: [324, 127], wrist: [287, 119], flex: 8 }
 const HOLD: ArmPose = { shoulder: BACK_SHOULDER, dome: BACK_DOME, elbow: [401, 146], wrist: [427, 142], flex: -64 }
 const LURE_HOLD: ArmPose = { ...HOLD, elbow: [402, 146.4], wrist: [428, 143] }
 
@@ -263,9 +263,11 @@ const LURE_HOLD: ArmPose = { ...HOLD, elbow: [402, 146.4], wrist: [428, 143] }
  */
 type Grip = { spread: number; curl: number }
 const FINGER_BASES: Pt[] = [[9.4, -2.8], [10, -0.8], [9.8, 1.2], [9, 3]]
-const FINGER_LENGTHS = [9.6, 10.6, 10, 7.8]
+// Comprimento de cada dedo e a parte de cada falange nele; a mão da Nure-onna sai das mesmas proporções.
+export const FINGER_LENGTHS = [9.6, 10.6, 10, 7.8]
+export const PHALANGES = [0.45, 0.32, 0.23]
 const fingerJoints = ({ spread, curl }: Grip) => FINGER_BASES.map((base, i) => {
-  const lens = [0.45, 0.32, 0.23].map((k) => k * FINGER_LENGTHS[i])
+  const lens = PHALANGES.map((k) => k * FINGER_LENGTHS[i])
   let dir = (i - 1.5) * 7 * spread
   return lens.reduce<Pt[]>((joints, len, k) => {
     dir += curl * (k === 0 ? 0.6 : 1)

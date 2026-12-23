@@ -5,9 +5,16 @@ import { stageOf, type DragonEvent } from './Dragon'
 import { Face, FACES, type FacePalette } from './parts/Face'
 import { InariRoad } from '../scenes/InariRoad'
 import { lerpTable, mapPath, reshape } from './parts/proportions'
-import { GLOW, NECK_LIGHT, NECK_MUSCLES, NOTCH, THROAT, THROAT_FOLD } from './NureOnna'
+import { GLOW, NOTCH } from './NureOnna'
 import { CAP, Hand, LURE } from './TamamoNoMae'
-import { Fingers, flow, framesOf, HAND, lock, SLEEVE_FOLDS, wave } from './YukiOnna'
+import { Fingers, flow, framesOf, HAND, HAND_FIT, lock, SLEEVE_FOLDS, wave } from './YukiOnna'
+
+// Pescoço: o esternocleidomastóideo, de trás da orelha à fúrcula (o de cá inteiro, o de lá curto, pelos três quartos), a
+// luz na borda dele, a sombra que o queixo deita na garganta e a dobra macia dela.
+const NECK_MUSCLES = 'M348.6 99C350.6 105 353.6 111 357.4 117.6M359.6 98.4C359.2 104 359.8 110 361.8 116.8'
+const NECK_LIGHT = 'M347.8 100C349.6 106 352.4 111.6 356 117.4'
+const THROAT = 'M349.6 97.4C352 101 356 102.6 359.8 101'
+const THROAT_FOLD = 'M352.6 106.4C354.4 107.4 356.6 107.4 358.4 106.6'
 
 type LegPart = { d: string; origin: Pt; toes: string; strands: string }
 
@@ -626,7 +633,7 @@ const FLAPS: [string, string][] = [
 ]
 // Mangas da Yuki-onna com o alto puxado até o ombro, para o tecido sair dele e não abaixo, deixando o ombro nu como um
 // calombo: a de cá (braço da lanterna) parte do deltoide e a de lá, que pende, cobre a curva do ombro.
-const SLEEVE = 'M337 121.4C314 123.4 290 131 266 137L262 157C259 172 258 190 261 206C263 216 268 223 278 224C292 225 306 214 318 200C324 192 329 182 331 170Z'
+const SLEEVE = 'M337 121.4C311.1 123.4 283 131 254.9 137L250.3 157C246.8 172 245.6 190 249.1 206C251.4 216 257.3 223 269 224C285.4 225 301.8 214 315.8 200C322.8 192 328.7 182 331 170Z'
 // Com o antebraço de lá erguido, fica só a manga do braço, cortada por baixo da manga do antebraço de cada gesto: na
 // mão no cabelo, a do antebraço sobe do cotovelo (TUCK_SLEEVE); na mão no peito, sai da borda de cima de CLUTCH_SLEEVE.
 // O corte passa pelo mapa do corpo, como a manga do antebraço, para casar com ela também no corpo realista; as bordas de
@@ -860,7 +867,7 @@ function slipOpen(real: boolean): CSSProperties {
 // Mechas que a rajada cola no corpo, contornando a cintura e o quadril.
 const CLING = 'M394 140C398 158 394 172 384 182C378 188 372 194 368 202M398 146C402 166 398 180 390 190C386 196 382 204 380 212M390 136C392 152 388 166 380 176'
 // Antebraço da lanterna sob a manga, que aparece quando a rajada empurra a manga braço acima.
-const FOREARM = 'M256 141C262 139 270 137 278 136L278 152C270 153 262 154 257 154Z'
+const FOREARM = 'M244.5 141.4C251 139.4 262 137.4 272 136L272 151.6C262 152.8 252 153.6 245.4 153.4Z'
 // Pegadas de geta na estrada, de onde ela veio.
 const PRINTS: Pt[] = [[432, 305], [452, 309], [474, 304.6], [496, 308.6], [520, 305]]
 const NEAR_EAR = 'M360 56C362 44 366 32 372 22C378 34 382 46 382 60C375 57 367 56 360 56Z'
@@ -1269,8 +1276,8 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
 
         <g className="nogitsune-arm">
           <path d={FOREARM} fill={WOMAN_SKIN} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
-          <path d="M250 147L212 110" stroke="#6A4A2F" strokeWidth={2.2} strokeLinecap="round" />
-          <g className="rigid" transform="translate(212 110)">
+          <path d="M240 146.6L202 109.6" stroke="#6A4A2F" strokeWidth={2.2} strokeLinecap="round" />
+          <g className="rigid" transform="translate(202 109.6)">
             <g className="nogitsune-lantern-gust"><g className="nogitsune-lantern">
               <circle cy="26" r="34" fill={def.url('nogi-glow')} />
               <path d="M0 0V8" stroke="#2A2018" strokeWidth={0.8} />
@@ -1284,10 +1291,10 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
               <path d="M-1.6 47H1.6L1 54H-1Z" fill={VERMILION} />
             </g></g>
           </g>
-          <g className="rigid"><g className="nogitsune-palm near">
+          <g className="rigid"><g className="nogitsune-palm near"><g transform={HAND_FIT}>
             <path d={HAND} fill={WOMAN_SKIN} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
             <Fingers tone="#B08A80" />
-          </g></g>
+          </g></g></g>
           <g className="nogitsune-sleeve-slide">
           <g className="nogitsune-sleeve">
             <path d={SLEEVE} fill={KIMONO} stroke={EDGE} strokeWidth={0.8} />
@@ -1296,9 +1303,9 @@ function Nogitsune({ entry, real, hit }: { entry: 'still' | 'reveal' | 'return';
             <g fill="#6FA8F0" opacity={0.7}>
               {MOTIFS.slice(6, 8).map(([x, y]) => <path key={x} d={MOTIF(x, y)} />)}
             </g>
-            <path d="M261 200C264 216 270 222 278 224C292 225 306 214 318 200" fill="none" stroke={VERMILION} strokeWidth={2.6} />
+            <path d="M249.1 200C252.6 216 259.6 222 269 224C285.4 225 301.8 214 315.8 200" fill="none" stroke={VERMILION} strokeWidth={2.6} />
           </g>
-          <path d="M266 137L262 157" stroke={VERMILION} strokeWidth={2.2} strokeLinecap="round" />
+          <path d="M254.9 137L250.3 157" stroke={VERMILION} strokeWidth={2.2} strokeLinecap="round" />
           </g>
         </g>
         <FrontBreast />

@@ -184,10 +184,13 @@ export const TORSO = 'M344 118C335 122 327 127 321 134C317 146 319 160 325 174L3
 export const COLLAR = 'M343 118C350 134 360 152 373 172L379 170C368 150 358 132 351 117Z'
 export const UNDER_COLLAR = 'M362 117C359 125 356 133 352 141L356 145C360 136 364 127 368 118Z'
 export const OBI = 'M326 168C348 173 374 173 397 166L399 189C375 195 349 195 328 191Z'
-export const SLEEVE = 'M331 128C311 128 289 132 266 137L262 157C259 172 258 190 261 206C263 216 268 223 278 224C292 225 306 214 318 200C324 192 329 182 331 170Z'
-export const SLEEVE_TORN = 'M331 128C311 128 289 132 266 137L262 157C259 172 258 190 261 206C263 214 266 219 271 222L276 212L281 223C293 223 300 216 304 211L309 218L318 200C324 192 329 182 331 170Z'
+export const SLEEVE = 'M331 128C307.6 128 281.9 132 254.9 137L250.3 157C246.8 172 245.6 190 249.1 206C251.4 216 257.3 223 269 224C285.4 225 301.8 214 315.8 200C322.8 192 328.7 182 331 170Z'
+export const SLEEVE_TORN = 'M331 128C307.6 128 281.9 132 254.9 137L250.3 157C246.8 172 245.6 190 249.1 206C251.4 214 254.9 219 260.8 222L266.6 212L272.5 223C286.5 223 294.7 216 299.4 211L305.3 218L315.8 200C322.8 192 328.7 182 331 170Z'
 export const SLEEVE_BACK = 'M384 128C398 132 407 146 411 162C415 180 421 200 425 218C427 230 420 238 409 238C397 238 390 229 388 214L384 170Z'
 export const HAND = 'M265 141C259 140 252 139 246 137.5C242 136.6 238 136.8 234.6 136.4C232.6 136.2 232.4 138.2 234.4 138.8L244.4 140.6C240 141 234.6 141.2 230.4 141.6C228.2 142 228.6 144 230.8 144L244.6 143.6C240.4 144.6 235.4 145.8 231.8 147C230 147.6 230.8 149.6 232.6 149.2L245.6 146.6C242.6 148.2 239.6 150 237.2 151.4C235.6 152.4 236.8 154 238.4 153.4L249 149.2C253 151.6 258 152.6 264 152.6Z'
+// Mão no fim da manga: 0,86 do desenho (do pulso à ponta, sete décimos do antebraço) e levada até onde o pulso fica com o
+// braço no comprimento certo, 84 do ombro.
+export const HAND_FIT = 'matrix(.86 0 0 .86 27.6 20.4)'
 // Detalhe da mão aberta (HAND), comum às mulheres: tendões no dorso que convergem no pulso, luz nos nós, as dobras das
 // juntas e as unhas (x, y, giro, tamanho) giradas com cada dedo, com a ponta corada (tip), a lúnula e o brilho.
 const KNUCKLES = 'M246 140.4L252 141.4M246.4 143.4L252 143.8M247 146.2L252.6 146'
@@ -213,7 +216,7 @@ export function Fingers({ tone, nail = '#F2DEDA', tip = '#F6B8B4', nails = true 
   )
 }
 const FOLDS = 'M342 194C338 220 326 248 314 274M358 196C358 226 352 254 346 282M377 196C381 224 389 250 399 278M391 194C403 216 421 238 441 260'
-export const SLEEVE_FOLDS = 'M300 140C298 168 292 196 284 220M318 150C316 172 312 192 304 210M276 146C274 170 270 194 268 214'
+export const SLEEVE_FOLDS = 'M294.7 140C292.4 168 285.4 196 276 220M315.8 150C313.4 172 308.8 192 299.4 210M266.6 146C264.3 170 259.6 194 257.3 214'
 const MIST: { cx: number; cy: number; rx: number; delay: number }[] = [
   { cx: 316, cy: 288, rx: 70, delay: 0 },
   { cx: 396, cy: 292, rx: 84, delay: -2.4 },
@@ -249,7 +252,7 @@ const FAR_ARM_FOLDS = 'M320 170C321 186 324 200 328 214M334 170C336 186 338 200 
 // Na isca o braço de cá dobra e traz a mão e o bebê para perto do corpo: a manga encolhe para o ombro e a mão e o bebê
 // chegam HOLD à direita.
 const HOLD = 20
-const LURE_SLEEVE = 'matrix(.7 0 0 1 99.3 0)'
+const LURE_SLEEVE = 'matrix(.6 0 0 1 132.4 0)'
 const FAR_PALM = 'M299 155C294 154.6 288 155.4 281.6 157C279.6 159.6 281 162.8 284.2 163.6C289 164.2 294 164 299 163.4Z'
 const FAR_FINGERS = 'M291.4 157L290.8 149.4M288.2 157.6L287.4 148.6M285 158.2L283.8 149.4M282.2 158.6L281 151.6'
 // Pedaços do bebê de gelo: de onde se partem (no braço) até onde ficam deitados no chão.
@@ -272,7 +275,7 @@ const WOUNDS: { part: 'arm' | 'head' | 'skirt' | 'torso'; d: string; ends: Pt[] 
   ],
   [
     { part: 'torso', d: 'M386 134L378 146L386 154L379 166M378 146L369 149M386 154L393 158', ends: [[379, 166]] },
-    { part: 'arm', d: 'M262 140L256 145L259 151M256 145L250 144', ends: [[259, 151]] },
+    { part: 'arm', d: 'M251 140L245 145L248 151M245 145L239 144', ends: [[248, 151]] },
   ],
 ]
 const DRIP_FROM: Pt[] = [[300, 214], [382, 262], [232, 152]]
@@ -652,18 +655,18 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
                   </g>
 
                   <g className="yuki-arm">
-                    <g transform={lure ? `translate(${HOLD} 0)` : undefined}>
+                    <g transform={lure ? `translate(${HOLD} 0)` : HAND_FIT}>
                       <path className="yuki-skin" d={HAND} fill={skin} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.6} />
                       <Fingers tone="#8193AB" nail={s < 2 ? '#EEF4FA' : '#C9D8E8'} tip="#A9C6E6" />
                     </g>
                     <g transform={lure ? LURE_SLEEVE : undefined}>
                     <path d={s < 2 ? SLEEVE : SLEEVE_TORN} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
                     <g clipPath={def.url('yuki-sleeve-clip')}>
-                      <rect x="256" y="126" width="78" height="100" fill={def.url('yuki-sleeve')} />
+                      <rect x="244" y="126" width="90" height="100" fill={def.url('yuki-sleeve')} />
                       <path d={SLEEVE_FOLDS} fill="none" stroke="#6E86A3" strokeWidth={0.8} opacity={0.4} />
                       <path d={YUKIWA} transform={`translate(${YUKIWA_SPOTS[3][0]} ${YUKIWA_SPOTS[3][1]})`} fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5} />
                     </g>
-                    <path d="M266 137L262 157" stroke="#DCEAF7" strokeWidth={2.2} strokeLinecap="round" />
+                    <path d="M254.9 137L250.3 157" stroke="#DCEAF7" strokeWidth={2.2} strokeLinecap="round" />
                     {wounds('arm')}
                     </g>
                     {/* O bebê enrolado no braço estendido; na revelação ele vira gelo e se parte. */}
