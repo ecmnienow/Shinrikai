@@ -1,18 +1,16 @@
 import { useContext } from 'react'
 import { blob, Censored, noise, num, useDef, type Pt } from '../../battle/art'
 import type { JawMotion } from '../Dragon'
-import { Vomit } from './Bursts'
+import { Blast } from './Bursts'
 import { Impaled } from './Fallen'
-import { Bleeding, BLOOD, BLOOD_LIGHT, CLOT, FIBER, Flesh, Maggots, Runs, Shred, strand, Strands } from './flesh'
+import { Bleeding, CLOT, FIBER, Flesh, Maggots, Runs, Shred, strand, Strands } from './flesh'
 import { Loop, MOVES, swing } from './Loop'
-import { Serpent } from './Serpent'
 import { Chewing, Horn, LOWER, LOWER_HORNS, Mandible, Skull, UPPER } from './Skull'
 import { Wounded } from './wounded'
 
 /*
  * A cabeça do dracolich: o crânio (Skull) e a carne que resta nele, nas coordenadas da cabeça. Cada degrau de dano (n)
- * tira ou abre alguma coisa: o olho salta e fica pendurado pelo nervo, o alto do crânio racha e mostra o cérebro, uma
- * serpente sai pela janela diante da órbita.
+ * tira ou abre alguma coisa: o olho salta e fica pendurado pelo nervo, o alto do crânio se quebra.
  */
 
 // Retalhos de couro (centro, meia largura e altura): nuca e focinho.
@@ -70,59 +68,86 @@ function Face() {
   )
 }
 
-/** Olho que saltou da órbita e balança no nervo, turvo e raiado de sangue, com os músculos dele em fiapos. */
-function Eyeball() {
+// Vasos do branco do olho, de trás para a íris, em volta do centro dele.
+const EYE_VEINS = 'M-2 -10C-5 -9 -7 -7 -8.4 -4.4M-4.6 -9.2C-6 -8.6 -8.2 -7.4 -9.2 -6M2.4 -10.2C4.6 -8.4 6 -6.6 6.4 -3.6M5.2 -7.4C7 -7 8.4 -5.4 9 -3.6M8.6 -5.8C9.6 -2 8.6 1.4 6.8 3.6M8.8 0.4C8.4 2.6 8.8 4 7.6 6M1.6 -10.4C1 -8 1.8 -6.8 0.8 -5M4 9.4C4.6 7.6 3.6 6.8 4.4 5.4M-6 8.2C-7 7 -8 7.2 -8.8 5.4'
+const IRIS_RAYS = Array.from({ length: 22 }, (_, i) => {
+  const a = (i / 22) * 2 * Math.PI
+  return `M${num(-3 + 2.3 * Math.cos(a))} ${num(2.4 + 2.6 * Math.sin(a))}L${num(-3 + 5 * Math.cos(a))} ${num(2.4 + 5.3 * Math.sin(a))}`
+}).join('')
+/**
+ * Olho que saltou da órbita, do tamanho dela, pendurado pelo nervo: é dele que sai a luz verde, que ilumina a mandíbula e
+ * enfraquece na última faixa. Com a cabeça no chão (down), fica encostado no rosto; derrotado, apaga e embaça.
+ */
+function Eyeball({ s }: { s: number }) {
   const def = useDef()
-  if (useContext(Censored)) return null
+  const { down } = useContext(Wounded)
+  const lit = s < 4
+  const nerve = down ? 'M-7 -9C1 -5 1 1 -4 3' : 'M-6 -10C3 -6 5 0 1.4 6C-1 10 1.6 13 0.6 17'
+  const [cx, cy] = down ? [-9, 11] : [-1, 26]
+  const eye = (
+    <>
+      <g fill="none" strokeLinecap="round">
+        <path d={nerve} stroke={CLOT} strokeWidth={5.2} />
+        <path d={nerve} stroke="#A8483A" strokeWidth={3.6} />
+        <path d={nerve} stroke="#5E1A16" strokeWidth={3.6} strokeDasharray="0.7 2.4" strokeLinecap="butt" opacity={0.6} />
+        <path d={nerve} stroke="#F0C0A4" strokeWidth={0.8} opacity={0.7} transform="translate(-0.9 -0.2)" />
+      </g>
+      <g transform={`translate(${cx} ${cy}) rotate(${down ? 24 : 0}) scale(1.16)`}>
+        {lit && <circle r={s === 3 ? 20 : 27} cx={-2} cy={2} fill={def.url('dracolich-glow')} opacity={0.75} />}
+        {/* Os músculos que o moviam, rompidos, ainda presos atrás. */}
+        <path d="M-4.6 -8.4L-7.4 -13.6L-5 -12.6L-3.6 -15L-1.4 -9.6ZM1.4 -9.8L2.4 -14.6L4 -12.6L6.6 -14L5 -8.4Z" fill={def.url('lich-raw')} stroke={CLOT} strokeWidth={0.5} strokeLinejoin="round" />
+        <circle r={10.6} fill={def.url('lich-eyeball')} stroke="#2A0A08" strokeWidth={0.7} />
+        <path d={EYE_VEINS} fill="none" stroke="#A8221C" strokeWidth={0.5} strokeLinecap="round" opacity={0.85} />
+        <path d="M-9.4 4.6A10.4 10.4 0 0 0 9.8 3.4A12 9 0 0 1 -9.4 4.6Z" fill="#4A1A12" opacity={0.4} />
+        <ellipse cx={-3} cy={2.4} rx={5.5} ry={5.8} fill={def.url(lit ? 'lich-iris' : 'lich-iris-dead')} stroke="#0E2A0E" strokeWidth={0.8} />
+        <path d={IRIS_RAYS} stroke={lit ? '#1F6A2A' : '#2E3622'} strokeWidth={0.4} opacity={0.6} />
+        <ellipse cx={-3.1} cy={2.4} rx={1.1} ry={4.5} fill="#041006" />
+        {lit && <circle cx={-3} cy={2.4} r={11} fill={def.url('dracolich-glow')} opacity={0.5} />}
+        <path d="M-7.4 -3C-6 -5.6 -3 -7 -0.4 -6.6" fill="none" stroke="#FFFFFF" strokeWidth={1.5} strokeLinecap="round" opacity={lit ? 0.85 : 0.35} />
+        <circle cx={-5.4} cy={-0.6} r={0.9} fill="#FFFFFF" opacity={lit ? 0.9 : 0.3} />
+      </g>
+    </>
+  )
   return (
-    <g transform="translate(251 104)">
-      <Loop {...swing(11)} delay={0.3}>
-        <path d="M-1 -3C4 4 -4 8 0 15" fill="none" stroke={CLOT} strokeWidth={3.6} strokeLinecap="round" />
-        <path d="M-1 -3C4 4 -4 8 0 15" fill="none" stroke="#B5483A" strokeWidth={2.2} />
-        <path d="M-1 -3C4 4 -4 8 0 15" fill="none" stroke="#F0C0A4" strokeWidth={0.7} strokeDasharray="3 2" />
-        <path d="M-4 15.5L-6.4 11.4M3.6 15.4L6.6 12.4M-1.6 14.6L-3.4 9.6M2 14.6L3.6 9.4" stroke="#8E2A1E" strokeWidth={1.5} strokeLinecap="round" />
-        <circle cy={20.4} r={6.4} fill={def.url('lich-eyeball')} stroke="#2A0A08" strokeWidth={0.7} />
-        <path d="M-1 14.4C-3 16 -5 16.6 -5.6 19M1.6 14.4C3.4 16 5 17 5.4 20M0.2 14.2C-0.6 16.4 0.6 17.4 -0.4 18.6M4 24.6C3 25.2 2.4 24.4 1.2 25.4" fill="none" stroke="#A8221C" strokeWidth={0.5} />
-        <ellipse cx={-2.2} cy={22} rx={2.9} ry={3} fill="#4E9A3E" stroke="#16300F" strokeWidth={0.6} />
-        <ellipse cx={-2.4} cy={22.1} rx={0.8} ry={2.5} fill="#050A04" />
-        <ellipse cx={-2.2} cy={22} rx={2.9} ry={3} fill="#E9F2D8" opacity={0.25} />
-        <circle cx={-3.6} cy={19} r={0.9} fill="#FFF" opacity={0.85} />
-        <path d="M-1 26.6C-0.6 30 -1.4 32 -0.8 35" fill="none" stroke={BLOOD} strokeWidth={1.3} strokeLinecap="round" />
-        <circle cx={-0.8} cy={35.6} r={1.3} fill={BLOOD} />
-        <circle cx={-1.2} cy={35.2} r={0.4} fill={BLOOD_LIGHT} />
-      </Loop>
+    <g transform="translate(250 103)">
+      <g className="lich-rip">{down ? eye : <Loop {...swing(8)} delay={0.3}>{eye}</Loop>}</g>
     </g>
   )
 }
 
-const CROWN = 'M247 79L252 74.4L258 76L263 72.6L270 74L277 77L283 84L279 87L281 92L272 94.6L266 91L259 92.6L254 88L248 86Z'
-const FOLDS = 'M250 82C253 78 257 82 260 78C263 75 266 80 270 77C273 76 276 80 279 82M251 86C255 83 258 88 262 84C266 81 269 87 273 83C276 81 278 86 280 87M258 91C261 87 265 91 268 88C271 86 274 91 277 90M264 73.6C264 78 262 81 264 86'
-/** O alto do crânio estourado: a tampa em lascas, a meninge rasgada e o cérebro podre pulsando, escorrendo pela têmpora. */
-function Brain() {
+// Quebra do alto do crânio: a borda de fora, a de dentro (entre as duas, a espessura do osso) e as rachaduras que saem dela.
+const BREAK = 'M245.6 81L248.4 76.4L252.6 77.4L255.8 73.2L261 75L265.4 72.4L271.6 73.8L275.4 76.6L280.6 79.4L283.4 84.6L281 88L282.8 92L276.6 95.6L271.4 93.8L265.8 97L259.6 93.6L253.4 94.8L250.4 90L247.2 87.4Z'
+const HOLLOW = 'M248 81.4L250.2 78L253.6 79L257 74.8L261.4 76.6L265.8 74L271 75.4L274.6 78.2L279 80.8L280.8 84.8L278.4 87.4L279.6 90.6L275.6 92.6L271 90.8L265.8 93.6L260.2 90.4L254.8 91.4L252.2 87.6L249.4 85.6Z'
+const SPLITS = 'M245.6 81L240.6 78.6L237.8 80.4M253.4 94.8L251.4 99L253 102.6M276.6 95.6L278.8 100.4L276.8 104.6M283.4 84.6L288.2 83.4M265.4 72.4L264 69.8'
+// O que sobrou do cérebro: encolhido no fundo, escuro e colado no osso.
+const HUSK = 'M250 90C252 86 256 84.6 260 85.6C262 83.8 266 83.6 268.6 85.4C272 84 276.4 85 278 88.6C280 92 277 96 266 96C255 96 249 94 250 90Z'
+const HUSK_FOLDS = 'M253.6 90.6C255.4 87.4 258.6 88.8 258 91.6M260.4 86.2C262.6 88 261 90.4 263.4 92M265.4 85C264.6 88 268 88.6 267 91.8M270.6 86C273.4 87.4 271 90 273.6 91.6M275.6 86.8C274.8 89 277 89.4 276.6 91.4'
+/** O alto do crânio quebrado (58%): o osso em corte, o vão escuro e, no fundo, a massa seca que foi o cérebro. */
+function BrokenCrown() {
   const def = useDef()
   if (useContext(Censored)) return null
   return (
     <g className="lich-rip">
-      <path d={CROWN} fill="#0C0304" stroke="#2A2218" strokeWidth={1} strokeLinejoin="round" />
-      <clipPath id={def.id('lich-crown')}><path d={`${CROWN}M240 60H292V80H240Z`} /></clipPath>
-      <g clipPath={def.url('lich-crown')}>
-        <g transform="translate(265 84)">
-          <Loop {...MOVES.brain}>
-            <g transform="translate(-265 -84)">
-              <path d={blob([265, 83], 17, 10.5, 1150, 0.22)} fill={def.url('lich-lung')} stroke="#3A1212" strokeWidth={0.7} />
-              <path d={FOLDS} fill="none" stroke="#4E1A1E" strokeWidth={1.3} strokeLinecap="round" />
-              <path d={FOLDS} fill="none" stroke="#F6D8C8" strokeWidth={0.5} strokeLinecap="round" opacity={0.7} transform="translate(-0.7 -0.9)" />
-              <path d="M255 76C258 80 256 84 259 89M272 76C270 81 274 85 271 91" fill="none" stroke="#7E1420" strokeWidth={0.6} />
-              <path d={blob([273, 87], 5, 3, 1160, 0.5)} fill="#5C6A2A" opacity={0.6} />
-            </g>
-          </Loop>
+      <g transform="translate(274 84) scale(0.78) translate(-265 -84)">
+        <path d={SPLITS} fill="none" stroke="#1E170F" strokeWidth={0.8} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={BREAK} fill={def.url('lich-diploe')} stroke="#2A2014" strokeWidth={0.7} strokeLinejoin="round" />
+        <path d={HOLLOW} fill={def.url('lich-pit')} />
+        <clipPath id={def.id('lich-hollow')}><path d={HOLLOW} /></clipPath>
+        <g clipPath={def.url('lich-hollow')}>
+          <path d={HUSK} fill={def.url('lich-husk')} />
+          <path d={HUSK_FOLDS} fill="none" stroke="#120706" strokeWidth={1} strokeLinecap="round" opacity={0.8} />
+          <path d={HUSK_FOLDS} fill="none" stroke="#B08A74" strokeWidth={0.35} strokeLinecap="round" opacity={0.55} transform="translate(-0.5 -0.4)" />
+          <ellipse cx={262} cy={87.4} rx={6} ry={1.6} fill={def.url('lich-wet')} opacity={0.7} />
+          <path d={HOLLOW} fill={def.url('lich-under')} />
+          <path d={HOLLOW} fill="none" stroke={def.url('lich-rim')} strokeWidth={0.8} transform="translate(0 -0.4)" />
         </g>
+        <Strands list={[[[254, 78], [257, 89]], [[271.6, 75.6], [268, 87.4]]]} w={0.9} seed={1150} />
+        {/* Lascas que afundaram e ficaram presas na beira. */}
+        <path d="M255.8 73.4L263.2 74.6L260.4 80.6L258.6 77.4Z" fill={def.url('dracolich-bone')} stroke="#2A2014" strokeWidth={0.6} strokeLinejoin="round" />
+        <path d="M277 77.4L281.6 82.6L275.2 83.4L276.8 80.6Z" fill="#A8987A" stroke="#2A2014" strokeWidth={0.6} strokeLinejoin="round" />
+        <path d="M256.8 74.2L261.8 75.2" stroke="#FFF6DE" strokeWidth={0.5} strokeLinecap="round" opacity={0.6} />
+        <Runs list={[[[252, 91.6], [264, 95.6], 15, 5], [[268, 94.8], [279, 94], 11, 4]]} />
       </g>
-      <path d={CROWN} fill="none" stroke="#E9DFC0" strokeWidth={0.6} opacity={0.6} transform="translate(0.4 0.9)" />
-      {/* Lascas do osso ainda presas pela meninge. */}
-      {['M250 75L244 66L252 69L255 73.6Z', 'M270 73.6L276 63L279 69L277 76.6Z', 'M282 85L291 82L288 88L281 90.6Z'].map((d) => <path key={d} d={d} fill={def.url('dracolich-bone')} stroke="#4A4232" strokeWidth={0.7} strokeLinejoin="round" />)}
-      <Runs list={[[[253, 87], [268, 92], 20, 5], [[270, 94], [281, 91], 14, 3]]} />
-      <Maggots at={[260, 80]} n={5} seed={1170} r={4} k={0.7} />
     </g>
   )
 }
@@ -171,11 +196,11 @@ export function Forearm() {
 
 // Baba e sangue grosso entre os dentes de cima e a mandíbula: juntos na boca fechada, esticam e afinam quando ela abre.
 const DROOL: [number, number][] = [[161, 1.5], [188, 1.2], [213, 1.7], [237, 1.3], [252, 1.6]]
-function Drool({ jaw }: { jaw: JawMotion }) {
+function Drool({ s, jaw }: { s: number; jaw: JawMotion }) {
   if (useContext(Censored)) return null
   return (
     <g>
-      {DROOL.map(([x, w], k) => {
+      {DROOL.filter(([x]) => s > 1 || x < 215).map(([x, w], k) => {
         const [top, low]: Pt[] = [[x, 114.6], [x + 2, 122.4]]
         const [shut, open] = [strand(top, low, w, 1), strand(top, jaw.open(low), w * 0.8, 1.6)]
         return <path key={x} d={shut} fill={k % 2 ? '#7E1712' : '#7FA84E'} stroke="#1C0A06" strokeWidth={0.3} opacity={0.9}>{jaw.sync('d', shut, open)}</path>
@@ -185,33 +210,34 @@ function Drool({ jaw }: { jaw: JawMotion }) {
 }
 
 export function Head({ s, jaw }: { s: number; jaw: JawMotion }) {
+  const def = useDef()
   const censored = useContext(Censored)
   const { n, event } = useContext(Wounded)
+  const attack = event?.kind === 'attack' ? event.id : 0
+  // O olho saltou: a luz sai com ele, e a órbita fica vazia. Censurado, ele não salta.
+  const popped = n >= 4 && !censored
   return (
     <g>
-      <Skull s={s} />
+      <Skull s={s} blind={popped} />
       <Face />
       <Gum d={UPPER_GUM} />
-      {s <= 1 && !censored && <Chewing s={s} jaw={jaw} />}
+      {s <= 1 && !censored && <Chewing s={s} jaw={jaw} attack={attack} />}
       <Horn spine={LOWER_HORNS[1][0]} width={LOWER_HORNS[1][1]} />
       {HIDE.map(([c, rx, ry], k) => (
         <g key={k}>
           <Flesh id={`dracolich-hide-${k}`} c={c} rx={(rx + 3) * (1 - s * 0.12)} ry={(ry + 2.5) * (1 - s * 0.12)} angle={80} seed={310 + k * 11} />
           {/* O couro do focinho já caiu; censurado, fica por cima do osso. */}
-          {(k === 0 || censored) && <path d={blob(c, rx * (1 - s * 0.15), ry * (1 - s * 0.15), 330 + k * 11, 0.8)} fill="#3E4234" stroke="#1A1C14" strokeWidth={0.7} />}
+          {(k === 0 || censored) && <path d={blob(c, rx * (1 - s * 0.15), ry * (1 - s * 0.15), 330 + k * 11, 0.8)} fill={censored ? '#3E4234' : def.url('lich-lip')} stroke="#1A1C14" strokeWidth={0.6} />}
         </g>
       ))}
-      {n >= 7 && <Brain />}
-      {s < 4 && HEAD_SHREDS.filter(([at]) => s > 1 || at[0] < 160).map(([at, len, w], k) => <Shred key={k} at={at} len={len * (1 + 0.15 * s)} w={w} seed={350 + k * 9} s={s} />)}
+      {n >= 7 && <BrokenCrown />}
+      {s < 4 && HEAD_SHREDS.filter(([at]) => (s > 1 || at[0] < 160) && (n < 7 || at[1] > 100)).map(([at, len, w], k) => <Shred key={k} at={at} len={len * (1 + 0.15 * s)} w={w} seed={350 + k * 9} s={s} />)}
       <Bleeding list={MOUTH_BLOOD.filter(([at]) => s > 1 || at[0] < 220)} s={s} />
-      {s < 4 && <Drool jaw={jaw} />}
+      {s < 4 && <Drool s={s} jaw={jaw} />}
       {s <= 1 && <Morsel />}
       {s <= 1 && <Impaled />}
-      {n >= 4 && <Eyeball />}
-      {n >= 10 && s < 4 && (
-        <Serpent root={[213, 99]} neck="M0 0C-6 -14 -14 -20 -22 -15C-31 -9 -24 2 -32 8" tip={[-32, 8]} deg={150} w={5.4} delay={0.4} />
-      )}
-      {event?.kind === 'attack' && <Vomit key={event.id} />}
+      {popped && <Eyeball s={s} />}
+      {attack > 0 && <Blast key={attack} />}
     </g>
   )
 }
@@ -230,8 +256,8 @@ function Tongue() {
           <path d="M221 120.6C210 122 203 127 201 135C199.6 142 202.6 148 199 156" fill="none" stroke="#E0A0A8" strokeWidth={0.8} strokeDasharray="7 3" opacity={0.6} />
           {([[205, 131, 1.6], [203, 143, 1.3], [206, 138, 1], [201, 152, 1.2]] as number[][]).map(([x, y, r]) => (
             <g key={y}>
-              <circle cx={x} cy={y} r={r} fill="#C9B45A" stroke="#4A1018" strokeWidth={0.6} />
-              <circle cx={x} cy={y} r={r * 0.45} fill="#3A0A10" />
+              <circle cx={x} cy={y} r={r} fill="#A8685A" stroke="#5E1E30" strokeWidth={0.7} />
+              <circle cx={x + 0.1} cy={y + 0.15} r={r * 0.6} fill="#2E0810" />
             </g>
           ))}
           <path d="M191 165.6C190 170 191 174 190 179" fill="none" stroke="#A3AE6E" strokeWidth={0.9} strokeLinecap="round" opacity={0.8} />
@@ -242,7 +268,7 @@ function Tongue() {
   )
 }
 
-/** Mandíbula com o que pende dela; no ataque ela escancara para o vômito passar. */
+/** Mandíbula com o que pende dela; no ataque ela escancara para o fogo passar. */
 export function Jaw({ s }: { s: number }) {
   const { event } = useContext(Wounded)
   const attack = event?.kind === 'attack' ? event.id : 0
@@ -262,6 +288,31 @@ export function HeadGoreDefs() {
   const def = useDef()
   return (
     <>
+      {/* Osso em corte, poroso no meio, e a massa seca do fundo. */}
+      <linearGradient id={def.id('lich-diploe')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#8E7E5E" />
+        <stop offset=".55" stopColor="#B8A882" />
+        <stop offset="1" stopColor="#E6DAB6" />
+      </linearGradient>
+      <linearGradient id={def.id('lich-husk')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#6E4A3E" />
+        <stop offset=".5" stopColor="#46291F" />
+        <stop offset="1" stopColor="#1E0F0C" />
+      </linearGradient>
+      <linearGradient id={def.id('lich-tendon')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#A8866A" stopOpacity={0} />
+        <stop offset=".6" stopColor="#B4946E" stopOpacity={0.7} />
+        <stop offset="1" stopColor="#D9C096" stopOpacity={0.9} />
+      </linearGradient>
+      <radialGradient id={def.id('lich-iris')} cx=".5" cy=".48">
+        <stop offset="0" stopColor="#F2FFE4" />
+        <stop offset=".45" stopColor="#8CF07A" />
+        <stop offset="1" stopColor="#1F7A30" />
+      </radialGradient>
+      <radialGradient id={def.id('lich-iris-dead')} cx=".5" cy=".48">
+        <stop offset="0" stopColor="#8E9A78" />
+        <stop offset="1" stopColor="#46523A" />
+      </radialGradient>
       <radialGradient id={def.id('lich-eyeball')} cx=".38" cy=".3">
         <stop offset="0" stopColor="#FBF6E4" />
         <stop offset=".6" stopColor="#D8C79E" />

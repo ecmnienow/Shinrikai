@@ -69,10 +69,10 @@ export function Banquet() {
     <g className="lich-larder">
       <clipPath id={def.id('lich-above')}><rect y={WATERLINE - 90} width={680} height={90} /></clipPath>
       <clipPath id={def.id('lich-afloat')}><rect x={-60} y={-60} width={120} height={63} /></clipPath>
-      <path d={blob([164, 304], 104, 4.6, 2620, 0.35)} fill="#4A0B0A" opacity={0.85} />
-      <path d={blob([176, 303], 58, 2.6, 2630, 0.4)} fill="#7E1712" opacity={0.7} />
+      <path d={blob([164, 304], 122, 6, 2620, 0.35)} fill={def.url('lich-pool')} />
+      <path d={blob([176, 303], 70, 3.4, 2630, 0.4)} fill={def.url('lich-pool')} />
       <path d="M88 303h18M124 306h26M196 305h30M236 302.6h16M150 302.4h12" stroke="#D8604A" strokeWidth={0.7} strokeLinecap="round" opacity={0.6} />
-      <path d={blob([210, 305], 16, 1.6, 2640, 0.4)} fill={BLOOD} opacity={0.7} />
+      <path d={blob([210, 305], 22, 2.2, 2640, 0.4)} fill={def.url('lich-pool-ichor')} />
       <ellipse cx={206} cy={304.6} rx={6} ry={0.6} fill={BLOOD_LIGHT} opacity={0.6} />
       <Rope />
       <g clipPath={def.url('lich-above')}>

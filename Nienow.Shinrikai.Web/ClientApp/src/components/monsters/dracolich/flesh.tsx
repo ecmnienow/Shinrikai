@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { Fragment, createContext, useContext, type ReactNode } from 'react'
 import { add, angleOf, at, blob, Censored, frame, noise, num, polar, pt, samples, STILL, useDef, type Pt } from '../../battle/art'
 import { lerp, Ossa, turn, type Art } from '../parts/Skeleton'
 import { Loop, MOVES, spray } from './Loop'
@@ -25,14 +25,46 @@ export function FleshDefs() {
   return (
     <>
       <linearGradient id={def.id('lich-raw')} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#A8301F" />
-        <stop offset=".5" stopColor={MEAT} />
-        <stop offset="1" stopColor="#3A0B0B" />
+        <stop offset="0" stopColor="#350B0B" />
+        <stop offset=".3" stopColor="#6E1B15" />
+        <stop offset=".72" stopColor="#97301F" />
+        <stop offset="1" stopColor="#5A150F" />
       </linearGradient>
       <linearGradient id={def.id('lich-fat')} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#4E3A22" />
-        <stop offset="1" stopColor="#B39A66" />
+        <stop offset="0" stopColor="#3A2A1C" />
+        <stop offset=".6" stopColor="#7E6A48" />
+        <stop offset="1" stopColor="#B8A272" />
       </linearGradient>
+      {/* Lábio de pele virado para fora, sombra do lábio de cima, fio de luz no fundo, e podridão, coágulo e brilho sem borda. */}
+      <linearGradient id={def.id('lich-lip')} x1="0" y1="0" x2="0.3" y2="1">
+        <stop offset="0" stopColor="#1C1510" />
+        <stop offset=".55" stopColor="#3E3527" />
+        <stop offset="1" stopColor="#6E6248" />
+      </linearGradient>
+      <linearGradient id={def.id('lich-under')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#020101" stopOpacity={0.95} />
+        <stop offset=".3" stopColor="#060203" stopOpacity={0.62} />
+        <stop offset=".7" stopColor="#060203" stopOpacity={0} />
+      </linearGradient>
+      <linearGradient id={def.id('lich-rim')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset=".45" stopColor="#D8644A" stopOpacity={0} />
+        <stop offset="1" stopColor="#E88A6A" stopOpacity={0.75} />
+      </linearGradient>
+      <radialGradient id={def.id('lich-rot')}>
+        <stop offset="0" stopColor="#4E5A2C" stopOpacity={0.62} />
+        <stop offset=".5" stopColor="#3E4A22" stopOpacity={0.34} />
+        <stop offset="1" stopColor={ROT} stopOpacity={0} />
+      </radialGradient>
+      <radialGradient id={def.id('lich-clot')}>
+        <stop offset="0" stopColor="#120304" stopOpacity={0.85} />
+        <stop offset=".6" stopColor={CLOT} stopOpacity={0.45} />
+        <stop offset="1" stopColor={CLOT} stopOpacity={0} />
+      </radialGradient>
+      <radialGradient id={def.id('lich-wet')}>
+        <stop offset="0" stopColor="#FFE3D4" stopOpacity={0.6} />
+        <stop offset=".45" stopColor="#F2A08A" stopOpacity={0.2} />
+        <stop offset="1" stopColor="#F2A08A" stopOpacity={0} />
+      </radialGradient>
       <radialGradient id={def.id('lich-pit')} cy=".35">
         <stop offset="0" stopColor="#030101" />
         <stop offset=".7" stopColor="#140506" />
@@ -47,7 +79,7 @@ export function FleshDefs() {
         <stop offset="0" stopColor="#1F5C1E" stopOpacity={0} />
         <stop offset=".22" stopColor="#1F5C1E" stopOpacity={0.85} />
         <stop offset=".65" stopColor={BLOOD} />
-        <stop offset="1" stopColor="#74D95A" />
+        <stop offset="1" stopColor="#62C84C" />
       </linearGradient>
       <linearGradient id={def.id('lich-gore')} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#5E0E0C" />
@@ -65,11 +97,32 @@ export function FleshDefs() {
         <stop offset=".5" stopColor="#5C241E" />
         <stop offset="1" stopColor="#3A1613" />
       </linearGradient>
-      <linearGradient id={def.id('lich-corpse')} x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor="#A9AB86" />
-        <stop offset=".55" stopColor="#737659" />
-        <stop offset="1" stopColor="#3C3F2E" />
+      <linearGradient id={def.id('lich-corpse')} x1="0" y1="0" x2="1" y2="0.35">
+        <stop offset="0" stopColor="#B9BA96" />
+        <stop offset=".4" stopColor="#868968" />
+        <stop offset="1" stopColor="#363929" />
       </linearGradient>
+      <radialGradient id={def.id('lich-skull')} cx=".36" cy=".28" r=".85">
+        <stop offset="0" stopColor="#DAD8B4" />
+        <stop offset=".4" stopColor="#A3A580" />
+        <stop offset="1" stopColor="#3E4131" />
+      </radialGradient>
+      <linearGradient id={def.id('lich-linen')} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#A8A082" />
+        <stop offset=".5" stopColor="#736C54" />
+        <stop offset="1" stopColor="#3E3A2C" />
+      </linearGradient>
+      {/* Poças: o sangue velho e o verde se diluem no rio, sem borda. */}
+      <radialGradient id={def.id('lich-pool')}>
+        <stop offset="0" stopColor="#6E1410" stopOpacity={0.92} />
+        <stop offset=".6" stopColor="#430A0A" stopOpacity={0.8} />
+        <stop offset="1" stopColor="#2A0506" stopOpacity={0} />
+      </radialGradient>
+      <radialGradient id={def.id('lich-pool-ichor')}>
+        <stop offset="0" stopColor="#5CB84A" stopOpacity={0.8} />
+        <stop offset=".55" stopColor="#2F7A2C" stopOpacity={0.6} />
+        <stop offset="1" stopColor="#1C4A1E" stopOpacity={0} />
+      </radialGradient>
       <radialGradient id={def.id('lich-cyst')} cx=".4" cy=".35">
         <stop offset="0" stopColor="#F2E6A8" stopOpacity={0.75} />
         <stop offset=".7" stopColor="#B99A3E" stopOpacity={0.7} />
@@ -85,10 +138,33 @@ export function FleshDefs() {
         <stop offset=".6" stopColor="#7EA85E" stopOpacity={0.16} />
         <stop offset="1" stopColor="#7EA85E" stopOpacity={0} />
       </radialGradient>
+      <linearGradient id={def.id('lich-slough')} x1="0" y1="0" x2="0.4" y2="1">
+        <stop offset="0" stopColor="#6A7460" />
+        <stop offset=".5" stopColor="#454C3C" />
+        <stop offset="1" stopColor="#262A20" />
+      </linearGradient>
       <radialGradient id={def.id('lich-organ')} cx=".35" cy=".3">
         <stop offset="0" stopColor="#D06A58" />
         <stop offset=".45" stopColor="#8A2620" />
         <stop offset="1" stopColor="#2E0808" />
+      </radialGradient>
+      {/* Vasos que saem do escuro do corpo. */}
+      {[['aorta', '#A8483A'], ['cava', '#5A3E66'], ['vessel', '#1A0506']].map(([tone, color]) => (
+        <Fragment key={tone}>
+          <linearGradient id={def.id(`lich-${tone}`)} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#1E0808" />
+            <stop offset="1" stopColor={color} />
+          </linearGradient>
+          <linearGradient id={def.id(`lich-${tone}-out`)} x1="0" y1="0" x2="0" y2="1">
+            <stop offset=".6" stopColor={color} stopOpacity={0} />
+            <stop offset=".74" stopColor={color} />
+          </linearGradient>
+        </Fragment>
+      ))}
+      <radialGradient id={def.id('lich-heart')} cx=".34" cy=".32" r=".78">
+        <stop offset="0" stopColor="#D8604A" />
+        <stop offset=".4" stopColor="#9E2A22" />
+        <stop offset="1" stopColor="#3A0A0C" />
       </radialGradient>
       <radialGradient id={def.id('lich-lung')} cx=".4" cy=".25">
         <stop offset="0" stopColor="#D9A79A" />
@@ -99,34 +175,28 @@ export function FleshDefs() {
   )
 }
 
-// Feixes do músculo em volta de c, no sentido angle: fusos lado a lado, cada um num tom, com o brilho molhado no alto.
-const TONES = ['#64140F', '#7A1D16', '#8C281C']
-const fascicles = (c: Pt, r: number, angle: number, seed: number, step = 2.3) => {
+// Fibras do músculo em volta de c, no sentido angle: riscos finos que se juntam nas pontas, com o vão escuro entre os
+// feixes e o fio de luz no alto de cada um.
+const fibers = (c: Pt, r: number, angle: number, seed: number, step: number) => {
   const P = (u: number, v: number) => pt(add(c, turn([u, v], angle)))
-  const list = Array.from({ length: Math.ceil((2 * r) / step) }, (_, i) => {
-    const v = -r + (i + 0.5) * step
-    const bow = (noise(seed + i) - 0.5) * 3 + v * 0.2
-    const w = step * (0.7 + noise(seed + i + 20) * 0.35)
-    const [from, to] = [-r * (0.2 + noise(seed + i + 60) * 0.5), r * (0.1 + noise(seed + i + 80) * 0.5)]
-    return {
-      tone: Math.floor(noise(seed + i + 40) * 3),
-      d: `M${P(-r * 1.15, v)}Q${P(0, v + bow + w)} ${P(r * 1.15, v)}Q${P(0, v + bow - w)} ${P(-r * 1.15, v)}Z`,
-      glint: `M${P(from, v + bow * 0.4 - w * 0.25)}Q${P((from + to) / 2, v + bow * 0.5 - w * 0.35)} ${P(to, v + bow * 0.4 - w * 0.25)}`,
-    }
+  const lines = Array.from({ length: Math.ceil((2 * r) / step) }, (_, i) => {
+    const v = -r + (i + noise(seed + i) * 0.7) * step
+    const bow = v * 0.24 + (noise(seed + i + 20) - 0.5) * 2.4
+    const [from, to] = [-r * (0.5 + noise(seed + i + 40) * 0.7), r * (0.4 + noise(seed + i + 60) * 0.8)]
+    const at = (u: number, d: number) => P(u, v * (1 - 0.18 * Math.abs(u / r)) + bow * (1 - (u / r) ** 2) + d)
+    return (d: number, k = 1) => `M${at(from * k, d)}Q${at((from + to) / 2, d + bow * 0.3)} ${at(to * k, d)}`
   })
-  return {
-    tones: TONES.map((_, k) => list.filter(({ tone }) => tone === k).map(({ d }) => d).join('')),
-    glints: list.filter((_, i) => i % 2 === 0).map(({ glint }) => glint).join(''),
-  }
+  return { gaps: lines.map((line) => line(0)).join(''), deep: lines.filter((_, i) => i % 3 === 0).map((line) => line(0.4, 0.9)).join(''), glints: lines.filter((_, i) => i % 2 === 0).map((line) => line(-0.75, 0.55)).join('') }
 }
 
-// Feixes já recortados por quem chama: os três tons, as fendas entre eles e o brilho.
-function Fascicles({ c, r, angle, seed, step }: { c: Pt; r: number; angle: number; seed: number; step?: number }) {
-  const { tones, glints } = fascicles(c, r, angle, seed, step)
+// Fibras já recortadas por quem chama, sobre o vermelho do leito.
+function Fibers({ c, r, angle, seed, step = 1.9 }: { c: Pt; r: number; angle: number; seed: number; step?: number }) {
+  const { gaps, deep, glints } = fibers(c, r, angle, seed, step)
   return (
-    <g>
-      {tones.map((d, k) => <path key={k} d={d} fill={TONES[k]} stroke={FIBER} strokeWidth={0.3} strokeOpacity={0.7} />)}
-      <path d={glints} fill="none" stroke="#F2A08A" strokeWidth={0.4} strokeLinecap="round" opacity={0.5} />
+    <g fill="none" strokeLinecap="round">
+      <path d={gaps} stroke={FIBER} strokeWidth={0.5} opacity={0.5} />
+      <path d={deep} stroke="#1E0506" strokeWidth={1.1} opacity={0.42} />
+      <path d={glints} stroke="#EE9A80" strokeWidth={0.45} opacity={0.38} />
     </g>
   )
 }
@@ -146,48 +216,53 @@ export const torn = (c: Pt, rx: number, ry: number, seed: number, rot = 0, n = 4
 export const Shade = createContext(false)
 const SHADE = { fill: '#0A0D09', opacity: 0.5 }
 
-/** Carne viva à mostra: a borda rasgada da pele, a gordura amarela por baixo dela e o músculo em feixes no sentido angle, com podridão e coágulo. */
-export function Flesh({ id: name, c, rx, ry, angle, seed, rot = 0 }: { id: string; c: Pt; rx: number; ry: number; angle: number; seed: number; rot?: number }) {
+/** Carne viva à mostra: a borda rasgada da pele, a gordura amarela por baixo dela e o músculo em feixes no sentido angle, com podridão e coágulo; rim é só a borda de um buraco, sem o que o fundo dele cobriria. */
+export function Flesh({ id: name, c, rx, ry, angle, seed, rot = 0, rim }: { id: string; c: Pt; rx: number; ry: number; angle: number; seed: number; rot?: number; rim?: boolean }) {
   const censored = useContext(Censored)
   const shaded = useContext(Shade)
   const def = useDef()
   if (censored) return null
-  const raw = torn([c[0] - 0.3, c[1] - 0.7], rx - 1, ry - 1, seed, rot)
+  const raw = torn([c[0], c[1] - 0.6], rx - 1.3, ry - 1.3, seed, rot)
   return (
     <g>
-      <path d={torn(c, rx + 0.9, ry + 0.9, seed, rot)} fill="#1E100C" stroke="#0C0605" strokeWidth={0.5} strokeLinejoin="round" />
-      <path d={torn(c, rx, ry, seed, rot)} fill={def.url('lich-fat')} />
+      <path d={torn(c, rx + 1.1, ry + 1.1, seed, rot)} fill={def.url('lich-lip')} stroke="#0C0705" strokeWidth={0.45} strokeOpacity={0.8} strokeLinejoin="round" />
+      <path d={torn([c[0], c[1] + 0.4], rx - 0.1, ry - 0.3, seed, rot)} fill={def.url('lich-fat')} />
       <path d={raw} fill={def.url('lich-raw')} />
       <clipPath id={def.id(name)}><path d={raw} /></clipPath>
       <g clipPath={def.url(name)}>
-        <Fascicles c={c} r={Math.max(rx, ry) * 1.15} angle={angle} seed={seed} />
-        <path d={blob([c[0] + rx * 0.35, c[1] + ry * 0.25], rx * 0.42, ry * 0.34, seed + 3, 0.6)} fill={ROT} opacity={0.5} />
-        <path d={blob([c[0] - rx * 0.4, c[1] + ry * 0.45], rx * 0.4, ry * 0.3, seed + 5, 0.6)} fill={CLOT} opacity={0.75} />
-        <path d={raw} fill="none" stroke="#140405" strokeWidth={2.6} opacity={0.5} transform="translate(0 0.9)" />
+        <Fibers c={c} r={Math.max(rx, ry) * 1.1} angle={angle} seed={seed} />
+        {!rim && <ellipse cx={c[0] + rx * 0.35} cy={c[1] + ry * 0.2} rx={rx * 0.62} ry={ry * 0.5} fill={def.url('lich-rot')} />}
+        {!rim && <ellipse cx={c[0] - rx * 0.4} cy={c[1] - ry * 0.1} rx={rx * 0.6} ry={ry * 0.6} fill={def.url('lich-clot')} />}
+        <path d={raw} fill="none" stroke="#0E0304" strokeWidth={2.6} opacity={0.4} transform="translate(0 1)" />
+        <path d={raw} fill="none" stroke={def.url('lich-rim')} strokeWidth={1} transform="translate(0 -0.7)" />
+        {!rim && <ellipse cx={c[0] - rx * 0.15} cy={c[1] + ry * 0.55} rx={rx * 0.42} ry={ry * 0.2} fill={def.url('lich-wet')} />}
       </g>
       {shaded && <path d={torn(c, rx + 0.9, ry + 0.9, seed, rot)} {...SHADE} />}
     </g>
   )
 }
 
-// Fio de tendão esticado de a a b: grosso onde prende e quase nada no meio, como muco que vai romper; bend o afasta da reta.
+// Fio de tendão esticado de a a b: abre em leque onde nasce da carne e é quase nada no meio; bend o afasta da reta.
 export const strand = (a: Pt, b: Pt, w: number, bend = 0) => {
-  const n = polar(1, angleOf(a, b) + 90)
-  const side = ([x, y]: Pt, k: number): Pt => [x + n[0] * k, y + n[1] * k]
-  const m = lerp(a, b, 0.5)
-  return `M${pt(side(a, w))}Q${pt(side(m, bend + w * 0.1))} ${pt(side(b, w))}L${pt(side(b, -w))}Q${pt(side(m, bend - w * 0.1))} ${pt(side(a, -w))}Z`
+  const deg = angleOf(a, b)
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+  const P = (u: number, k: number) => pt(add(lerp(a, b, u), polar(k, deg + 90)))
+  const root = Math.min(0.2, 5 / Math.max(len, 1))
+  const side = (k: number) => `C${P(root, k * w * 0.55 + bend * 0.4)} ${P(0.34, k * w * 0.24 + bend)} ${P(0.5, k * w * 0.2 + bend)}`
+  return `M${P(-0.02, w * 1.7)}${side(1)}C${P(0.66, w * 0.24 + bend)} ${P(1 - root, w * 0.55 + bend * 0.4)} ${P(1.02, w * 1.7)}L${P(1.05, 0)}L${P(1.02, -w * 1.7)}C${P(1 - root, -w * 0.55 + bend * 0.4)} ${P(0.66, -w * 0.24 + bend)} ${P(0.5, -w * 0.2 + bend)}C${P(0.34, -w * 0.24 + bend)} ${P(root, -w * 0.55 + bend * 0.4)} ${P(-0.02, -w * 1.7)}L${P(-0.05, 0)}Z`
 }
 
 /** Tendões e tiras de carne que ainda ligam os lábios da ferida, por cima do que se vê dentro dela. */
 export function Strands({ list, w = 1.7, seed }: { list: [Pt, Pt][]; w?: number; seed: number }) {
   if (useContext(Censored)) return null
   const bend = (k: number) => (noise(seed + k) - 0.5) * 7
-  const cords = (white: boolean) => list.map(([a, b], k) => ((k % 3 === 1) === white ? strand(a, b, w * (0.7 + noise(seed + k + 9) * 0.7), bend(k)) : '')).join('')
+  const cords = (k0: number, thick: number, shift = 0) => list.map(([a, b], k) => (k0 < 0 || (k % 3 === 1 ? 1 : 0) === k0 ? strand(add(a, [shift, 0]), add(b, [shift, 0]), w * thick * (0.7 + noise(seed + k + 9) * 0.6), bend(k)) : '')).join('')
   return (
-    <g strokeLinejoin="round">
-      <path d={cords(false)} fill="#7E241A" stroke={FIBER} strokeWidth={0.4} />
-      <path d={cords(true)} fill="#B59A7E" stroke={FIBER} strokeWidth={0.4} />
-      <path d={list.map(([a, b], k) => strand(lerp(a, b, 0.04), lerp(a, b, 0.96), 0.35, bend(k) - 0.4)).join('')} fill="#F6C8B0" opacity={0.6} />
+    <g>
+      <path d={cords(-1, 1.1, 0.7)} fill="#0E0304" opacity={0.45} />
+      <path d={cords(0, 0.95)} fill="#84291D" />
+      <path d={cords(1, 0.85)} fill="#A88468" />
+      <path d={cords(-1, 0.3, -0.35)} fill="#FFD9C4" opacity={0.4} />
     </g>
   )
 }
@@ -213,18 +288,20 @@ export function Hole({ id: name, c, rx, ry, seed, angle = 70, rot = 0, depth = 0
       {censored
         ? <path d={blob(c, rx * 1.35 + 6, ry * 1.35 + 6, seed + 40, 0.45, rot)} fill="#20241A" opacity={0.5} />
         : <path d={blob(c, rx * 1.4 + 9, ry * 1.4 + 9, seed + 40, 0.4, rot)} fill={def.url('lich-bruise')} />}
-      <Flesh id={`${name}-rim`} c={c} rx={rx + 5.4} ry={ry + 5.4} angle={angle} seed={seed + 20} rot={rot} />
+      <Flesh id={`${name}-rim`} c={c} rx={rx + 5.4} ry={ry + 5.4} angle={angle} seed={seed + 20} rot={rot} rim />
       <path d={cavity} fill={censored ? '#100B08' : def.url('lich-pit')} />
       <clipPath id={def.id(name)}><path d={cavity} /></clipPath>
       <g clipPath={def.url(name)}>
         {children}
-        <path d={blob([c[0], c[1] - ry * 1.1], rx * 1.3, ry, seed + 60, 0.2, rot)} fill="#000" opacity={depth} />
-        {!censored && (
-          <>
-            <path d={curtain(add(c, turn([-rx * 0.9, -ry * 0.75], rot)), add(c, turn([rx * 0.9, -ry * 0.75], rot)), ry * 0.7, Math.max(4, Math.round(rx / 4)), seed + 70)} fill={CLOT} opacity={0.85} />
-            <path d={cavity} fill="none" stroke="#B8402C" strokeWidth={1.6} strokeDasharray="7 3 2 5" opacity={0.55} transform="translate(0 -0.6)" />
-          </>
-        )}
+        {censored
+          ? <path d={blob([c[0], c[1] - ry * 1.1], rx * 1.3, ry, seed + 60, 0.2, rot)} fill="#000" opacity={depth} />
+          : (
+            <>
+              <path d={curtain(add(c, turn([-rx * 1.05, -ry * 1.12], rot)), add(c, turn([rx * 1.05, -ry * 1.12], rot)), ry * 1.15, Math.max(4, Math.round(rx / 4)), seed + 70)} fill="#2A0708" opacity={0.9} />
+              <path d={cavity} fill={def.url('lich-under')} opacity={Math.min(1, depth * 1.7)} />
+              <path d={cavity} fill="none" stroke={def.url('lich-rim')} strokeWidth={1.3} transform="translate(0 -0.6)" />
+            </>
+          )}
       </g>
       {ties > 0 && <Strands list={across(c, rx, ry, rot, ties, seed)} seed={seed} />}
       {shaded && <path d={cavity} {...SHADE} />}
@@ -258,15 +335,18 @@ export function Rip({ id, spine, w, seed, open = 0.4, children }: { id: string; 
   const deg = angleOf(spine[0], spine[3])
   return (
     <g className="lich-rip">
-      <path d={lips(spine, w * 1.5, seed + 3, 0.2)} fill="#1A0A16" opacity={0.4} />
-      <path d={lips(spine, w * 1.1, seed, 0.24)} fill="#241310" stroke="#0C0605" strokeWidth={0.7} strokeLinejoin="round" />
-      <path d={lips(spine, w * 0.96, seed, 0.2)} fill={def.url('lich-fat')} />
+      <path d={lips(spine, w * 1.5, seed + 3, 0.2)} fill="#1A0A16" opacity={0.3} />
+      <path d={lips(spine, w * 1.08, seed, 0.24)} fill={def.url('lich-lip')} stroke="#0C0705" strokeWidth={0.45} strokeOpacity={0.8} strokeLinejoin="round" />
+      <path d={lips(spine, w * 0.94, seed + 1, 0.2)} fill={def.url('lich-fat')} />
       <path d={raw} fill={def.url('lich-raw')} />
       <clipPath id={def.id(id)}><path d={raw} /></clipPath>
       <g clipPath={def.url(id)}>
-        <Fascicles c={middle} r={span * 0.55} angle={deg + 74} seed={seed} step={2.6} />
+        <Fibers c={middle} r={span * 0.55} angle={deg + 74} seed={seed} />
+        <path d={raw} fill="none" stroke="#0E0304" strokeWidth={2.4} opacity={0.35} />
+        <path d={raw} fill="none" stroke={def.url('lich-rim')} strokeWidth={0.9} />
       </g>
-      <path d={lips(spine, w * open, seed + 7, 0.3)} fill="#0A0203" stroke="#4A0F0C" strokeWidth={0.5} />
+      <path d={lips(spine, w * open * 1.18, seed + 7, 0.3)} fill="#2A0606" opacity={0.7} />
+      <path d={lips(spine, w * open * 0.86, seed + 7, 0.3)} fill="#060102" />
       {children}
       <Strands list={[0.3, 0.52, 0.74].map((t): [Pt, Pt] => {
         const { nx, ny } = frame(spine, t)
@@ -297,7 +377,7 @@ export function Runs({ list }: { list: [Pt, Pt, number, number][] }) {
   return (
     <g>
       <path d={list.map(([a, b, len, n], k) => curtain(a, b, len, n, a[0] + k * 17)).join('')} fill={def.url('lich-gore')} opacity={0.82} />
-      <path d={list.map(([a, b, len, n], k) => curtain(add(a, [1.2, 0]), add(b, [-1.2, 0]), len * 0.55, n, a[0] + k * 17)).join('')} fill="#A02318" opacity={0.4} />
+      <path d={list.map(([a, b, len, n], k) => curtain(add(a, [1.2, 0]), add(b, [-1.2, 0]), len * 0.55, n, a[0] + k * 17)).join('')} fill="#A8301F" opacity={0.3} />
     </g>
   )
 }
@@ -309,7 +389,7 @@ export function Runs({ list }: { list: [Pt, Pt, number, number][] }) {
  */
 function Drip({ at: [x, y], len, w, seed, s, hang }: { at: Pt; len: number; w: number; seed: number; s: number; hang: number }) {
   const bend = (noise(seed) - 0.5) * 4
-  const r = w * 0.62
+  const r = w * 0.5
   const d = `M${num(-w * 0.8)} -2C${num(-w * 0.5)} 0 ${num(-w * 0.35 + bend * 0.4)} ${num(len * 0.35)} ${num(bend - r * 0.5)} ${num(len * 0.86)}A${num(r)} ${num(r)} 0 1 0 ${num(bend + r * 0.5)} ${num(len * 0.86)}C${num(w * 0.35 + bend * 0.4)} ${num(len * 0.35)} ${num(w * 0.5)} 0 ${num(w * 0.8)} -2Z`
   return (
     <g transform={`translate(${num(x)} ${num(y)}) rotate(${hang})`}>
@@ -338,7 +418,7 @@ function Blood({ from, len, w = 2.2, seed, s, hang = 0 }: { from: Pt; len: numbe
   const def = useDef()
   const [x, y] = from
   const b = (noise(seed) - 0.5) * 5
-  const [e, r] = [x + b * 0.5, w * 0.85]
+  const [e, r] = [x + b * 0.5, w * 0.7]
   const d = `M${num(x - w)} ${num(y - 3)}C${num(x - w * 0.4)} ${num(y + 1)} ${num(x + b - w * 0.4)} ${num(y + len * 0.4)} ${num(e - r * 0.5)} ${num(y + len * 0.9)}A${num(r)} ${num(r)} 0 1 0 ${num(e + r * 0.5)} ${num(y + len * 0.9)}C${num(x + b + w * 0.4)} ${num(y + len * 0.4)} ${num(x + w * 0.4)} ${num(y + 1)} ${num(x + w)} ${num(y - 3)}Z`
   return (
     <g transform={hang ? `rotate(${hang} ${pt(from)})` : undefined}>
@@ -388,7 +468,7 @@ export function Shred({ at: p, len, w, seed, s }: { at: Pt; len: number; w: numb
         <path d={d} fill={def.url('dracolich-shred')} stroke="#140A06" strokeWidth={0.6} />
         <path d={`M${num(-w * 0.5)} 1Q${num(-w * 0.4 + j(6))} ${num(len * 0.5)} ${num(-w * 0.25)} ${num(len * 0.9)}M${num(w * 0.1)} 1Q${num(j(7))} ${num(len * 0.5)} ${num(w * 0.05)} ${num(len * 0.8)}M${num(w * 0.6)} 1Q${num(w * 0.5)} ${num(len * 0.4)} ${num(w * 0.3)} ${num(len * 0.85)}`} fill="none" stroke={FIBER} strokeWidth={0.5} opacity={0.85} />
         <path d={`M${num(-w * 0.2)} 1L${num(-w * 0.1)} ${num(len * 0.6)}`} stroke="#D9765E" strokeWidth={0.5} opacity={0.6} />
-        <ellipse cx={b * 0.8} cy={len * 0.85} rx={w * 0.6} ry={len * 0.14} fill={ROT} opacity={0.7} />
+        <ellipse cx={b * 0.8} cy={len * 0.72} rx={w * 0.7} ry={len * 0.26} fill={def.url('lich-rot')} />
       </g>
     </g>
   )
@@ -416,7 +496,7 @@ export function Flap({ a, b, len, seed, delay = 0, hang = 0 }: { a: Pt; b: Pt; l
         <path d={d} fill={def.url('lich-hide')} stroke="#120605" strokeWidth={0.5} strokeOpacity={0.7} strokeLinejoin="round" />
         <path d={d} fill="none" stroke="#B39A66" strokeWidth={0.6} strokeDasharray="6 5" opacity={0.55} transform="translate(0.4 -0.3)" />
         <path d={[0.25, 0.5, 0.75].map((u, k) => `M${num(dx * u)} ${num(dy * u)}q${num((noise(seed + k + 20) - 0.5) * 4)} ${num(len * 0.3)} ${num((noise(seed + k + 24) - 0.5) * 3)} ${num(len * 0.62)}m0 ${num(-len * 0.25)}q2 ${num(len * 0.08)} 2.6 ${num(len * 0.2)}`).join('')} fill="none" stroke="#2A0A1C" strokeWidth={0.6} opacity={0.75} />
-        <path d={blob([dx * 0.4, dy * 0.4 + len * 0.3], Math.abs(dx) * 0.26, len * 0.16, seed + 30, 0.6)} fill="#A8301F" opacity={0.55} />
+        <ellipse cx={dx * 0.4} cy={dy * 0.4 + len * 0.3} rx={Math.abs(dx) * 0.45} ry={len * 0.3} fill={def.url('lich-clot')} />
       </Loop>
     </g>
   )
@@ -492,28 +572,27 @@ export function Flies({ at: c, n, seed, r = 12 }: { at: Pt; n: number; seed: num
   )
 }
 
-/**
- * Jato de artéria que sai de at no sentido deg a cada batida do coração, com as gotas que ele solta; o sangue aqui é o
- * vermelho velho por baixo e o verde por cima, como se os dois corressem juntos.
- */
+// Fio de sangue em arco, grosso na saída e fino na ponta, seguido das gotas em que ele se quebra.
+const jetOf = (len: number) => {
+  const drops = [[0.8, -1.6, 0.9], [0.9, -0.2, 0.7], [0.97, 1.4, 0.95], [1.08, 3.6, 0.6]].map(([u, y, r]) => `M${num(len * u - r)} ${y}a${r} ${r * 0.8} 24 1 0 ${r * 2} 0a${r} ${r * 0.8} 24 1 0 ${-r * 2} 0Z`).join('')
+  return `M0 -1.5C${num(len * 0.25)} -5.4 ${num(len * 0.5)} -5.4 ${num(len * 0.74)} -2.6C${num(len * 0.5)} -4.2 ${num(len * 0.25)} -3.4 0 1.3Z${drops}`
+}
+/** Jato de artéria que sai de at no sentido deg a cada batida do coração, com as gotas que ele solta. */
 export function Spurt({ at: p, deg, len = 24, delay = 0, k = 1 }: { at: Pt; deg: number; len?: number; delay?: number; k?: number }) {
   if (useContext(Censored) || STILL) return null
   return (
     <g transform={`translate(${pt(p)}) scale(${k})`}>
       <g transform={`rotate(${deg})`}>
       <Loop {...MOVES.spurt} delay={delay}>
-        <g fill="none" strokeLinecap="round">
-          <path d={`M0 1C${num(len * 0.3)} -2 ${num(len * 0.6)} -1 ${num(len * 0.82)} 6M0 -1C${num(len * 0.35)} -7 ${num(len * 0.75)} -6 ${num(len)} 2`} stroke="#6E120E" strokeWidth={2} />
-          <path d={`M0 0C${num(len * 0.3)} -4.4 ${num(len * 0.65)} -3.6 ${num(len * 0.92)} 3.6`} stroke={BLOOD} strokeWidth={1.7} />
-          <path d={`M1 -0.6C${num(len * 0.3)} -5.4 ${num(len * 0.6)} -4.8 ${num(len * 0.8)} -1`} stroke={BLOOD_LIGHT} strokeWidth={0.5} strokeDasharray="5 3 2 4" opacity={0.8} />
-        </g>
+        <path d={jetOf(len)} fill="#7E1712" />
+        <path d={`M1 -0.7C${num(len * 0.25)} -4.2 ${num(len * 0.42)} -4.6 ${num(len * 0.58)} -3.6`} fill="none" stroke="#D8604A" strokeWidth={0.45} strokeLinecap="round" opacity={0.7} />
       </Loop>
       </g>
       {[0, 1, 2].map((i) => {
         const a = (deg * Math.PI) / 180
         return (
           <Loop key={i} {...spray(len * (1.1 + i * 0.25) * Math.cos(a), len * 0.7 * Math.sin(a))} delay={delay + i * 0.06}>
-            <circle r={num(1.5 - i * 0.3)} fill={i === 1 ? '#7E1712' : BLOOD} />
+            <circle r={num(1.3 - i * 0.3)} fill="#7E1712" />
           </Loop>
         )
       })}

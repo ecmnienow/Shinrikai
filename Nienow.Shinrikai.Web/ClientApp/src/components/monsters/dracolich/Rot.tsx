@@ -96,9 +96,9 @@ export function SpineSores({ n }: { n: number }) {
   return (
     <g>
       <path d={list.map(([x, y], k) => curtain([x - 3.6, y + 3], [x + 3.6, y + 3], 13, 3, 2120 + k * 7)).join('')} fill={def.url('lich-gore')} opacity={0.8} />
-      <path d={list.map((p, k) => torn(add(p, [0, 1.6]), 6.2, 3.2, 2140 + k * 9, 0, 22)).join('')} fill="#241310" />
-      <path d={list.map((p, k) => torn(add(p, [-0.2, 1.4]), 5, 2.3, 2140 + k * 9, 0, 22)).join('')} fill={def.url('lich-raw')} />
-      <path d={list.map(([x, y]) => `M${num(x - 4)} ${num(y + 1)}Q${num(x)} ${num(y - 0.4)} ${num(x + 4)} ${num(y + 1.2)}`).join('')} fill="none" stroke="#F2A08A" strokeWidth={0.5} opacity={0.6} />
+      <path d={list.map((p, k) => torn(add(p, [0, 1.6]), 6, 2.9, 2140 + k * 9, 0, 22)).join('')} fill="#1C0B08" opacity={0.75} />
+      <path d={list.map((p, k) => torn(add(p, [0, 1.8]), 5, 2.2, 2140 + k * 9, 0, 22)).join('')} fill="#5E1611" />
+      <path d={list.map(([x, y]) => `M${num(x - 3)} ${num(y + 3)}Q${num(x)} ${num(y + 4.2)} ${num(x + 3)} ${num(y + 3)}`).join('')} fill="none" stroke="#C8604A" strokeWidth={0.4} strokeLinecap="round" opacity={0.4} />
     </g>
   )
 }
@@ -113,7 +113,7 @@ const ribOf = (spine: Pt[], seed: number) => {
   const side = (k: number) => samples(8).map((t): Pt => {
     const { nx, ny } = frame(spine, Math.min(0.99, Math.max(0.01, t)))
     const [x, y] = at(spine, t)
-    const h = (2.7 - t * 0.7) * k
+    const h = (3.1 - t * 1.2) * k
     return [x + nx * h, y + ny * h]
   })
   const [tip, near] = [spine[3], at(spine, 0.86)]
@@ -122,7 +122,8 @@ const ribOf = (spine: Pt[], seed: number) => {
   const teeth = [shard(1.9, 1), shard(1.2, 5 + noise(seed) * 3), shard(0.5, 1.4), shard(-0.4, 7 + noise(seed + 1) * 3), shard(-1, 0.6), shard(-1.9, 3.4)]
   return {
     outline: `M${[...side(1), ...teeth, ...side(-1).reverse()].map(pt).join('L')}Z`,
-    shine: `M${side(-0.4).slice(1, 7).map(pt).join('L')}`,
+    shine: `M${side(-0.45).slice(2, 8).map(pt).join('L')}`,
+    shade: `M${[...side(0.25), ...side(1).reverse()].map(pt).join('L')}Z`,
     marrow: `M${pt(near)}L${pt(shard(0, 2))}`,
   }
 }
@@ -133,13 +134,17 @@ export function SnappedRibs() {
   return (
     <g className="lich-rip">
       {SNAPPED.map((spine, k) => {
-        const { outline, shine, marrow } = ribOf(spine, 2160 + k * 5)
+        const { outline, shine, shade, marrow } = ribOf(spine, 2160 + k * 5)
         const [x, y] = spine[3]
         return (
           <g key={k}>
-            <path d={blob(at(spine, 0.3), 6, 5, 2170 + k * 7, 0.5)} fill={def.url('lich-raw')} stroke={CLOT} strokeWidth={0.6} />
-            <path d={outline} fill={def.url('dracolich-bone')} stroke="#2A1A10" strokeWidth={0.8} strokeLinejoin="round" />
-            <path d={shine} fill="none" stroke="#FFF6DE" strokeWidth={0.7} strokeLinecap="round" opacity={0.7} />
+            {/* O furo por onde ela sai: a pele, a carne e o vão escuro de onde o osso nasce. */}
+            <path d={torn(at(spine, 0.06), 6.8, 5.2, 2170 + k * 7, 20, 24)} fill={def.url('lich-lip')} />
+            <path d={torn(at(spine, 0.05), 5.8, 4.2, 2170 + k * 7, 20, 24)} fill={def.url('lich-raw')} />
+            <ellipse cx={spine[0][0]} cy={spine[0][1] + 0.6} rx={4} ry={2.8} fill="#080203" opacity={0.85} />
+            <path d={outline} fill={def.url('dracolich-bone')} stroke="#2A1A10" strokeWidth={0.7} strokeLinejoin="round" />
+            <path d={shade} fill="#2A1A10" opacity={0.42} />
+            <path d={shine} fill="none" stroke="#FFF6DE" strokeWidth={0.6} strokeLinecap="round" opacity={0.6} />
             <path d={marrow} stroke="#6E120E" strokeWidth={1.7} strokeLinecap="round" />
             <path d={`M${num(x - 0.6)} ${num(y + 5)}q-0.8 5 -0.2 9`} fill="none" stroke={k === 1 ? BLOOD : '#7E1712'} strokeWidth={1.2} strokeLinecap="round" />
           </g>

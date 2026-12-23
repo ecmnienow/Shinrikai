@@ -1,8 +1,8 @@
 import { useContext, type ReactNode } from 'react'
-import { blob, Censored, noise, num, pt, STILL, useDef, type Pt } from '../../battle/art'
+import { Censored, noise, num, pt, STILL, useDef, type Pt } from '../../battle/art'
 import { HitBurst } from './Bursts'
 import { Hooked } from './Dead'
-import { CLOT, strand } from './flesh'
+import { CLOT, strand, torn } from './flesh'
 import { Forearm } from './Head'
 import { Wounded, vars } from './wounded'
 
@@ -34,17 +34,17 @@ function Plunge({ from, dur = 0.75, delay = 0, spin, children }: { from: Pt; dur
 // Lençol de escamas que se desprende: o couro por cima, as fileiras de escamas e a carne grudada na borda de baixo.
 function Slough({ seed, k }: { seed: number; k: number }) {
   const def = useDef()
-  const hide = blob([0, 0], 20, 12, seed, 0.5)
-  const scales = [-7, -2.4, 2.2, 6.8].flatMap((y, row) => Array.from({ length: 6 }, (_, i) => `M${num(-15 + i * 5.6 + (row % 2) * 2.8)} ${y}a2.8 2.6 0 0 0 5.6 0`)).join('')
+  const hide = torn([0, 0], 20, 12, seed)
+  const scales = [-11, -7, -3, 1, 5, 9].flatMap((y, row) => Array.from({ length: 8 }, (_, i) => `M${num(-20 + i * 5.2 + (row % 2) * 2.6 + noise(seed + i + row * 9))} ${num(y + noise(seed + i * 3 + row) * 1.4)}a2.7 2.9 0 0 0 5.4 -0.4`)).join('')
   return (
     <g transform={`scale(${k})`}>
-      <path d={blob([0.6, 1.8], 21.5, 13, seed + 3, 0.55)} fill={def.url('lich-raw')} stroke={CLOT} strokeWidth={0.7} />
-      <path d={hide} fill="#4C5142" stroke="#12140E" strokeWidth={0.8} />
+      <path d={torn([0.4, 1.6], 21.5, 13, seed)} fill={def.url('lich-raw')} />
+      <path d={hide} fill={def.url('lich-slough')} stroke="#0E100A" strokeWidth={0.5} strokeOpacity={0.7} />
       <clipPath id={def.id(`lich-slough-${seed}`)}><path d={hide} /></clipPath>
       <g clipPath={def.url(`lich-slough-${seed}`)}>
-        <path d={scales} fill="none" stroke="#23261C" strokeWidth={0.8} />
-        <path d={scales} fill="none" stroke="#9A9C80" strokeWidth={0.4} opacity={0.5} transform="translate(-0.4 -0.7)" />
-        <path d={blob([5, 3], 7, 4, seed + 9, 0.6)} fill="#5E140F" opacity={0.7} />
+        <path d={scales} fill="none" stroke="#14170F" strokeWidth={0.6} opacity={0.6} />
+        <path d={scales} fill="none" stroke="#C2C8A8" strokeWidth={0.35} opacity={0.28} transform="translate(-0.4 -0.6)" />
+        <ellipse cx={6} cy={4} rx={13} ry={8} fill={def.url('lich-clot')} />
       </g>
     </g>
   )
@@ -56,8 +56,8 @@ const SLOUGHS: [number, Pt, number][] = [[1, [346, 200], 0.8], [3, [528, 196], 1
 const DROPPED: [number, Pt, number][] = [[4, [473, 22], 2], [7, [563, 132], 1], [9, [533, 66], 0]]
 
 export function Falls() {
-  const { n, s } = useContext(Wounded)
-  if (useContext(Censored) || STILL || s === 4) return null
+  const { n, s, worse } = useContext(Wounded)
+  if (useContext(Censored) || STILL || s === 4 || !worse) return null
   return (
     <g>
       {SLOUGHS.filter(([from]) => from === n).map(([from, at, k]) => <Plunge key={from} from={at} spin={noise(from) > 0.5 ? 130 : -110} delay={0.12} dur={0.95}><Slough seed={2200 + from} k={k} /></Plunge>)}

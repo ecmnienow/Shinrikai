@@ -1,11 +1,12 @@
 import { useContext, type ReactNode } from 'react'
-import { at, blob, Censored, frame, noise, num, pt, samples, STILL, useDef, type Pt } from '../../battle/art'
-import { BLOOD, BLOOD_DARK, CLOT, curtain, FIBER, MEAT } from './flesh'
+import { add, blob, Censored, noise, num, polar, pt, STILL, useDef, type Pt } from '../../battle/art'
+import { FLAME } from '../Dragon'
+import { CLOT, FIBER, MEAT } from './flesh'
 import { Loop, MOVES } from './Loop'
 import { vars, Wounded } from './wounded'
 
 /*
- * O que voa do corpo uma vez só: a ferida que estoura a cada golpe e o vômito do ataque. As peças são desenhadas em volta
+ * O que voa do corpo uma vez só: a ferida que estoura a cada golpe e o sopro do ataque. As peças são desenhadas em volta
  * da origem e o CSS as leva em arco (--dx, --up, --dy) girando (--spin).
  */
 const SHARDS: ReactNode[] = [
@@ -21,77 +22,90 @@ const Flung = ({ name, d, dx, up, dy, spin, children }: { name: string; d: numbe
   <g className={name} style={vars({ '--d': d, '--dx': `${num(dx)}px`, '--up': `${num(-up)}px`, '--dy': `${num(dy)}px`, '--spin': `${num(spin)}deg` })}>{children}</g>
 )
 
-// Mancha de respingo em volta da origem: braços compridos e curtos que terminam em gota.
-const splat = (r: number, seed: number, n = 15) => {
-  const P = (a: number, k: number) => `${num(r * k * Math.cos(a))} ${num(r * k * 0.8 * Math.sin(a))}`
-  const arms = Array.from({ length: n }, (_, i) => {
-    const [a, half] = [(i / n) * 2 * Math.PI, Math.PI / n]
-    const k = 0.55 + noise(seed + i) ** 2 * 0.75
-    return `Q${P(a - half * 0.2, 0.4)} ${P(a - half * 0.22, k)}A${num(r * 0.07)} ${num(r * 0.07)} 0 1 1 ${P(a + half * 0.22, k)}Q${P(a + half * 0.2, 0.4)} ${P(a + half, 0.36)}`
+// Fios de sangue lançados de um golpe só, dentro de um leque em volta de aim: cada um é fino onde sai e termina numa gota,
+// comprido e delgado ou curto e gordo; entre eles, os pingos miúdos que voam mais longe.
+const spatter = (aim: number, reach: number, seed: number, n: number) => {
+  const streaks = Array.from({ length: n }, (_, i) => {
+    const deg = aim + (noise(seed + i) + noise(seed + i + 40) - 1) * 105
+    const len = reach * (0.22 + 0.78 * noise(seed + i + 80) ** 1.7)
+    const w = 0.35 + 1.1 * noise(seed + i + 120) * (1.25 - len / reach)
+    const [tail, head] = [polar(len * (0.3 + noise(seed + i + 160) * 0.3), deg), polar(len, deg + (noise(seed + i + 200) - 0.5) * 9)]
+    const side = (k: number) => add(head, polar(w * k, deg + 90))
+    return `M${pt(tail)}Q${pt(add(polar(len * 0.8, deg), polar(w * 0.4, deg + 90)))} ${pt(side(1))}A${num(w)} ${num(w)} 0 1 0 ${pt(side(-1))}Q${pt(add(polar(len * 0.8, deg), polar(-w * 0.4, deg + 90)))} ${pt(tail)}Z`
   })
-  return `M${P(-Math.PI / n, 0.36)}${arms.join('')}Z`
+  const dots = Array.from({ length: n * 2 }, (_, i) => {
+    const p = polar(reach * (0.35 + noise(seed + i + 240) * 0.95), aim + (noise(seed + i + 280) - 0.5) * 190)
+    const r = 0.3 + noise(seed + i + 320) ** 3 * 1.1
+    return `M${num(p[0] - r)} ${num(p[1])}a${num(r)} ${num(r)} 0 1 0 ${num(r * 2)} 0a${num(r)} ${num(r)} 0 1 0 ${num(-r * 2)} 0Z`
+  })
+  return streaks.join('') + dots.join('')
 }
 
-/** Ferida que estoura em at: o respingo, a golfada que desce dele, o talho, o leque de sangue e os pedaços de carne, pele e osso; big é a da derrota, delay (s) a espera. */
+// Filetes que escorrem da ferida: em ponta onde nascem e com a gota no fim.
+const trickles = (seed: number) => [-5, -1.6, 2.2, 5.4].map((x, i) => {
+  const [len, w, bend] = [14 + noise(seed + i) * 26, 0.6 + noise(seed + i + 9) * 0.8, (noise(seed + i + 19) - 0.5) * 4]
+  return `M${num(x)} 0C${num(x - w * 0.3)} ${num(len * 0.4)} ${num(x + bend - w * 0.4)} ${num(len * 0.7)} ${num(x + bend - w)} ${num(len)}A${num(w)} ${num(w)} 0 1 0 ${num(x + bend + w)} ${num(len)}C${num(x + bend + w * 0.4)} ${num(len * 0.7)} ${num(x + w * 0.3)} ${num(len * 0.4)} ${num(x)} 0Z`
+}).join('')
+
+/**
+ * Ferida que estoura em at: a névoa fina, o sangue que sai em leque para um lado só, o que escorre da ferida e os pedaços de
+ * carne, pele e osso; big é a da derrota e a da decapitação, delay (s) a espera.
+ */
 export function HitBurst({ at, seed, big, delay = 0 }: { at: Pt; seed: number; big?: boolean; delay?: number }) {
   const def = useDef()
   if (useContext(Censored) || STILL) return null
-  const k = big ? 2.1 : 1.4
-  const deg = -60 + noise(seed) * 120
+  const aim = -90 + (noise(seed) - 0.5) * 80
   const late = { animationDelay: `${delay}s` }
   return (
-    <g transform={`translate(${num(at[0])} ${num(at[1])}) scale(${k})`}>
-      <ellipse className="lich-mist" style={late} rx={26} ry={19} fill={def.url('lich-mist')} />
-      <g className="lich-gout" style={late}><path d={curtain([-13, 0], [13, 1], 44, 6, seed + 7)} fill="#6E120E" stroke="#2A0505" strokeWidth={0.5} /></g>
-      <path className="lich-splat" style={late} d={splat(24, seed)} fill="#8E1A14" stroke="#2A0505" strokeWidth={0.6} />
-      <path className="lich-splat" style={late} d={splat(13, seed + 31)} fill="#D23A2A" />
-      {!big && <g transform={`rotate(${num(deg)})`}><path className="lich-slash" style={late} d="M-20 0C-8 -3 8 -3 20 0C8 2.4 -8 2.4 -20 0Z" fill="#1E0405" stroke="#B8321F" strokeWidth={0.8} /></g>}
-      {Array.from({ length: 16 }, (_, i) => {
-        const a = noise(seed + i + 1) * Math.PI * 2
-        const r = 18 + noise(seed + i + 21) * 30
+    <g transform={`translate(${num(at[0])} ${num(at[1])}) scale(${big ? 1.8 : 1.25})`}>
+      <ellipse className="lich-mist" style={late} cx={num(Math.cos((aim * Math.PI) / 180) * 8)} cy={num(Math.sin((aim * Math.PI) / 180) * 8)} rx={22} ry={17} fill={def.url('lich-mist')} />
+      <g className="lich-gout" style={late}><path d={trickles(seed + 7)} fill="#6E120E" /></g>
+      <path className="lich-spatter" style={late} d={spatter(aim, 46, seed + 11, 22)} fill="#4A0B0A" />
+      <path className="lich-spatter fast" style={late} d={spatter(aim, 34, seed + 71, 20)} fill="#8E1A14" />
+      <path className="lich-spatter fast" style={late} d={spatter(aim, 22, seed + 131, 10)} fill="#C23A2A" />
+      {Array.from({ length: 14 }, (_, i) => {
+        const a = ((aim + (noise(seed + i + 1) - 0.5) * 150) * Math.PI) / 180
+        const r = 16 + noise(seed + i + 21) * 34
+        const size = 0.5 + noise(seed + i + 101) ** 2 * 1.5
         return (
-          <Flung key={i} name="lich-fling" d={delay + noise(seed + i + 41) * 0.08} dx={Math.cos(a) * r} up={14 + noise(seed + i + 61) * 22} dy={26 + noise(seed + i + 81) * 34} spin={0}>
-            <ellipse rx={num(1 + noise(seed + i + 101) * 2.2)} ry={num(0.8 + noise(seed + i + 121) * 1.4)} fill={i % 3 === 0 ? BLOOD : '#8E1A14'} stroke={i % 3 === 0 ? BLOOD_DARK : '#2A0505'} strokeWidth={0.4} />
+          <Flung key={i} name="lich-fling" d={delay + noise(seed + i + 41) * 0.08} dx={Math.cos(a) * r} up={10 - Math.sin(a) * 18} dy={30 + noise(seed + i + 81) * 34} spin={0}>
+            <ellipse rx={num(size * 0.8)} ry={num(size * 1.25)} fill={i % 5 === 0 ? '#3E8A34' : i % 2 ? '#7E1712' : '#5A0E0C'} />
           </Flung>
         )
       })}
-      {Array.from({ length: big ? 9 : 5 }, (_, i) => (
-        <Flung key={i} name="lich-fling" d={delay + noise(seed + i + 141) * 0.1} dx={(noise(seed + i + 161) - 0.5) * 84} up={18 + noise(seed + i + 181) * 26} dy={46 + noise(seed + i + 201) * 20} spin={(noise(seed + i + 221) - 0.5) * 900}>{SHARDS[(i + Math.floor(seed)) % 4]}</Flung>
+      {Array.from({ length: big ? 8 : 4 }, (_, i) => (
+        <Flung key={i} name="lich-fling" d={delay + noise(seed + i + 141) * 0.1} dx={Math.cos((aim * Math.PI) / 180) * 24 + (noise(seed + i + 161) - 0.5) * 60} up={16 + noise(seed + i + 181) * 24} dy={46 + noise(seed + i + 201) * 20} spin={(noise(seed + i + 221) - 0.5) * 900}><g transform="scale(0.75)">{SHARDS[(i + Math.floor(seed)) % 4]}</g></Flung>
       ))}
     </g>
   )
 }
 
-// Fio da golfada, da boca (0, y) até (dx, dy) em queda livre: ondula, engrossa e termina numa gota.
-const gushOf = (y: number, dx: number, dy: number, w: number, seed: number) => {
-  const spine: Pt[] = [[2, y], [dx * 0.45, y - 14 + noise(seed) * 6], [dx * 0.86, dy * 0.2], [dx, dy]]
-  const side = (k: number) => samples(14).map((t, i): Pt => {
-    const { nx, ny } = frame(spine, Math.min(0.99, Math.max(0.01, t)))
-    const h = w * (0.55 + 0.5 * Math.sin(Math.PI * t)) * (0.7 + 0.6 * noise(seed + i + (k + 1) * 20)) * k
-    const [x, y1] = at(spine, t)
-    return [x + nx * h, y1 + ny * h]
-  })
-  const r = w * 0.9
-  return `M${[...side(1), ...side(-1).reverse()].map(pt).join('L')}ZM${num(dx - r)} ${num(dy)}a${num(r)} ${num(r * 1.25)} 0 1 0 ${num(r * 2)} 0a${num(r)} ${num(r * 1.25)} 0 1 0 ${num(-r * 2)} 0Z`
-}
-// Os fios de trás para a frente: altura na boca, onde caem, grossura e cor.
-const GUSH: [number, number, number, number, string][] = [
-  [-3, -112, 78, 3.4, '#4A0B0A'], [3, -62, 96, 3.6, '#4A0B0A'], [1, -88, 104, 4.6, '#6E120E'], [-1, -100, 58, 3, '#7E1712'],
-  [2, -72, 74, 4, '#4E7A2A'], [-2, -90, 88, 2.8, '#6E9A34'], [0, -54, 62, 2.6, '#8E1A14'], [-1, -80, 46, 2, '#A9C24E'],
-]
-/** Ataque: ele vomita bile, sangue e o que estava comendo (nas coordenadas da cabeça, a partir da boca). */
-export function Vomit() {
-  if (useContext(Censored) || STILL) return null
+// Línguas do sopro, de trás para a frente: giro, comprimento e largura em relação às da baforada, e a força.
+const TONGUES: [number, number, number, number][] = [[7, 1.15, 1.7, 0.4], [-8, 1.05, 1.5, 0.4], [0, 1.3, 1.6, 0.95]]
+/**
+ * Ataque: de boca escancarada, o mesmo fogo verde da baforada, muito maior, com o clarão na boca e as brasas levadas por
+ * ele (nas coordenadas da cabeça). As labaredas trocam de forma sem parar; o CSS dá o crescer e o apagar.
+ */
+export function Blast() {
+  const def = useDef()
+  if (STILL) return null
   return (
-    <g transform="translate(173 121)">
-      <g className="lich-gush">
-        {GUSH.map(([y, dx, dy, w, fill], k) => <path key={k} d={gushOf(y, dx, dy, w, 1860 + k * 13)} fill={fill} opacity={0.94} />)}
-        <path d="M0 -2C-20 -10 -44 -8 -62 6C-72 14 -80 26 -84 38M-6 2C-24 2 -40 8 -52 24" fill="none" stroke="#F0F7C6" strokeWidth={1} strokeLinecap="round" strokeDasharray="7 9 2 11" opacity={0.7} />
-        {([[-30, -5, 3], [-52, 6, 3.6], [-70, 24, 3.2], [-84, 50, 3.8], [-56, 40, 2.8]] as number[][]).map(([x, y, r], k) => <path key={x} d={blob([x, y], r * 1.4, r, 1870 + k * 7, 0.6)} fill={k % 2 ? '#8E281C' : CLOT} stroke="#1E0606" strokeWidth={0.4} />)}
+    <g transform="translate(168 121)">
+      <ellipse className="lich-flare" cx={-40} cy={2} rx={84} ry={50} fill={def.url('dracolich-glow')} />
+      <g className="lich-blast">
+        {TONGUES.map(([deg, len, wide, force], k) => (
+          <g key={k} transform={`rotate(${deg}) scale(${len} ${wide})`} opacity={force}>
+            {FLAME.map((frames, i) => (
+              <path key={i} d={frames[k]} fill={def.url(`dragon-fire-${i}`)}>
+                <animate attributeName="d" values={[...frames.slice(k), ...frames.slice(0, k), frames[k]].join(';')} dur={`${0.3 + i * 0.05 + k * 0.03}s`} repeatCount="indefinite" />
+              </path>
+            ))}
+          </g>
+        ))}
       </g>
-      {Array.from({ length: 26 }, (_, i) => (
-        <Flung key={i} name="lich-spew" d={noise(i + 1760) * 0.55} dx={-50 - noise(i + 1780) * 90} up={2 + noise(i + 1800) * 20} dy={90 + noise(i + 1820) * 120} spin={(noise(i + 1840) - 0.5) * 1000}>
-          {i % 2 ? <g transform={`scale(${num(0.9 + noise(i + 1860) * 0.7)})`}>{SHARDS[(i >> 1) % 6]}</g> : <circle r={num(1.4 + noise(i + 1880) * 2.8)} fill={i % 4 ? '#7E1712' : '#6E9A34'} />}
+      {Array.from({ length: 20 }, (_, i) => (
+        <Flung key={i} name="lich-cinder" d={0.12 + noise(i + 1760) * 0.7} dx={-70 - noise(i + 1780) * 90} up={(noise(i + 1800) - 0.4) * 20} dy={(noise(i + 1820) - 0.55) * 90} spin={0}>
+          <circle r={num(0.7 + noise(i + 1880) * 1.5)} fill={i % 3 ? '#9CF78A' : '#EAFFD8'} />
         </Flung>
       ))}
     </g>

@@ -504,7 +504,8 @@ details { margin-top: 0.75rem; }
 /* Isca do dracolich: o Dragon parado, descido 190 de 330 sob a linha d'água (WATERLINE, 300) e recortado nela. Ao
    sair da isca (rise, 2,4 s = RISE_MS no Dracolich) os corvos voam, o morto afunda, o veneno espirra e o corpo sobe;
    curado de volta (sink), afunda e a isca reaparece. */
-.nastrond-lair { position: relative; }
+/* O corte apara a gosma que passa da moldura; reto e aqui: arredondado, no svg do dragão, derruba o Firefox à metade. */
+.nastrond-lair { position: relative; overflow: hidden; line-height: 0; }
 .nastrond-lair > .nastrond-sunk, .nastrond-lair > .nastrond-lure { position: absolute; top: 0; left: 0; width: 100%; }
 .nastrond-sunk { height: 100%; clip-path: inset(0 0 9.09% 0); }
 .nastrond-sunk > .dragon { translate: 0 57.6%; }
@@ -574,33 +575,62 @@ details { margin-top: 0.75rem; }
 .nastrond-lair.sink .nastrond-burst { animation: nastrond-burst 0.6s ease-out calc(1.4s + var(--d) * 0.4s); }
 @keyframes nastrond-burst { 0% { opacity: 0.9; translate: 0 8px; scale: 0.6; } 70% { opacity: 0.9; translate: 0 0; scale: 1; } 100% { opacity: 0; scale: 2; } }
 /* Na derrota os corvos descem do alto à esquerda sobre a carcaça. */
+/* A corda do enforcado arrebenta e ele despenca; o lobo chega aos saltos de fora do quadro. */
+.nastrond-snap { transform-box: view-box; animation: nastrond-snap 0.9s var(--d) both; }
+@keyframes nastrond-snap { 0% { translate: 0 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.55); } 92% { translate: 0 var(--fall); opacity: 1; } 100% { translate: 0 calc(var(--fall) + 6px); opacity: 0; } }
+/* Lances: o clarão do fogo dele (no tempo do lich-blast) e, no golpe, o que o teto solta e os corvos que fogem. */
+.nastrond-firelight { opacity: 0; animation: nastrond-firelight 1.35s ease-out; }
+@keyframes nastrond-firelight { 0% { opacity: 0; } 16% { opacity: 1; } 34% { opacity: 0.7; } 50% { opacity: 0.95; } 100% { opacity: 0; } }
+.nastrond-rubble, .nastrond-bloodrain, .nastrond-startle, .nastrond-dust, .nastrond-thump { opacity: 0; }
+.nastrond-rubble { animation: nastrond-rubble 1s cubic-bezier(0.5, 0, 0.9, 0.6) var(--d); }
+@keyframes nastrond-rubble { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 92% { opacity: 1; } 100% { opacity: 0; translate: 0 var(--drop); rotate: var(--spin); } }
+.nastrond-bloodrain { animation: nastrond-bloodrain 0.8s cubic-bezier(0.5, 0, 1, 0.7) var(--d); }
+@keyframes nastrond-bloodrain { 0% { opacity: 0.9; translate: 0 0; } 100% { opacity: 0.9; translate: 0 var(--drop); } }
+.nastrond-startle { animation: nastrond-startle 1.5s ease-in var(--d); }
+@keyframes nastrond-startle { 0% { opacity: 0; translate: 0 0; } 10%, 80% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+.nastrond-dust { transform-box: fill-box; transform-origin: center; animation: nastrond-dust 1.6s ease-out var(--d); }
+@keyframes nastrond-dust { 0% { opacity: 0; scale: 0.5; } 25% { opacity: 0.9; } 100% { opacity: 0; scale: 1.7 2.4; translate: 0 46px; } }
+.nastrond-thump { animation: nastrond-thump 0.7s ease-out; }
+@keyframes nastrond-thump { 0% { opacity: 0.8; translate: 0 6px; } 100% { opacity: 0; translate: 0 -10px; } }
+.nastrond-rift { animation: nastrond-release 0.8s ease-out 0.3s backwards; }
+.nastrond-release { animation: nastrond-release 4s ease-in 1.2s backwards; }
+@keyframes nastrond-release { from { opacity: 0; } }
+.nastrond-come { transform-box: fill-box; transform-origin: center bottom; animation: nastrond-come 2.2s linear backwards; }
+@keyframes nastrond-come { 0% { translate: var(--from) 0; rotate: -3deg; } 12% { translate: calc(var(--from) * 0.86) -9px; rotate: 3deg; } 24% { translate: calc(var(--from) * 0.72) 0; rotate: -3deg; } 36% { translate: calc(var(--from) * 0.57) -9px; rotate: 3deg; } 48% { translate: calc(var(--from) * 0.43) 0; rotate: -3deg; } 60% { translate: calc(var(--from) * 0.29) -8px; rotate: 3deg; } 72% { translate: calc(var(--from) * 0.16) 0; rotate: -2deg; } 84% { translate: calc(var(--from) * 0.06) -5px; rotate: 2deg; } 100% { translate: 0 0; rotate: 0deg; } }
 .nastrond-land { animation: nastrond-land 1.2s ease-out backwards; }
 @keyframes nastrond-land { from { translate: -60px -140px; opacity: 0; } 20% { opacity: 1; } }
 .nastrond-lair.rise .nastrond-ripple { animation: nastrond-hide 0.4s forwards; }
 /* Gore do dracolich (monsters/dracolich), só o que acontece uma vez: o que rompe a pele, o rasgo que se abre, a ferida que
-   estoura no golpe (HitBurst), a mandíbula e o vômito do ataque (Vomit), as poças e as serpentes que vão embora na
+   estoura no golpe (HitBurst), a mandíbula e o sopro do ataque (Blast), e as poças da
    derrota. Os laços sem fim são SMIL (Loop.tsx), mais leves no Firefox. --d atrasa. */
 .lich-emerge { animation: lich-emerge 1.1s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
 @keyframes lich-emerge { from { opacity: 0; translate: 0 -6px; } }
 .lich-rip { transform-box: fill-box; transform-origin: center; animation: lich-rip 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
 @keyframes lich-rip { from { scale: 0.3 0.05; opacity: 0; } 40% { opacity: 1; } }
-.lich-mist, .lich-slash, .lich-splat, .lich-gout { transform-box: fill-box; transform-origin: center; opacity: 0; }
+.lich-mist, .lich-gout, .lich-spatter, .lich-flare, .lich-blast { opacity: 0; }
+.lich-mist, .lich-gout, .lich-flare { transform-box: fill-box; transform-origin: center; }
+/* O leque sai da ferida (a origem do g), estica no ar e cai um pouco enquanto some. */
+.lich-spatter { animation: lich-spatter 0.75s; }
+.lich-spatter.fast { animation-duration: 0.6s; }
+@keyframes lich-spatter { 0% { opacity: 1; scale: 0.08; animation-timing-function: cubic-bezier(0.05, 0.75, 0.3, 1); } 32% { opacity: 1; scale: 1; translate: 0 0; animation-timing-function: ease-in; } 60% { opacity: 0.85; } 100% { opacity: 0; scale: 1.1; translate: 0 12px; } }
 .lich-mist { animation: lich-mist 0.9s ease-out; }
 @keyframes lich-mist { 0% { opacity: 0.8; scale: 0.2; } 100% { opacity: 0; scale: 2.4; } }
-.lich-splat { animation: lich-splat 0.8s; }
-@keyframes lich-splat { 0% { opacity: 1; scale: 0.1; rotate: -14deg; animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1); } 28% { opacity: 1; scale: 1.1; rotate: 0deg; } 55% { opacity: 0.9; scale: 1.06 1.12; } 100% { opacity: 0; scale: 1 1.35; translate: 0 8px; } }
 .lich-gout { transform-origin: 50% 0; animation: lich-gout 1.3s ease-in; }
 @keyframes lich-gout { 0%, 10% { opacity: 1; scale: 0.7 0; } 45% { opacity: 1; scale: 1 1; } 70% { opacity: 0.9; scale: 0.9 1.25; } 100% { opacity: 0; scale: 0.7 1.5; } }
-.lich-slash { animation: lich-slash 0.34s ease-out; }
-@keyframes lich-slash { 0% { opacity: 1; scale: 0.1 1.6; } 45% { opacity: 1; scale: 1.5 1; } 100% { opacity: 0; scale: 1.8 0.1; } }
-.lich-fling, .lich-spew { opacity: 0; }
+.lich-fling, .lich-cinder { opacity: 0; }
 .lich-fling { animation: lich-fling 0.95s calc(var(--d) * 1s) backwards; }
-.lich-spew { animation: lich-fling 1.15s calc(var(--d) * 1s) backwards; }
 @keyframes lich-fling { 0% { opacity: 1; translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(0.1, 0.7, 0.5, 1); } 35% { opacity: 1; translate: calc(var(--dx) * 0.6) var(--up); rotate: calc(var(--spin) * 0.4); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 92% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--spin); } }
+/* O sopro do ataque: a labareda cresce da boca, arde e se apaga; o clarão acende com ela e as brasas correm adiante. */
+.lich-blast { animation: lich-blast 1.35s; }
+@keyframes lich-blast { 0% { opacity: 0; scale: 0.05 0.2; animation-timing-function: cubic-bezier(0.1, 0.8, 0.3, 1); } 18% { opacity: 1; scale: 1 1; } 40% { scale: 0.96 1.08; } 62% { opacity: 1; scale: 1.05 0.94; animation-timing-function: ease-in; } 100% { opacity: 0; scale: 0.9 0.25; } }
+.lich-stretch { transform-box: view-box; transform-origin: 288px 106px; animation: lich-stretch 1.4s ease-in-out; }
+@keyframes lich-stretch { 0%, 100% { scale: 1 1; } 12%, 70% { scale: 1 1.3; } 40% { scale: 1 1.24; } }
+.lich-flare { animation: lich-flare 1.35s ease-out; }
+@keyframes lich-flare { 0% { opacity: 0; scale: 0.3; } 20% { opacity: 0.6; scale: 1; } 65% { opacity: 0.45; } 100% { opacity: 0; scale: 1.1; } }
+.lich-cinder { animation: lich-cinder 0.7s ease-out calc(var(--d) * 1s) backwards; }
+@keyframes lich-cinder { 0% { opacity: 0; translate: 0 0; } 10% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) calc(var(--dy) - 12px); scale: 0.3; } }
 .lich-gape { transform-box: view-box; transform-origin: 288px 114px; animation: lich-gape 1.4s ease-in-out; }
-@keyframes lich-gape { 0%, 100% { rotate: 0deg; } 12%, 70% { rotate: -17deg; } 40% { rotate: -14deg; } }
-.lich-gush { opacity: 0; animation: lich-gush 1.2s ease-out; }
-@keyframes lich-gush { 0% { opacity: 1; scale: 0.05 0.3; } 22% { opacity: 1; scale: 1 1; } 38% { scale: 0.94 1.08; } 55% { opacity: 1; scale: 1.04 0.98; } 80% { opacity: 0.7; scale: 0.9 1.15; } 100% { opacity: 0; scale: 0.7 1.4; } }
+@keyframes lich-gape { 0%, 100% { rotate: 0deg; } 12%, 70% { rotate: -14deg; } 40% { rotate: -12deg; } }
 /* O que se solta e cai no rio (Falls): despenca girando, afunda e espirra; os tendões da cabeça esticam e rompem; o corvo
    das costas se assusta com o golpe e volta. */
 .lich-plunge { opacity: 0; animation: lich-plunge calc(var(--t) * 1.5) calc(var(--d) * 1s) backwards; }
@@ -614,14 +644,24 @@ details { margin-top: 0.75rem; }
 @keyframes lich-snap { 0% { opacity: 1; scale: 1.6 0.1; } 62% { opacity: 1; scale: 0.9 0.72; } 70% { opacity: 1; scale: 1.8 0.3; rotate: 12deg; } 100% { opacity: 0; scale: 2 0.12; rotate: -8deg; } }
 .lich-startle { animation: lich-startle 1.5s ease-in-out; }
 @keyframes lich-startle { 0% { translate: 0 0; } 18% { translate: 10px -26px; rotate: 3deg; } 45% { translate: 16px -34px; } 70% { translate: 8px -22px; } 100% { translate: 0 0; } }
+/* Os carniceiros só chegam depois que a asa caiu. */
+.lich-arrive { animation: lich-arrive 0.7s ease-out 0.9s backwards; }
+@keyframes lich-arrive { from { opacity: 0; } }
 /* O banquete da isca (Banquet) afunda quando ele sobe do rio e volta a boiar quando ele torna a espreitar. */
 .nastrond-lair.rise .lich-larder { animation: lich-larder 0.8s ease-in 0.15s forwards; }
 .nastrond-lair.sink .lich-larder { animation: lich-larder 0.9s ease-in 1.4s reverse backwards; }
 @keyframes lich-larder { to { translate: -14px 22px; opacity: 0; } }
+/* Fim do coração: os vasos arrebentam e ele tomba no rio; os dois últimos batimentos, mais fracos; e perde a cor. */
+.lich-heart-slip { transform-box: view-box; animation: lich-heart-slip 1s 0.9s backwards; }
+@keyframes lich-heart-slip { 0% { opacity: 0; translate: 8px -16px; animation-timing-function: ease-in; } 15% { opacity: 1; } 55% { translate: 0 4px; animation-timing-function: ease-out; } 78% { translate: 0 -2px; animation-timing-function: ease-in; } 100% { translate: 0 0; } }
+.lich-heart-drop { animation: lich-heart-drop 0.8s; }
+@keyframes lich-heart-drop { 0% { translate: 5px -6px; rotate: 74deg; animation-timing-function: cubic-bezier(0.5, 0, 0.95, 0.6); } 52% { translate: 0 2px; rotate: 6deg; animation-timing-function: ease-out; } 74% { translate: -2px -5px; rotate: -5deg; animation-timing-function: ease-in; } 100% { translate: 0 0; rotate: 0deg; } }
+.lich-last-beat { animation: lich-last-beat 3s ease-in-out; }
+@keyframes lich-last-beat { 0% { scale: 1; } 5% { scale: 1.16 1.1; } 11% { scale: 1; } 17% { scale: 1.12 0.86; } 24%, 36% { scale: 1; } 41% { scale: 1.1; } 50%, 74% { scale: 1; } 80% { scale: 1.045; } 90%, 100% { scale: 1; } }
+.lich-dull { animation: lich-dull 1.6s ease-in 2.4s backwards; }
+@keyframes lich-dull { from { opacity: 0; } }
 .lich-pool { animation: lich-pool 5s cubic-bezier(0.2, 0.7, 0.3, 1) calc(0.7s + var(--d) * 1s) backwards; }
 @keyframes lich-pool { from { scale: 0.1 0.4; opacity: 0; } 15% { opacity: 1; } }
-.lich-leave { opacity: 0; animation: lich-leave 7s ease-in calc(var(--d) * 1s); }
-@keyframes lich-leave { 0% { opacity: 0; translate: 40px 6px; } 10% { opacity: 1; translate: 16px 0; } 92% { opacity: 1; } 100% { opacity: 0; translate: -420px 0; } }
 .bone-slide { translate: var(--slide) 0; opacity: 0; animation: bone-slide 1.6s linear var(--start) backwards; }
 @keyframes bone-slide { from { translate: 0 0; opacity: 1; } }
 /* Cemitério do dragão de ossos (scenes/graveyard): corvos que fogem no primeiro golpe, almas que saem das covas e se

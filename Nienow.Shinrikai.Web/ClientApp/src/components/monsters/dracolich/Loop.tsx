@@ -47,18 +47,14 @@ export const spray = (dx: number, dy: number): Move => ({
 export const MOVES = {
   flap: { dur: 2.8, tracks: [['rotate', '-4;5;1;-4', '0;0.4;0.7;1'], ['scale', '1 1;0.94 1.06;1 0.97;1 1', '0;0.4;0.7;1']] },
   maggot: { dur: 1.1, undead: true, tracks: [['rotate', '-16;8;20;-16', '0;0.3;0.6;1'], ['scale', '1 1;0.76 1.18;1.08 0.92;1 1', '0;0.3;0.6;1']] },
-  // A artéria e o cérebro pulsam no compasso do coração.
+  // A artéria pulsa no compasso do coração.
   pulse: { dur: 1.2, tracks: [['opacity', '0.55;1;0.7;1;0.55;0.55', '0;0.12;0.22;0.32;0.5;1']] },
-  brain: { dur: 1.2, tracks: [['scale', '1 1;1.07 1.12;1.02 1.03;1.04 1.07;1 1;1 1', '0;0.14;0.24;0.34;0.5;1']] },
   // O pulmão furado enche, falha e chia ao esvaziar.
   breathe: { dur: 4.2, tracks: [['scale', '1 0.9;1.03 1.14;1.02 1.08;1.03 1.12;1 0.9', '0;0.38;0.46;0.52;1']] },
   writhe: { dur: 3.1, tracks: [['translate', '0 0;-1.4 0.8;1.2 -0.6;0 0', '0;0.3;0.65;1'], ['rotate', '0 452 208;3 452 208;-3 452 208;0 452 208', '0;0.3;0.65;1']] },
   // Mortos ainda vivos lá dentro: a mão que aperta e solta e o rosto e os dedos que empurram a pele.
   grasp: { dur: 3.8, tracks: [['rotate', '0;0;-9;6;-7;0', '0;0.55;0.65;0.74;0.82;1'], ['scale', '1 1;1 1;0.8 0.86;1.04 1;0.84 0.9;1 1', '0;0.55;0.65;0.74;0.82;1']] },
   press: { dur: 4.6, tracks: [['translate', '0 -3;0 0;1 -1;-1 1;0 0;0 -3', '0;0.28;0.4;0.55;0.8;1'], ['scale', '0.72 0.72;1.04 1.04;0.95 0.95;1.1 1.1;0.9 0.9;0.72 0.72', '0;0.28;0.4;0.55;0.8;1'], ['opacity', '0;1;0.8;1;0;0', '0;0.28;0.4;0.55;0.8;1']] },
-  serpent: { dur: 3.6, tracks: [['rotate', '-7;6;2;-7', '0;0.35;0.6;1'], ['scale', '1 0.96;1.05 1;0.96 1.05;1 0.96', '0;0.35;0.6;1']] },
-  serpentHead: { dur: 3.6, tracks: [['rotate', '12;-14;4;12', '0;0.45;0.7;1']] },
-  tongue: { dur: 2.3, undead: true, tracks: [['translate', '-5 0;-5 0;0 0.6;0.6 -0.8;0 0.6;0.6 -0.8;0 0;-5 0', '0;0.7;0.74;0.78;0.82;0.86;0.9;1'], ['opacity', '0;0;1;1;0;0', '0;0.7;0.73;0.9;0.94;1']] },
   spurt: { dur: 1.2, tracks: [['scale', '0.1 0.6;1 1;0.8 1.1;0.4 0.5;0.4 0.5', '0;0.16;0.34;0.5;1'], ['opacity', '1;1;1;0;0', '0;0.16;0.34;0.5;1']] },
   // Gás que incha no sangue e estoura; pústula que rompe e o pus que escorre dela, no mesmo ciclo.
   bubble: { dur: 2.4, undead: true, tracks: [['scale', '0.1 0.1;1 1;1.5 1.5;1.5 1.5', '0;0.78;0.84;1'], ['opacity', '0;1;1;0;0', '0;0.2;0.78;0.84;1']] },
@@ -76,5 +72,8 @@ export const MOVES = {
   drip: { dur: 1.9, tracks: [['translate', '0 0;0 0;0 17;0 17', '0;0.45;0.7;1'], ['opacity', '0;1;1;0;0', '0;0.3;0.69;0.71;1']] },
   ring: { dur: 1.9, tracks: [['scale', '0.1 0.1;0.1 0.1;1 1;1.2 1.2', '0;0.69;0.94;1'], ['opacity', '0;0;0.9;0;0', '0;0.69;0.71;0.95;1']] },
   tug: { dur: 2.6, undead: true, tracks: [['scale', '1 1;1 1;1.16 0.8;1.1 0.86;1.2 0.72;0.98 1.05;1 1', '0;0.4;0.52;0.6;0.7;0.78;1']] },
+  // Tira da asa (25 de comprimento) e o corvo que a puxa, no mesmo passo.
+  rip: { dur: 2.6, tracks: [['scale', '1 1;1 1;1.2 0.86;1.12 0.92;1.28 0.8;1 1.06;1 1', '0;0.4;0.52;0.6;0.7;0.78;1']] },
+  ripper: { dur: 2.6, tracks: [['translate', '0 0;0 0;5 0;3 0;7 0;0 0;0 0', '0;0.4;0.52;0.6;0.7;0.78;1']] },
   tugger: { dur: 2.6, undead: true, tracks: [['translate', '0 0;0 0;-9 0;-6 0;-11 0;1 0;0 0', '0;0.4;0.52;0.6;0.7;0.78;1']] },
 } satisfies Record<string, Move>

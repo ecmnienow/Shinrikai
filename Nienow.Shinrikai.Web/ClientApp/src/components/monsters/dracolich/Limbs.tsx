@@ -37,8 +37,8 @@ const add = ([x, y]: Pt, [dx, dy]: Pt): Pt => [x + dx, y + dy]
  * calcanhar esticado por fora deles. A de trás se abre no terceiro golpe e a da frente no sexto; antes, só carne viva.
  */
 const SHINS = {
-  hind: { from: 3, hole: [489, 260] as Pt, rot: 26, bones: pair(HIND_LIMB.rest[1], HIND_LIMB.rest[2], 6, 4, 3.6), tendon: strand([476, 266], [510, 279], 2.2, -1), cords: 'M508 272L499 296M511 272L503 298M505 272L494 295' },
-  front: { from: 6, hole: [366, 264] as Pt, rot: 112, bones: pair(FRONT_LIMB.rest[1], FRONT_LIMB.rest[2], 5, 3.6, 2.8), tendon: strand([375, 252], [364, 285], 1.9, 1), cords: 'M358 284L345 292M360 286L346 295' },
+  hind: { from: 3, hole: [489, 260] as Pt, rot: 26, bones: pair(HIND_LIMB.rest[1], HIND_LIMB.rest[2], 6, 4, 3.6), tendon: strand([476, 266], [510, 279], 1.3, -1), cords: 'M508 272L499 296M511 272L503 298M505 272L494 295' },
+  front: { from: 6, hole: [366, 264] as Pt, rot: 112, bones: pair(FRONT_LIMB.rest[1], FRONT_LIMB.rest[2], 5, 3.6, 2.8), tendon: strand([375, 252], [364, 285], 1.1, 1), cords: 'M358 284L345 292M360 286L346 295' },
 }
 export function Shin({ kind, k }: { kind: 'front' | 'hind'; k: number }) {
   const { n } = useContext(Wounded)
@@ -48,8 +48,8 @@ export function Shin({ kind, k }: { kind: 'front' | 'hind'; k: number }) {
     return (
       <g fill="none" strokeLinecap="round">
         <Flesh id={`lich-${kind}-foot`} c={kind === 'hind' ? [503, 285] : [352, 289]} rx={9} ry={4.4} angle={rot + 80} seed={1430} rot={kind === 'hind' ? 106 : 144} />
-        {n >= from && !censored && <path d={cords} stroke="#A88A6E" strokeWidth={1.1} />}
-        {n >= from && !censored && <path d={cords} stroke="#5E140F" strokeWidth={0.6} strokeDasharray="4 3" opacity={0.8} transform="translate(0.5 0.3)" />}
+        {n >= from && !censored && <path d={cords} stroke="#8A5A46" strokeWidth={1} />}
+        {n >= from && !censored && <path d={cords} stroke="#D9B090" strokeWidth={0.3} opacity={0.6} transform="translate(-0.25 0)" />}
       </g>
     )
   }
@@ -59,7 +59,7 @@ export function Shin({ kind, k }: { kind: 'front' | 'hind'; k: number }) {
       <Hole id={`lich-${kind}-shin-hole`} c={hole} rx={14 + n * 0.3} ry={5.4 + n * 0.12} seed={kind === 'hind' ? 1450 : 1460} angle={rot} rot={rot} depth={0.25} ties={3}>
         <Bones list={bones} />
       </Hole>
-      {!censored && <path d={tendon} fill="#A88A6E" stroke={CLOT} strokeWidth={0.5} />}
+      {!censored && <path d={tendon} fill="#96664E" stroke={CLOT} strokeWidth={0.4} strokeOpacity={0.7} />}
     </g>
   )
 }
@@ -156,9 +156,10 @@ export function Nerves({ at, deg, delay }: { at: Pt; deg: number; delay: number 
   return (
     <g transform={`translate(${at[0]} ${at[1]}) rotate(${deg})`}>
       <Loop {...swing(10)} delay={delay} fill="none" strokeLinecap="round">
-        <path d={NERVES} stroke={CLOT} strokeWidth={1.7} opacity={0.8} />
-        <path d={NERVES} stroke="#C9A084" strokeWidth={0.9} />
-        <path d="M7 19l2 3M1 24l-1 3M13 14l3 1M-5 21l-2 2" stroke="#A8301F" strokeWidth={1.4} />
+        <path d={NERVES} stroke={CLOT} strokeWidth={1.5} opacity={0.6} />
+        <path d={NERVES} stroke="#A87E66" strokeWidth={0.85} />
+        <path d="M0 0C3 4 3 7 4 11M-1 2C0 6 -1 11 0 15M1 -2C6 0 7 5 9 8" stroke="#E8C6AC" strokeWidth={0.35} opacity={0.7} />
+        <path d="M7 19l1.4 2M1 24l-0.6 2M13 14l2 0.8M-5 21l-1.2 1.4" stroke="#6E1D17" strokeWidth={0.9} />
       </Loop>
     </g>
   )

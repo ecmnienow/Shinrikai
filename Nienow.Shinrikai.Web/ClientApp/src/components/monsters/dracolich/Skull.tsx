@@ -1,7 +1,7 @@
 import type { SVGProps } from 'react'
 import { blob, noise, num, pt, useDef, type Pt } from '../../battle/art'
 import type { JawMotion } from '../Dragon'
-import { BLOOD, BLOOD_DARK, BONE_EDGE, BONE_SHADE, FIBER, ROT } from './flesh'
+import { BLOOD, BLOOD_DARK, BONE_EDGE, BONE_SHADE, FIBER } from './flesh'
 
 // Cabeça (nas coordenadas dela, antes de encolher): a pele já caiu quase toda e mostra o crânio de dragão, de focinho
 // comprido terminando num gancho, com a crista de espinhos no alto, a sobrancelha pesada sobre a órbita enorme (o olho
@@ -149,26 +149,31 @@ function Muscle({ id, pts, holes, n, jaw }: { id: string; pts: FanPts; holes: Ro
       <clipPath id={def.id(`dracolich-${id}`)}>{path('outline')}</clipPath>
       {path('outline', { fill: def.url('lich-raw'), stroke: '#1A0D08', strokeWidth: 0.8 })}
       <g clipPath={def.url(`dracolich-${id}`)} fill="none">
-        {path('fiber', { stroke: FIBER, strokeWidth: 0.9, opacity: 0.85 })}
-        {path('fiber', { stroke: '#F08A70', strokeWidth: 0.5, opacity: 0.65, transform: 'translate(-0.7 -0.5)' })}
-        {path('belly', { fill: '#F2A08A', opacity: 0.18 })}
-        {path('band', { fill: '#C4A878', opacity: 0.75 })}
-        {path('tendons', { stroke: '#A99778', strokeWidth: 0.4 })}
-        {path('ring', { fill: ROT, opacity: 0.8 })}
-        {path('bone', { fill: def.url('dracolich-bone'), stroke: '#1A0D08', strokeWidth: 0.5 })}
-        {path('outline', { stroke: '#000', strokeWidth: 4, opacity: 0.3, transform: 'translate(0 1.4)' })}
+        {path('fiber', { stroke: FIBER, strokeWidth: 0.7, opacity: 0.6 })}
+        {path('fiber', { stroke: '#F09A80', strokeWidth: 0.4, opacity: 0.45, transform: 'translate(-0.7 -0.5)' })}
+        {path('belly', { fill: def.url('lich-wet'), opacity: 0.8 })}
+        {path('band', { fill: def.url('lich-tendon') })}
+        {path('tendons', { stroke: '#E8D4AC', strokeWidth: 0.45, opacity: 0.6 })}
+        {path('ring', { fill: '#2A0808', opacity: 0.75 })}
+        {path('bone', { fill: def.url('dracolich-bone') })}
+        {path('bone', { fill: def.url('lich-under'), opacity: 0.8 })}
+        {path('outline', { stroke: '#0E0304', strokeWidth: 4, opacity: 0.3, transform: 'translate(0 1.4)' })}
+        {path('outline', { stroke: def.url('lich-rim'), strokeWidth: 1, transform: 'translate(0 -0.8)' })}
       </g>
     </g>
   )
 }
 
-export function Chewing({ s, jaw }: { s: number; jaw: JawMotion }) {
+/** attack (id do ataque, 0 sem ele): a mandíbula escancara, e o masseter, que prende nela, estica junto. */
+export function Chewing({ s, jaw, attack }: { s: number; jaw: JawMotion; attack: number }) {
   const beads = (move: boolean) => MUSCLE_BEADS[s].map(([p, r, f]) => oval(move ? jaw.open(p, f) : p, r)).join('')
   return (
     <g>
       <Muscle id="temporal" pts={TEMPORAL} holes={TEMPORAL_HOLES[s]} n={10} jaw={jaw} />
-      <Muscle id="masseter" pts={MASSETER} holes={MASSETER_HOLES[s]} n={11} jaw={jaw} />
-      <path d={beads(false)} fill={BLOOD} stroke={BLOOD_DARK} strokeWidth={0.4}>{jaw.sync('d', beads(false), beads(true))}</path>
+      <g key={attack} className={attack > 0 ? 'lich-stretch' : undefined}>
+        <Muscle id="masseter" pts={MASSETER} holes={MASSETER_HOLES[s]} n={11} jaw={jaw} />
+        <path d={beads(false)} fill={BLOOD} stroke={BLOOD_DARK} strokeWidth={0.4}>{jaw.sync('d', beads(false), beads(true))}</path>
+      </g>
     </g>
   )
 }
@@ -208,10 +213,10 @@ export function SkullGradients() {
 
 /**
  * Crânio à mostra (também o do dragão de ossos): o osso com as aberturas, os poros, as costuras e as rachaduras, os
- * dentes de cima, a crista, o chifre de baixo do lado de lá e o olho aceso no fundo da órbita até a derrota.
+ * dentes de cima, a crista, o chifre de baixo do lado de lá e o olho aceso no fundo da órbita até a derrota; blind é a órbita vazia, sem ele.
  */
-export function Skull({ s }: { s: number }) {
-  const lit = s < 4
+export function Skull({ s, blind }: { s: number; blind?: boolean }) {
+  const lit = s < 4 && !blind
   const def = useDef()
   return (
     <g>

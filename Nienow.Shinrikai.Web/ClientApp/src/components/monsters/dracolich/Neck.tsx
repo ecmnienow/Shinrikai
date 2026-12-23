@@ -1,9 +1,9 @@
 import { useContext } from 'react'
-import { Censored, STILL, type Pt } from '../../battle/art'
+import { Censored, STILL, useDef, type Pt } from '../../battle/art'
 import { SLUMP_TILT } from '../Dragon'
 import { NECK_VERTEBRAE } from '../parts/Skeleton'
 import { Beheading } from './Falls'
-import { Bleeding, BONE, BONE_EDGE, Bones, Bubbles, CLOT, Drips, Flesh, Flies, Hole, Maggots, Rip, Runs, Shred, Spurt, Veins } from './flesh'
+import { Bleeding, BONE, BONE_EDGE, Bones, CLOT, Drips, Flesh, Flies, Hole, Maggots, Rip, Runs, Shred, Spurt, Veins } from './flesh'
 import { Loop, MOVES, swing } from './Loop'
 import { Cysts, Leeches } from './Rot'
 import { Wounded } from './wounded'
@@ -28,6 +28,7 @@ const GULLET = 'M276 113C284 136 298 157 318 177'
 const CAROTID = 'M267 120C274 142 287 163 305 182'
 
 function Throat() {
+  const def = useDef()
   return (
     <Rip id="lich-throat" spine={THROAT} w={9} seed={1200} open={0.8}>
       <g fill="none" strokeLinecap="round">
@@ -37,28 +38,44 @@ function Throat() {
         <path d={TRACHEA} stroke="#1E0808" strokeWidth={7.6} />
         <path d={TRACHEA} stroke="#6E3A32" strokeWidth={6.4} />
         <path d={TRACHEA} stroke="#A87C68" strokeWidth={6} strokeDasharray="2.6 0.9" strokeLinecap="butt" />
-        <path d={TRACHEA} stroke="#D9B49C" strokeWidth={2} strokeDasharray="2.2 1.3" strokeLinecap="butt" opacity={0.7} transform="translate(-0.8 -0.3)" />
-        <path d={TRACHEA} stroke="#5E0E0C" strokeWidth={1.8} strokeDasharray="9 14 5 11" opacity={0.6} transform="translate(1.6 0.6)" />
+        <path d={TRACHEA} stroke="#FFE2CC" strokeWidth={1.1} opacity={0.4} transform="translate(-1.3 0.4)" />
+        <path d={TRACHEA} stroke="#2E0A09" strokeWidth={2.4} opacity={0.45} transform="translate(1.7 -0.9)" />
         <path d={CAROTID} stroke="#1E0408" strokeWidth={3} />
         <Loop {...MOVES.pulse}><path d={CAROTID} stroke="#9A1C1C" strokeWidth={2} /></Loop>
       </g>
       {/* O bocado que ele engole, empurrando a parede do esôfago até o peito. */}
       {!STILL && (
-        <ellipse rx={5.4} ry={4} fill="#A8503F" stroke="#3A0F0C" strokeWidth={0.7} opacity={0}>
+        <ellipse rx={5.4} ry={4} fill={def.url('lich-lung')} stroke="#3A0F0C" strokeWidth={0.5} opacity={0}>
           <animateMotion path={GULLET} dur="6.5s" keyPoints="0;1;1" keyTimes="0;0.34;1" calcMode="linear" rotate="auto" repeatCount="indefinite" />
           <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.04;0.29;0.34;1" dur="6.5s" repeatCount="indefinite" />
         </ellipse>
       )}
-      {/* Furo na traqueia, por onde o ar sai borbulhando. */}
+      {/* Furo na traqueia. */}
       <ellipse cx={285} cy={147} rx={2.4} ry={1.7} fill="#0A0203" stroke="#5E140F" strokeWidth={0.6} transform="rotate(56 285 147)" />
-      <Bubbles list={[[[284, 146], 2.2], [[287, 149], 1.6], [[282, 149], 1.3]]} />
     </Rip>
   )
 }
 
-/** Toco do pescoço depois que a cabeça cai: a vértebra com o canal da medula, a traqueia, as artérias jorrando e a pele em tiras. */
+const CUT_BONE = (
+  <>
+    <circle cx={271.5} cy={92.6} r={6} fill={BONE} stroke={BONE_EDGE} strokeWidth={0.9} />
+    <path d="M267.4 88.8A6 6 0 0 1 275 88" stroke="#FFF6DE" strokeWidth={0.9} opacity={0.7} />
+    <path d="M266 96L262.6 99.6M276.6 95.4L280 92M269 87L266 82.6" stroke={BONE_EDGE} strokeWidth={3} />
+    <path d="M266 96L262.6 99.6M276.6 95.4L280 92M269 87L266 82.6" stroke={BONE} strokeWidth={1.8} />
+    <circle cx={271.5} cy={92.6} r={2.4} fill="#1E0A08" />
+  </>
+)
+/** Toco do pescoço depois que a cabeça cai: a vértebra com o canal da medula, a traqueia, as artérias jorrando e a pele em tiras. Censurado, só o corte seco com o osso. */
 function Stump({ s, hang }: { s: number; hang: number }) {
-  if (useContext(Censored)) return null
+  if (useContext(Censored)) {
+    return (
+      <g fill="none" strokeLinecap="round">
+        <ellipse cx={267} cy={98} rx={19} ry={9.5} fill="#100B08" stroke="#3A3A2C" strokeWidth={2.4} transform="rotate(-50 267 98)" />
+        <path d="M255 111C254 104 258 97 264 90S275 82 280 84" stroke="#8E8F74" strokeWidth={1} opacity={0.7} />
+        {CUT_BONE}
+      </g>
+    )
+  }
   return (
     <g>
       {[[256, 111, 14], [260, 107, 20], [282, 88, 11]].map(([x, y, len], k) => (
@@ -66,11 +83,7 @@ function Stump({ s, hang }: { s: number; hang: number }) {
       ))}
       <Flesh id="lich-neck-stump" c={[267, 98]} rx={19} ry={9.5} angle={40} seed={1210} rot={-50} />
       <g fill="none" strokeLinecap="round">
-        <circle cx={271.5} cy={92.6} r={6} fill={BONE} stroke={BONE_EDGE} strokeWidth={0.9} />
-        <path d="M267.4 88.8A6 6 0 0 1 275 88" stroke="#FFF6DE" strokeWidth={0.9} opacity={0.7} />
-        <path d="M266 96L262.6 99.6M276.6 95.4L280 92M269 87L266 82.6" stroke={BONE_EDGE} strokeWidth={3} />
-        <path d="M266 96L262.6 99.6M276.6 95.4L280 92M269 87L266 82.6" stroke={BONE} strokeWidth={1.8} />
-        <circle cx={271.5} cy={92.6} r={2.4} fill="#1E0A08" />
+        {CUT_BONE}
         <circle cx={261.6} cy={104} r={3.7} fill="#0A0203" stroke="#E2CDB4" strokeWidth={1.4} />
         <circle cx={261.6} cy={104} r={4.6} stroke="#5E140F" strokeWidth={0.7} />
         <ellipse cx={266} cy={101} rx={2.6} ry={1.4} fill="#2A0808" stroke="#B0584A" strokeWidth={1.2} transform="rotate(-50 266 101)" />
@@ -85,7 +98,6 @@ function Stump({ s, hang }: { s: number; hang: number }) {
       </g>
       {s < 4 && <Spurt at={[264, 94]} deg={-128} len={30} />}
       {s < 4 && <Spurt at={[259, 103]} deg={-164} len={22} delay={0.12} />}
-      <Bubbles list={[[[261, 104], 2.4], [[263, 102], 1.6]]} />
       <Maggots at={[274, 99]} n={6} seed={1250} r={4} k={0.8} />
     </g>
   )

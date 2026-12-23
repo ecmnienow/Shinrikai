@@ -1,31 +1,35 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { add, blob, Censored, DefsScope, noise, num, pt, STILL, useScope, type Pt } from '../battle/art'
-import { CRAWL_PIVOT, CRAWL_TILT, Dragon, SLUMP_PIVOT, SLUMP_TILT, stageOf, type DragonEvent, type DragonLook } from './Dragon'
+import { CRAWL_PIVOT, CRAWL_TILT, Dragon, Drift, SLUMP_PIVOT, SLUMP_TILT, stageOf, type DragonEvent, type DragonLook } from './Dragon'
 import { Banquet, Eviscerated } from './dracolich/Banquet'
 import { HitBurst, Pustules } from './dracolich/Bursts'
 import { Carcass } from './dracolich/Carcass'
-import { Liver, RibGuests, Viscera } from './dracolich/Chest'
+import { Clutch, Liver, Viscera } from './dracolich/Chest'
 import { Reaching, Trapped } from './dracolich/Dead'
 import { Bleeding, BLOOD, BLOOD_DARK, BLOOD_LIGHT, BONE, BONE_EDGE, Bones, Drips, Flap, Flesh, FleshDefs, Flies, Hole, Maggots, Rip, ROT, Runs, SLIME, Veins } from './dracolich/flesh'
 import { Fallen, Scavengers } from './dracolich/Fallen'
 import { Falls } from './dracolich/Falls'
 import { Head, HeadGoreDefs, Jaw } from './dracolich/Head'
+import { FallenHeart, HangingHeart } from './dracolich/Heart'
 import { FarLeg, Limb, Shin, TailPiece, TailStump, WingStump } from './dracolich/Limbs'
 import { Neck } from './dracolich/Neck'
 import { Cysts, Leeches, Miasma, Pecker, SnappedRibs, SpineSores } from './dracolich/Rot'
 import { SkullGradients } from './dracolich/Skull'
 import { GUT, GUT_BLOOD, GUT_R, Gutted, Organs } from './dracolich/Spill'
-import { WingGore } from './dracolich/Wing'
+import { lichWing } from './dracolich/membrane'
+import { WingBones, WingDefs, WingSkin } from './dracolich/Wing'
 import { vars, Wounded } from './dracolich/wounded'
-import { Carrion, Crow, Flying, Nastrond, Shroud, Surface, WATERLINE } from '../scenes/Nastrond'
+import { Carrion, Crow, Flying, Foreground, Nastrond, Shroud, Surface, WATERLINE } from '../scenes/Nastrond'
 import { BoneGradients, FAR_RIBS, PELVIS, RIBS, VERTEBRAE } from './parts/Skeleton'
 
 export { Horn, LOWER_HORNS, Mandible, Skull, SkullGradients } from './dracolich/Skull'
 
-// Sem a pata de trás de lá, a partir desta faixa ele se arrasta nas patas da frente, e no fim (late 2) cai para a
+// Sem a pata de trás de lá, a partir desta faixa ele fica sentado, sem andar, apoiado nas da frente, e no fim (late 2) cai para a
 // frente sobre os braços: o que pende do corpo inclinado gira de volta (hangOf) para pender na vertical, e o que cai
 // dele parte do ponto já inclinado (lean).
 const CRAWL = 3
+// Fração da vida em que a cabeça cai e o peito deita.
+const SLUMP = 0.125
 const hangOf = (s: number, late: number) => (s >= CRAWL ? -CRAWL_TILT : 0) - (late === 2 ? SLUMP_TILT : 0)
 const turn = ([x, y]: Pt, deg: number, [px, py]: Pt): Pt => {
   const a = (deg * Math.PI) / 180
@@ -92,7 +96,7 @@ function Torso({ s, extra, late }: { s: number; extra: boolean; late: number }) 
         <Bones list={FAR_RIBS} far />
         <Viscera s={s} gutted={extra} />
         <Bones list={RIBS} />
-        <RibGuests gutted={extra} />
+        {!extra && n >= 1 && <Clutch at={[446, 204]} />}
       </Hole>
       {RIPS.filter(([from]) => from <= n).map(([from, spine, w, flap], k) => (
         <g key={from}>
@@ -135,7 +139,7 @@ const PIECES = [
     <path d={blob([0, 0], 6, 4.4, 70, 0.5)} fill="#7E2018" stroke="#1E0A08" strokeWidth={0.7} />
     <path d="M-4 -1.6Q0 -0.4 4 -1.4M-4.4 0.4Q0 1.4 4.6 0.6M-3 2.2Q0 3 3 2.2" fill="none" stroke="#2E0A0A" strokeWidth={0.6} />
     <path d="M-3.6 -2.4Q0 -3 3 -2.4" fill="none" stroke="#F2A08A" strokeWidth={0.6} opacity={0.7} />
-    <path d={blob([1.5, 1], 3, 2, 74, 0.5)} fill={ROT} opacity={0.7} />
+    <path d={blob([1.5, 1], 3, 2, 74, 0.5)} fill={ROT} opacity={0.35} />
   </g>,
   <g key="drop">
     <path d="M0 -3.4C1.6 -1.2 2.3 0.3 2.3 1.2A2.3 2.3 0 0 1 -2.3 1.2C-2.3 0.3 -1.6 -1.2 0 -3.4Z" fill={BLOOD} stroke={BLOOD_DARK} strokeWidth={0.5} />
@@ -208,16 +212,19 @@ function Over({ s, event, speed, extra, late }: { s: number; event: DragonEvent 
 }
 
 // Derrotado, ficam no chão, diante dele, pedaços de carne e de couro, no meio das poças (Carcass).
-const REMAINS: [Pt, number, number][] = [[[150, 305], 0, 20], [[205, 306], 2, -10], [[338, 306], 0, 15], [[392, 306], 2, 60], [[455, 305], 0, -30], [[600, 306], 2, -5], [[648, 306], 0, 40]]
+const REMAINS: [Pt, number, number][] = [[[150, 305], 0, 20], [[205, 306], 2, -10], [[338, 306], 0, 15], [[446, 309], 2, 60], [[455, 305], 0, -30], [[600, 306], 2, -5], [[648, 306], 0, 40]]
 
 function Remains({ s, extra }: { s: number; extra: boolean }) {
   const censored = useContext(Censored)
+  const { down } = useContext(Wounded)
   if (censored || (s < 4 && !extra)) return null
   // Num svg interno, não num g: o CSS da derrota desce todo g filho direto do desenho junto com o corpo.
   return (
-    <svg overflow="visible">
-      {extra && <Organs dead={s === 4} />}
+    <svg overflow="hidden" width={680} height={330}>
+      {extra && <Drift delay={1.6}><Organs /></Drift>}
       {s === 4 && <Carcass />}
+      {s === 4 && <FallenHeart at={[364, 304]} />}
+      {s < 4 && down && <HangingHeart />}
       {s === 4 && REMAINS.map(([c, piece, deg], k) => <g key={k} transform={`translate(${pt(c)}) rotate(${deg}) scale(1.3)`}>{PIECES[piece]}</g>)}
     </svg>
   )
@@ -230,15 +237,16 @@ function Remains({ s, extra }: { s: number; extra: boolean }) {
  * Desde o começo é um morto há muito tempo: pele cinza-esverdeada, manchada e escorrendo, carne viva em feixes, buracos
  * com os ossos e o crânio à mostra, larvas, moscas e sanguessugas, um braço preso nos dentes, mortos na asa (Wing) e
  * outros engolidos, que empurram a barriga por dentro (Dead). A cada faixa os buracos crescem e partes inteiras se
- * soltam: a asa de lá a 75%, a cauda a 50%, a asa de cá e a pata de trás de lá a 25%, quando passa a se arrastar; a 62,5%
- * a barriga se rasga e os órgãos e os mortos caem no rio (Spill); a 12,5% a cabeça cai e o peito deita sobre os braços.
+ * soltam: a asa de lá a 75%, a cauda a 50%, a asa de cá e a pata de trás de lá a 25%, quando senta e não anda mais; a 62,5%
+ * a barriga se rasga e os órgãos e os mortos caem no rio (Spill); a 12,5% a cabeça cai, o peito deita
+ * sobre os braços e o coração escorrega pela barriga e pende para fora, ainda batendo; na derrota ele cai e para (Heart).
  *
  * Por cima das faixas, cada um dos 12 degraus de dano (n, em Wounded) abre alguma coisa: rasgos no corpo e no pescoço, a
- * garganta, o olho que salta, o cérebro, serpentes no peito e na cabeça, costelas partidas; e solta um lençol de pele ou
+ * garganta, o olho que salta, o crânio, costelas partidas; e solta um lençol de pele ou
  * um dos mortos (Falls). Cada golpe do aluno estoura uma ferida (HitBurst) e arranca um pedaço, que corre para trás com o
- * chão; no ataque ele escancara a boca e vomita (Vomit). Derrotado, o gás estoura a barriga, as serpentes fogem a nado, as
- * poças se abrem e os corvos descem sobre a carcaça (Carcass). O que cai boia ali em espasmos, com o corte da raiz, e atrai
- * carniceiros (Fallen).
+ * chão; no ataque ele escancara a boca e sopra o fogo verde (Blast). Derrotado, o gás estoura a barriga, as
+ * poças se abrem e os corvos descem sobre a carcaça (Carcass). O que cai do corpo tem o corte da raiz e uns espasmos,
+ * atrai carniceiros (Fallen) e fica para trás com o chão.
  *
  * Censurado (contexto Censored), sobra o dragão de pele podre com os ossos nos buracos: sem carne viva, gosma, sangue,
  * tripas, mortos nem parasitas, nada cai dele e as moscas não rondam o morto da isca.
@@ -255,6 +263,8 @@ const STUMP = (
 
 const LOOK: DragonLook = {
   name: 'Dracolich',
+  // A luz do rio, fria, no lugar do brilho rosado das escamas.
+  light: '#BFCDB0',
   // Carne podre e tendões frouxos: passos curtos e rasteiros, os dedos pendem mais e caem no chão quase sem freio.
   step: { lift: 8, push: 0.2, reach: 1.2, toe: { flex: 1.5, settle: 0.4 } },
   skin: ['#565C48', '#525744', '#4D5042', '#46473E', '#3C3C37'],
@@ -269,9 +279,12 @@ const LOOK: DragonLook = {
   rotWings: true,
   detach: { farWing: 1, tail: 2, wing: 3, farHind: 3 },
   crawl: CRAWL,
-  slump: 0.125,
+  stopAtCrawl: true,
+  // Sentado, só o pescoço arfa: sem isso ele viraria estátua.
+  sag: (s, late) => (s === CRAWL && late === 0 ? [0, -2.8, -1.4, 0.8, 0] : undefined),
+  slump: SLUMP,
   extraStage: 0.625,
-  defs: <><SkullGradients /><FleshDefs /><HeadGoreDefs /></>,
+  defs: <><SkullGradients /><FleshDefs /><HeadGoreDefs /><WingDefs /></>,
   scene: (s, speed) => <Nastrond s={s} speed={speed} />,
   stump: STUMP,
   fallen: (part, piece) => <Fallen part={part}>{piece}</Fallen>,
@@ -281,12 +294,16 @@ const LOOK: DragonLook = {
   shin: (kind, k) => <Shin kind={kind} k={k} />,
   farLeg: (kind, k) => <FarLeg kind={kind} k={k} />,
   tail: (k) => <TailPiece k={k} />,
-  wing: (id, far) => <WingGore id={id} far={far} />,
+  wingArt: lichWing,
+  wing: (id, far) => <WingSkin id={id} far={far} />,
+  wingOver: (id, far) => <WingBones id={id} far={far} />,
   head: (s, jaw) => <Head s={s} jaw={jaw} />,
   jaw: (s) => <Jaw s={s} />,
+  ownJaw: true,
   over: (s, event, speed, extra, late) => <><Over s={s} event={event} speed={speed} extra={extra} late={late} /><Falls /></>,
   // O que cai boia por cima do veneno.
-  ground: (s, extra, late) => <><Surface /><Scavengers s={s} late={s === 4 ? 0 : late} /><Remains s={s} extra={extra} />{s === 4 && <Carrion />}</>,
+  litter: (part) => part === 'farWing' && <Scavengers />,
+  ground: (s, extra) => <><Surface /><Remains s={s} extra={extra} />{s === 4 && <Carrion />}<Foreground /></>,
 }
 
 /**
@@ -435,6 +452,9 @@ function Lure({ hp, max }: { hp: number; max: number }) {
 
 export function Dracolich({ censored = false, ...props }: { hp: number; max: number; event: DragonEvent | null; censored?: boolean }) {
   const { hp, max } = props
+  const n = hp > 0 ? Math.min(11, Math.floor((1 - hp / max) * 12 + 1e-6)) : 12
+  const [step, setStep] = useState({ n, worse: false })
+  if (step.n !== n) setStep({ n, worse: n > step.n })
   const lure = max > 0 && hp / max > LURE
   const [was, setWas] = useState(lure)
   const [entry, setEntry] = useState<Entry>('still')
@@ -455,7 +475,7 @@ export function Dracolich({ censored = false, ...props }: { hp: number; max: num
   }, [entry])
   return (
     <Censored.Provider value={censored}>
-    <Wounded.Provider value={{ n: hp > 0 ? Math.min(11, Math.floor((1 - hp / max) * 12 + 1e-6)) : 12, s: stageOf(hp, max), event: props.event }}>
+    <Wounded.Provider value={{ n, s: stageOf(hp, max), worse: step.worse, down: hp / max <= SLUMP, event: props.event }}>
       {submerged ? (
         <div ref={box} className={`nastrond-lair ${entry}`}>
           <svg className="dragon" viewBox="0 0 680 330" aria-hidden="true"><Nastrond s={0} speed={0} /></svg>

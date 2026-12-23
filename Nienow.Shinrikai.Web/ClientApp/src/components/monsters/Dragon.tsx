@@ -379,7 +379,7 @@ const plume = (len: number, width: number, seed: number) => {
   return `M${pt(pts[0])}${through(pts, true)}Z`
 }
 // Camadas, de fora para dentro: chama alaranjada, amarela e o miolo quase branco; cada uma treme entre quatro formas.
-const FLAME = [[130, 22], [104, 14], [70, 7]].map(([len, width], k) => [0, 1, 2, 3].map((f) => plume(len, width, f * 10 + k)))
+export const FLAME = [[130, 22], [104, 14], [70, 7]].map(([len, width], k) => [0, 1, 2, 3].map((f) => plume(len, width, f * 10 + k)))
 
 // Asa: braço (ombro, cotovelo, pulso) e quatro dedos abrindo a membrana até as pontas; a raiz fica presa ao corpo.
 export const SHOULDER: Pt = [398, 166]
@@ -1168,8 +1168,9 @@ function Horn({ part, shade }: { part: { outline: string; rings: string }; shade
  */
 export type Clock = { now: number; run: (channel: string, dur: number, keepTime?: boolean) => string; phase: (channel: string, at?: number) => number; since: (mark: string, on: boolean) => number }
 export const ClockContext = createContext<Clock>({ now: 0, run: () => '0s', phase: () => 0, since: () => 0 })
-// Passada agora: a duração do ciclo, a da faixa (GAIT_CYCLE) ou a da aparência (look.gait), e o passo (Step).
-export const GaitContext = createContext({ cycle: CYCLE[0], step: STEP })
+// Passada agora: a duração do ciclo, a da faixa (GAIT_CYCLE) ou a da aparência (look.gait), o passo (Step) e a velocidade do
+// chão, em px/s.
+export const GaitContext = createContext({ cycle: CYCLE[0], step: STEP, pace: 0 })
 function useClock(svg: RefObject<SVGSVGElement | null>): Clock {
   const cycles = useRef(new Map<string, { start: number; dur: number }>()).current
   const marks = useRef(new Map<string, number>()).current
@@ -1919,6 +1920,8 @@ export type DragonLook = {
   stump?: ReactNode
   /** Embrulha cada parte caída no chão, nas coordenadas dela presa, com o que a aparência põe nela (corte, espasmo); com ele, a cauda e a pata levam para lá também as peças de tail, limb e shin. */
   fallen?: (part: DragonPart, piece: ReactNode) => ReactNode
+  /** O que fica em volta de cada parte caída (nas coordenadas do quadro) e vai para trás junto com ela. */
+  litter?: (part: DragonPart) => ReactNode
   torso?: (s: number, extra: boolean, late: number) => ReactNode
   neck?: (s: number, late: number) => ReactNode
   /** Pescoço que se dobra: desenha o pescoço e leva a cabeça na ponta dele, no lugar de neck. */
@@ -1957,6 +1960,8 @@ export type DragonLook = {
   /** Sem os chifres da cabeça (a aparência desenha os seus em head). */
   hornless?: boolean
   jaw?: (s: number) => ReactNode
+  /** A mandíbula de jaw é a inteira: a de escamas não é desenhada por baixo dela. */
+  ownJaw?: boolean
   ground?: (s: number, extra: boolean, late: number) => ReactNode
   over?: (s: number, event: DragonEvent | null, speed: number, extra: boolean, late: number) => ReactNode
   bare?: boolean
@@ -2039,6 +2044,57 @@ function Drop({ origin, to, falling, rising = false, turnFrom = [0, origin], chi
   )
 }
 
+const LEAVE = 680
+/**
+ * O que caiu fica para trás: a partir do pouso (delay, em s) corre com o chão, na velocidade dos pés, até sair do quadro,
+ * e então some. Quando a velocidade muda, segue de onde está; com o dragão parado, fica onde está. O svg interno tem
+ * relógio próprio no Chrome: por isso a animação começa por beginElement, e não por um begin no relógio do dragão.
+ */
+export function Drift({ delay = 0, children }: { delay?: number; children: ReactNode }) {
+  const { pace } = useContext(GaitContext)
+  const g = useRef<SVGGElement>(null)
+  const run = useRef<SVGAnimateTransformElement>(null)
+  const landing = useRef(performance.now() + delay * 1000)
+  const [gone, setGone] = useState(false)
+  const shift = () => {
+    const now = g.current?.transform.animVal
+    return now && now.numberOfItems > 0 ? now.getItem(0).matrix.e : 0
+  }
+  useLayoutEffect(() => {
+    const a = run.current
+    if (a === null || STILL) return
+    const x = shift()
+    g.current?.setAttribute('transform', `translate(${x} 0)`)
+    if (pace === 0) {
+      a.endElement()
+      return
+    }
+    a.setAttribute('values', `${x} 0;${LEAVE} 0`)
+    a.setAttribute('dur', `${(LEAVE - x) / pace}s`)
+    // Um temporizador, e não beginElementAt: se o dragão parar antes do pouso, o endElement não desfaz um começo marcado.
+    const start = setTimeout(() => a.beginElement(), landing.current - performance.now())
+    const left = () => shift() > LEAVE - 1 && setGone(true)
+    a.addEventListener('endEvent', left)
+    return () => {
+      clearTimeout(start)
+      a.removeEventListener('endEvent', left)
+    }
+  }, [pace])
+  if (gone) return null
+  return (
+    <g ref={g}>
+      <animateTransform ref={run} attributeName="transform" type="translate" begin="indefinite" fill="freeze" />
+      {children}
+    </g>
+  )
+}
+
+/** Parte que se soltou do corpo: despenca (Drop) e fica para trás (Drift); a que já tinha caído quando o dragão apareceu ficou pelo caminho. */
+function Shed({ fresh, children }: { fresh: boolean; children: ReactNode }) {
+  const [seen] = useState(fresh)
+  return seen ? <Drift delay={0.8}>{children}</Drift> : null
+}
+
 // Onde cada parte solta fica deitada no chão: deslocamento, giro e achatamento em volta da raiz (ver Drop). As asas
 // deitam dobradas, achatadas e espelhadas diante do peito; a pata, de lado sobre a cauda caída, com o corte para trás.
 const FALLEN: Record<DragonPart, number[]> = {
@@ -2048,6 +2104,9 @@ const FALLEN: Record<DragonPart, number[]> = {
   farHind: [22, 89, -90, 0.82, 0.82],
   hind: [-46, 90, -90, 0.82, 0.82],
 }
+
+// Em volta de que ponto cada parte gira ao cair: onde estava presa.
+const PIVOT = { farWing: FAR_WING_PIVOT, tail: [516, 192] as Pt, farHind: [528, 196] as Pt, wing: SHOULDER }
 
 /** Faixa de dano: 0 (intacto) a 4 (derrotado). */
 export const stageOf = (hp: number, max: number) => {
@@ -2119,7 +2178,7 @@ export function DragonHead({ s, look = DRAGON, fire = 0, fireBegin, jaw, asleep 
       {/* Mandíbula: gira na quina da boca para abrir na baforada. */}
       <g>
         {fire > 0 && <animateTransform key={rhythm} attributeName="transform" type="rotate" {...puffing(fire, fireBegin, [1, 1.25, 2.3, 2.6], [0, 0, JAW_OPEN, JAW_OPEN, 0, 0].map(gape), look.agenda, look.agenda?.jaw.map(([t, a]) => [t, gape(a)]))} repeatCount="indefinite" />}
-        {!bare && (
+        {!bare && !look.ownJaw && (
           <>
             <Hide d={JAW_PATH} clip="dragon-jaw-clip" fill={skin} field={coat.head} form={def.url('dragon-head-form')} />
             {!plumed && <Plates part={CHIN_PLATES} fill={belly} />}
@@ -2200,6 +2259,11 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
     if (s < 4) lastLate.current = late
   })
   const prior = s === 4 ? lastLate.current : late
+  // Já em cena: o que se solta daqui em diante cai à vista; o que já faltava quando ele apareceu, não.
+  const live = useRef(false)
+  useEffect(() => {
+    live.current = true
+  }, [])
   const svg = useRef<SVGSVGElement>(null)
   const body = useRef<SVGGElement>(null)
   const clock = useClock(svg)
@@ -2279,7 +2343,13 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const bones = (part: BonePart) => bone && ((k: number, poses?: Pt[][]) => bone(part, k, s, poses))
   const shins = (kind: 'front' | 'hind') => look.shin && ((k: number) => look.shin?.(kind, k, s))
   const farLeg = (kind: 'front' | 'hind') => look.farLeg && { rot: look.farLeg(kind, 0), shin: (k: number) => look.farLeg?.(kind, k) }
-  const lying = (part: DragonPart, piece: ReactNode) => look.fallen?.(part, piece) ?? piece
+  // Desenho de cada parte solta. Com fallen, a cauda e a pata levam também as peças da aparência.
+  const pieces = {
+    farWing: <g transform={`translate(${pt(FAR_WING_OFFSET)})`}><Wing s={s} look={look} far limp /></g>,
+    tail: <Tail s={4} fill={skin} belly={belly} blade={far} back plume={plume} vertebra={look.fallen ? look.tail : undefined} />,
+    farHind: <><Leg limb={SEVERED_HIND} kind="hind" phase={0} s={4} fill={skin} fields={hindCoat} rot={look.fallen ? look.limb?.('hind', s) : undefined} shin={look.fallen ? shins('hind') : undefined} loose dx={32} dy={-4} />{look.stump}</>,
+    wing: <Wing s={s} look={look} limp />,
+  }
   // Inclinações e o encaixe do pescoço em CSS (.dragon-glide), para passarem de uma faixa a outra sem salto.
   const tilt = { rotate: `${crawling ? CRAWL_TILT : 0}deg`, transformOrigin: `${CRAWL_PIVOT[0]}px ${CRAWL_PIVOT[1]}px` } as CSSProperties
   const tailPose = look.rest ? (look.laid ? LAID : 4) : crawling ? 5 + Number(late === 2) : band
@@ -2296,14 +2366,16 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   const nearStump = <g transform="translate(-32 4)">{look.stump}</g>
   // A asa de cá, com a raiz deitada no dorso: sobre o corpo e, só de ossos, também sobre o pescoço e as patas, que sem
   // pele ficariam por cima da raiz dela.
-  const nearWing = kept('wing') && (
+  const nearWing = (
     <g className="dragon-glide" style={tilt}>
       {bob}
-      <g className="dragon-wing" style={{ transform: `rotate(${WING_DROOP[ws]}deg)`, transformOrigin: `${SHOULDER[0]}px ${SHOULDER[1]}px` }}>
-        <WingCounterRoll s={band} active={wingBalanceActive}>
-          <Wing s={s} look={look} />
-        </WingCounterRoll>
-      </g>
+      {kept('wing') && (
+        <g className="dragon-wing" style={{ transform: `rotate(${WING_DROOP[ws]}deg)`, transformOrigin: `${SHOULDER[0]}px ${SHOULDER[1]}px` }}>
+          <WingCounterRoll s={band} active={wingBalanceActive}>
+            <Wing s={s} look={look} />
+          </WingCounterRoll>
+        </g>
+      )}
     </g>
   )
 
@@ -2317,7 +2389,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
   )
   return (
     <ClockContext.Provider value={clock}>
-    <GaitContext.Provider value={{ cycle, step }}>
+    <GaitContext.Provider value={{ cycle, step, pace }}>
     <DefsScope.Provider value={scope}>
     <svg ref={svg} className={`dragon ${s === 4 || look.rest ? 'dead' : ''}`} style={motion} viewBox="0 0 680 330" overflow="visible" role="img" aria-label={`${look.name} com ${hp} de ${max} pontos de vida`}>
       <defs>
@@ -2422,16 +2494,16 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         {dash > 0 && <animate key={dash} attributeName="stroke-dashoffset" from="0" to="-24" dur={`${dash}s`} begin={dashBegin} repeatCount="indefinite" />}
       </path>
 
-      {/* Partes soltas, caídas no chão atrás do corpo; fora do grupo do evento, para caírem uma vez (quando a faixa muda)
-          e não a cada golpe, e num svg interno, que o CSS da derrota não desce junto com o corpo. */}
-      {!bare && (['farWing', 'wing', 'tail', 'farHind'] as const).some(fell) && (
-        <svg overflow="visible">
-          <g key={`drop-${s}`} transform="translate(-24 0)">
-            {fell('farWing') && <Drop origin={FAR_WING_PIVOT} to={FALLEN.farWing} falling={drops('farWing')}>{lying('farWing', <g transform={`translate(${pt(FAR_WING_OFFSET)})`}><Wing s={s} look={look} far limp /></g>)}</Drop>}
-            {fell('tail') && <Drop origin={[516, 192]} to={FALLEN.tail} falling={drops('tail')}>{lying('tail', <Tail s={4} fill={skin} belly={belly} blade={far} back plume={plume} vertebra={look.fallen ? look.tail : undefined} />)}</Drop>}
-            {fell('farHind') && <Drop origin={[528, 196]} to={FALLEN.farHind} falling={drops('farHind')}>{lying('farHind', <><Leg limb={SEVERED_HIND} kind="hind" phase={0} s={4} fill={skin} fields={hindCoat} rot={look.fallen ? look.limb?.('hind', s) : undefined} shin={look.fallen ? shins('hind') : undefined} loose dx={32} dy={-4} />{look.stump}</>)}</Drop>}
-            {fell('wing') && <Drop origin={SHOULDER} to={FALLEN.wing} falling={drops('wing')}>{lying('wing', <Wing s={s} look={look} limp />)}</Drop>}
-          </g>
+      {/* Partes soltas, atrás do corpo: cada uma cai uma vez, quando a faixa a solta, e fica para trás com o chão. Num svg
+          interno, que as recorta na borda do quadro e que o CSS da derrota não desce junto com o corpo. */}
+      {!bare && (
+        <svg overflow="hidden" width={LEAVE} height={330}>
+          {(['farWing', 'tail', 'farHind', 'wing'] as const).filter(fell).map((part) => (
+            <Shed key={part} fresh={STILL || live.current || drops(part)}>
+              <g transform="translate(-24 0)"><Drop origin={PIVOT[part]} to={FALLEN[part]} falling={!STILL}>{look.fallen?.(part, pieces[part]) ?? pieces[part]}</Drop></g>
+              {look.litter?.(part)}
+            </Shed>
+          ))}
         </svg>
       )}
 
@@ -2455,7 +2527,7 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
         {/* Andar em sequência lateral: trás de cá, frente de cá, trás de lá, frente de lá, a um quarto de ciclo. */}
         <HipBalance s={band} active={hipBalanceActive} feet>
         <Leg limb={FRONT_LIMB} kind="front" phase={GAIT_PHASES.farFront} s={band} fill={far} dx={24} dy={-3} {...farLeg('front')} bones={bones('farFront')} turn={look.legTurn?.('farFront')} pose={look.legPose?.('farFront') ?? frontPose} />
-        {kept('farHind') && <g className="dragon-glide" style={tilt}><Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.farHind} s={band} fill={far} dx={s === 4 ? 14 : 32} dy={-4} {...farLeg('hind')} bones={bones('farHind')} turn={look.legTurn?.('farHind')} pose={look.legPose?.('farHind') ?? (look.rest ? RESTING.hind : crawling ? TUCKED : undefined)} /></g>}
+        <g className="dragon-glide" style={tilt}>{kept('farHind') && <Leg limb={HIND_LIMB} kind="hind" phase={GAIT_PHASES.farHind} s={band} fill={far} dx={s === 4 ? 14 : 32} dy={-4} {...farLeg('hind')} bones={bones('farHind')} turn={look.legTurn?.('farHind')} pose={look.legPose?.('farHind') ?? (look.rest ? RESTING.hind : crawling ? TUCKED : undefined)} />}</g>
         </HipBalance>
 
         <g className="dragon-glide" style={tilt}>
