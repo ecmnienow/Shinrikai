@@ -1,0 +1,16 @@
+/* Pandemônio, o lugar do dragão demoníaco (Pandemonium.tsx): só o que roda uma vez; os laços são SMIL. */
+.pand-flare { opacity: 0; visibility: hidden; }
+.pand-hit .pand-flare { animation: pand-flare 0.7s ease-out; }
+.pand-attack .pand-flare { animation: pand-flare 2.4s ease-in-out; }
+@keyframes pand-flare { 0%, 100% { opacity: 0; visibility: visible; } 30% { opacity: 1; } }
+/* Um pouco maior enquanto treme: senão a borda da cena apareceria. */
+.pand-hit { transform-box: view-box; transform-origin: center; animation: pand-quake 0.6s linear; }
+@keyframes pand-quake {
+  0%, 100% { translate: 0 0; scale: 1; }
+  12% { translate: -5px 3px; scale: 1.016; }
+  28% { translate: 4px -3px; scale: 1.016; }
+  46% { translate: -3px 2px; scale: 1.012; }
+  66% { translate: 2px -1px; scale: 1.008; }
+  84% { translate: -1px 1px; scale: 1.004; }
+}
+@media (prefers-reduced-motion: reduce) { .pand-hit, .pandemonium .pand-flare { animation: none; } }

@@ -1,14 +1,18 @@
+import { BOMBS } from '../../scenes/pandemonium/fountain'
+import { RAGE } from '../../scenes/pandemonium/layout'
 import { crackle, duck, sample, take, thump } from '../../sound'
 import { fall, mass, smack, swing, vary } from '../foley'
 import type { Beat, Play, Score } from '../score'
 
-// De pé na lava, sem lenda e sem lugar: só o corpo, a fumaça e o fogo. O rig dele é função do relógio do svg
-// (monsters/demon/motion.ts), e os tempos daqui são os de lá: a rotina de 32 s (batidas de asa, pisada, rugido, garra) e
-// as trilhas de ataque e queda. A cada faixa a lava esfria e o rugido vira tosse.
+// De pé no Pandemônio. O rig dele é função do relógio do svg (monsters/demon/motion.ts), e os tempos daqui são os de lá: a
+// rotina de 32 s (batidas de asa, pisada, rugido, garra) e as trilhas de ataque e queda. A cada faixa a lava do corpo esfria
+// (LAVA) e o rugido vira tosse, e o calor passa para o lugar (RAGE, de scenes/pandemonium): o lago ferve, o monte jorra e as bombas voam.
 const ROUTINE = 32
 const BEAT = 2.4
 const VIGOR = [1, 0.85, 0.62, 0.4, 0]
 const LAVA = [1, 0.75, 0.5, 0.28, 0.08]
+/** Instante, dentro do laço de dur segundos que começou em begin, em que passa a fração u dele. */
+const within = (dur: number, begin: number, u = 0) => (((begin + dur * u) % dur) + dur) % dur
 
 /** A rotina cede a vez ao golpe, ao ataque e à queda até este instante (s de performance.now). */
 let busy = 0
@@ -86,12 +90,15 @@ const BEATS = Array.from({ length: (ROUTINE * 3) / BEAT }, (_, k) => k * BEAT + 
 const inPhrase = (t: number) => t % ROUTINE > 7 && t % ROUTINE < 12.4
 
 const score: Score = {
-  files: ['blade-scrape', 'breath-dying', 'cloth-flap', 'drone-low', 'fire-big', 'fire-ignite', 'fire-roar', 'fire-whoosh', 'growl-drake', 'ice-lake', 'mud-bubbles', 'roar-airy', 'roar-drake', 'roar-hiss', 'scales', 'steam', 'stone-break', 'swoosh', 'thud', 'wind-gust', 'wind-high'],
+  files: ['blade-scrape', 'boom-far', 'boom-rubble', 'breath-dying', 'cloth-flap', 'drone-low', 'fire-big', 'fire-ignite', 'fire-roar', 'fire-whoosh', 'gate-creak', 'growl-drake', 'ice-lake', 'mud-bubbles', 'roar-airy', 'roar-drake', 'roar-hiss', 'scales', 'steam', 'stone-break', 'stone-grind', 'stream', 'swoosh', 'thud', 'thunder-roll', 'wind-gust', 'wind-high'],
   beds: ({ s }) => [
-    { file: 'mud-bubbles', gain: 0.05 * LAVA[s], rate: 0.5, muffle: 1800 },
-    { file: 'fire-big', gain: 0.05 * LAVA[s] + 0.004, rate: 0.6, muffle: 1600 },
+    { file: 'mud-bubbles', gain: 0.02 + 0.035 * RAGE[s], rate: 0.5, muffle: 1800 },
+    // A lava que escorre da boca do inferno: água não, uma massa lenta e surda.
+    { file: 'stream', gain: s === 4 ? 0 : 0.02 + 0.02 * RAGE[s], rate: 0.35, muffle: 700, pan: 0.7 },
+    // O jorro do monte; antes dele, só o fogo dos braseiros.
+    { file: 'fire-big', gain: s === 4 ? 0.004 : s < 2 ? 0.02 : 0.03 + 0.025 * RAGE[s], rate: 0.5, muffle: 1500, pan: s < 2 ? 0 : -0.65 },
     { file: 'wind-high', gain: 0.016 + s * 0.003, rate: 0.55, muffle: 900 },
-    { file: 'drone-low', gain: 0.02 * LAVA[s], rate: 0.6, muffle: 400 },
+    { file: 'drone-low', gain: 0.008 + 0.018 * RAGE[s], rate: 0.6, muffle: 400 },
   ],
   clock: [
     ...BEATS.map((t): Beat => [ROUTINE * 3, t, calm((at, _, { s }) => flap(at, (inPhrase(t) ? 0.8 : 0.1) * VIGOR[s]))]),
@@ -118,6 +125,12 @@ const score: Score = {
     // gatilho de arma).
     [ROUTINE, 21, calm((at) => sample('scales', { at, offset: 5.3, rate: vary(0.45), dur: 1.6, gain: 0.12, pan: 0.35, wet: 0.3, attack: 0.2, fade: 0.6, muffle: 1500 }))],
     ...[21.1, 21.3, 21.5, 21.7, 22.25].map((t): Beat => [ROUTINE, t, calm((at) => thump(at, 0.3, 0.12, 0.35, 0.3))]),
+    // As bombas que o monte lança, no tempo de voo de cada uma.
+    ...BOMBS.map(({ time, begin }): Beat => [time, within(time, begin), (at, _, { s }) => {
+      if (s !== 3) return
+      take('fire-whoosh', 3, 1, { at, rate: vary(0.45), gain: 0.07, pan: -0.7, wet: 0.4, muffle: 2200 })
+      thump(at, 0.8, 0.08, -0.7, 0.4)
+    }]),
     // Vira-se para um lado e para o outro: o couro range e o peso troca de pé.
     [ROUTINE, 24, calm((at) => take('growl-drake', 3, 2.7, { at, rate: 0.8, dur: 2.2, gain: 0.09, pan: -0.15, wet: 0.35, attack: 0.4, fade: 1, muffle: 1300 }))],
     ...[25.2, 28.6].map((t, k): Beat => [ROUTINE, t, calm((at) => {
@@ -125,9 +138,21 @@ const score: Score = {
       take('cloth-flap', 5, 0.8, { at: at - 0.3, rate: 0.35, gain: 0.07, pan: 0.2 - k * 0.4, wet: 0.35, muffle: 1500 })
     })]),
   ],
+  smil: [
+    // As bolhas do lago: incham até a metade do laço e estouram.
+    ['[data-sound=pand-bubble]', 0.5, (at, pan, { s }) => s < 4 && sample('mud-bubbles', { at, offset: Math.random() * 8, rate: vary(0.7), dur: 0.5, gain: 0.03 + 0.05 * RAGE[s], pan, wet: 0.25, fade: 0.35, muffle: 2600 })],
+    // O raio na pluma, e o trovão que chega depois.
+    ['[data-sound=pand-bolt]', 18 / 23, (at, pan, { s }) => s === 3 && sample('thunder-roll', { at: at + 0.35, rate: vary(0.75), dur: 4, gain: 0.12, pan, wet: 0.5, fade: 2.5, muffle: 2200 })],
+  ],
   css: [
     // As brasas estalam quando se soltam da lava.
     ['dd-rise', 0.03, (at, pan, { s }) => s < 4 && crackle({ at, dur: 0.4, rate: 35, gain: 0.03 * LAVA[s], pan, wet: 0.2, from: 1800 }), 0.4],
+  ],
+  loose: [
+    // O bando ronda sob a abóbada: asas longe, mais delas quanto mais agitado.
+    [5, (at, _, { s }) => Math.random() < RAGE[s] && take('cloth-flap', 5, 0.8, { at, rate: vary(0.75), gain: 0.03 + 0.03 * RAGE[s], pan: Math.random() * 1.6 - 0.8, wet: 0.6, muffle: 1700 })],
+    // O monte e o penhasco se acomodam.
+    [16, (at, _, { s }) => s > 0 && s < 4 && sample('boom-rubble', { at, offset: 3.2, rate: 0.6, dur: 2.6, gain: 0.05 + 0.05 * RAGE[s], pan: -0.6, wet: 0.5, attack: 0.2, fade: 1.6, muffle: 1500 })],
   ],
   react(scene, was, event) {
     const { s } = scene
@@ -149,11 +174,16 @@ const score: Score = {
     }
     if (s <= was.s) return
     if (s < 4) {
+      // O monte abre em erupção, e as portas do Pandemônio com ele.
+      if (s >= 2) sample('boom-far', { at: 0.5, rate: 0.7, dur: 4, gain: 0.2 + 0.06 * s, pan: -0.6, wet: 0.45, attack: 0.05, fade: 2.6, muffle: 2400 })
+      if (s === 2) sample('gate-creak', { at: 0.6, rate: 0.5, dur: 3, gain: 0.07, pan: 0.7, wet: 0.6, attack: 0.3, fade: 1.2, muffle: 1800 })
       // A lava esfria e racha.
       sample('steam', { at: 0.5, offset: 0.3, rate: 0.5, dur: 3, gain: 0.12, wet: 0.35, attack: 0.3, fade: 2.2, muffle: 3500 })
       ;[0.7, 1.2, 1.9].forEach((at) => take('ice-lake', 6, 1.5, { at, rate: vary(0.5), dur: 1, gain: 0.08, pan: Math.random() - 0.5, wet: 0.4, muffle: 2500 }))
       return
     }
+    // A crosta fecha o lago e a cascata endurece: pedra contra pedra, até calar.
+    ;[1.2, 2.6].forEach((at, k) => take('stone-grind', 2, 5.2, { at, rate: 0.4, dur: 3.6, gain: 0.08, pan: 0.6 - k, wet: 0.5, attack: 0.6, fade: 2, muffle: 1300 }))
     // Queda: o urro que se quebra, os joelhos em 0,95 s, o corpo em 1,65 s, uma asa em 1,55 s e a outra em 1,8 s; depois a
     // cauda se estende e a última fumaça sai.
     roar(0.03, 0, 0.6, 1.3)

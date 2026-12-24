@@ -15,7 +15,7 @@ const CosmicDragon = lazyArt(() => Promise.all([import('../monsters/CosmicDragon
 const CyberDragon = lazyArt(() => Promise.all([import('../monsters/CyberDragon').then((m) => m.CyberDragon), import('../monsters/CyberDragon.css'), import('../monsters/BoneDragon.css')]))
 const CyberDragonII = lazyArt(() => Promise.all([import('../monsters/CyberDragonII').then((m) => m.CyberDragonII), import('../monsters/CyberDragonII.css'), import('../scenes/Hangar.css')]))
 const CyberDragonIII = lazyArt(() => Promise.all([import('../monsters/CyberDragonIII').then((m) => m.CyberDragonIII), import('../monsters/CyberDragonIII.css'), import('../monsters/CyberDragon.css'), import('../monsters/BoneDragon.css')]))
-const DemonicDragon = lazyArt(() => Promise.all([import('../monsters/DemonicDragon').then((m) => m.DemonicDragon), import('../monsters/DemonicDragon.css')]))
+const DemonicDragon = lazyArt(() => Promise.all([import('../monsters/DemonicDragon').then((m) => m.DemonicDragon), import('../monsters/DemonicDragon.css'), import('../scenes/Pandemonium.css')]))
 const Dracolich = lazyArt(() => Promise.all([import('../monsters/Dracolich').then((m) => m.Dracolich), import('../monsters/Dracolich.css'), import('../scenes/Nastrond.css')]))
 const Gashadokuro = lazyArt(() => Promise.all([import('../monsters/Gashadokuro').then((m) => m.Gashadokuro), import('../monsters/Gashadokuro.css'), import('../scenes/SomaPalace.css')]))
 const Hitotsume = lazyArt(() => Promise.all([import('../monsters/Hitotsume').then((m) => m.Hitotsume), import('../monsters/Hitotsume.css'), import('../scenes/Colony.css')]))
