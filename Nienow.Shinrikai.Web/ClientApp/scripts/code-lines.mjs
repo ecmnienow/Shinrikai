@@ -16,7 +16,7 @@ const nameOf = (file) => basename(file).replace(/\.tsx?$/, '')
 const importsOf = (file, source) =>
   [...source.matchAll(/^import (?!type )([^'"]*?) from '(\.[^']+)'/gm)].map(([, names, path]) => {
     const target = resolve(dirname(file), path).replaceAll('\\', '/')
-    return { names: names.match(/\w+/g), target: [`${target}.tsx`, `${target}.ts`].find(existsSync) }
+    return { names: names.match(/\w+/g), target: [`${target}.tsx`, `${target}.ts`, `${target}/index.ts`].find(existsSync) }
   })
 
 /** Do arquivo de outra criatura só vêm peças emprestadas, a não ser que esta seja uma variante dela (cyberDragonOf). */

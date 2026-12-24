@@ -1,0 +1,4 @@
+/* Dragão da terra (EarthDragon.tsx): o svg transparente dá o tamanho e o canvas se ajusta a ele. */
+.terra-lair { position: relative; }
+.battle .terra-lair svg { display: block; width: 100%; height: auto; max-height: 300px; }
+.terra-lair canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }

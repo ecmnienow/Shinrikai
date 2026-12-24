@@ -17,6 +17,7 @@ const CyberDragonII = lazyArt(() => Promise.all([import('../monsters/CyberDragon
 const CyberDragonIII = lazyArt(() => Promise.all([import('../monsters/CyberDragonIII').then((m) => m.CyberDragonIII), import('../monsters/CyberDragonIII.css'), import('../monsters/CyberDragon.css'), import('../monsters/BoneDragon.css')]))
 const DemonicDragon = lazyArt(() => Promise.all([import('../monsters/DemonicDragon').then((m) => m.DemonicDragon), import('../monsters/DemonicDragon.css'), import('../scenes/Pandemonium.css')]))
 const Dracolich = lazyArt(() => Promise.all([import('../monsters/Dracolich').then((m) => m.Dracolich), import('../monsters/Dracolich.css'), import('../scenes/Nastrond.css')]))
+const EarthDragon = lazyArt(() => Promise.all([import('../monsters/EarthDragon').then((m) => m.EarthDragon), import('../monsters/EarthDragon.css'), import('../monsters/earth/load').then((m) => m.loadCast())]))
 const Gashadokuro = lazyArt(() => Promise.all([import('../monsters/Gashadokuro').then((m) => m.Gashadokuro), import('../monsters/Gashadokuro.css'), import('../scenes/SomaPalace.css')]))
 const Hitotsume = lazyArt(() => Promise.all([import('../monsters/Hitotsume').then((m) => m.Hitotsume), import('../monsters/Hitotsume.css'), import('../scenes/Colony.css')]))
 const HoneOnna = lazyArt(() => Promise.all([import('../monsters/HoneOnna').then((m) => m.HoneOnna), import('../monsters/HoneOnna.css'), import('../scenes/Nezu.css')]))
@@ -61,7 +62,7 @@ export interface ArtProps {
 
 // Criaturas da batalha, com o mesmo contrato de desenho (vida, máximo e último evento). stages: quantos pontos de
 // vida a prévia da página de criaturas dá a ela, um por estágio de dano (as 5 faixas, a isca e as faixas finais cabem
-// em 12; o Hitotsume tem 16, os dragões cibernéticos 20 degraus, o Zirnitra, o ancestral, o biomecânico, o a vapor, o cósmico e o da Cor 24 e o Abadom 28).
+// em 12; o Hitotsume e o dragão da terra têm 16, os dragões cibernéticos 20 degraus, o Zirnitra, o ancestral, o biomecânico, o a vapor, o cósmico e o da Cor 24 e o Abadom 28).
 export const CREATURES = {
   dragon: { name: 'Dragão (Beowulf)', Art: RedDragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.', stages: 12, rating: 'free' },
   dracolich: { name: 'Dracolich (Níðhöggr)', Art: Dracolich, of: 'do dracolich', won: 'Você derrotou o dracolich!', lost: 'O dracolich venceu esta rodada.', stages: 12, rating: 'scenes' },
@@ -81,6 +82,7 @@ export const CREATURES = {
   gashadokuro: { name: 'Gashadokuro', Art: Gashadokuro, of: 'do gashadokuro', won: 'Você derrotou o gashadokuro!', lost: 'O gashadokuro venceu esta rodada.', stages: 12, rating: 'free' },
   ryu: { name: 'Ryū', Art: Ryu, of: 'do Ryū', won: 'Você derrotou o Ryū!', lost: 'O Ryū venceu esta rodada.', stages: 12, rating: 'free' },
   thunderDragon: { name: 'Dragão do trovão (Ikazuchi)', Art: ThunderDragon, of: 'do dragão do trovão', won: 'Você prendeu o dragão do trovão!', lost: 'O dragão do trovão venceu esta rodada.', stages: 12, rating: 'free' },
+  earthDragon: { name: 'Dragão da terra (Jishin)', Art: EarthDragon, of: 'do dragão da terra', won: 'Você derrotou o dragão da terra!', lost: 'O dragão da terra venceu esta rodada.', stages: 16, rating: 'free' },
   bakeDanuki: { name: 'Bake-danuki', Art: BakeDanuki, of: 'do bake-danuki', won: 'Você derrotou o bake-danuki!', lost: 'O bake-danuki venceu esta rodada.', stages: 12, rating: 'free' },
   oni: { name: 'Oni', Art: Oni, of: 'do oni', won: 'Você derrotou o oni!', lost: 'O oni venceu esta rodada.', stages: 12, rating: 'free' },
   yukiOnna: { name: 'Yuki-onna', Art: YukiOnna, of: 'da yuki-onna', won: 'Você derrotou a yuki-onna!', lost: 'A yuki-onna venceu esta rodada.', stages: 12, rating: 'free' },
