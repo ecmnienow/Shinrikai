@@ -1,7 +1,12 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { add, angleOf, blob, capsule, Censored, DefsScope, dist, noise, num, polar, pt, scoped, shade, STILL, taper, useDef, useScope, steadyLoops, type Pt } from '../battle/art'
 import { useTurnOn } from './BakeDanuki'
 import { stageOf, type DragonEvent } from './Dragon'
+import { SleevedArm, type ArmLook } from './hone/Arms'
+import { slipAt } from './hone/gestures'
+import { FingerFire, StillHand } from './hone/Hands'
+import { LANTERN_SIDE, TIP, useHone } from './hone/rig'
+import type { HandPlace } from './hone/place'
 import { Face, FACES, type Expression, type FacePalette } from './parts/Face'
 import { Daybreak, Nezu } from '../scenes/Nezu'
 import { CAP, LURE } from './TamamoNoMae'
@@ -66,7 +71,6 @@ const NECK_TOP: Pt = [380, 86]
 
 const mixPt = (a: Pt, b: Pt, u: number): Pt => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
 const quad = (a: Pt, c: Pt, b: Pt, t: number): Pt => [(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]]
-const ease = (u: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, u)))) / 2
 const closedPath = (p: Pt[]) => `M${p.map(pt).join('L')}Z`
 const openPath = (p: Pt[]) => `M${p.map(pt).join('L')}`
 
@@ -114,13 +118,6 @@ const CHEST_TEAR_CORNERS: Pt[][] = [
 ]
 const CHEST_TEARS = CHEST_TEAR_CORNERS.map((c, k) => torn(c, 1300 + k * 50, 1.1))
 
-// Ombros, pescoço e tronco nu em três quartos: o ombro de lá (à esquerda) recua, o de cá fica inteiro à vista.
-const FRONT_SHOULDER: Pt = [360, 102]
-const BACK_SHOULDER: Pt = [399, 103]
-// Centro da curva de cada ombro do kimono: a manga nasce dela em arco, cobrindo o ombro do corpo, para o contorno do
-// ombro seguir direto pela borda de fora da manga, sem degrau.
-const FRONT_DOME: Pt = [358.6, 106.2]
-const BACK_DOME: Pt = [398, 106]
 const TORSO = 'M372 89C369 94 362 97 357 99C353 101 351.4 106 351.6 111C352 118 353.6 124 356.6 131H399C399.6 124 400.8 117 401.4 110C401.8 105 401.4 101.4 399.4 99.6C394.6 97.2 390.4 95 387.6 89Z'
 // Pescoço fino e comprido, de moça de ukiyo-e: estreito sob o queixo (pouco mais da metade da largura do rosto) e abrindo
 // só na base, para o trapézio e a fúrcula.
@@ -153,167 +150,9 @@ const PLEATS = Array.from({ length: 12 }, (_, i) => i * 30 + 7)
 // Pintas: uma no colo, acima do seio, e outra na base do pescoço (o detalhe que Shinzaburō conhece de perto).
 const MOLES: Pt[] = [[384.2, 104.2], [383, 90.6]]
 
-// Braços: na isca o de lá (à esquerda, o que vem para o aluno) faz os gestos e o de cá segura a vara da lanterna. Cada
-// braço é a manga do furisode (o tubo sobre o braço e a cortina comprida que pende dele, com o forro vermelho), o
-// antebraço nu que a manga larga deixa à mostra quando sobe, o punho vermelho do juban e a mão.
-type ArmPose = { shoulder: Pt; dome: Pt; elbow: Pt; wrist: Pt; flex: number; roll?: number }
-const sleeveMouth = (a: ArmPose) => mixPt(a.elbow, a.wrist, 0.42)
-// Canto da manga na dobra do cotovelo: a borda de cada lado (side -90 ou 90) cruzada na bissetriz da dobra.
-const bend = (at: Pt, a: number, b: number, r: number, side: number) => {
-  const half = (((b - a + 540) % 360) - 180) / 2
-  return add(at, polar(r / Math.max(0.55, Math.cos((half * Math.PI) / 180)), a + half + side))
-}
-function armShapes(a: ArmPose, slip = 0) {
-  const { shoulder, dome, elbow, wrist } = a
-  const m = sleeveMouth(a)
-  const pit = add(shoulder, [0, 6])
-  // A manga do ombro que o kimono deixa escorregar desce pelo braço (slip), descobrindo o ombro.
-  const top = mixPt(dome, elbow, 0.38 * slip)
-  const r = 7.2 - slip
-  const [du, dv] = [angleOf(top, elbow), angleOf(elbow, m)]
-  // A manga é um saco só, do ombro à boca (sodeguchi): as duas bordas, tangentes à curva do ombro, cada uma dobrando no
-  // cotovelo. O arco do ombro fica sem contorno: o do corpo, por baixo, aparece na mesma curva.
-  const side = (k: number) => {
-    const s0 = add(top, polar(r, du + k))
-    const e = bend(elbow, du, dv, 7.2, k)
-    const m0 = add(m, polar(7.4, dv + k))
-    return [s0, mixPt(s0, e, 0.8), e, mixPt(e, m0, 0.25), m0]
-  }
-  const [l, rt] = [side(-90), side(90)]
-  const edge = `M${pt(l[0])}L${pt(l[1])}Q${pt(l[2])} ${pt(l[3])}L${pt(l[4])}L${pt(rt[4])}L${pt(rt[3])}Q${pt(rt[2])} ${pt(rt[1])}L${pt(rt[0])}`
-  // O alto da manga só contorna o ombro na silhueta do corpo (de lado até a rampa do pescoço, num leque em volta de
-  // outward); fora dele o arco se recolhe para o centro do ombro, senão vira uma bola por cima do punho e do peito quando
-  // o braço dobra e a boca da manga sobe para perto do ombro.
-  const outward = dome[0] < 380 ? 235 : 305
-  const cap = Array.from({ length: 11 }, (_, i) => {
-    const a = du + 90 + (i + 1) * 15
-    const off = Math.abs(((a - outward + 540) % 360) - 180)
-    const flat = 0.85 * Math.min(1, Math.max(0, (off - 65) / 30)) * Math.sin((Math.PI * (i + 1)) / 12)
-    return `L${pt(add(top, polar(r * (1 - flat), a)))}`
-  }).join('')
-  const hang = `C${pt(add(m, [3, 30]))} ${pt(add(m, [3, 66]))} ${pt(add(m, [-3, 78]))}C${pt(add(m, [-8, 84]))} ${pt(add(elbow, [2, 88]))} ${pt(add(elbow, [-4, 86]))}C${pt(add(elbow, [-10, 84]))} ${pt(add(pit, [-4, 72]))} ${pt(add(pit, [-3, 60]))}`
-  return {
-    // O braço nu só tem largura quando a manga escorrega; parado, some dentro dela (os quadros do SMIL pedem o mesmo traço).
-    skin: capsule(shoulder, elbow, 4.4 * Math.min(1, slip * 3), 3.6 * Math.min(1, slip * 3)),
-    // O antebraço começa sob o punho do juban: mais para trás ele escaparia pela dobra da manga, agora que passa por cima dela.
-    fore: taper(mixPt(elbow, wrist, 0.4), wrist, 3.2, 2.5),
-    sleeve: `${edge}${cap}Z`,
-    // O trecho da manga do cotovelo à boca, que vai por cima do antebraço e do punho; o resto da manga fica por baixo
-    // deles, para o antebraço dobrado passar na frente do ombro.
-    lower: `M${pt(l[2])}Q${pt(l[2])} ${pt(l[3])}L${pt(l[4])}L${pt(rt[4])}L${pt(rt[3])}Q${pt(rt[2])} ${pt(rt[2])}Z`,
-    edge,
-    mouth: `M${pt(l[4])}L${pt(rt[4])}`,
-    // Vinco da manga sobre o braço, do ombro à dobra do cotovelo.
-    crease: `M${pt(mixPt(top, elbow, 0.2))}Q${pt(add(mixPt(top, elbow, 0.6), polar(2, du + 90)))} ${pt(mixPt(elbow, m, 0.3))}`,
-    cuff: capsule(m, mixPt(elbow, wrist, 0.54), 4.6, 4.1),
-    // A parte comprida que pende da manga (furi), até perto do joelho.
-    curtain: `M${pt(pit)}L${pt(elbow)}L${pt(m)}${hang}Z`,
-    hem: `M${pt(m)}${hang}`,
-    // Forro vermelho que aparece na boca da manga e na abertura de baixo dela (furi).
-    lining: `M${pt(add(m, [-1, 2]))}C${pt(add(m, [2, 30]))} ${pt(add(m, [2, 64]))} ${pt(add(m, [-2.4, 76]))}`,
-    // Dobras que a seda faz caindo do braço.
-    folds: `M${pt(add(elbow, [-2, 10]))}C${pt(add(elbow, [-3, 34]))} ${pt(add(elbow, [-2, 58]))} ${pt(add(elbow, [-1, 80]))}M${pt(add(mixPt(elbow, m, 0.5), [0, 8]))}C${pt(add(mixPt(elbow, m, 0.5), [1, 30]))} ${pt(add(mixPt(elbow, m, 0.5), [0, 56]))} ${pt(add(mixPt(elbow, m, 0.5), [-1, 78]))}`,
-    hand: { at: pt(wrist), turn: num(((angleOf(elbow, wrist) + a.flex + 540) % 360) - 180), roll: num(a.roll ?? 1) },
-    elbow,
-  }
-}
-type ArmArt = ReturnType<typeof armShapes>
-
-// Gestos da isca no ciclo de 18 s (o do rosto): mãos juntas na frente do quadril; a mão cruza o peito até a gola do
-// ombro de cá e a puxa para baixo pelo braço (o kimono escorrega); leva a manga à boca, envergonhada, e morde o lábio;
-// estende a mão ao aluno e chama duas vezes com o pulso (temaneki); volta à gola e a sobe de novo. [tempo, cotovelo,
-// pulso, dobra do pulso]
-type Key = [number, Pt, Pt, number]
-const REST: [Pt, Pt] = [[352.4, 145.3], [388.5, 157]]
-const COLLAR: [Pt, Pt] = [[382, 140], [394, 104]]
-const PULL: [Pt, Pt] = [[374, 143], [404, 121]]
-const LIPS: [Pt, Pt] = [[340, 120], [366, 88]]
-const BECKON: [Pt, Pt] = [[328, 131], [307, 101]]
-const LURE_KEYS: Key[] = [
-  [0, ...REST, 0], [3, ...REST, 0],
-  [4.2, ...COLLAR, 30], [5.2, ...PULL, 10], [6.8, ...PULL, 10],
-  [7.8, ...LIPS, -40], [9.8, ...LIPS, -40],
-  [11, ...BECKON, 0], [11.75, ...BECKON, 44], [12.5, ...BECKON, 0], [13.25, ...BECKON, 44], [14, ...BECKON, 0],
-  [15.2, [378, 141], [402, 118], 10], [16.4, ...COLLAR, 30],
-  [17.2, ...REST, 0], [18, ...REST, 0],
-]
+// A gola escorrega no relógio da mão que a puxa (slipAt).
 const LURE_FRAMES = 72
-// A mão é desenhada pelo dorso (com as unhas) e o polegar do lado de +y, que é a mão esquerda: a de cá. A de lá é a
-// direita, então fica virada (roll -1) o ciclo todo, com o polegar por cima na frente do quadril e na gola.
-const keyAt = (keys: Key[], t: number): ArmPose => {
-  const i = Math.max(0, keys.findIndex(([k]) => k > t) - 1)
-  const [t0, e0, w0, f0] = keys[i]
-  const [t1, e1, w1, f1] = keys[Math.min(keys.length - 1, i + 1)]
-  const u = t1 > t0 ? ease((t - t0) / (t1 - t0)) : 0
-  return { shoulder: FRONT_SHOULDER, dome: FRONT_DOME, elbow: mixPt(e0, e1, u), wrist: mixPt(w0, w1, u), flex: f0 + (f1 - f0) * u, roll: -1 }
-}
-const LURE_POSES = Array.from({ length: LURE_FRAMES + 1 }, (_, i) => keyAt(LURE_KEYS, (18 * i) / LURE_FRAMES))
-// Quanto a gola escorregou do ombro de cá: nada até a mão chegar à gola, tudo depois de puxá-la, e de volta no fim.
-const slipAt = (t: number) => ease((t - 4.2) / 1) - ease((t - 15.2) / 1.2)
 const LURE_SLIP = Array.from({ length: LURE_FRAMES + 1 }, (_, i) => slipAt((18 * i) / LURE_FRAMES))
-// Fora da isca: o braço de lá estendido para o aluno, de mão em garra, e o de cá com a lanterna; derrotada, caídos.
-const REACH: ArmPose = { shoulder: FRONT_SHOULDER, dome: FRONT_DOME, elbow: [324, 127], wrist: [287, 119], flex: 8 }
-const HOLD: ArmPose = { shoulder: BACK_SHOULDER, dome: BACK_DOME, elbow: [401, 146], wrist: [427, 142], flex: -64 }
-const LURE_HOLD: ArmPose = { ...HOLD, elbow: [402, 146.4], wrist: [428, 143] }
-
-/**
- * Dedos (indicador ao mínimo) e polegar, no espaço da mão: o pulso em 0, 0 e os dedos para +x, o polegar para +y. spread
- * abre o leque, curl dobra cada falange sobre a anterior. A mão de carne e a de osso saem do mesmo esqueleto, para a
- * carne cair sem a mão mudar de pose.
- */
-type Grip = { spread: number; curl: number }
-const FINGER_BASES: Pt[] = [[9.4, -2.8], [10, -0.8], [9.8, 1.2], [9, 3]]
-// Comprimento de cada dedo e a parte de cada falange nele; a mão da Nure-onna sai das mesmas proporções.
-export const FINGER_LENGTHS = [9.6, 10.6, 10, 7.8]
-export const PHALANGES = [0.45, 0.32, 0.23]
-const fingerJoints = ({ spread, curl }: Grip) => FINGER_BASES.map((base, i) => {
-  const lens = PHALANGES.map((k) => k * FINGER_LENGTHS[i])
-  let dir = (i - 1.5) * 7 * spread
-  return lens.reduce<Pt[]>((joints, len, k) => {
-    dir += curl * (k === 0 ? 0.6 : 1)
-    return [...joints, add(joints[k], polar(len, dir))]
-  }, [base])
-})
-const thumbJoints = ({ spread, curl }: Grip): Pt[] => {
-  const base: Pt = [2.8, 3.2]
-  const a = 48 + 14 * spread
-  const mid = add(base, polar(4.4, a))
-  const tip = add(mid, polar(3.8, a - 24 - curl * 0.4))
-  return [base, mid, tip]
-}
-const fingerSkin = (j: Pt[], r: number) => j.slice(1).map((p, k) => capsule(j[k], p, r * (1 - k * 0.1), r * (0.92 - k * 0.1))).join('')
-// Mão de carne: a palma em trapézio, os dedos em cápsulas que afinam, o polegar e o vinco entre ele e a palma.
-function handShapes(g: Grip) {
-  const fingers = fingerJoints(g)
-  const thumb = thumbJoints(g)
-  return {
-    palm: 'M0 -3.4C3 -3.9 6.6 -4 9.6 -3.6C10.6 -3.4 10.8 3.6 9.8 4.2C7 4.8 3.6 4.6 0 3.6Z',
-    fingers: fingers.map((j, i) => fingerSkin(j, [1.05, 1.15, 1.1, 0.9][i])).join(''),
-    thumb: fingerSkin(thumb, 1.3),
-    // Pontas para as unhas (x, y, rumo da última falange).
-    tips: [...fingers, thumb].map((j) => ({ at: j[j.length - 1], turn: angleOf(j[j.length - 2], j[j.length - 1]) })),
-    knuckles: fingers.map((j) => j[1]),
-    joints: fingers.flatMap((j) => j.slice(1, 3)),
-  }
-}
-// Mão de osso: os ossos do carpo, os metacarpos que saem deles em leque, as três falanges de cada dedo com as cabeças
-// das juntas e o polegar de duas.
-function boneHand(g: Grip) {
-  const fingers = fingerJoints(g)
-  const thumb = thumbJoints(g)
-  const carpals: [Pt, number][] = [[[1.4, -1.6], 1.3], [[2.4, 0.2], 1.4], [[1.6, 1.9], 1.2], [[3.6, -1.2], 1.1], [[3.8, 1.4], 1.15], [[0.4, 0], 1.1], [[3, 3.2], 1]]
-  const metacarpals = fingers.map((j, i) => {
-    const from: Pt = [3.8, -1.6 + i * 1.1]
-    return { d: capsule(from, j[0], 0.62, 0.5), head: j[0] }
-  })
-  const phalanges = fingers.flatMap((j) => j.slice(1).map((p, k) => capsule(j[k], p, 0.52 - k * 0.08, 0.44 - k * 0.08)))
-  const thumbBones = [capsule([2.2, 2.4], thumb[0], 0.7, 0.6), capsule(thumb[0], thumb[1], 0.6, 0.5), capsule(thumb[1], thumb[2], 0.5, 0.36)]
-  return { carpals, metacarpals, phalanges, thumbBones, heads: [...fingers.flatMap((j) => j.slice(0, 3)), thumb[0], thumb[1]] }
-}
-const LURE_GRIP: Grip = { spread: 0.35, curl: 10 }
-const REACH_GRIP: Grip = { spread: 1.5, curl: 24 }
-const POLE_GRIP: Grip = { spread: 0.1, curl: 64 }
-const DEAD_GRIP: Grip = { spread: 0.8, curl: 6 }
 
 // Taka-shimada, o penteado da moça solteira de família de samurai, no espaço da cabeça (o de CAP): o topete da frente
 // (maegami), as asas dos lados (bin), o coque em laço no alto (mage) amarrado na base com o tegara de crepe vermelho de
@@ -1514,7 +1353,21 @@ const SKIRT_MOTIFS: [Motif, number, number, number, number][] = [
   ['hagi', 370, 186, 0.9, 10], ['nadeshiko', 384, 228, 0.7, 0], ['susuki', 402, 284, 0.9, 10],
 ]
 const UPPER_MOTIFS: [Motif, number, number, number, number][] = [['hagi', 360, 114, 0.7, 20], ['kikyo', 368, 122, 0.5, 0]]
-const SLEEVE_MOTIFS: [Motif, Pt, number, number][] = [['hagi', [-2, 40], 0.9, 70], ['kikyo', [2, 58], 0.8, 0], ['nadeshiko', [-3, 70], 0.7, 0], ['susuki', [3, 26], 0.8, -10]]
+/** Na manga, a estampa e o índigo da barra ficam numa caixa de 36 por 62 com a barra em y = 0, que o rig deita no pano. */
+const SLEEVE_MOTIFS: [Motif, Pt, number, number][] = [
+  ['susuki', [7, -52], 1, -10], ['hagi', [-6, -42], 1.05, 60], ['kikyo', [8, -29], 0.95, 0], ['ominaeshi', [-12, -24], 0.7, 6], ['kikyo', [-3, -20], 0.6, 20],
+  ['nadeshiko', [-9, -8], 0.9, 0], ['fujibakama', [10, -11], 0.8, 0],
+]
+function SleevePaint({ fade }: { fade: number }) {
+  const def = useDef()
+  return (
+    <g>
+      <rect x="-26" y="-36" width="52" height="46" fill={def.url('hone-hem')} />
+      <path d="M-24 -34C-12 -38 0 -33 24 -37V-32C6 -29 -8 -33 -24 -29Z" fill="#F0E2B0" opacity={0.3 - fade * 0.2} />
+      {SLEEVE_MOTIFS.map(([kind, at, size, turn]) => <AkiKusa key={kind + at[1]} kind={kind} at={at} size={size} turn={turn} fade={fade} />)}
+    </g>
+  )
+}
 // Faixas de névoa dourada (suyari-gasumi) que atravessam a estampa, como no yūzen.
 const MIST_BANDS = ['M352 176C362 172 374 174 384 170C392 168 400 170 406 168L406 174C398 176 390 174 382 177C372 180 362 178 352 181Z', 'M352 230C364 226 378 229 390 225C396 223 402 224 406 223L406 229C398 231 390 230 382 233C370 236 360 234 352 236Z']
 
@@ -1650,164 +1503,6 @@ function Foot({ spec, skin, bony, bone, censored }: { spec: FootSpec; skin: stri
   )
 }
 
-// Unhas com tsuma-beni (o vermelho que as moças de Edo passavam nas unhas), giradas com a última falange.
-function Nails({ tips, tone, rouge }: { tips: { at: Pt; turn: number }[]; tone: string; rouge: boolean }) {
-  return (
-    <g>
-      {tips.map(({ at: [x, y], turn }, k) => (
-        <g key={k} transform={`rotate(${num(turn)} ${num(x)} ${num(y)})`}>
-          <ellipse cx={x - 0.5} cy={y} rx={k === 4 ? 0.9 : 0.75} ry={k === 4 ? 0.62 : 0.5} fill={rouge ? '#E89098' : '#D8D0D4'} stroke={tone} strokeWidth={0.12} strokeOpacity={0.6} />
-          <ellipse cx={x - 0.7} cy={y - 0.15} rx="0.3" ry="0.12" fill="#FFFFFF" opacity={0.7} />
-        </g>
-      ))}
-    </g>
-  )
-}
-
-/**
- * Mão de carne no espaço da mão (pulso em 0, 0, dedos para +x): o polegar por trás, a palma com o monte do polegar, os
- * dedos com as dobras das juntas, a luz nos nós e as unhas. Na moça, as pontas coradas e o tsuma-beni.
- */
-function FleshHand({ grip, skin, lure }: { grip: Grip; skin: string; lure: boolean }) {
-  const def = useDef()
-  const h = useMemo(() => handShapes(grip), [grip])
-  const tone = shade(skin, 0.64)
-  return (
-    <g>
-      <path d={h.thumb} fill={skin} stroke={tone} strokeWidth={0.3} strokeOpacity={0.7} />
-      <path d={h.palm} fill={skin} stroke={tone} strokeWidth={0.3} strokeOpacity={0.7} />
-      <path d={h.fingers} fill={skin} stroke={tone} strokeWidth={0.3} strokeOpacity={0.7} />
-      <path d={h.palm} fill={def.url('hone-limb')} />
-      <path d="M1.4 2.6C3.6 3.4 6 3.4 8 2.6" fill="none" stroke={tone} strokeWidth={0.3} opacity={0.5} />
-      <path d="M1 -2.4C4 -2.8 7 -2.8 9.4 -2.4" fill="none" stroke="#FFFFFF" strokeWidth={0.35} opacity={0.4} />
-      {h.knuckles.map(([x, y]) => <path key={y} d={`M${num(x - 0.3)} ${num(y - 0.7)}q.5 .7 0 1.4`} fill="none" stroke={tone} strokeWidth={0.2} opacity={0.6} />)}
-      {h.joints.map(([x, y], k) => <circle key={k} cx={x} cy={y} r="0.18" fill={tone} opacity={0.45} />)}
-      {lure && h.tips.map(({ at: [x, y] }, k) => <circle key={k} cx={x - 0.6} cy={y} r="0.9" fill={def.url('hone-blush')} />)}
-      <Nails tips={h.tips} tone={tone} rouge={lure} />
-    </g>
-  )
-}
-
-// Mão de osso no espaço da mão, com o mesmo esqueleto da de carne; sem censura, com farrapos de pele e tendões secos
-// presos ao pulso e às juntas.
-function BoneHand({ grip, bone, censored }: { grip: Grip; bone: string; censored: boolean }) {
-  const h = useMemo(() => boneHand(grip), [grip])
-  return (
-    <g>
-      {h.thumbBones.map((d) => <path key={d} d={d} fill={bone} stroke={BONE_DARK} strokeWidth={0.25} />)}
-      {h.carpals.map(([[x, y], r], k) => <ellipse key={k} cx={x} cy={y} rx={r} ry={r * 0.8} fill={bone} stroke={BONE_DARK} strokeWidth={0.25} />)}
-      {h.metacarpals.map(({ d }) => <path key={d} d={d} fill={bone} stroke={BONE_DARK} strokeWidth={0.25} />)}
-      {h.phalanges.map((d) => <path key={d} d={d} fill={bone} stroke={BONE_DARK} strokeWidth={0.22} />)}
-      {h.heads.map(([x, y], k) => <circle key={k} cx={x} cy={y} r="0.55" fill={bone} stroke={BONE_DARK} strokeWidth={0.2} />)}
-      {/* O rádio e a ulna chegando ao pulso. */}
-      <path d={capsule([-6, -1], [0.4, -1.2], 0.9, 1.1) + capsule([-6, 1.6], [0.2, 1.4], 0.8, 0.9)} fill={bone} stroke={BONE_DARK} strokeWidth={0.25} />
-      {!censored && (
-        <g fill="none" strokeLinecap="round">
-          <path d="M-3 -2.6C-1 -3.6 1 -2.8 2 -3.6M-3 2.8C-1 3.6 1 2.6 2.4 3.6" stroke={RAW[0]} strokeWidth={0.9} />
-          <path d="M-2.4 -2.2C0 -2.8 1.6 -2 2.6 -2.6" stroke={RAW[1]} strokeWidth={0.4} />
-          <path d="M3.6 -1.4C6 -1.8 8 -1.6 9.6 -2M3.6 1C6 1.2 8 1.6 9.4 1.6" stroke="#8A6A50" strokeWidth={0.25} opacity={0.8} />
-        </g>
-      )}
-    </g>
-  )
-}
-
-/**
- * Braço com manga de furisode, em quadros (frames, com SMIL em dur) ou parado (um quadro): a cortina da manga atrás, com
- * o forro vermelho, as dobras e os motivos de outono que andam com o cotovelo; o antebraço nu, o punho do juban, o tubo
- * da manga sobre o braço e a mão (de carne ou de osso). id separa os recortes de cada braço.
- */
-function Arm({ frames, dur, skin, kimono, juban, grip, bony, bone, lure, censored, id, fade, children, wrist, wristBack }: {
-  frames: ArmArt[]
-  dur: string
-  skin: string
-  kimono: string
-  juban: string
-  grip: Grip
-  bony: boolean
-  bone: string
-  lure: boolean
-  censored: boolean
-  id: string
-  fade: number
-  children?: ReactNode
-  wrist?: ReactNode
-  // O que fica atrás do pulso (as contas do lado de lá do juzu), desenhado antes do antebraço e da mão.
-  wristBack?: ReactNode
-}) {
-  const def = useDef()
-  const part = (key: 'curtain' | 'hem' | 'edge' | 'mouth' | 'crease' | 'lining' | 'folds' | 'fore' | 'cuff' | 'sleeve' | 'lower' | 'skin') => frames.map((f) => f[key])
-  const [f0] = frames
-  const tone = shade(skin, 0.64)
-  return (
-    <g>
-      <clipPath id={def.id(id)}><path d={f0.curtain}>{flow(part('curtain'), dur)}</path></clipPath>
-      {/* O contorno da manga vai por baixo de tudo: a cortina e o próprio pano o cobrem onde se emendam. */}
-      <path d={f0.edge} fill="none" stroke={KIMONO_EDGE} strokeWidth={1} strokeLinejoin="round">{flow(part('edge'), dur)}</path>
-      <path d={f0.curtain} fill={kimono}>{flow(part('curtain'), dur)}</path>
-      <g clipPath={def.url(id)}>
-        <Follow at={frames.map((f) => f.elbow)} dur={dur}>
-          <rect x="-20" y="50" width="40" height="50" fill={def.url('hone-hem')} />
-          {SLEEVE_MOTIFS.map(([kind, at, size, turn]) => <AkiKusa key={kind + at[1]} kind={kind} at={at} size={size} turn={turn} fade={fade} />)}
-        </Follow>
-      </g>
-      <path d={f0.hem} fill="none" stroke={KIMONO_EDGE} strokeWidth={0.5}>{flow(part('hem'), dur)}</path>
-      <path d={f0.folds} fill="none" stroke={KIMONO_EDGE} strokeWidth={0.5} strokeLinecap="round" opacity={0.25}>{flow(part('folds'), dur)}</path>
-      <path d={f0.lining} fill="none" stroke={juban} strokeWidth={1.4} strokeLinecap="round">{flow(part('lining'), dur)}</path>
-      {children}
-      {/* O ombro e o braço nus, que só aparecem onde a manga escorregou com a gola. */}
-      <path d={f0.skin} fill={skin} stroke={tone} strokeWidth={0.35} strokeOpacity={0.6}>{flow(part('skin'), dur)}</path>
-      <path d={f0.skin} fill={def.url('hone-limb')}>{flow(part('skin'), dur)}</path>
-      <path d={f0.sleeve} fill={kimono}>{flow(part('sleeve'), dur)}</path>
-      <path d={f0.sleeve} fill={def.url('hone-limb')} opacity={0.6}>{flow(part('sleeve'), dur)}</path>
-      {/* O antebraço de carne; o de osso vai com a mão, que o leva até o pulso. */}
-      {!bony && (
-        <g>
-          <path d={f0.fore} fill={skin} stroke={tone} strokeWidth={0.35} strokeOpacity={0.7}>{flow(part('fore'), dur)}</path>
-          <path d={f0.fore} fill={def.url('hone-limb')}>{flow(part('fore'), dur)}</path>
-        </g>
-      )}
-      <g transform={`translate(${f0.hand.at}) rotate(${f0.hand.turn}) scale(1 ${f0.hand.roll})`}>
-        {!STILL && frames.length > 1 && <animateTransform attributeName="transform" type="translate" values={frames.map((f) => f.hand.at).join(';')} dur={dur} repeatCount="indefinite" />}
-        {!STILL && frames.length > 1 && <animateTransform attributeName="transform" type="rotate" additive="sum" values={frames.map((f) => f.hand.turn).join(';')} dur={dur} repeatCount="indefinite" />}
-        {!STILL && frames.length > 1 && <animateTransform attributeName="transform" type="scale" additive="sum" values={frames.map((f) => `1 ${f.hand.roll}`).join(';')} dur={dur} repeatCount="indefinite" />}
-        {wristBack}
-        {bony ? (
-          <g>
-            {/* O antebraço inteiro em osso, do punho até onde a manga o esconde. */}
-            <path d={capsule([-18, -1.2], [-5, -1], 1.2, 1) + capsule([-18, 1.4], [-5, 1.6], 1, 0.9)} fill={bone} stroke={BONE_DARK} strokeWidth={0.3} />
-            <BoneHand grip={grip} bone={bone} censored={censored} />
-          </g>
-        ) : (
-          <FleshHand grip={grip} skin={skin} lure={lure} />
-        )}
-        {wrist}
-      </g>
-      <path d={f0.cuff} fill={juban} stroke={JUBAN_DARK} strokeWidth={0.4}>{flow(part('cuff'), dur)}</path>
-      <path d={f0.cuff} fill={def.url('hone-kanoko')}>{flow(part('cuff'), dur)}</path>
-      <path d={f0.cuff} fill="none" stroke="#F0C0C8" strokeWidth={0.3} strokeDasharray={HANERI_DASH} opacity={0.6}>{flow(part('cuff'), dur)}</path>
-      {/* O trecho do cotovelo à boca, de novo por cima: a mesma manga recortada nele, para o degradê não emendar. */}
-      <clipPath id={def.id(`${id}-lower`)}><path d={f0.lower}>{flow(part('lower'), dur)}</path></clipPath>
-      <g clipPath={def.url(`${id}-lower`)}>
-        <path d={f0.sleeve} fill={kimono}>{flow(part('sleeve'), dur)}</path>
-        <path d={f0.sleeve} fill={def.url('hone-limb')} opacity={0.6}>{flow(part('sleeve'), dur)}</path>
-      </g>
-      <path d={f0.crease} fill="none" stroke={KIMONO_EDGE} strokeWidth={0.45} strokeLinecap="round" opacity={0.3}>{flow(part('crease'), dur)}</path>
-      <path d={f0.mouth} fill="none" stroke={shade(kimono, 0.55)} strokeWidth={0.9} strokeLinecap="round">{flow(part('mouth'), dur)}</path>
-    </g>
-  )
-}
-
-// Leva o conteúdo (desenhado em volta de 0, 0) pelos pontos de cada quadro.
-function Follow({ at, dur, children }: { at: Pt[]; dur: string; children: ReactNode }) {
-  return (
-    <g transform={`translate(${pt(at[0])})`}>
-      {!STILL && at.length > 1 && <animateTransform attributeName="transform" type="translate" values={at.map(pt).join(';')} dur={dur} repeatCount="indefinite" />}
-      {children}
-    </g>
-  )
-}
-
 /**
  * Botan-dōrō, a lanterna de peônia que ela carrega toda noite: uma kiriko-dōrō de Obon (o cubo de papel equilibrado numa
  * ponta, armado em laca preta com cantos dourados), coroada pela tampa com a argola, enfeitada com três peônias de seda e
@@ -1904,18 +1599,14 @@ function Lantern({ lit, s, lure }: { lit: string; s: number; lure: boolean }) {
     </g>
   )
 }
-// Vara de bambu da lanterna, do punho da mão de cá à ponta de onde ela pende, com os nós e a luz.
-const POLE: [Pt, Pt] = [[427.6, 146], [451, 112]]
+// Vara de bambu da lanterna, de baixo do punho da mão de cá, por onde passa (GRIP, em hone/rig.ts), à ponta de onde ela pende.
+const POLE: [Pt, Pt] = [[429.3, 151.4], [451, 112]]
 const POLE_NODES = [0.25, 0.55, 0.85].map((u) => mixPt(POLE[0], POLE[1], u))
-const HANG = POLE[1]
+// A lanterna e o que parte dela são desenhados com a ponta da vara em HANG, e o rig os leva: hang acompanha a ponta, e glow, só de lado.
+const HANG = TIP
 
-// Quadros dos braços, calculados uma vez: o de lá nos gestos da isca e estendido para o aluno; o de cá segurando a vara,
-// com a manga que escorrega junto com a gola na isca e, sem censura, fica caída fora dela.
-const LURE_FRONT = LURE_POSES.map((p) => armShapes(p))
-const LURE_BACK = LURE_SLIP.map((p) => armShapes(LURE_HOLD, p))
-const REACH_FRONT = [armShapes(REACH)]
-const HOLD_BACK = [armShapes(HOLD, 0)]
-const BARED_BACK = [armShapes(HOLD, 1)]
+/** De onde vem a luz no monte de ossos: o sol que nasce. */
+const DAWN_SIDE: Pt = [-0.5, -0.86]
 
 /**
  * Juban e kimono de cima em quadros (k e j, de panels): as abas do juban vermelho por baixo, com o han-eri bordado de
@@ -2075,7 +1766,7 @@ const SUTRA_FLIGHT = [...'南無阿弥陀仏'].map((ch, k) => ({ ch, y: 100 + k 
 const KAION_RAYS = Array.from({ length: 16 }, (_, k) => polar(46 + (k % 2) * 16, k * 22.5))
 const ONIBI_WAVE: Pt[] = Array.from({ length: 9 }, (_, k): Pt => [-k * 16, (noise(k + 2201) - 0.5) * 24])
 
-function Effects({ lure, flame, bone, censored }: { lure: boolean; flame: string; bone: string; censored: boolean }) {
+function Effects({ lure, flame }: { lure: boolean; flame: string }) {
   const def = useDef()
   if (lure) return null
   return (
@@ -2097,8 +1788,7 @@ function Effects({ lure, flame, bone, censored }: { lure: boolean; flame: string
           </g>
         ))}
       </g>
-      <Grasp bone={bone} flame={flame} censored={censored} />
-      <Flare flame={flame} />
+      <g data-r="hang"><Flare flame={flame} /></g>
       <Scorch />
     </g>
   )
@@ -2114,15 +1804,45 @@ function Effects({ lure, flame, bone, censored }: { lure: boolean; flame: string
 const HEAP_KIMONO = 'M330 296C334 286 344 280 356 279C364 274 376 273 386 276C398 274 410 278 418 284C426 286 432 292 434 297Z'
 const HEAP_FOLDS = 'M340 292C350 286 360 284 370 286M378 282C388 280 398 282 408 288M360 294C366 290 374 290 380 292'
 const HEAP_JUBAN = 'M352 294C356 288 364 286 370 288C374 292 372 296 368 297Z'
-const HEAP_LONG: [Pt, Pt, number][] = [[[344, 286], [372, 280], 2.4], [[378, 288], [408, 282], 2.2], [[392, 292], [424, 290], 2], [[352, 292], [376, 294], 1.8]]
+type LongBone = [Pt, Pt, number]
+const HEAP_LONG: LongBone[] = [[[344, 286], [372, 280], 2.4], [[378, 288], [408, 282], 2.2]]
 const HEAP_RIBS = Array.from({ length: 6 }, (_, k) => {
   const [x, y] = [370 + k * 6, 280 + (k % 2) * 3]
   return `M${x} ${y}C${x + 4} ${y - 6} ${x + 10} ${y - 6} ${x + 12} ${y - 1}`
 })
+/** Os braços do monte: a mão esquerda, que segurava a lanterna, à direita da tela, a direita, à esquerda, e o osso que caiu com cada uma. */
+const HEAP_ARMS: [side: 'near' | 'far', LongBone, HandPlace][] = [
+  ['far', [[392, 292], [424, 290], 2], { at: [414, 286], dir: 150, roll: 230, flex: 10, right: false, grip: 'limp' }],
+  ['near', [[352, 292], [376, 294], 1.8], { at: [338, 290], dir: -20, roll: 130, flex: 10, right: true, grip: 'limp' }],
+]
 const HEAP_HAIR = lock([[352, 282], [330, 288], [312, 292], [292, 296]], 6, 10, 7, 2301)
 const SKULL_REST = 'translate(388 276) rotate(-24) scale(.62) translate(-350 -104)'
 
-function Heap({ bone, kimono, juban, censored }: { bone: string; kimono: string; juban: string; censored: boolean }) {
+function Femur({ long: [a, b, r], bone }: { long: LongBone; bone: string }) {
+  return (
+    <>
+      <path d={capsule(a, b, r, r * 0.8)} fill={bone} stroke={BONE_DARK} strokeWidth={0.45} />
+      <circle cx={a[0]} cy={a[1]} r={r * 1.25} fill={bone} stroke={BONE_DARK} strokeWidth={0.4} />
+      <ellipse cx={b[0]} cy={b[1]} rx={r * 1.3} ry={r} fill={bone} stroke={BONE_DARK} strokeWidth={0.4} />
+    </>
+  )
+}
+/**
+ * Os ossos dos braços no monte. Enquanto o corpo ainda desaba (falling) eles são desenhados na frente dele e caem de dentro das
+ * mangas: data-fall diz ao rig (shed, em hone/rig.ts) de que braço cada peça saiu, onde ela para e com que giro.
+ */
+function HeapArms({ bone, falling = false }: { bone: string; falling?: boolean }) {
+  return HEAP_ARMS.map(([side, long, place]) => (
+    <g key={side}>
+      <g className={falling ? 'hone-loose' : undefined} data-fall={`${side} ${(long[0][0] + long[1][0]) / 2} ${(long[0][1] + long[1][1]) / 2} 0`}><Femur long={long} bone={bone} /></g>
+      <g className={falling ? 'hone-loose' : undefined} data-fall={`${side} ${place.at.join(' ')} ${place.dir}`}>
+        <StillHand place={place} bone={bone} dark={BONE_DARK} light={DAWN_SIDE} />
+      </g>
+    </g>
+  ))
+}
+
+function Heap({ bone, kimono, juban, censored, dying }: { bone: string; kimono: string; juban: string; censored: boolean; dying: boolean }) {
   const def = useDef()
   return (
     <g className="hone-heap">
@@ -2145,9 +1865,7 @@ function Heap({ bone, kimono, juban, censored }: { bone: string; kimono: string;
       </g>
       {HEAP_LONG.map(([a, b, r], k) => (
         <g key={k} className="hone-piece" style={{ '--i': 3 + k } as CSSProperties}>
-          <path d={capsule(a, b, r, r * 0.8)} fill={bone} stroke={BONE_DARK} strokeWidth={0.45} />
-          <circle cx={a[0]} cy={a[1]} r={r * 1.25} fill={bone} stroke={BONE_DARK} strokeWidth={0.4} />
-          <ellipse cx={b[0]} cy={b[1]} rx={r * 1.3} ry={r} fill={bone} stroke={BONE_DARK} strokeWidth={0.4} />
+          <Femur long={[a, b, r]} bone={bone} />
           {/* O osso que partiu na queda, com o tutano seco à mostra. */}
           {k === 1 && <ellipse cx={num((a[0] + b[0]) / 2)} cy={num((a[1] + b[1]) / 2)} rx={r * 0.5} ry={r * 0.7} fill={MARROW} />}
         </g>
@@ -2155,16 +1873,11 @@ function Heap({ bone, kimono, juban, censored }: { bone: string; kimono: string;
       {HEAP_RIBS.map((d, k) => (
         <path key={d} className="hone-piece" d={d} fill="none" stroke={bone} strokeWidth={1.4} strokeLinecap="round" style={{ '--i': 5 + (k % 3) } as CSSProperties} />
       ))}
-      <g className="hone-piece" style={{ '--i': 7 } as CSSProperties} transform="translate(414 286) rotate(150)">
-        <BoneHand grip={DEAD_GRIP} bone={bone} censored={censored} />
-      </g>
-      <g className="hone-piece" style={{ '--i': 8 } as CSSProperties} transform="translate(338 290) rotate(-20)">
-        <BoneHand grip={DEAD_GRIP} bone={bone} censored={censored} />
-      </g>
+      {!dying && <HeapArms bone={bone} />}
       <g className="hone-piece hone-skull-rest" style={{ '--i': 9 } as CSSProperties}>
         <g transform={SKULL_REST}><Skull s={4} bone={bone} censored={censored} /></g>
       </g>
-      <g className="hone-piece" style={{ '--i': 10 } as CSSProperties}>
+      <g className="hone-loose" data-fall="far 424 298 0">
         <g transform="translate(444 284) rotate(-78)">
           <Lantern lit="#3A4A50" s={4} lure={false} />
         </g>
@@ -2374,6 +2087,20 @@ function HoneDefs({ s, lure, skin, flame, kimono, juban, teat }: { s: number; lu
         <rect x="0.4" y="0.4" width="1.3" height="1.3" rx="0.35" fill="#F8E4E6" opacity={0.5} />
         <circle cx="1.05" cy="1.05" r="0.26" fill={shade(juban, 0.85)} />
       </pattern>
+      <radialGradient id={def.id('hone-joint')}>
+        <stop offset=".45" stopColor={kimono} />
+        <stop offset="1" stopColor={kimono} stopOpacity={0} />
+      </radialGradient>
+      <radialGradient id={def.id('hone-skin-joint')}>
+        <stop offset=".5" stopColor={skin} />
+        <stop offset="1" stopColor={skin} stopOpacity={0} />
+      </radialGradient>
+      {/* Mancha de terra e mofo em volta dos buracos da manga. */}
+      <radialGradient id={def.id('hone-rot')}>
+        <stop offset=".3" stopColor={SOIL} stopOpacity={0.42} />
+        <stop offset="1" stopColor={SOIL} stopOpacity={0} />
+      </radialGradient>
+      <clipPath id={def.id('hone-torso-clip')}><path d={TORSO} /></clipPath>
       <clipPath id={def.id('hone-breast-clip')}><path d={BREAST} /></clipPath>
       <mask id={def.id('hone-breast-front')} maskUnits="userSpaceOnUse" x="0" y="0" width="680" height="330">
         <rect width="680" height="330" fill="#FFFFFF" />
@@ -2519,9 +2246,9 @@ function Pole({ s, lure }: { s: number; lure: boolean }) {
   const tip = add(b, [3.4, -1.2])
   return (
     <g strokeLinecap="round">
-      <path d={`M${pt(add(a, [-3.2, 6.4]))}L${pt(b)}Q${pt(add(b, [2, -2]))} ${pt(tip)}`} fill="none" stroke="#3A2A14" strokeWidth={2.2} />
-      <path d={`M${pt(add(a, [-3.2, 6.4]))}L${pt(b)}Q${pt(add(b, [2, -2]))} ${pt(tip)}`} fill="none" stroke={lure ? '#B89A5A' : '#8A7A5A'} strokeWidth={1.4} />
-      <path d={`M${pt(add(a, [-2.6, 5.6]))}L${pt(add(b, [0.4, 0.2]))}`} fill="none" stroke="#FFFFFF" strokeWidth={0.35} opacity={0.3} transform="translate(-.4 -.3)" />
+      <path d={`M${pt(add(a, [-3.5, 6.4]))}L${pt(b)}Q${pt(add(b, [2, -2]))} ${pt(tip)}`} fill="none" stroke="#3A2A14" strokeWidth={2.2} />
+      <path d={`M${pt(add(a, [-3.5, 6.4]))}L${pt(b)}Q${pt(add(b, [2, -2]))} ${pt(tip)}`} fill="none" stroke={lure ? '#B89A5A' : '#8A7A5A'} strokeWidth={1.4} />
+      <path d={`M${pt(add(a, [-3, 5.6]))}L${pt(add(b, [0.4, 0.2]))}`} fill="none" stroke="#FFFFFF" strokeWidth={0.35} opacity={0.3} transform="translate(-.4 -.3)" />
       {POLE_NODES.map(([x, y]) => <path key={x} d={`M${num(x - 1.1)} ${num(y - 0.6)}l2.2 1.2`} stroke="#2A1E0E" strokeWidth={0.7} />)}
       {/* O cordão do qual a lanterna pende. */}
       <path d={`M${pt(tip)}L${pt(HANG)}`} stroke="#2A1E14" strokeWidth={0.5} />
@@ -2535,7 +2262,7 @@ function Ground({ s, lure }: { s: number; lure: boolean }) {
   const def = useDef()
   return (
     <g>
-      <ellipse className="hone-pool" cx={HANG[0] - 8} cy="296" rx="72" ry="12" fill={def.url('hone-light-pool')} />
+      <g data-r="glow"><ellipse className="hone-pool" cx={HANG[0] - 8} cy="296" rx="72" ry="12" fill={def.url('hone-light-pool')} /></g>
       {s < 4 && <ellipse cx="372" cy="295" rx={lure ? 30 : 26} ry="3.6" fill="#05070C" opacity={lure ? 0.35 : 0.2} />}
     </g>
   )
@@ -2543,10 +2270,10 @@ function Ground({ s, lure }: { s: number; lure: boolean }) {
 
 /**
  * Hone-onna (lenda em lore.ts). Na isca (vida acima de LURE) ela é a Otsuyu que vem pelo jardim com a lanterna de peônia:
- * o rosto empoado, o shimada com o pente e o kanzashi, e o ciclo de 18 s em que puxa a gola do ombro de cá, leva a manga
+ * o rosto empoado, o shimada com o pente e o kanzashi, e o ciclo de 18 s em que puxa a gola do ombro de cá, leva os dedos
  * aos lábios, chama o aluno com a mão duas vezes e se cobre de novo. Fora da isca é o esqueleto que o Tomozō viu pela
  * fresta: o rosto se rasga por cima do crânio a cada faixa, o peito descoberto se abre sobre as costelas, a mão que
- * avança é de osso desde o começo, a da lanterna vira osso a 50%, os pés a 75%, a saia rasga sobre as pernas, o cabelo
+ * avança é de osso desde o começo, a da lanterna vira osso a 75%, e a carne dos dois braços sobe até o ombro (hone/), os pés a 75%, a saia rasga sobre as pernas, o cabelo
  * se solta, a lanterna arde em fogo-fátuo azul e se desfaz. Cada acerto do aluno deixa um caractere do sutra queimado
  * nela. Derrotada, desaba num monte de ossos e seda. Censurada (censored), a isca fica no juban e o combate de kimono
  * fechado, sem carne viva, larvas, moscas nem olho, e os rasgos têm borda de papel.
@@ -2582,6 +2309,19 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
     stray: framesOf(amp, (i) => strayLock(i, amp)),
   }), [amp])
   const face = lure ? LURE_FACE : { ...DEAD_FACE, skin }
+  // Unhas com tsuma-beni, o vermelho que as moças de Edo passavam, e pontas coradas só na isca.
+  const limb = { skin, tone: shade(skin, 0.64), flesh: lure ? '#C98A80' : '#7E8488', glow: lure ? '#FFF0D6' : '#D2E6E6', nail: lure ? '#E89098' : '#D8D0D4', blush: lure ? '#F29A9E' : undefined, vein: lure ? '#A9B4CC' : '#7488A4' }
+  const arm: ArmLook = { limb, kimono, edge: KIMONO_EDGE, juban, jubanEdge: JUBAN_DARK, bone, boneEdge: BONE_DARK, raw: !censored, bony: !lure, rip: lure ? 0 : Math.max(0, s - 1) }
+  const svg = useRef<SVGSVGElement>(null)
+  useHone(svg, { s: stage, lure, bared: !lure && !censored, event })
+  const pole = (
+    <g>
+      <Pole s={s} lure={lure} />
+      <PoleKnot s={s} lure={lure} />
+      {!lure && s >= 2 && <PoleCocoon s={s} />}
+      <Utsusemi />
+    </g>
+  )
   const faceMask = torn ? def.url('hone-face-mask') : undefined
   const motion = { '--amp': amp, '--cycle': `${CYCLE[s]}s` } as CSSProperties
   const kind = event ? `${event.kind} ${event.id % 2 === 0 ? (event.kind === 'attack' ? 'embrace' : 'sutra') : event.kind === 'attack' ? 'flare' : 'kaion'}` : undefined
@@ -2591,7 +2331,7 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
   return (
     <Censored.Provider value={censored}>
       <DefsScope.Provider value={scope}>
-        <svg className={classes.join(' ')} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Hone-onna com ${hp} de ${max} pontos de vida`}>
+        <svg ref={svg} className={classes.join(' ')} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Hone-onna com ${hp} de ${max} pontos de vida`}>
           <defs>
             <HoneDefs s={s} lure={lure} skin={skin} flame={flame} kimono={kimono} juban={juban} teat={lure ? LURE_TEAT : DEAD_TEAT} />
           </defs>
@@ -2611,7 +2351,7 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
 
           {stage === 4 && (
             <g ref={steadyLoops}>
-              <Heap bone={BONE[4]} kimono={KIMONO[4]} juban={JUBAN[4]} censored={censored} />
+              <Heap bone={BONE[4]} kimono={KIMONO[4]} juban={JUBAN[4]} censored={censored} dying={dying} />
               <HeapJuzu />
               <HeapRemains />
               <HandMirror />
@@ -2696,43 +2436,23 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
                     {!lure && s >= 2 && <StuckOfuda s={s} />}
                     {!lure && s >= 1 && <ClingingHair s={s} />}
                     {(lure || s === 0) && <Kaiken />}
-                    {(lure || s === 0) && <Hakoseko />}
                     {lure && <Letter />}
                     {!lure && <Marks count={Math.min(SUTRA_MARKS.length, max - hp)} />}
                     {!lure && <MarkSmoke count={Math.min(SUTRA_MARKS.length, max - hp)} />}
 
-                    <g className="hone-near-arm">
-                      {/* Na isca sem censura o seio à mostra fica na frente do braço de cá, mas sob a gola: a máscara tira dele o recorte do seio. */}
-                      <g mask={lure && !censored ? def.url('hone-breast-front') : undefined}>
-                        <Arm
-                          frames={lure ? LURE_BACK : bared ? BARED_BACK : HOLD_BACK}
-                          dur="18s"
-                          skin={skin}
-                          kimono={kimono}
-                          juban={juban}
-                          grip={POLE_GRIP}
-                          bony={!lure && s >= 2}
-                          bone={bone}
-                          lure={lure}
-                          censored={censored}
-                          id="hone-near-curtain"
-                          fade={fade}
-                        >
-                          <Pole s={s} lure={lure} />
-                          <PoleKnot s={s} lure={lure} />
-                          {!lure && s >= 2 && <PoleCocoon s={s} />}
-                          <Utsusemi />
-                        </Arm>
-                      </g>
-                      {bared && s >= 2 && <ArmRot s={s} bone={bone} />}
-                      <g className="hone-pendulum">
+                    {/* Na isca sem censura o seio à mostra fica na frente do braço da lanterna, mas sob a gola: a máscara tira dele o recorte do seio. */}
+                    <g mask={lure && !censored ? def.url('hone-breast-front') : undefined}>
+                      <SleevedArm side="far" look={{ ...arm, bony: !lure && s >= 1 }} paint={<SleevePaint fade={fade} />}><g data-r="pole">{pole}</g></SleevedArm>
+                    </g>
+                    <g data-r="hang">
+                      <g data-r="swing">
                         <g transform={`translate(${pt(HANG)})`}><Lantern lit={lure ? CANDLE[1] : flame} s={s} lure={lure} /></g>
                         {!lure && s >= 1 && <LanternSmoke s={s} />}
                         {lure && <LanternRays />}
                         {lure && <LureFireflies />}
                       </g>
                     </g>
-                    <Moths s={s} lure={lure} />
+                    <g data-r="hang"><Moths s={s} lure={lure} /></g>
 
                     <g className="hone-head" style={tilt}>
                       <g transform={HEAD}>
@@ -2784,31 +2504,11 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
                     {lure && <FaceGlow />}
                     {!lure && s >= 2 && <Echo censored={censored} />}
 
-                    <g className="hone-far-arm">
-                      <Arm
-                        frames={lure ? LURE_FRONT : REACH_FRONT}
-                        dur="18s"
-                        skin={skin}
-                        kimono={kimono}
-                        juban={juban}
-                        grip={lure ? LURE_GRIP : REACH_GRIP}
-                        bony={!lure}
-                        bone={bone}
-                        lure={lure}
-                        censored={censored}
-                        id="hone-far-curtain"
-                        fade={fade}
-                        wristBack={!lure && s >= 1 ? <Juzu s={s} part="back" /> : undefined}
-                        wrist={
-                          !lure && s >= 1 ? (
-                            <g>
-                              <Juzu s={s} part="front" />
-                              {s >= 2 && <FingerFire flame={flame} />}
-                            </g>
-                          ) : undefined
-                        }
-                      />
-                    </g>
+                    <SleevedArm side="near" look={arm} paint={<SleevePaint fade={fade} />} behind={!lure && s >= 1 && <Juzu s={s} part="back" />} chest={(lure || s === 0) && <Hakoseko />}>
+                      {!lure && s >= 1 && <Juzu s={s} part="front" />}
+                      {!lure && s >= 2 && <FingerFire flame={flame} />}
+                    </SleevedArm>
+                    {!lure && <Grasp bone={bone} flame={flame} />}
                     {!lure && s >= 3 && <Web />}
                     {!lure && s >= 2 && <SoulThread s={s} flame={flame} />}
                     {!lure && s >= 2 && <Spider />}
@@ -2825,25 +2525,26 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
                 {lure && <Whisper />}
                 {lure && <PinPetals />}
                 {lure && <FloorPetals />}
-                {!lure && s >= 2 && <LostStreamer />}
+                {!lure && s >= 2 && <g data-r="hang"><LostStreamer /></g>}
                 {!lure && s >= 1 && <OnibiDrips s={s} flame={flame} />}
                 <Air s={s} lure={lure} />
               </g>
             )}
+            {dying && <HeapArms bone={BONE[4]} falling />}
             {dying && <DeathThroes flame={flame} />}
             {!lure && s < 4 && <Wisps count={s + 1} flame={flame} />}
-            <Effects lure={lure} flame={flame} bone={bone} censored={censored} />
+            <Effects lure={lure} flame={flame} />
             {s < 4 && <HitDust lure={lure} bone={bone} />}
-            {s < 4 && <FlareSparks flame={lure ? CANDLE[1] : flame} />}
+            {s < 4 && <g data-r="hang"><FlareSparks flame={lure ? CANDLE[1] : flame} /></g>}
             {s < 4 && (
               <g className="hone-ambient">
                 <GraveHands bone={bone} />
                 <ColdBreath />
                 <GoldDust />
-                <LanternTrail lit={lure ? CANDLE[1] : flame} />
+                <g data-r="hang"><LanternTrail lit={lure ? CANDLE[1] : flame} /></g>
                 <Miasma />
                 <SutraScraps />
-                <EmberRain />
+                <g data-r="glow"><EmberRain /></g>
                 <FrostCrawl />
                 {!lure && <HairLash />}
                 {!lure && s >= 2 && <FallingTooth bone={bone} />}
@@ -2922,32 +2623,6 @@ function Tear({ censored }: { censored: boolean }) {
 }
 
 /**
- * O braço de cá descoberto apodrecendo (sem censura, a partir de 50%): a pele se rompe sobre o úmero, que aparece com a
- * cabeça redonda no ombro; a 25% o rasgo desce até a manga.
- */
-const ARM_TEARS = [
-  torn([[397.4, 106], [402.6, 104.6], [404, 112], [399, 114.6]], 2501, 0.7),
-  torn([[396.6, 103.4], [403.4, 102.4], [404.8, 112], [403.6, 119], [397.4, 119.6], [396, 110]], 2511, 0.8),
-]
-
-function ArmRot({ s, bone }: { s: number; bone: string }) {
-  const def = useDef()
-  const edge = ARM_TEARS[s - 2]
-  return (
-    <g>
-      <clipPath id={def.id('hone-arm-hole')}><path d={closedPath(edge)} /></clipPath>
-      <path d={closedPath(edge)} fill="#1E0E0E" />
-      <g clipPath={def.url('hone-arm-hole')}>
-        <path d="M396 108C398 104 403 103 405 106C406 110 403 112 401 112L401.4 124H399L399 112C397 112 395.6 110 396 108Z" fill={bone} stroke={BONE_DARK} strokeWidth={0.3} />
-        <path d="M397.4 106.6C399 105 401.6 105 403 106.4" fill="none" stroke="#FFFFFF" strokeWidth={0.35} opacity={0.5} />
-        <path d="M399.6 113V123" stroke={BONE_SHADE} strokeWidth={0.3} />
-      </g>
-      <RawEdge edge={edge} width={0.8} censored={false} seed={2521 + s} />
-    </g>
-  )
-}
-
-/**
  * Mukade, a centopeia que sai pelo rasgo da saia e sobe pela seda (sem censura, a partir de 50%): o corpo de segmentos
  * marrons com as patas amarelas, a cabeça vermelha e as antenas. Desenhada de cabeça para a direita, segue o caminho.
  */
@@ -2972,26 +2647,19 @@ function Mukade() {
   )
 }
 
-// Teia de aranha entre a boca da manga e o antebraço de osso que avança (a 25%): os raios e a espiral cedendo.
-const WEB_SPOKES = (() => {
-  const { elbow, wrist } = REACH
-  const m = sleeveMouth(REACH)
-  const dv = angleOf(elbow, m)
-  return [add(m, polar(7, dv - 90)), add(m, polar(7, dv + 90)), mixPt(m, wrist, 0.7)]
-})()
-const WEB_HUB = WEB_SPOKES.reduce((a, b) => add(a, [b[0] / 3, b[1] / 3]), [0, 0] as Pt)
+/** Teia de aranha entre a boca da manga e o antebraço de osso (a 25%), no espaço do pulso (near.wrist): os raios e a espiral cedendo. */
+const WEB_SPOKES: Pt[] = [[21, -7], [21, 7], [5, 1]]
+const WEB_HUB: Pt = [16, 0.4]
 
 function Web() {
   const rings = [0.3, 0.55, 0.8].map((u) => WEB_SPOKES.map((p, k) => {
-    const q = WEB_SPOKES[(k + 1) % WEB_SPOKES.length]
-    const [a, b] = [mixPt(WEB_HUB, p, u), mixPt(WEB_HUB, q, u)]
+    const [a, b] = [mixPt(WEB_HUB, p, u), mixPt(WEB_HUB, WEB_SPOKES[(k + 1) % 3], u)]
     return `M${pt(a)}Q${pt(mixPt(WEB_HUB, mixPt(a, b, 0.5), 0.85))} ${pt(b)}`
   }).join('')).join('')
   return (
-    <g fill="none" stroke="#E8ECF0" strokeLinecap="round" opacity={0.5}>
-      <path d={WEB_SPOKES.map((p) => `M${pt(WEB_HUB)}L${pt(p)}`).join('')} strokeWidth={0.2} />
-      <path d={rings} strokeWidth={0.15} />
-      <path d={`M${pt(WEB_SPOKES[2])}l-1 4`} strokeWidth={0.15} />
+    <g data-r="near.wrist" fill="none" stroke="#E8ECF0" strokeLinecap="round">
+      <path d={WEB_SPOKES.map((p) => `M${pt(WEB_HUB)}L${pt(p)}`).join('')} strokeWidth={0.2} opacity={0.5} />
+      <path d={rings} strokeWidth={0.15} opacity={0.5} />
     </g>
   )
 }
@@ -3271,32 +2939,37 @@ function FallingHair({ s }: { s: number }) {
  * alma está presa; pulsa do peito para a chama e fica mais forte conforme o corpo se desfaz.
  */
 function SoulThread({ s, flame }: { s: number; flame: string }) {
-  const [x, y] = HANG
-  const d = `M386 114C400 120 412 108 424 116S${x - 8} ${y + 26} ${x} ${y + 20}`
   return (
     <g fill="none" strokeLinecap="round">
-      <path d={d} stroke={flame} strokeWidth={1.6} opacity={0.12 + (s - 2) * 0.08} />
-      <path className="hone-thread" d={d} stroke="#E8FCFF" strokeWidth={0.4} strokeDasharray="2 6" opacity={0.6} />
+      <path data-r="thread" stroke={flame} strokeWidth={1.6} opacity={0.12 + (s - 2) * 0.08} />
+      <path className="hone-thread" data-r="thread" stroke="#E8FCFF" strokeWidth={0.4} strokeDasharray="2 6" opacity={0.6} />
     </g>
   )
 }
 
 /**
- * O abraço (ataque), mais de perto: o braço de osso se estica muito além do comprimento de um braço, translúcido e frio,
- * o rádio e a ulna alongados, até a mão aberta que se fecha no ar do lado do aluno, com a névoa gelada em volta.
+ * O abraço (ataque), mais de perto: do pulso dela sai um braço de osso que se estica muito além do comprimento de um braço,
+ * translúcido e frio, até a mão aberta que se fecha no ar do lado do aluno, com a névoa gelada em volta. O rig o leva ao pulso
+ * (near.wrist) e o estica: grasp.arm alonga o rádio e a ulna, desenhados com 40 de comprimento, e grasp.hand leva a mão.
  */
-function Grasp({ bone, flame, censored }: { bone: string; flame: string; censored: boolean }) {
+const GRASP_HAND: HandPlace = { at: [0, 0], dir: 180, roll: 34, flex: -16, tilt: 4, right: true, grip: 'claw' }
+const GRASP_BONES = capsule([4, -1.7], [-40, -1.4], 1.3, 1.1) + capsule([4, 1.8], [-40, 1.2], 1.1, 1.5)
+
+function Grasp({ bone, flame }: { bone: string; flame: string }) {
   return (
     <g className="hone-grasp">
-      <path d="M300 118C280 112 258 114 240 120M300 122C282 126 262 132 248 140" fill="none" stroke={flame} strokeWidth={1.4} strokeLinecap="round" opacity={0.5} />
-      <g opacity={0.75}>
-        <path d={capsule([298, 116.4], [246, 118.4], 1.1, 0.9) + capsule([298, 119.4], [246, 121], 0.9, 0.8)} fill={bone} stroke={BONE_DARK} strokeWidth={0.3} />
-        <path d="M296 117.4L250 119.2" stroke="#FFFFFF" strokeWidth={0.3} opacity={0.4} />
-        <g transform="translate(246 119.6) rotate(180) scale(1.5 -1.5)"><BoneHand grip={REACH_GRIP} bone={bone} censored={censored} /></g>
+      <g data-r="near.wrist">
+        <g data-r="grasp.arm">
+          <path d="M6 -4C-10 -9 -28 -8 -44 -3M6 4C-8 8 -26 9 -40 6" fill="none" stroke={flame} strokeWidth={1.4} strokeLinecap="round" opacity={0.5} />
+          <path d={GRASP_BONES} fill={bone} stroke={BONE_DARK} strokeWidth={0.4} opacity={0.75} />
+        </g>
+        <g data-r="grasp.hand">
+          <g opacity={0.8}><StillHand place={GRASP_HAND} k={1.2} bone={bone} dark={BONE_DARK} light={LANTERN_SIDE} fore={3} /></g>
+          {[[16, -9], [-6, 9], [-18, -3]].map(([x, y], k) => (
+            <path key={x} className="hone-grasp-mist" d={blob([x, y], 8, 4, 1801 + k, 0.5)} fill="#C8E6F0" opacity={0.18} style={{ animationDelay: `${k * 0.1}s` } as CSSProperties} />
+          ))}
+        </g>
       </g>
-      {[[262, 110], [240, 128], [228, 116]].map(([x, y], k) => (
-        <path key={x} className="hone-grasp-mist" d={blob([x, y], 8, 4, 1801 + k, 0.5)} fill="#C8E6F0" opacity={0.18} style={{ animationDelay: `${k * 0.1}s` } as CSSProperties} />
-      ))}
     </g>
   )
 }
@@ -3392,7 +3065,7 @@ function LanternLight({ lure, flame }: { lure: boolean; flame: string }) {
         <stop offset="1" stopColor={c} stopOpacity={0} />
       </radialGradient>
       <g clipPath={def.url('hone-skirt-clip')}>
-        <rect className="nezu-glow" x="348" y="148" width="62" height="144" fill={def.url('hone-lantern-cast')} />
+        <g data-r="glow"><rect className="nezu-glow" x="318" y="148" width="122" height="144" fill={def.url('hone-lantern-cast')} /></g>
       </g>
       <path className="nezu-glow" d={RIM} fill="none" stroke={c} strokeWidth={0.8} strokeLinecap="round" opacity={0.45} />
     </g>
@@ -3635,24 +3308,16 @@ function DeadMoths({ s }: { s: number }) {
  * Gotas de fogo-fátuo que pingam do fundo da lanterna no combate e acendem chaminhas azuis no chão onde caem; mais
  * gotas a cada faixa. Desenhadas no espaço do mundo, sob a lanterna que balança.
  */
-const DRIP_LANDINGS: Pt[] = [[448, 297], [438, 300], [458, 299]]
-
 function OnibiDrips({ s, flame }: { s: number; flame: string }) {
-  if (STILL) return null
-  const [x, y] = add(HANG, [0, 44])
-  return (
-    <g>
-      {DRIP_LANDINGS.slice(0, Math.min(3, s)).map(([lx, ly], k) => (
-        <g key={lx}>
-          <path className="hone-drip" d={`M${x} ${y}c-.8 1.2 -.8 2 0 2.4c.8 -.4 .8 -1.2 0 -2.4Z`} fill={flame} style={{ '--to': `${num(lx - x)}px ${num(ly - y)}px`, animationDelay: `${k * 1.3}s` } as CSSProperties} />
-          <g className="hone-ground-fire" style={{ animationDelay: `${k * 1.3}s` } as CSSProperties}>
-            <path d={`M${lx} ${ly}c-1.6 -1 -1.4 -3.4 0 -5c.4 1.6 1.8 2.6 1.2 4c-.2 .6 -.6 1 -1.2 1Z`} fill={flame} opacity={0.8} />
-            <ellipse cx={lx} cy={ly} rx="3" ry="0.7" fill={flame} opacity={0.25} />
-          </g>
-        </g>
-      ))}
+  return [0, 1, 2].slice(0, s).map((k) => (
+    <g key={k} fill={flame}>
+      <path data-r={`drip.${k}`} d="M0 -1.6c-.8 1.2 -.8 2 0 2.4c.8 -.4 .8 -1.2 0 -2.4Z" />
+      <g data-r={`pyre.${k}`}>
+        <path d="M0 0c-1.6 -1 -1.4 -3.4 0 -5c.4 1.6 1.8 2.6 1.2 4c-.2 .6 -.6 1 -1.2 1Z" opacity={0.8} />
+        <ellipse rx="3" ry="0.7" opacity={0.25} />
+      </g>
     </g>
-  )
+  ))
 }
 
 /**
@@ -4124,7 +3789,7 @@ function Puddle({ s, lure, flame, bone }: { s: number; lure: boolean; flame: str
 }
 
 /**
- * Juzu, o rosário com que a enterraram, enrolado no pulso de osso do braço que avança (no espaço da mão, com o antebraço
+ * Juzu, o rosário com que a enterraram, enrolado no pulso de osso do braço que avança (no espaço do pulso, com o antebraço
  * para trás): as contas de madeira em volta do pulso, a conta-mãe (oyadama) embaixo com a borla de seda. A 25% o fio se
  * rompeu: metade das contas falta, a ponta solta pende e uma conta cai de vez em quando. As contas de lá (part back)
  * vão antes do antebraço, para ele passar por dentro da volta.
@@ -4146,16 +3811,17 @@ function Juzu({ s, part }: { s: number; part: 'back' | 'front' }) {
       </g>
     )
   }
-  // A mão do braço que avança aponta para o aluno, com giro perto de 180°: o -y dela é o chão, e a borla pende para lá.
-  if (part === 'back') return <g transform="scale(1 -1)">{back.map((a) => bead(a, 0.6))}</g>
+  if (part === 'back') return <g data-r="near.wrist"><g transform="scale(-1 1)">{back.map((a) => bead(a, 0.6))}</g></g>
   return (
-    <g transform="scale(1 -1)">
+    <g data-r="near.wrist"><g transform="scale(-1 1)">
+      <g data-r="juzu.tassel">
       <path d="M-5.4 3.4C-5 4.6 -4.6 5.4 -4.4 6" fill="none" stroke="#3A2214" strokeWidth={0.2} />
       <circle cx="-4.4" cy="4" r="0.95" fill="#4A2A18" stroke="#20120A" strokeWidth={0.14} />
       <circle cx="-4.7" cy="3.7" r="0.28" fill="#E8C8A0" opacity={0.45} />
       {/* A borla (fusa) de fios de seda roxa presos à conta-mãe. */}
       <path d="M-4.4 5C-4.8 6.6 -5 8 -4.6 9.6M-4.4 5C-4.2 6.8 -4.2 8.2 -3.8 9.4M-4.4 5C-4.6 7 -4.4 8.6 -4.2 9.8" fill="none" stroke="#5A2A6A" strokeWidth={0.3} strokeLinecap="round" />
       <path d="M-5 5.2H-3.8" stroke="#D4A84A" strokeWidth={0.4} />
+      </g>
       {front.map((a) => bead(a, 1))}
       {broken && (
         <g>
@@ -4166,7 +3832,7 @@ function Juzu({ s, part }: { s: number; part: 'back' | 'front' }) {
           <circle className="hone-bead-fall" cx="-3.8" cy="2.6" r="0.55" fill="#4A2A18" />
         </g>
       )}
-    </g>
+    </g></g>
   )
 }
 
@@ -4281,40 +3947,25 @@ function FlareSparks({ flame }: { flame: string }) {
 
 /**
  * Mãos de osso que saem da terra no abraço, do lado do aluno, como se os outros mortos do cemitério de Yanaka viessem
- * com ela: o rádio e a ulna, o punho, os metacarpos e os dedos de três falanges abertos para agarrar, e a terra que se
- * abre em volta. [base no chão, giro, escala]
+ * com ela, cada uma num gesto de agarrar, e a terra que se abre em volta. [base no chão, giro, escala, pose]
  */
-const GRAVE_HANDS: [Pt, number, number][] = [[[262, 306], -14, 1], [[292, 312], 8, 0.85], [[236, 314], -4, 0.75]]
-const FINGERS: [number, number][] = [[-3.4, -18], [-1.2, -6], [1, 2], [3, 10], [4.6, 34]]
+const GRAVE_HANDS: [Pt, number, number, HandPlace][] = [
+  [[262, 306], -14, 1, { at: [0, 0], dir: -90, roll: 24, flex: -14, right: true, grip: 'claw' }],
+  [[292, 312], 8, 0.85, { at: [0, 0], dir: -90, roll: 150, flex: 26, right: true, grip: 'clutch' }],
+  [[236, 314], -4, 0.75, { at: [0, 0], dir: -90, roll: -30, flex: -10, right: false, grip: 'splay' }],
+]
 
 function GraveHands({ bone }: { bone: string }) {
   const def = useDef()
   return (
     <g>
-      {GRAVE_HANDS.map(([[x, y], turn, k], i) => (
+      {GRAVE_HANDS.map(([[x, y], turn, k, place], i) => (
         <g key={x}>
           <clipPath id={def.id(`hone-grave-${i}`)}><rect x={x - 20} y={y - 40} width="40" height="40" /></clipPath>
           <g clipPath={def.url(`hone-grave-${i}`)}>
             <g className="hone-grave-hand" style={{ '--k': i } as CSSProperties}>
               <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${k})`}>
-                <path d={capsule([-1.4, 14], [-1.2, -1], 1, 0.9) + capsule([1.4, 14], [1.2, -1], 0.9, 0.8)} fill={bone} stroke={BONE_DARK} strokeWidth={0.35} />
-                <path d={blob([0, -3], 3.6, 2.2, 3700 + i, 0.2)} fill={bone} stroke={BONE_DARK} strokeWidth={0.3} />
-                <path d="M-2 -3.4h1.2M0.2 -2.4h1.4M-1.4 -1.8h1" stroke={BONE_DARK} strokeWidth={0.2} />
-                {FINGERS.map(([fx, lean], f) => {
-                  const len = f === 0 ? 7 : f === 2 ? 11 : 9.6
-                  const [a, b, c] = [polar(len * 0.42, -90 + lean), polar(len * 0.32, -90 + lean * 1.3 + (f === 0 ? 0 : -10)), polar(len * 0.26, -90 + lean * 1.5 + (f === 0 ? 0 : -24))]
-                  const p0: Pt = [fx, -5]
-                  const p1 = add(p0, a)
-                  const p2 = add(p1, b)
-                  const p3 = add(p2, c)
-                  return (
-                    <g key={fx}>
-                      <path d={capsule(p0, p1, 0.6, 0.5) + capsule(p1, p2, 0.5, 0.42) + capsule(p2, p3, 0.42, 0.3)} fill={bone} stroke={BONE_DARK} strokeWidth={0.25} />
-                      <circle cx={num(p1[0])} cy={num(p1[1])} r="0.55" fill={bone} stroke={BONE_DARK} strokeWidth={0.2} />
-                      <circle cx={num(p2[0])} cy={num(p2[1])} r="0.45" fill={bone} stroke={BONE_DARK} strokeWidth={0.2} />
-                    </g>
-                  )
-                })}
+                <StillHand place={place} k={0.8} bone={bone} dark={BONE_DARK} light={LANTERN_SIDE} fore={18} />
                 <path d="M-3 4C-4 6 -3.6 9 -2.4 11" fill="none" stroke={SOIL} strokeWidth={0.8} opacity={0.7} />
               </g>
             </g>
@@ -4570,25 +4221,6 @@ function Slug() {
         <path d="M399 233.2a1.4 1.4 0 1 1 -0.8 1.6a0.8 0.8 0 1 1 1 -0.6" fill="none" stroke="#5A4A30" strokeWidth={0.15} />
         <path d="M398.4 233.4a0.6 0.6 0 0 1 0.8 -0.4" fill="none" stroke="#FFFFFF" strokeWidth={0.2} opacity={0.6} />
       </g>
-    </g>
-  )
-}
-
-/**
- * Fogo-fátuo nas pontas dos dedos de osso do braço que avança (no espaço da mão), a partir de 50%: uma chaminha em cada
- * dedo, tremendo, com o miolo claro. A mão aponta para trás, então a chama sobe para o +y dela.
- */
-const FINGER_TIPS: Pt[] = [[10.4, -2.2], [11.6, -0.6], [11.2, 1.2], [9.8, 2.6]]
-
-function FingerFire({ flame }: { flame: string }) {
-  return (
-    <g>
-      {FINGER_TIPS.map(([x, y], k) => (
-        <g key={x} className="hone-finger-fire" style={{ animationDelay: `${-k * 0.17}s` } as CSSProperties}>
-          <path d={`M${x} ${y}c-0.8 0.6 -0.9 1.6 -0.3 2.4c0.2 -0.6 0.5 -0.6 0.5 -0.2c0.4 -0.6 0.6 -1.4 -0.2 -2.2Z`} fill={flame} opacity={0.85} />
-          <circle cx={x} cy={num(y + 0.5)} r="0.3" fill="#FFFFFF" opacity={0.8} />
-        </g>
-      ))}
     </g>
   )
 }
@@ -5401,14 +5033,14 @@ function FrostCrawl() {
 }
 
 /**
- * A casca vazia de cigarra (utsusemi) agarrada na vara, a imagem budista do corpo oco que fica quando a vida vai embora:
- * o dorso rachado por onde o bicho saiu, os olhos salientes, as patas da frente em gancho e os segmentos do ventre, em
- * âmbar translúcido.
+ * A casca vazia de cigarra (utsusemi) agarrada na vara, logo abaixo da mão, a imagem budista do corpo oco que fica quando a
+ * vida vai embora: o dorso rachado por onde o bicho saiu, os olhos salientes, as patas da frente em gancho e os segmentos do
+ * ventre, em âmbar translúcido.
  */
 function Utsusemi() {
-  const at = mixPt(POLE[0], POLE[1], 0.3)
+  const at = mixPt(POLE[0], POLE[1], -0.04)
   return (
-    <g transform={`translate(${pt(at)}) rotate(-56) scale(0.9)`}>
+    <g transform={`translate(${pt(at)}) rotate(29) scale(0.62)`}>
       <path d="M-1.6 1.6l-1.4 1.4l-0.4 1M1.6 1.6l1.4 1.4l0.4 1M-1.8 -0.6l-1.8 -0.2l-0.6 -1M1.8 -0.6l1.8 -0.2l0.6 -1M-1.4 3.4l-1 1.8M1.4 3.4l1 1.8" fill="none" stroke="#8A5A1E" strokeWidth={0.3} strokeLinecap="round" />
       <path d="M0 -3C2 -3 2.4 -1 2.2 1C2 3.4 1.4 5.6 0 6.6C-1.4 5.6 -2 3.4 -2.2 1C-2.4 -1 -2 -3 0 -3Z" fill="#C88A3A" opacity={0.75} stroke="#7A4A14" strokeWidth={0.2} />
       {[2, 3.2, 4.4, 5.4].map((y) => <path key={y} d={`M${num(-1.9 + y * 0.2)} ${y}h${num(3.8 - y * 0.4)}`} stroke="#7A4A14" strokeWidth={0.15} />)}

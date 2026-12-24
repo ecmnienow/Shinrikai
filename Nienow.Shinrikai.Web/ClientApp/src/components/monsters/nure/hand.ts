@@ -1,5 +1,4 @@
 import type { Pt } from '../../battle/art'
-import { FINGER_LENGTHS, PHALANGES } from '../HoneOnna'
 import type { ArmBones } from './arm'
 import type { Side } from './clips'
 import { clamp, cos, cross, disc, dot, drift, hull, inFrame, minus, mix3, p2, pill, plus, sin, smooth, times, track, unit, type Disc, type Pen, type V3 } from './kin'
@@ -93,6 +92,9 @@ export const alive = (g: Grip, t: number, seed: number, { calm = 1, drum = 0, sh
     return i === 4 ? [a + breath * 0.8, b + breath * 0.5, c + tremor, d + tremor] : [a + breath - 15 * tap + tremor, b + breath * 1.3 + 9 * tap, c + breath * 0.8 + 4 * tap, d]
   }) as Grip
 
+// Comprimento de cada dedo, do indicador ao mínimo, e a parte de cada falange nele.
+const FINGER_LENGTHS = [9.6, 10.6, 10, 7.8]
+const PHALANGES = [0.45, 0.32, 0.23]
 // Tamanho da mão: do pulso à ponta do médio dá 27, sete décimos do antebraço; dedos finos e compridos.
 const GROW = 1.42
 // Nós dos dedos (MCP) no espaço da mão: o arco do metacarpo sobe no médio e cai para o mínimo.
@@ -334,7 +336,7 @@ function wristFold({ wrist, axes: [x, y, z], from }: HandPose) {
   return line(-0.4, 2.3) + line(-1.7, 1.9)
 }
 
-/** Pinta a mão nas vagas key.0 a key.5, da mais funda para a mais próxima. */
+/** Pinta a mão nas vagas key.0 a key.5, da mais funda para a mais próxima, e devolve a da palma. */
 export function drawHand(ink: Pen, key: string, hand: HandPose, light: Pt, claw: number) {
   const palm = palmParts(hand, light)
   const parts = hand.fingers.map((f, i) => {
@@ -374,7 +376,7 @@ export function drawHand(ink: Pen, key: string, hand: HandPose, light: Pt, claw:
   })
   // Sombra que a mão deita onde encosta: a silhueta dela, um pouco para baixo.
   ink.d(`${key}.cast`, palm.cast + parts.map(({ skin }) => skin).join(''))
-  ink.d(`${key}.web`, webs(hand))
+  if (ink.has(`${key}.web`)) ink.d(`${key}.web`, webs(hand))
   ink.d(`${key}.fold`, wristFold(hand))
   // Mais funda quanto mais o pulso dobra, e rasa de perfil, para não saltar quando troca de lado.
   ink.fade(`${key}.fold`, 0.4 * clamp(Math.abs(dot(hand.from, hand.axes[2])) * 6) * clamp(Math.abs(hand.axes[2][2]) * 3))
@@ -383,6 +385,20 @@ export function drawHand(ink: Pen, key: string, hand: HandPose, light: Pt, claw:
     const [x, y] = mix3(j[2], j[3], 0.8)
     return disc(x, y, 1)
   }).join(''))
+  return order.indexOf(palm)
+}
+/**
+ * A mesma mão em duas camadas, para o que ela segura passar no meio: as vagas que over escolhe vão para side.grip, pintado
+ * depois do objeto, e o resto fica em side.hand. As peças sem vaga (sombra, membrana, dobra) chegam com slot NaN.
+ */
+export function drawSplitHand(ink: Pen, side: Side, hand: HandPose, light: Pt, claw: number, over: (slot: number, palm: number, tips: boolean) => boolean) {
+  const paths: Record<string, string> = {}
+  const palm = drawHand({ ...ink, d: (key, d) => { paths[key] = d }, fade: (key, o) => [key, key.replace('.hand', '.grip')].forEach((name) => ink.fade(name, o)) }, `${side}.hand`, hand, light, claw)
+  Object.entries(paths).forEach(([key, d]) => {
+    const [front, grip] = [over(Number(key.split('.')[2]), palm, key.endsWith('.tips')), key.replace('.hand', '.grip')]
+    ink.d(front ? grip : key, d)
+    ink.d(front ? key : grip, '')
+  })
 }
 
 /** Poça de água na concha da mão: uma elipse deitada na palma, que gira e achata com ela. */

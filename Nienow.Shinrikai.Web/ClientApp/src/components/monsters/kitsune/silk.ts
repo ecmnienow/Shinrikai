@@ -12,12 +12,6 @@ export const INDIGO = '#34508F'
 export const GOLD = '#E3B54A'
 export const VERMILION = '#C8402A'
 
-/** Dobra: sombra em cunha que nasce fina em a e abre até a barra em b, com barriga bow para o lado. */
-export const pleat = ([x0, y0]: Pt, [x1, y1]: Pt, w0: number, w1: number, bow = 0) => {
-  const [mx, my] = [(x0 + x1) / 2 + bow, (y0 + y1) / 2]
-  return `M${num(x0)} ${num(y0)}Q${num(mx)} ${num(my)} ${num(x1)} ${num(y1)}L${num(x1 + w1)} ${num(y1)}Q${num(mx + (w0 + w1) * 0.42)} ${num(my)} ${num(x0 + w0)} ${num(y0)}Z`
-}
-
 /** Touceira de susuki pintada: hastes que se curvam ao vento e as plumas penteadas na ponta. */
 export const susuki = (x: number, y: number, count: number, height: number, seed: number, lean = 1) => {
   const out = { stems: '', plumes: '' }

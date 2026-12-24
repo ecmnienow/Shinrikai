@@ -1,10 +1,13 @@
 import { useContext, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
-import { add, angleOf, at as bez, capsule, Censored, DefsScope, dist, ik, noise, num, polar, pt, scoped, shade, STILL, steadyLoops, useDef, useScope, type Pt } from '../battle/art'
+import { add, angleOf, at as bez, Censored, DefsScope, dist, noise, num, polar, pt, scoped, shade, STILL, steadyLoops, useDef, useScope, type Pt } from '../battle/art'
 import { useTurnOn } from './BakeDanuki'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Droplet, GLOW, Sparkle, useShift } from './NureOnna'
 import { Face, FACES, type Expression, type FacePalette } from './parts/Face'
 import { Wakasa } from '../scenes/Wakasa'
+import { Arm, CombedLock, CombingHand, Fore, Kushi } from './ningyo/Arms'
+import { useNingyo } from './ningyo/rig'
+import type { LimbLook } from './nure/Limbs'
 import { CAP, LURE } from './TamamoNoMae'
 import { flow, framesOf, Hair, lock, wave } from './YukiOnna'
 
@@ -32,6 +35,8 @@ const LURE_FIN = '#8FE0E4'
 // Borda das nadadeiras: dourada na isca, vermelho de guelra quando ela se revela.
 const FIN_EDGE = '#B8384A'
 const LURE_FIN_EDGE = '#E8C878'
+/** Unhas de moça, que perdem a cor ao se revelar e viram garra a 50%. */
+const NAIL = ['#F2DEDA', '#C8D2D6', '#56645F', '#4E5C58', '#4E5C58']
 const SHEEN = [0.55, 0.45, 0.32, 0.2, 0.1]
 // Pintas que brilham na linha lateral (como as dos peixes do fundo), mais fracas a cada faixa.
 const LUMINE = [0.9, 0.7, 0.45, 0.2, 0]
@@ -70,6 +75,8 @@ const headToBody = ([x, y]: Pt, tilt: number) => turn(HEAD_PIVOT, [HEAD_X + 1.14
 // Tronco nu em três quartos, como o da Nure-onna, mas com o quadril que abre e assenta na laje: a pele termina em 210,
 // onde a cauda já começou por baixo dela.
 const BODY = 'M352 117C344 119 337 124 333 131C331 135 331 139 332 143C333 150 334 157 335 164C336 172 338.4 179 338.6 186C338.4 194 335.6 202 333 210H392C389.4 202 386.6 194 386.4 186C386.6 179 388 172 389 164C390 157 391 150 392 143C393 139 393 135 391 131C387 125 380 119 372 117Z'
+// O contorno para no ombro, onde o braço emenda.
+const EDGE = 'M352 117C345.2 118.7 339.1 122.6 335 128M332 143C333 150 334 157 335 164C336 172 338.4 179 338.6 186C338.4 194 335.6 202 333 210M392 210C389.4 202 386.6 194 386.4 186C386.6 179 388 172 389 164C390 157 391 150 392 143M389 128.3C384.9 123.3 378.8 118.7 372 117'
 const CLAVICLES = 'M336 129C342 131 348 129 353 125M371 125C376 129 382 131 388 129'
 const CLAVICLE_LIGHT = 'M337 127.6C342 129.6 348 127.6 352.6 123.8M371.4 123.8C376 127.6 382 129.6 387.6 127.6'
 const CLAVICLE_HOLLOW = 'M337.4 131.2C342.4 133.2 348.4 131.2 353 127.4M371 127.4C375.6 131.2 381.6 133.2 387.2 131.2'
@@ -94,9 +101,9 @@ const HIP_BONES = 'M339.4 193.6Q341 192.4 342.6 193.8M384.8 193.6Q383.2 192.4 38
 const NAVEL: Pt = [365, 184.4]
 const NAVEL_SLIT = 'M364.5 182.6C364 183.8 364.2 185.2 365 186C365.8 185.2 366 183.8 365.5 182.6C365.2 182.3 364.8 182.3 364.5 182.6Z'
 // Borda de cá do tronco, por dentro, onde bate a luz quente das lanternas dos barcos, que tremula com a chama.
-const RIM_LEFT = 'M333 131C331 135 331 139 332 143C333 150 334 157 335 164C336 172 338.4 179 338.6 186C338.4 194 335.6 202 333 210'
+const RIM_LEFT = 'M332 143C333 150 334 157 335 164C336 172 338.4 179 338.6 186C338.4 194 335.6 202 333 210'
 // Borda de lá, onde pega o luar.
-const RIM_RIGHT = 'M391 131C393 135 393 139 392 143C391 150 390 157 389 164C388 172 386.6 179 386.4 186C386.6 194 389.4 202 392 210'
+const RIM_RIGHT = 'M392 143C391 150 390 157 389 164C388 172 386.6 179 386.4 186C386.6 194 389.4 202 392 210'
 // Veias de peixe sob a pele fina, no colo e na barriga; só fora da isca.
 const VEINS = 'M351.6 131.6C350 135.4 349.6 138 350.2 140.4M372.4 131.6C374.2 135.4 375.4 137.6 375 140.4M355.6 172C354.4 176 354.6 180 356 183.4M371.6 186C372.8 189 372.6 192 371.4 194.4'
 // Pintas: uma no colo, acima do seio de cá, e outra no flanco de lá.
@@ -443,126 +450,9 @@ const WATERLINE = 268
 const FOAM = 'M214 274C226 270 236 276 250 274C266 272 278 278 296 277C316 276 330 281 350 280C372 279 390 282 410 280C430 278 446 282 464 278C476 276 486 280 496 276'
 const FOAM_LACE = Array.from({ length: 26 }, (_, k) => `M${num(214 + k * 11 + noise(k + 90) * 6)} ${num(278 + noise(k + 91) * 5)}q3 -2 6 0`).join('')
 
-// Braço de cá revelado, estendido para o aluno (a mão de ossos, fishHand); o de lá desce com a mão apoiada na laje (os
-// dois medidos no corpo dela: caído, o cotovelo chega à cintura e o pulso à altura do quadril). Na isca o de cá penteia a mecha puxada por cima do ombro.
-const SHOULDER: Pt = [332, 136]
-const NEAR_ELBOW: Pt = [289, 152.4]
-const NEAR_WRIST: Pt = [250.6, 150]
-const FAR_SHOULDER: Pt = [389, 137]
-const FAR_ELBOW: Pt = [423, 168]
-const FAR_WRIST: Pt = [416, 206]
-const FAR_ARM = capsule(FAR_SHOULDER, FAR_ELBOW, 6.6, 5.2) + capsule(FAR_ELBOW, FAR_WRIST, 5.2, 4.6)
-// Pente: a mão desce pela mecha devagar (70% do ciclo de 6 s) e volta depressa ao alto. O punho corre numa curva do
-// queixo até o quadril, e o cotovelo, pela cinemática do braço, desce junto ao flanco sem nunca virar para dentro.
-const COMB_FRAMES = 24
-const COMB_PATH: Pt[] = [[316, 94], [288, 116], [284, 170]]
+// Passada do pente, em 6 s: a mão desce pela mecha em 70% do tempo e volta ao alto no resto (COMBING, em ningyo/gestures.ts).
 const ease = (u: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, u)))) / 2
 const stroke = (u: number) => (u < 0.7 ? ease(u / 0.7) : 1 - ease((u - 0.7) / 0.3))
-const strokeAt = (i: number) => stroke(i / COMB_FRAMES)
-const quad = ([a, b, c]: Pt[], t: number): Pt => [0, 1].map((n) => (1 - t) ** 2 * a[n] + 2 * (1 - t) * t * b[n] + t * t * c[n]) as Pt
-const COMB_ALL = Array.from({ length: COMB_FRAMES + 1 }, (_, i) => {
-  const t = strokeAt(i)
-  const wrist = quad(COMB_PATH, t)
-  const elbow = ik(SHOULDER, wrist, dist(SHOULDER, NEAR_ELBOW), dist(NEAR_ELBOW, NEAR_WRIST), -1)
-  // Rumo do antebraço desenrolado abaixo de zero, para o giro interpolado não dar a volta pelo outro lado em ±180°.
-  const a = angleOf(elbow, wrist)
-  return { t, wrist, elbow, arm: capsule(SHOULDER, elbow, 7, 5.4) + capsule(elbow, wrist, 5.4, 4.6), turn: a > 0 ? a - 360 : a }
-})
-
-// Luz e sombra dos braços: cada osso ganha uma curva rente à borda de cima (o luar e as lanternas vêm do alto) e outra
-// rente à de baixo, abaulando no meio como o músculo; o cotovelo ganha a dobra do lado de dentro.
-const litSide = (a: Pt, b: Pt) => {
-  const n = angleOf(a, b) - 90
-  return Math.sin(rad(n)) < 0 ? n : n + 180
-}
-const limbEdge = (a: Pt, b: Pt, r1: number, r2: number, lit: boolean) => {
-  const n = litSide(a, b) + (lit ? 0 : 180)
-  const along = (t: number, k: number) => add(mix(a, b, t), polar((r1 + (r2 - r1) * t) * k, n))
-  return `M${pt(along(0.16, 0.6))}Q${pt(along(0.45, 1))} ${pt(along(0.84, 0.6))}`
-}
-const elbowFold = (a: Pt, e: Pt, b: Pt) => {
-  const inner = angleOf([0, 0], add(polar(1, angleOf(e, a)), polar(1, angleOf(e, b))))
-  const c = add(e, polar(2.4, inner))
-  return `M${pt(add(c, polar(2.2, inner + 90)))}Q${pt(add(c, polar(1.2, inner)))} ${pt(add(c, polar(2.2, inner - 90)))}`
-}
-type ArmLight = { upperLit: string; upperShade: string; foreLit: string; foreShade: string; fold: string }
-const armLight = (s: Pt, e: Pt, w: Pt, [r1, r2, r3]: number[]): ArmLight => ({
-  upperLit: limbEdge(s, e, r1, r2, true),
-  upperShade: limbEdge(s, e, r1, r2, false),
-  foreLit: limbEdge(e, w, r2, r3, true),
-  foreShade: limbEdge(e, w, r2, r3, false),
-  fold: elbowFold(s, e, w),
-})
-const ARM_KEYS: (keyof ArmLight)[] = ['upperLit', 'upperShade', 'foreLit', 'foreShade', 'fold']
-const FAR_LIGHT = [armLight(FAR_SHOULDER, FAR_ELBOW, FAR_WRIST, [6.6, 5.2, 4.6])]
-const COMB_LIGHT = COMB_ALL.map(({ elbow, wrist }) => armLight(SHOULDER, elbow, wrist, [7, 5.4, 4.6]))
-// Escamas que sobem pela borda de baixo do antebraço a partir de 50%, em duas fileiras de arcos virados para o punho.
-const armScales = (a: Pt, b: Pt, r1: number, r2: number) => {
-  const dir = angleOf(a, b)
-  const n = litSide(a, b) + 180
-  return [0.3, 0.44, 0.58, 0.72, 0.86, 0.37, 0.51, 0.65, 0.79]
-    .map((t, i) => {
-      const c = add(mix(a, b, t), polar((r1 + (r2 - r1) * t) * (i < 5 ? 0.6 : 0.2), n))
-      return `M${pt(add(c, polar(1.2, dir + 90)))}Q${pt(add(c, polar(1.8, dir)))} ${pt(add(c, polar(1.2, dir - 90)))}`
-    })
-    .join('')
-}
-// Nadadeira do antebraço do peixe: uma membrana de espinhos pela borda de cima, do cotovelo ao punho, com os raios.
-const forearmFin = (e: Pt, w: Pt, r: number, h: number) => {
-  const dir = angleOf(e, w)
-  const n = litSide(e, w)
-  const base = (t: number) => add(mix(e, w, t), polar(r * 0.8, n))
-  const tip = (t: number, k: number) => add(base(t), polar(h * (k % 2 ? 0.5 : 1) * Math.sin(Math.PI * (0.15 + t * 0.8)), n - 35 * Math.sign(Math.cos(rad(dir)))))
-  const ts = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
-  return {
-    d: `M${pt(base(0.05))}${ts.map((t, k) => `L${pt(tip(t, k))}`).join('')}L${pt(base(0.95))}Z`,
-    rays: ts.filter((_, k) => k % 2 === 0).map((t) => `M${pt(base(t))}L${pt(tip(t, 0))}`).join(''),
-  }
-}
-const FAR_FIN = forearmFin(FAR_ELBOW, FAR_WRIST, 4.8, 7)
-const FAR_SCALES = armScales(FAR_ELBOW, FAR_WRIST, 5.2, 4.6)
-// Veias frias na face de baixo do antebraço do peixe.
-const forearmVein = (e: Pt, w: Pt) => {
-  const n = litSide(e, w) + 180
-  const q = (t: number, k: number) => pt(add(mix(e, w, t), polar(k, n)))
-  return `M${q(0.15, 1.2)}C${q(0.35, 2.2)} ${q(0.55, 0.6)} ${q(0.85, 1.6)}M${q(0.45, 1.3)}Q${q(0.6, 2.6)} ${q(0.75, 3)}`
-}
-const FAR_VEIN = forearmVein(FAR_ELBOW, FAR_WRIST)
-// Gotas paradas nos braços: em cada osso, a fração do comprimento e o lado (1 na borda de cima, −1 na de baixo).
-const ARM_BEADS: [boolean, number, number][] = [[true, 0.35, 0.5], [true, 0.7, -0.3], [false, 0.3, 0.45], [false, 0.62, -0.2], [false, 0.85, 0.4]]
-const armBeads = (s: Pt, e: Pt, w: Pt, [r1, r2, r3]: number[]) =>
-  ARM_BEADS.map(([upper, t, k]) => {
-    const [a, b, ra, rb] = upper ? [s, e, r1, r2] : [e, w, r2, r3]
-    return add(mix(a, b, t), polar((ra + (rb - ra) * t) * k, litSide(a, b)))
-  })
-const FAR_BEADS = [armBeads(FAR_SHOULDER, FAR_ELBOW, FAR_WRIST, [6.6, 5.2, 4.6])]
-const COMB_BEADS = COMB_ALL.map(({ elbow, wrist }) => armBeads(SHOULDER, elbow, wrist, [7, 5.4, 4.6]))
-
-// Mão que segura o pente, no espaço do punho (0, 0) com o antebraço em +x: a palma vista de lado, os quatro dedos
-// dobrados em volta da costa do pente e o polegar por cima, apertando.
-const GRIP_PALM = 'M-1 -4.4C2.4 -5 6 -5.2 9 -4.6C11 -4.2 12.4 -3 12.8 -1.4L13 2.2C12.6 3.6 11.4 4.6 9.6 4.8C6 5.2 2.4 5 -1 4.4Z'
-const GRIP_FINGERS = 'M12.6 -3.6C14.6 -3.8 15.8 -2.8 15.6 -1.6C15.4 -0.8 14.4 -0.6 13.4 -0.8M12.8 -0.8C15 -1 16.2 0 16 1.2C15.8 2 14.8 2.2 13.8 2M12.6 2C14.6 2 15.6 3 15.4 4C15.2 4.8 14.2 4.9 13.2 4.6M11.6 4.4C13 4.8 13.6 5.6 13.2 6.4C12.8 7 12 7 11.2 6.6'
-const GRIP_THUMB = 'M4 -4.6C6.6 -6.6 9.6 -7.4 12.4 -7C13.6 -6.8 13.8 -5.6 12.8 -5C11 -4.4 9 -4.2 7.4 -3.8'
-const GRIP_KNUCKLES = 'M10.6 -4Q11.4 -3.2 10.9 -2.4M11 -0.8Q11.8 0 11.2 0.8M11 2.2Q11.6 3 11.1 3.8'
-const GRIP_NAILS: [number, number][] = [[15.2, -2.2], [15.6, 0.6], [15, 3.4], [12.8, 6]]
-// Aperto da mão ao descer pela mecha: os dedos se fecham sobre a costa do pente e o polegar desce sobre ela; na
-// volta ao alto a mão solta. Os caminhos apertados saem dos soltos, ponto a ponto.
-const squeeze = (d: string, f: (x: number, y: number) => Pt) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => pt(f(+x, +y)))
-const GRIP_TIGHT = squeeze(GRIP_FINGERS, (x, y) => [x > 12 ? x - 0.2 * (x - 12) : x, y * 0.93])
-const THUMB_TIGHT = squeeze(GRIP_THUMB, (x, y) => [x, x > 6 ? y + 0.7 : y])
-const KNUCKLES_TIGHT = squeeze(GRIP_KNUCKLES, (x, y) => [x + 0.3, y * 0.95])
-const grip = (u: number) => (u < 0.7 ? Math.sin((Math.PI * u) / 0.7) : 0)
-const gripFlow = (loose: string, tight: string) => flow(BOUNCE.map((u) => blend(loose, tight, grip(u))), '6s')
-// Pente de laca vermelha (kushi) em meia-lua, com a costa larga, o embutido de madrepérola em ondas (seigaiha) e os
-// dentes que entram no cabelo.
-const COMB_BODY = 'M12 -9C16.6 -9.6 20 -6 20.4 -1.2C20.6 3.6 17.6 8.4 12.4 9.2L13.6 5.4C16 4.6 17.4 2.4 17.2 -0.6C17 -3.4 15.4 -5.6 13 -5.8Z'
-const COMB_TEETH = Array.from({ length: 9 }, (_, k) => {
-  const a = -60 + k * 15
-  const [o, i] = [add([12.6, 0], polar(7.4, a)), add([12.6, 0], polar(11.6, a))]
-  return `M${pt(o)}L${pt(i)}`
-}).join('')
-const COMB_INLAY = 'M14.6 -7.4q1.2 -0.8 2.4 0.2M16.8 -5.4q1.2 -0.6 2 0.6M18 -2.8q1 -0.4 1.6 0.8M18.2 0.2q0.8 0 1.2 1.2M17.4 3.2q0.6 0.4 0.6 1.6'
-const COMB_GOLD = 'M13.4 -8.2C17.4 -8.2 19.4 -4.6 19.6 -1C19.8 2.8 17.6 6.6 13.4 8.2'
 
 // Cabelo de trás: desce colado pelas costas, encharcado, e se espalha na laje atrás dela; a ponta escorre pela borda.
 const hairSpine = (i: number, amp: number): Pt[] => [
@@ -588,7 +478,6 @@ const FAR_ROOT: Pt = [378, 76]
 // Na isca a mecha de cá é a que ela penteia, puxada por cima do ombro para fora (no espaço de HEAD, os pontos do
 // caminho do punho levados de volta pela escala dela): o pente desliza por ela e a ponta balança com a passada.
 const toHead = ([x, y]: Pt): Pt => [350 + (x - HEAD_X) / 1.14, 104 + (y - 109) / 1.14]
-const COMBED = COMB_ALL.map(({ t }) => lock([NEAR_ROOT, toHead([312, 92]), toHead([284 + 2 * t, 142]), toHead([280 + 4 * t, 194 - 3 * t])], 4, 7.5, 5, 3))
 /*
  * Censurada, ela usa biquíni (Bikini) e uma mecha desce do ombro de cá por cima dele. A raiz e o primeiro ponto vão com
  * a cabeça (para o espaço de HEAD); o meio e a ponta caem pelo peso, levados para dentro de HEAD desfazendo a inclinação
@@ -602,8 +491,6 @@ const FRINGE = 'M350 54C346 60 344 66 344.6 72C346 66 348 60 352.4 55ZM358 53C35
 const PLASTERED = 'M353 56C349 70 348 84 351.4 98C350.6 84 352 70 355.6 57ZM362 57C364.4 72 362 86 363 101C365 86 367 72 364.6 57Z'
 const HAIR_GLOSS = 'M341 62Q351 53.4 366 54.6Q374 56 378 62'
 const HAIR_STRANDS = 'M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78M352 52Q346 60 342.4 70'
-// Mechas grudadas no ombro e no braço de cá do peixe.
-const STUCK = 'M335 120C331 127 328 135 326 145M339 119C336 125 334 131 333 139M332 132C325 136 316 140 308 144'
 
 // Chifres dourados do ningyo da baía de Toyama (1805), que brotam na revelação: cones curvos que nascem na linha do
 // cabelo e se dobram para trás, com os anéis de crescimento. No espaço de HEAD.
@@ -638,7 +525,7 @@ const SHRIEK = [0, 0.12, 0.24].map((delay, k) => ({ delay, d: `M${-12 - k * 14} 
 // Golpe do aluno: escamas e água que voam.
 const SHARDS: Pt[] = [[-26, -18], [-34, 6], [-12, 26], [18, -28], [28, 14], [6, -34], [-20, -30], [32, -6]]
 // Gotas que pingam do cabelo, do queixo e dos dedos; derrotada, para de pingar.
-const DRIPS: Pt[] = [[448, 230], [352, 106], [244, 156], [418, 216], [318, 172]]
+const DRIPS: Pt[] = [[448, 230], [352, 106], [318, 172]]
 const STREAMS = 'M327 156C326 163 328 169 331 176M398 146C399 153 399 161 397 168M372 176C372 182 373 188 372 196'
 
 // Leva o conteúdo (desenhado em volta de 0, 0) pelos pontos de cada quadro.
@@ -647,67 +534,6 @@ function Follow({ at, dur, children }: { at: Pt[]; dur: string; children: ReactN
     <g transform={`translate(${pt(at[0])})`}>
       {!STILL && at.length > 1 && <animateTransform attributeName="transform" type="translate" values={at.map(pt).join(';')} dur={dur} repeatCount="indefinite" />}
       {children}
-    </g>
-  )
-}
-
-// Luz e sombra de um braço (um quadro só ou vários em SMIL): a borda de cima clara, a de baixo na sombra, a dobra do
-// cotovelo.
-function ArmShade({ frames, tone, glow, dur }: { frames: ArmLight[]; tone: string; glow: string; dur: string }) {
-  return (
-    <g fill="none" strokeLinecap="round">
-      {ARM_KEYS.map((key) => {
-        const d = frames.map((f) => f[key])
-        const look = key === 'fold' ? { stroke: tone, strokeWidth: 0.6, opacity: 0.5 } : key.endsWith('Lit') ? { stroke: glow, strokeWidth: 1.1, opacity: 0.45 } : { stroke: tone, strokeWidth: 1.8, opacity: 0.16 }
-        return <path key={key} d={d[0]} {...look}>{flow(d, dur)}</path>
-      })}
-    </g>
-  )
-}
-
-function ArmBeads({ frames, dur }: { frames: Pt[][]; dur: string }) {
-  return (
-    <g>
-      {ARM_BEADS.map((_, k) => (
-        <Follow key={k} at={frames.map((f) => f[k])} dur={dur}>
-          <circle r="0.75" fill="#FFFFFF" opacity={0.3} />
-          <circle cx="-0.25" cy="-0.3" r="0.25" fill="#FFFFFF" opacity={0.85} />
-        </Follow>
-      ))}
-    </g>
-  )
-}
-
-// Mão da isca, no espaço do punho, com o pente de laca: a palma, o polegar que aperta a costa do pente, os dedos
-// dobrados por baixo dela, os nós, as unhas e as pontas coradas; o pente tem a costa vermelha, o fio de ouro, o
-// embutido de madrepérola e os dentes, por onde escorrem fios de água da mecha.
-function CombHand({ skin, tone }: { skin: string; tone: string }) {
-  const def = useDef()
-  return (
-    <g>
-      <path d={COMB_BODY} fill={def.url('ningyo-lacquer')} stroke="#3A0A10" strokeWidth={0.4} />
-      <path d={COMB_TEETH} fill="none" stroke="#5A1018" strokeWidth={0.7} strokeLinecap="round" />
-      <path d={COMB_GOLD} fill="none" stroke="#E8C060" strokeWidth={0.35} opacity={0.85} />
-      <path d={COMB_INLAY} fill="none" stroke="#E8F0F4" strokeWidth={0.45} strokeLinecap="round" opacity={0.75} />
-      <path d={COMB_TEETH} fill="none" stroke="#DDEFF6" strokeWidth={0.25} strokeDasharray="0.6 1.4" opacity={0.6} />
-      <path d={GRIP_PALM} fill={skin} stroke={tone} strokeWidth={0.5} strokeOpacity={0.6} />
-      <path d="M1 -2.6Q5 -2.8 9.6 -2.9M1 0Q5 0 10 0.2M1 2.2Q5 2.4 9.6 2.8" fill="none" stroke={tone} strokeWidth={0.35} strokeLinecap="round" opacity={0.25} />
-      <path d={GRIP_FINGERS} fill={skin} stroke={tone} strokeWidth={0.45} strokeOpacity={0.6}>{gripFlow(GRIP_FINGERS, GRIP_TIGHT)}</path>
-      <path d={GRIP_KNUCKLES} fill="none" stroke={tone} strokeWidth={0.4} strokeLinecap="round" opacity={0.45}>{gripFlow(GRIP_KNUCKLES, KNUCKLES_TIGHT)}</path>
-      {GRIP_NAILS.map(([x, y]) => (
-        <g key={y}>
-          <ellipse cx={x + 0.3} cy={y} rx="1.4" ry="1" fill={def.url('ningyo-flush')} />
-          <ellipse cx={x} cy={y} rx="0.8" ry="0.6" fill="#F6D8D4" stroke={tone} strokeWidth={0.25} strokeOpacity={0.5} />
-          <circle cx={x - 0.2} cy={y - 0.2} r="0.18" fill="#FFFFFF" opacity={0.7} />
-        </g>
-      ))}
-      <path d={GRIP_THUMB} fill={skin} stroke={tone} strokeWidth={0.5} strokeOpacity={0.6}>{gripFlow(GRIP_THUMB, THUMB_TIGHT)}</path>
-      {/* Tendões do dorso que saltam com o aperto. */}
-      <path d="M0.6 -3.2Q5 -3.6 10.4 -3.6M0.6 -1Q5 -1.2 10.8 -1.2" fill="none" stroke={tone} strokeWidth={0.3} strokeLinecap="round" opacity={0}>
-        {!STILL && <animate attributeName="opacity" values={BOUNCE.map((u) => num(0.35 * grip(u))).join(';')} dur="6s" repeatCount="indefinite" />}
-      </path>
-      <ellipse cx="12" cy="-6.2" rx="1" ry="0.6" fill="#F6D8D4" stroke={tone} strokeWidth={0.25} strokeOpacity={0.5} transform="rotate(-8 12 -6.2)" />
-      <path d="M6 -4.4Q8 -5 10 -5.2" fill="none" stroke={GLOW} strokeWidth={0.5} opacity={0.5} />
     </g>
   )
 }
@@ -739,6 +565,11 @@ function FaceWet({ lure, s, scale }: { lure: boolean; s: number; scale: string }
 // Anatomia do tronco por cima da pele, dentro do recorte do corpo: pescoço, ombros, clavículas, colo, esterno,
 // costelas, serrátil, ventre, umbigo e quadril, com as luzes das bordas, a água nas clavículas, as pintas, as gotas e as
 // cintilas. Na moça o colo cora com o canto; no peixe a pele fina mostra as veias e arrepia de frio.
+/** O que os ombros levam quando os braços se movem (ningyo/rig.ts), pelo nome do data-r. */
+const SHAPES = {
+  body: BODY, 'body.edge': EDGE, trapezius: TRAPEZIUS, acromion: ACROMION, clavicle: CLAVICLES, 'clavicle.light': CLAVICLE_LIGHT,
+  'clavicle.hollow': CLAVICLE_HOLLOW,
+}
 function Anatomy({ tone, flesh, lure, lantern, s }: { tone: string; flesh: string; lure: boolean; lantern: boolean; s: number }) {
   const def = useDef()
   return (
@@ -747,11 +578,11 @@ function Anatomy({ tone, flesh, lure, lantern, s }: { tone: string; flesh: strin
       <path d={THROAT_FOLD} stroke={flesh} strokeWidth={0.5} opacity={0.3} />
       <path d={NECK_MUSCLES} stroke={flesh} strokeWidth={0.7} opacity={0.35} />
       <path d={NECK_LIGHT} stroke={GLOW} strokeWidth={0.6} opacity={0.2} />
-      <path d={TRAPEZIUS} stroke={flesh} strokeWidth={0.7} opacity={0.18} />
-      <path d={ACROMION} stroke={flesh} strokeWidth={0.6} opacity={0.4} />
-      <path d={CLAVICLE_HOLLOW} stroke={flesh} strokeWidth={1.6} opacity={0.16} />
-      <path d={CLAVICLES} stroke={tone} strokeWidth={0.8} opacity={0.45} />
-      <path d={CLAVICLE_LIGHT} stroke={GLOW} strokeWidth={0.6} opacity={0.4} />
+      <path data-r="trapezius" stroke={flesh} strokeWidth={0.7} opacity={0.18} />
+      <path data-r="acromion" stroke={flesh} strokeWidth={0.6} opacity={0.4} />
+      <path data-r="clavicle.hollow" stroke={flesh} strokeWidth={1.6} opacity={0.16} />
+      <path data-r="clavicle" stroke={tone} strokeWidth={0.8} opacity={0.45} />
+      <path data-r="clavicle.light" stroke={GLOW} strokeWidth={0.6} opacity={0.4} />
       <path d={NOTCH} fill={flesh} opacity={0.3} />
       <path d="M359 122Q362 126 365 122" stroke={tone} strokeWidth={0.7} opacity={0.45} />
       {/* Rubor do colo na moça, que sobe enquanto ela canta de olhos fechados; no peixe, um frio azulado. */}
@@ -1147,7 +978,7 @@ function Bust({ tone, shadow, lure, teat, s, scale, motion, dur }: { tone: strin
 const BIKINI = ['#C4474A', '#7A2228', '#F2A08E']
 const onBreast = (draw: (p: ReturnType<typeof breastAt>, side: number) => string) => (c: Pt, side: number, f = REST) => draw(breastAt(c, side, f), side)
 const CUP = onBreast((p) => `M${p(3, -14)}Q${p(13, -4)} ${p(17.4, 9)}Q${p(3, 19.6)} ${p(-13, 12.4)}Q${p(-9, -3)} ${p(3, -14)}Z`)
-const STRAPS = onBreast((p, side) => `M${p(3, -14)}L${p(side < 0 ? -6 : -12, -39)}M${p(17, 9)}L${p(24, 8)}M${p(-13, 12.4)}Q${p(-15.4, 13.8)} ${p(-17, 13.4)}`)
+const STRAPS = onBreast((p) => `M${p(3, -14)}L${p(-4.8, -39.4)}M${p(17, 9)}L${p(24, 8)}M${p(-13, 12.4)}Q${p(-15.4, 13.8)} ${p(-17, 13.4)}`)
 const CUP_SEAM = onBreast((p) => `M${p(3, -11)}Q${p(11, -3)} ${p(14.8, 8)}`)
 const CUP_GLOSS = onBreast((p) => `M${p(-1, -6)}Q${p(-6, 0)} ${p(-7, 6)}`)
 const CUP_SHADE = onBreast((p) => `M${p(-11, 12.6)}Q${p(3, 18)} ${p(16, 9.4)}`)
@@ -1192,14 +1023,14 @@ function Necklace({ broken, amp, dur }: { broken: boolean; amp: number; dur: str
         </g>
       ))}
       {!broken && (
-        <g>
+        <g data-r="pearl"><g>
           {!STILL && amp > 0 && <animateTransform attributeName="transform" type="rotate" values={[0, 5, 0, -4, 0].map((a) => `${num(a * amp)} ${pt(PENDANT)}`).join(';')} keyTimes="0;0.32;0.55;0.82;1" dur={dur} repeatCount="indefinite" />}
           <path d={`M${pt(PENDANT)}v3`} stroke="#C8B8A8" strokeWidth={0.35} />
           <ellipse cx={PENDANT[0] + 0.4} cy={PENDANT[1] + 6.4} rx="2" ry="1" fill="#000000" opacity={0.12} />
           <path d={`M${PENDANT[0]} ${PENDANT[1] + 2.4}C${PENDANT[0] + 2.4} ${PENDANT[1] + 4} ${PENDANT[0] + 2.6} ${PENDANT[1] + 7.6} ${PENDANT[0]} ${PENDANT[1] + 8}C${PENDANT[0] - 2.6} ${PENDANT[1] + 7.6} ${PENDANT[0] - 2.4} ${PENDANT[1] + 4} ${PENDANT[0]} ${PENDANT[1] + 2.4}Z`} fill={def.url('ningyo-pearl')} />
           <circle cx={PENDANT[0] - 0.8} cy={PENDANT[1] + 4.6} r="0.6" fill="#FFFFFF" opacity={0.85} />
           <circle cx={PENDANT[0] + 0.9} cy={PENDANT[1] + 6.8} r="0.3" fill="#F8D8F0" opacity={0.6} />
-        </g>
+        </g></g>
       )}
     </g>
   )
@@ -1492,9 +1323,7 @@ function Rock({ s, lure }: { s: number; lure: boolean }) {
       {/* O pente largado na laje quando ela se revela; as pérolas do colar rolam até aqui a partir de 50%. */}
       {!lure && s < 4 && (
         <g transform="translate(286 220) rotate(-24)">
-          <path d={COMB_BODY} fill={def.url('ningyo-lacquer')} stroke="#3A0A10" strokeWidth={0.4} />
-          <path d={COMB_TEETH} fill="none" stroke="#5A1018" strokeWidth={0.7} strokeLinecap="round" />
-          <path d={COMB_INLAY} fill="none" stroke="#E8F0F4" strokeWidth={0.45} strokeLinecap="round" opacity={0.7} />
+          <Kushi />
         </g>
       )}
       <Shell open={lure} />
@@ -1662,8 +1491,7 @@ const swingMotion = (k: number, amp: number): Motion => {
     ty: x.map((d) => 1.1 * d),
     rot: BOUNCE.map((u, i) => -0.45 * swayAt(u) * amp + 1.4 * x[i]),
     sy: x.map((d) => 1 - 0.02 * d),
-    // O de cá ainda é puxado pelo braço que chama: sobe quando o punho sobe (o mesmo ciclo de reachAt).
-    form: x.map((d, i) => ({ lift: k ? 0 : -1.2 * amp * Math.sin(2 * Math.PI * (BOUNCE[i] + 0.4)), lean: 0.4 * d, sag: 0.07 * d, spread: 0.03 * d })),
+    form: x.map((d) => ({ lift: 0, lean: 0.4 * d, sag: 0.07 * d, spread: 0.03 * d })),
   }
 }
 const bustMotion = (lure: boolean, amp: number) => (lure ? BUST.map((_, k) => lureMotion(k)) : amp > 0 ? BUST.map((_, k) => swingMotion(k, amp)) : null)
@@ -1685,33 +1513,20 @@ function Sway({ k, m, dur }: { k: number; m: Motion; dur: string }) {
 // A forma do seio (ou de uma linha dele) quadro a quadro, para o desenho, o recorte e o contorno andarem juntos.
 const morph = (k: number, m: Motion | undefined, draw: (c: Pt, side: number, f: Form) => string, dur: string) => (m ? flow(m.form.map((f) => draw(...BUST[k], f)), dur) : null)
 
-// Pele que o braço erguido estica: a axila que se abre, a borda do peitoral que sobe do seio para o braço e a dobra
-// macia sob a axila quando o braço desce.
-const ARMPIT: Pt = [334.6, 140]
+// Pele que o braço de cá estica ao se erguer (ningyo/rig.ts): a axila que se abre, a borda do peitoral que sobe do seio para o
+// braço e o flanco; com ele baixo, a axila fecha numa dobra.
 const PEC_STRETCH = 'M333.4 140.6C336 144 338.6 147 341.6 149'
-const LAT_EDGE = 'M333 146C333.6 152 334.4 158 335 163'
-function Stretch({ flesh, tone }: { flesh: string; tone: string }) {
+function Armpit({ flesh, tone }: { flesh: string; tone: string }) {
   const def = useDef()
-  if (STILL) return null
-  const timing = { dur: '6s', repeatCount: 'indefinite' }
-  const raised = BOUNCE.map((u) => num(lift(u))).join(';')
   return (
     <g fill="none" strokeLinecap="round">
-      <ellipse cx={ARMPIT[0]} cy={ARMPIT[1]} rx="3.2" ry="6" fill={def.url('ningyo-under')} opacity={0}>
-        <animate attributeName="opacity" values={BOUNCE.map((u) => num(0.85 * lift(u))).join(';')} {...timing} />
-      </ellipse>
-      <path d={PEC_STRETCH} stroke={flesh} strokeWidth={1.4} opacity={0}>
-        <animate attributeName="opacity" values={BOUNCE.map((u) => num(0.22 * lift(u))).join(';')} {...timing} />
-      </path>
-      <path d={PEC_STRETCH} stroke={GLOW} strokeWidth={0.5} opacity={0} transform="translate(-0.6 -0.8)">
-        <animate attributeName="opacity" values={raised} {...timing} />
-      </path>
-      <path d={LAT_EDGE} stroke={tone} strokeWidth={0.7} opacity={0}>
-        <animate attributeName="opacity" values={BOUNCE.map((u) => num(0.3 * lift(u))).join(';')} {...timing} />
-      </path>
-      <path d="M333.6 138.4Q336 140.6 338.8 140" stroke={tone} strokeWidth={0.6} opacity={0.4}>
-        <animate attributeName="opacity" values={BOUNCE.map((u) => num(0.4 * (1 - lift(u)))).join(';')} {...timing} />
-      </path>
+      <g data-r="armpit">
+        <ellipse cx="334.6" cy="140" rx="3.2" ry="6" fill={def.url('ningyo-under')} opacity={0.85} />
+        <path d={PEC_STRETCH} stroke={flesh} strokeWidth={1.4} opacity={0.22} />
+        <path d={PEC_STRETCH} stroke={GLOW} strokeWidth={0.5} opacity={0.8} transform="translate(-0.6 -0.8)" />
+        <path d="M333 146C333.6 152 334.4 158 335 163" stroke={tone} strokeWidth={0.7} opacity={0.3} />
+      </g>
+      <path data-r="armpit.fold" d="M333.6 138.4Q336 140.6 338.8 140" stroke={tone} strokeWidth={0.6} />
     </g>
   )
 }
@@ -1741,90 +1556,6 @@ function WetSkin({ lure }: { lure: boolean }) {
           {!STILL && <animate attributeName="stroke-dashoffset" values="0;-20" dur={`${lure ? 3.4 + k : 5 + k}s`} repeatCount="indefinite" />}
         </path>
       ))}
-    </g>
-  )
-}
-
-/*
- * Músculos e ossos dos braços, desenhados para cada quadro (o braço que penteia anima junto com eles): o deltoide que
- * cobre o ombro e desce em ponta até um terço do braço, o bíceps na frente e o tríceps atrás, o cotovelo com a ponta
- * do olécrano, o volume do antebraço perto do cotovelo afinando em tendões até o punho, o osso do punho e a dobra
- * dele. side escolhe o lado da luz (o de cima); tudo em traço macio, como as outras sombras da pele.
- */
-type ArmMuscles = { deltoid: string; biceps: string; triceps: string; olecranon: string; brachio: string; tendons: string; wrist: string; styloid: Pt }
-const along = (a: Pt, b: Pt, r1: number, r2: number, side: number) => (t: number, k: number) => add(mix(a, b, t), polar((r1 + (r2 - r1) * t) * k, side))
-const armMuscles = (s: Pt, e: Pt, w: Pt, [r1, r2, r3]: number[]): ArmMuscles => {
-  const [lu, lf] = [litSide(s, e), litSide(e, w)]
-  const U = along(s, e, r1, r2, lu)
-  const F = along(e, w, r2, r3, lf)
-  const outer = add(e, polar(r2 * 0.9, angleOf([0, 0], add(polar(1, angleOf(e, s)), polar(1, angleOf(e, w)))) + 180))
-  return {
-    deltoid: `M${pt(U(0.02, 0.95))}Q${pt(U(0.22, 0.7))} ${pt(U(0.38, -0.1))}Q${pt(U(0.26, -0.7))} ${pt(U(0.08, -0.9))}`,
-    biceps: `M${pt(U(0.42, 0.55))}Q${pt(U(0.62, 0.82))} ${pt(U(0.86, 0.45))}`,
-    triceps: `M${pt(U(0.36, -0.5))}Q${pt(U(0.6, -0.78))} ${pt(U(0.84, -0.4))}`,
-    olecranon: `M${pt(add(outer, polar(1.6, angleOf(e, outer) + 90)))}Q${pt(add(outer, polar(1.2, angleOf(e, outer))))} ${pt(add(outer, polar(1.6, angleOf(e, outer) - 90)))}`,
-    brachio: `M${pt(F(0.04, 0.9))}Q${pt(F(0.24, 1.05))} ${pt(F(0.5, 0.6))}`,
-    tendons: `M${pt(F(0.55, 0.25))}L${pt(F(0.92, 0.2))}M${pt(F(0.6, -0.2))}L${pt(F(0.92, -0.15))}`,
-    wrist: `M${pt(F(0.97, 0.8))}Q${pt(F(1.01, 0))} ${pt(F(0.97, -0.8))}`,
-    styloid: F(0.95, -0.85),
-  }
-}
-const MUSCLE_KEYS: Exclude<keyof ArmMuscles, 'styloid'>[] = ['deltoid', 'biceps', 'triceps', 'olecranon', 'brachio', 'tendons', 'wrist']
-const FAR_MUSCLES = [armMuscles(FAR_SHOULDER, FAR_ELBOW, FAR_WRIST, [6.6, 5.2, 4.6])]
-const COMB_MUSCLES = COMB_ALL.map(({ elbow, wrist }) => armMuscles(SHOULDER, elbow, wrist, [7, 5.4, 4.6]))
-function Muscles({ frames, tone, glow, dur }: { frames: ArmMuscles[]; tone: string; glow: string; dur: string }) {
-  const look: Record<(typeof MUSCLE_KEYS)[number], { stroke: string; strokeWidth: number; opacity: number }> = {
-    deltoid: { stroke: tone, strokeWidth: 0.6, opacity: 0.3 },
-    biceps: { stroke: glow, strokeWidth: 0.9, opacity: 0.3 },
-    triceps: { stroke: tone, strokeWidth: 1.2, opacity: 0.14 },
-    olecranon: { stroke: tone, strokeWidth: 0.6, opacity: 0.45 },
-    brachio: { stroke: glow, strokeWidth: 0.8, opacity: 0.32 },
-    tendons: { stroke: tone, strokeWidth: 0.35, opacity: 0.22 },
-    wrist: { stroke: tone, strokeWidth: 0.45, opacity: 0.4 },
-  }
-  return (
-    <g fill="none" strokeLinecap="round">
-      {MUSCLE_KEYS.map((key) => <path key={key} d={frames[0][key]} {...look[key]}>{flow(frames.map((f) => f[key]), dur)}</path>)}
-      <Follow at={frames.map((f) => f.styloid)} dur={dur}>
-        <circle r="0.7" fill={glow} opacity={0.35} />
-      </Follow>
-    </g>
-  )
-}
-
-// Ombro de cá em volume: a curva do deltoide por cima da junta, onde a luz das lanternas bate, e a cova que se forma
-// na frente do ombro quando o braço sobe (na isca, com o pente). Com o braço erguido o deltoide se junta e sobe para
-// o pescoço, a ponta do acrômio afunda numa covinha e o trapézio encurta.
-const SHOULDER_CAP = 'M326.4 134C327.6 129.6 330.6 127 334.6 126.6C338 126.4 340.6 128 341.6 130.4'
-const SHOULDER_BUNCH = 'M327.6 131.6C329 127.8 332 126 335.4 126C338.2 126.2 340.2 127.6 341 129.6'
-const TRAPEZIUS_RAISED = 'M347.4 115.6C344.4 118.8 341.6 121.6 338.4 124.8'
-// Mistura dois caminhos de mesma estrutura, número a número (t = 0 é o primeiro, 1 o segundo).
-const blend = (a: string, b: string, t: number) => {
-  const to = b.match(/-?[\d.]+/g) ?? []
-  let i = 0
-  return a.replace(/-?[\d.]+/g, (n) => num(+n + (+to[i++] - +n) * t))
-}
-function ShoulderCap({ flesh, lure }: { flesh: string; lure: boolean }) {
-  const timing = { dur: '6s', repeatCount: 'indefinite' }
-  const raised = (a: number, b: number) => BOUNCE.map((u) => num(a + (b - a) * lift(u))).join(';')
-  return (
-    <g fill="none" strokeLinecap="round">
-      <path d={SHOULDER_CAP} stroke={GLOW} strokeWidth={1.1} opacity={0.35}>
-        {lure && !STILL && <animate attributeName="d" values={BOUNCE.map((u) => blend(SHOULDER_CAP, SHOULDER_BUNCH, lift(u))).join(';')} {...timing} />}
-      </path>
-      <path d="M335.4 131.4Q337.6 134 337.8 137.4" stroke={flesh} strokeWidth={0.9} opacity={0.18}>
-        {lure && !STILL && <animate attributeName="opacity" values={raised(0.08, 0.38)} {...timing} />}
-      </path>
-      {lure && (
-        <g>
-          <circle cx="336.4" cy="130.2" r="0.9" fill={flesh} stroke="none" opacity={0}>
-            {!STILL && <animate attributeName="opacity" values={raised(0, 0.3)} {...timing} />}
-          </circle>
-          <path d={TRAPEZIUS_RAISED} stroke={flesh} strokeWidth={0.8} opacity={0}>
-            {!STILL && <animate attributeName="opacity" values={raised(0, 0.26)} {...timing} />}
-          </path>
-        </g>
-      )}
     </g>
   )
 }
@@ -1975,22 +1706,30 @@ function TailGlints({ frames, sheen, dur }: { frames: TailArt[]; sheen: number; 
 }
 
 /*
- * Revelação: o calor da moça escorre do corpo de cima para baixo, uma faixa de luz furta-cor sobe da cintura até o
- * colo e, atrás dela, uma onda de escamas sobe pela pele e recua. Ao voltar à isca (hide), o contrário: o frio do peixe
- * escorre para cima e some, e as escamas descem de volta para a cintura.
+ * Metamorfose: uma faixa de luz furta-cor sobe da cauda e a pele muda de cor onde ela passa, no tronco, nos braços e no rosto
+ * ao mesmo tempo (ningyo-wave, o degradê que pinta a pele nesses dois segundos); atrás dela, uma onda de escamas sobe e recua.
+ * Ao voltar à isca (hide), o contrário: a luz desce do rosto e as escamas voltam para a cintura.
  */
+function SkinWave({ id }: { id: string }) {
+  return (
+    <linearGradient id={id} data-wave gradientUnits="userSpaceOnUse" x1="0" y1="-7" x2="0" y2="7">
+      <stop offset=".1" stopColor={LURE_SKIN} />
+      <stop offset=".5" stopColor="#D6FFF4" />
+      <stop offset=".9" stopColor={SKIN[0]} />
+    </linearGradient>
+  )
+}
 const META_ROWS = Array.from({ length: 12 }, (_, r) => 206 - r * 7)
 function Metamorphosis({ hide }: { hide: boolean }) {
   const def = useDef()
   return (
     <g className={`ningyo-meta${hide ? ' hide' : ''}`}>
-      <rect className="ningyo-drain" x="310" y="110" width="100" height="110" fill={hide ? SKIN[0] : LURE_SKIN} />
       {META_ROWS.map((y, r) => (
-        <g key={y} className="ningyo-meta-row" style={{ animationDelay: `${num((hide ? 11 - r : r) * 0.07 + 0.3)}s` }} fill="none" stroke="#9AF0E8" strokeWidth={0.7} strokeLinecap="round">
+        <g key={y} className="ningyo-meta-row" style={{ animationDelay: `${num(hide ? (11 - r) * 0.055 + 0.75 : r * 0.07 + 0.3)}s` }} fill="none" stroke="#9AF0E8" strokeWidth={0.7} strokeLinecap="round">
           {Array.from({ length: 10 }, (_, c) => <path key={c} d={`M${316 + c * 9 + (r % 2) * 4.5} ${y}q3 3.4 6 0`} />)}
         </g>
       ))}
-      <rect className="ningyo-meta-band" x="310" y="196" width="100" height="14" fill={def.url('ningyo-band')} />
+      <rect data-r="meta.band" x="310" y="-9" width="100" height="18" fill={def.url('ningyo-band')} opacity={0.6} />
     </g>
   )
 }
@@ -2053,28 +1792,6 @@ function WetRock({ lure, dead }: { lure: boolean; dead: boolean }) {
   )
 }
 
-// Água espremida da mecha pelo pente: em três pontos da descida uma gota se solta dos dentes e cai.
-const COMB_DROPS = [0.22, 0.4, 0.58].map((u) => {
-  const c = COMB_ALL[Math.round(u * COMB_FRAMES)]
-  return { at: add(c.wrist, polar(15, c.turn)), u }
-})
-function CombDrips() {
-  if (STILL) return null
-  return (
-    <g fill="#E0F0F8">
-      {COMB_DROPS.map(({ at: [x, y], u }) => {
-        const timing = { keyTimes: `0;${num(u - 0.01)};${num(u)};${num(u + 0.1)};1`, dur: '6s', repeatCount: 'indefinite' }
-        return (
-          <circle key={u} cx={x} cy={y} r="0.9" opacity={0}>
-            <animate attributeName="cy" values={`${num(y)};${num(y)};${num(y)};${num(y + 44)};${num(y + 44)}`} {...timing} />
-            <animate attributeName="opacity" values="0;0;0.9;0;0" {...timing} />
-          </circle>
-        )
-      })}
-    </g>
-  )
-}
-
 // Escamas que se soltam das feridas da cauda (a partir de 50%) e caem girando até a água.
 const SHED: Pt[] = [[420, 226], [452, 222], [480, 212], [500, 196], [436, 232]]
 function Shed({ color }: { color: string }) {
@@ -2095,112 +1812,6 @@ function Slap() {
       {SLAP.map(([dx, dy], k) => <circle key={k} r={0.8 + noise(k + 141) * 0.8} fill="#DCEEF4" style={{ '--dx': `${num(dx)}px`, '--dy': `${num(dy)}px` } as CSSProperties} />)}
     </g>
   )
-}
-
-/*
- * Braço de cá revelado em movimento: o punho desenha uma volta lenta na frente dela, a mão que chama o aluno, e o
- * cotovelo acompanha pela cinemática do braço (dobrando para baixo, como no desenho parado); os dedos fecham e abrem
- * no mesmo ciclo. Tudo que é do braço (a forma, a luz, os músculos, as gotas, a nadadeira, as escamas, as veias e a
- * mão) sai de cada quadro, para andar junto.
- */
-const UPPER_ARM = dist(SHOULDER, NEAR_ELBOW)
-const FOREARM = dist(NEAR_ELBOW, NEAR_WRIST)
-const NEAR_R = [7, 5.4, 4.8]
-type Reach = { wrist: Pt; elbow: Pt; curl: number }
-const reachAt = (i: number, amp: number): Reach => {
-  const wrist = add(NEAR_WRIST, [2.4 * amp * wave(i, 1, 0.15), 3.2 * amp * wave(i, 1, 0.4)])
-  return { wrist, elbow: ik(SHOULDER, wrist, UPPER_ARM, FOREARM, -1), curl: 0.16 + 0.24 * amp * (0.5 + 0.5 * wave(i, 1, 0.65)) }
-}
-
-/*
- * Mão do peixe, desenhada por ossos para poder fechar: a palma do punho até os nós, quatro dedos de três falanges
- * abertos em leque e o polegar de duas, com a membrana entre eles. No espaço da mão, x corre do punho para os dedos e
- * y para o lado do mindinho (o polegar fica do lado de cima, na tela); curl dobra cada junta para a palma, de 0
- * (aberta) a 1 (garra), e encurta as falanges, que viram para quem olha.
- */
-type Digit = { root: Pt; len: number; splay: number }
-const THUMB: Digit = { root: [4, -4.4], len: 10.6, splay: -42 }
-const DIGITS: Digit[] = [
-  { root: [14.2, -5], len: 11, splay: -10 },
-  { root: [15.2, -1.6], len: 12.4, splay: -3 },
-  { root: [14.8, 1.8], len: 11.6, splay: 4 },
-  { root: [13.4, 5], len: 9, splay: 11 },
-]
-const PHALANGES = [0.46, 0.3, 0.24]
-const THUMB_PHALANGES = [0.56, 0.44]
-// Dobra de cada junta com a mão fechada (graus), da raiz para a ponta, e a espessura de cada falange.
-const BEND = [30, 46, 38]
-const BONE_W = [2.5, 2.2, 1.9]
-const PALM: Pt[] = [[0, -4.4], [5, -5.4], [14.2, -5.6], [15.8, -1.6], [15.4, 2], [13.8, 5.6], [7, 5.8], [0, 4.4]]
-const joints = ({ root, len, splay }: Digit, curl: number, parts: number[]) => {
-  let a = splay
-  return parts.reduce<Pt[]>((ps, f, j) => {
-    a += curl * (parts.length === 2 ? 24 : BEND[j])
-    return [...ps, add(ps[ps.length - 1], polar(len * f * (1 - 0.22 * curl), a))]
-  }, [root])
-}
-// Contorno fechado e macio por uma lista de pontos: cada ponto vira controle de uma curva entre os meios dos lados.
-const loop = (ps: Pt[]) => `M${pt(mix(ps[0], ps[1], 0.5))}${ps.map((_, i) => `Q${pt(ps[(i + 1) % ps.length])} ${pt(mix(ps[(i + 1) % ps.length], ps[(i + 2) % ps.length], 0.5))}`).join('')}Z`
-type HandArt = { palm: string; web: string; webVeins: string; scales: string; bones: string[]; knuckles: string; creases: string; tendons: string; nails: string; claws: string; light: string }
-const fishHand = (wrist: Pt, dir: number, curl: number): HandArt => {
-  const L = ([x, y]: Pt): Pt => add(wrist, add(polar(x, dir), polar(y, dir - 90)))
-  const thumb = joints(THUMB, curl, THUMB_PHALANGES)
-  const fingers = DIGITS.map((d) => joints(d, curl, PHALANGES))
-  const digits = [thumb, ...fingers]
-  const across = (p: Pt, a: Pt, b: Pt, r: number, bulge: number) => {
-    const d = angleOf(a, b)
-    return `M${pt(L(add(p, polar(r, d - 90))))}Q${pt(L(add(p, polar(bulge, d))))} ${pt(L(add(p, polar(r, d + 90))))}`
-  }
-  // Ponta: unha (folha sobre a última falange) ou garra (curva que passa da ponta e se dobra para a palma).
-  const tip = (ps: Pt[], claw: boolean) => {
-    const [a, b] = ps.slice(-2)
-    const d = angleOf(a, b)
-    if (claw) return `M${pt(L(add(b, polar(0.7, d - 90))))}Q${pt(L(add(b, polar(2, d - 8))))} ${pt(L(add(b, polar(3.2, d + 24))))}Q${pt(L(add(b, polar(1.4, d + 30))))} ${pt(L(add(b, polar(0.7, d + 90))))}Z`
-    const base = mix(a, b, 0.45)
-    const mid = mix(base, b, 0.5)
-    return `M${pt(L(base))}Q${pt(L(add(mid, polar(0.8, d - 90))))} ${pt(L(b))}Q${pt(L(add(mid, polar(0.8, d + 90))))} ${pt(L(base))}Z`
-  }
-  return {
-    palm: loop(PALM.map(L)),
-    // Membrana entre cada par vizinho, presa até 80% da primeira falange e com a borda funda no meio.
-    web: digits.slice(0, -1).map((a, n) => {
-      const b = digits[n + 1]
-      const [ea, eb] = [mix(a[0], a[1], 0.8), mix(b[0], b[1], 0.8)]
-      return `M${pt(L(a[0]))}L${pt(L(ea))}Q${pt(L(mix(mix(ea, eb, 0.5), mix(a[0], b[0], 0.5), 0.45)))} ${pt(L(eb))}L${pt(L(b[0]))}Z`
-    }).join(''),
-    // Veia de cada membrana, da forquilha dos dedos para a borda funda.
-    webVeins: digits.slice(0, -1).map((a, n) => {
-      const b = digits[n + 1]
-      const root = mix(a[0], b[0], 0.5)
-      return `M${pt(L(root))}L${pt(L(mix(root, mix(mix(a[0], a[1], 0.8), mix(b[0], b[1], 0.8), 0.5), 0.75)))}`
-    }).join(''),
-    // Escamas no dorso da mão (a partir de 50%), em duas fileiras com a borda solta para os dedos.
-    scales: ([[3.4, -2.2], [6.6, -2.8], [9.8, -2.2], [5, 0.8], [8.2, 0.6], [11.2, 1.4]] as Pt[]).map((c) => `M${pt(L(add(c, [-0.9, -1])))}Q${pt(L(add(c, [0.6, 0])))} ${pt(L(add(c, [-0.9, 1])))}`).join(''),
-    bones: BONE_W.map((_, j) => digits.filter((ps) => ps[j + 1]).map((ps) => `M${pt(L(ps[j]))}L${pt(L(ps[j + 1]))}`).join('')),
-    knuckles: fingers.map((ps) => across(ps[0], ps[0], ps[1], 1.1, -0.7)).join(''),
-    creases: fingers.flatMap((ps) => [1, 2].map((j) => across(ps[j], ps[j - 1], ps[j + 1], 0.8, 0.3))).join(''),
-    tendons: fingers.map((ps) => `M${pt(L([1.6, ps[0][1] * 0.42]))}Q${pt(L([8, ps[0][1] * 0.8]))} ${pt(L(add(ps[0], [-1.2, 0])))}`).join(''),
-    nails: fingers.map((ps) => tip(ps, false)).join('') + tip(thumb, false),
-    claws: fingers.map((ps) => tip(ps, true)).join('') + tip(thumb, true),
-    // Luz no dorso da mão: o arco da palma do lado do polegar e o nó de cada dedo.
-    light: `M${pt(L([1.4, -3.8]))}Q${pt(L([8, -5.6]))} ${pt(L([13.6, -5.2]))}` + fingers.map((ps) => `M${pt(L(add(ps[0], [0.2, -0.7])))}l0.01 0`).join(''),
-  }
-}
-// Veia do lado de dentro do cotovelo, que desce para o antebraço (no peixe, azulada sob a pele fina).
-const innerVein = (s: Pt, e: Pt, w: Pt) => {
-  const [U, F] = [along(s, e, 7, 5.4, litSide(s, e) + 180), along(e, w, 5.4, 4.8, litSide(e, w) + 180)]
-  return `M${pt(U(0.7, 0.35))}Q${pt(U(0.98, 0.5))} ${pt(F(0.18, 0.3))}T${pt(F(0.6, 0.45))}`
-}
-
-/*
- * Mão de lá, apoiada na laje ao lado do quadril: a mesma mão de ossos, com os dedos meio fechados sobre a pedra. Na
- * isca eles tamborilam devagar; revelada, apertam e soltam a pedra com o balanço; derrotada, abrem moles.
- */
-const FAR_DIR = angleOf(FAR_ELBOW, FAR_WRIST)
-const farHands = (lure: boolean, amp: number, dead: boolean) => {
-  if (dead) return [fishHand(FAR_WRIST, FAR_DIR, 0.08)]
-  if (lure) return framesOf(1, (i) => fishHand(FAR_WRIST, FAR_DIR, 0.3 + 0.1 * Math.max(0, wave(i, 2, 0.1))))
-  return framesOf(amp, (i) => fishHand(FAR_WRIST, FAR_DIR, 0.36 + 0.12 * amp * wave(i, 1, 0.3)))
 }
 
 /*
@@ -2329,194 +1940,9 @@ function Scratches({ s }: { s: number }) {
   )
 }
 
-/*
- * Mão de ossos (fishHand) quadro a quadro, em duas camadas com a mesma classe, para o CSS trocar a mão aberta pela
- * garra de uma vez: lines, a membrana (a partir de 25%) e os contornos da palma e dos dedos, e inside, o recheio e os
- * detalhes (tendões, nós, dobras, a luz e as unhas da moça, até 50%, ou as garras). Quem desenha a mão põe o braço entre
- * as duas, para o punho e a raiz dos dedos não mostrarem emenda.
- */
-type HandLook = { skin: string; tone: string; glow: string; fin: string; s: number; dur: string }
-function HandLayer({ art, layer, className, look }: { art: HandArt[]; layer: 'lines' | 'inside'; className?: string; look: HandLook }) {
-  const { skin, tone, glow, fin, s, dur } = look
-  const anim = (list: string[]) => ({ d: list[0], children: flow(list, dur) })
-  const part = (key: Exclude<keyof HandArt, 'bones'>) => anim(art.map((h) => h[key]))
-  const bone = (j: number) => anim(art.map((h) => h.bones[j]))
-  if (layer === 'lines') {
-    return (
-      <g className={className}>
-        {s >= 1 && (
-          <g className="ningyo-scales">
-            <path {...part('web')} fill={fin} opacity={0.6} />
-            <path {...part('web')} fill="none" stroke={shade(fin, 0.5)} strokeWidth={0.3} opacity={0.7} />
-            <path {...part('webVeins')} fill="none" stroke={shade(fin, 0.45)} strokeWidth={0.25} strokeLinecap="round" opacity={0.6} />
-          </g>
-        )}
-        <path {...part('palm')} fill="none" stroke={tone} strokeWidth={1.2} strokeOpacity={0.6} />
-        {BONE_W.map((w, j) => <path key={j} {...bone(j)} fill="none" stroke={tone} strokeOpacity={0.6} strokeWidth={w + 1.1} strokeLinecap="round" />)}
-      </g>
-    )
-  }
-  return (
-    <g className={className}>
-      <path {...part('palm')} fill={skin} />
-      {BONE_W.map((w, j) => <path key={j} {...bone(j)} fill="none" stroke={skin} strokeWidth={w} strokeLinecap="round" />)}
-      <g fill="none" strokeLinecap="round">
-        <path {...part('tendons')} stroke={tone} strokeWidth={0.35} opacity={0.25} />
-        <path {...part('knuckles')} stroke={tone} strokeWidth={0.45} opacity={0.45} />
-        <path {...part('creases')} stroke={tone} strokeWidth={0.35} opacity={0.4} />
-        <path {...part('light')} stroke={glow} strokeWidth={0.6} opacity={0.45} />
-      </g>
-      {s >= 2 && <path className="ningyo-scales" {...part('scales')} fill="none" stroke={shade(fin, 0.6)} strokeWidth={0.4} strokeLinecap="round" opacity={0.75} />}
-      {/* A 75% as unhas da moça já perdem a cor e escurecem na ponta, antes de virar garra. */}
-      {s < 2 ? (
-        <path {...part('nails')} fill={s === 1 ? '#C8D2D6' : '#F2DEDA'} stroke={tone} strokeWidth={0.25} strokeOpacity={0.5} />
-      ) : (
-        <g className="ningyo-scales">
-          <path {...part('claws')} fill="#1E2A2E" stroke="#0A1014" strokeWidth={0.3} />
-          <path {...part('claws')} fill="none" stroke="#8AA4AE" strokeWidth={0.25} opacity={0.5} transform="translate(-0.2 -0.3)" />
-        </g>
-      )}
-    </g>
-  )
-}
-
-/*
- * Braço de cá revelado, quadro a quadro: os contornos da mão, o braço, o recheio da mão e, por cima, a nadadeira do
- * antebraço, a luz, os músculos, as gotas, as veias e as escamas. A mão fechada em garra fica pronta por baixo da
- * aberta e o CSS troca as duas no bote.
- */
-function ReachArm({ frames, skin, tone, flesh, glow, colors, s, scale, dur }: { frames: Reach[]; skin: string; tone: string; flesh: string; glow: string; colors: TailColors; s: number; scale: string; dur: string }) {
-  const arm = frames.map(({ elbow, wrist }) => capsule(SHOULDER, elbow, NEAR_R[0], NEAR_R[1]) + capsule(elbow, wrist, NEAR_R[1], NEAR_R[2]))
-  const fins = frames.map(({ elbow, wrist }) => forearmFin(elbow, wrist, 5, 9))
-  const hands = (curl: number | null) => frames.map(({ elbow, wrist, curl: c }) => fishHand(wrist, angleOf(elbow, wrist), curl ?? c))
-  const anim = (list: string[]) => ({ d: list[0], children: flow(list, dur) })
-  const [open, claw] = [hands(null), hands(0.92)]
-  const look = { skin, tone, glow, fin: colors.fin, s, dur }
-  return (
-    <g>
-      <HandLayer art={open} layer="lines" className="ningyo-palm" look={look} />
-      <HandLayer art={claw} layer="lines" className="ningyo-claw" look={look} />
-      <path {...anim(arm)} fill="none" stroke={tone} strokeWidth={1.2} strokeOpacity={0.6} />
-      <path {...anim(arm)} fill={skin} />
-      <HandLayer art={open} layer="inside" className="ningyo-palm" look={look} />
-      <HandLayer art={claw} layer="inside" className="ningyo-claw" look={look} />
-      <ellipse cx="332" cy="137" rx="6" ry="6.4" fill={skin} />
-      <path className="ningyo-arm-fin" {...anim(fins.map((f) => f.d))} fill={colors.fin} opacity={0.6} />
-      <path className="ningyo-arm-fin" {...anim(fins.map((f) => f.rays))} fill="none" stroke={shade(colors.fin, 0.5)} strokeWidth={0.5} strokeLinecap="round" />
-      <path className="ningyo-arm-fin" {...anim(fins.map((f) => rayBones(f.rays)))} fill="none" stroke={shade(colors.fin, 0.45)} strokeWidth={0.3} strokeLinecap="round" />
-      <path className="ningyo-arm-fin" {...anim(fins.map((f) => f.d))} fill="none" stroke={colors.edge} strokeWidth={0.4} opacity={0.5} />
-      {s >= 3 && <path className="ningyo-scales" {...anim(frames.map(({ elbow }) => armScales(SHOULDER, elbow, NEAR_R[0], NEAR_R[1])))} fill="none" stroke={scale} strokeWidth={0.7} strokeLinecap="round" opacity={0.7} />}
-      <ArmShade frames={frames.map(({ elbow, wrist }) => armLight(SHOULDER, elbow, wrist, NEAR_R))} tone={flesh} glow={glow} dur={dur} />
-      <Muscles frames={frames.map(({ elbow, wrist }) => armMuscles(SHOULDER, elbow, wrist, NEAR_R))} tone={flesh} glow={glow} dur={dur} />
-      <ArmBeads frames={frames.map(({ elbow, wrist }) => armBeads(SHOULDER, elbow, wrist, NEAR_R))} dur={dur} />
-      <g fill="none" strokeLinecap="round">
-        <path {...anim(frames.map(({ elbow, wrist }) => forearmVein(elbow, wrist)))} stroke="#7C98B0" strokeWidth={0.5} opacity={0.35} />
-        <path {...anim(frames.map(({ elbow, wrist }) => innerVein(SHOULDER, elbow, wrist)))} stroke="#7C98B0" strokeWidth={0.45} opacity={0.28} />
-      </g>
-      {s >= 2 && <path className="ningyo-scales" {...anim(frames.map(({ elbow, wrist }) => armScales(elbow, wrist, NEAR_R[1], NEAR_R[2])))} fill="none" stroke={scale} strokeWidth={0.7} strokeLinecap="round" opacity={0.8} />}
-      <JointSkin limbs={frames.map(({ elbow, wrist }) => ({ shoulder: SHOULDER, elbow, wrist }))} r={NEAR_R[1]} tone={flesh} glow={glow} dur={dur} />
-      {s < 4 && <FingerDrips frames={frames} dur={dur} />}
-      {s >= 2 && s < 4 && <ArmLumens frames={frames.map(({ elbow, wrist }) => armLumens(elbow, wrist, NEAR_R[1]))} dur={dur} strength={LUMINE[s]} />}
-    </g>
-  )
-}
-
-/*
- * Pele das articulações, quadro a quadro (para o braço do pente, o estendido e o de lá): no cotovelo, a ponta do osso
- * (olécrano) que aparece por fora quando o braço dobra e as rugas da pele frouxa que surgem quando ele estica; no
- * punho, as duas pregas do lado de dentro, mais fundas com a mão dobrada, e o calombo do osso por fora. A estrutura
- * dos caminhos é a mesma em todo quadro (só o tamanho muda), para o SMIL interpolar.
- */
-type Limb = { shoulder: Pt; elbow: Pt; wrist: Pt }
-const bendOf = ({ shoulder, elbow, wrist }: Limb) => {
-  const a = Math.abs(((angleOf(elbow, shoulder) - angleOf(elbow, wrist) + 540) % 360) - 180)
-  return Math.min(1, Math.max(0, (180 - a) / 110))
-}
-const jointSkin = (limb: Limb, r: number) => {
-  const { shoulder, elbow, wrist } = limb
-  const bent = bendOf(limb)
-  const inner = angleOf([0, 0], add(polar(1, angleOf(elbow, shoulder)), polar(1, angleOf(elbow, wrist))))
-  const outer = inner + 180
-  const axis = angleOf(shoulder, wrist)
-  const tip = add(elbow, polar(r * 0.92, outer))
-  const knob = `M${pt(add(tip, polar(1.4 + bent * 1.6, axis - 180)))}Q${pt(add(tip, polar(0.6 + bent * 1.2, outer)))} ${pt(add(tip, polar(1.4 + bent * 1.6, axis)))}`
-  const loose = 1 - bent
-  const wrinkles = [-1.6, 0, 1.6].map((o) => {
-    const c = add(add(elbow, polar(r * 0.7, outer)), polar(o, axis))
-    return `M${pt(add(c, polar(0.4 + loose * 1.6, outer + 90)))}Q${pt(add(c, polar(0.5 * loose, axis)))} ${pt(add(c, polar(0.4 + loose * 1.6, outer - 90)))}`
-  }).join('')
-  const fore = angleOf(elbow, wrist)
-  const creases = [1.4, 2.8].map((o) => {
-    const c = add(wrist, polar(-o, fore))
-    return `M${pt(add(c, polar(r * 0.55, fore + 90)))}Q${pt(add(c, polar(0.6, fore)))} ${pt(add(c, polar(r * 0.1, fore + 90)))}`
-  }).join('')
-  const ulna = add(wrist, add(polar(-2.2, fore), polar(r * 0.8, fore - 90)))
-  return { knob, wrinkles, creases, ulna: `M${pt(add(ulna, polar(0.9, fore - 180)))}Q${pt(add(ulna, polar(0.8, fore - 90)))} ${pt(add(ulna, polar(0.9, fore)))}` }
-}
-function JointSkin({ limbs, r, tone, glow, dur }: { limbs: Limb[]; r: number; tone: string; glow: string; dur: string }) {
-  const art = limbs.map((l) => jointSkin(l, r))
-  const anim = (key: keyof ReturnType<typeof jointSkin>) => ({ d: art[0][key], children: flow(art.map((a) => a[key]), dur) })
-  return (
-    <g fill="none" strokeLinecap="round">
-      <path {...anim('knob')} stroke={glow} strokeWidth={0.6} opacity={0.5} />
-      <path {...anim('knob')} stroke={tone} strokeWidth={0.4} opacity={0.35} transform="translate(0.5 0.6)" />
-      <path {...anim('wrinkles')} stroke={tone} strokeWidth={0.35} opacity={0.4} />
-      <path {...anim('creases')} stroke={tone} strokeWidth={0.4} opacity={0.45} />
-      <path {...anim('ulna')} stroke={glow} strokeWidth={0.5} opacity={0.45} />
-    </g>
-  )
-}
-const COMB_LIMBS: Limb[] = COMB_ALL.map(({ elbow, wrist }) => ({ shoulder: SHOULDER, elbow, wrist }))
-const FAR_LIMB: Limb[] = [{ shoulder: FAR_SHOULDER, elbow: FAR_ELBOW, wrist: FAR_WRIST }]
-
-/*
- * Gotas nas pontas dos dedos do braço estendido: a água escorre pelos dedos, junta na ponta do indicador e do anelar
- * (ou na garra), pesa e cai, enquanto a mão chama.
- */
-const fingertips = ({ wrist, elbow, curl }: Reach): Pt[] => {
-  const dir = angleOf(elbow, wrist)
-  return [DIGITS[0], DIGITS[2]].map((d) => {
-    const [x, y] = joints(d, curl, PHALANGES).slice(-1)[0]
-    return add(wrist, add(polar(x, dir), polar(y, dir - 90)))
-  })
-}
-function FingerDrips({ frames, dur }: { frames: Reach[]; dur: string }) {
-  if (STILL) return null
-  const tips = frames.map(fingertips)
-  return (
-    <g>
-      {[0, 1].map((j) => (
-        <Follow key={j} at={tips.map((t) => t[j])} dur={dur}>
-          <circle r="0.8" fill="#E8F4FA" opacity={0.8} />
-          <circle className="ningyo-drip" r="0.9" fill="#D8ECF4" style={{ '--fall': `${num(WATERLINE - tips[0][j][1])}px`, animationDelay: `${num(0.7 + j * 0.9)}s` } as CSSProperties} />
-        </Follow>
-      ))}
-    </g>
-  )
-}
-
-/*
- * O braço de lá sustenta o tronco: com o corpo pendendo para ele (no balanço revelado) o tríceps marca, os tendões do
- * antebraço saltam e as pontas dos dedos empalidecem contra a pedra; na isca o peso é leve e constante. Embaixo da mão,
- * a marca molhada na laje, a água espremida entre os dedos em gotinhas e os anéis que ela abre na poça rasa.
- */
-const TRICEPS = `M${pt(add(mix(FAR_SHOULDER, FAR_ELBOW, 0.2), polar(5.6, angleOf(FAR_SHOULDER, FAR_ELBOW) + 90)))}Q${pt(add(mix(FAR_SHOULDER, FAR_ELBOW, 0.55), polar(7.2, angleOf(FAR_SHOULDER, FAR_ELBOW) + 90)))} ${pt(add(mix(FAR_SHOULDER, FAR_ELBOW, 0.88), polar(4.6, angleOf(FAR_SHOULDER, FAR_ELBOW) + 90)))}`
-const FOREARM_TENDONS = [-1.4, 0, 1.4].map((o) => `M${pt(add(mix(FAR_ELBOW, FAR_WRIST, 0.5), polar(o, angleOf(FAR_ELBOW, FAR_WRIST) + 90)))}L${pt(add(mix(FAR_ELBOW, FAR_WRIST, 0.94), polar(o * 0.8, angleOf(FAR_ELBOW, FAR_WRIST) + 90)))}`).join('')
+// Embaixo da mão de lá, a marca molhada na laje, a água espremida entre os dedos em gotinhas e os anéis que ela abre na poça rasa.
 const PRINT: Pt = [413, 229]
 const SQUEEZED: Pt[] = [[406.4, 228.4], [409.8, 229.6], [418.6, 229.2], [421, 228]]
-function FarLoad({ lure, dead, tone, glow, dur }: { lure: boolean; dead: boolean; tone: string; glow: string; dur: string }) {
-  const load = lure ? null : BOUNCE.map((u) => 0.25 + (0.6 * Math.max(0, swayAt(u))) / 1.8)
-  const timing = { dur, repeatCount: 'indefinite' }
-  const pulse = (base: number) => (load && !STILL && !dead ? <animate attributeName="opacity" values={load.map((l) => num(l * base)).join(';')} {...timing} /> : null)
-  return (
-    <g fill="none" strokeLinecap="round">
-      <path d={TRICEPS} stroke={tone} strokeWidth={1.4} opacity={dead ? 0.05 : 0.15}>{pulse(0.3)}</path>
-      <path d={TRICEPS} stroke={glow} strokeWidth={0.5} opacity={dead ? 0.1 : 0.3} transform="translate(-0.6 -0.4)">{pulse(0.6)}</path>
-      <path d={FOREARM_TENDONS} stroke={tone} strokeWidth={0.4} opacity={dead ? 0.05 : 0.25}>{pulse(0.5)}</path>
-      <path d={FOREARM_TENDONS} stroke={glow} strokeWidth={0.25} opacity={dead ? 0.05 : 0.2} transform="translate(-0.4 -0.3)">{pulse(0.4)}</path>
-    </g>
-  )
-}
 function HandPrint({ dead }: { dead: boolean }) {
   return (
     <g>
@@ -2529,25 +1955,6 @@ function HandPrint({ dead }: { dead: boolean }) {
           {!dead && <ellipse className="ningyo-print-ring" cx={x} cy={y + 0.4} rx="1.6" ry="0.4" fill="none" stroke="#C8DCF0" strokeWidth={0.3} style={{ animationDelay: `${num(k * 0.8)}s` }} />}
         </g>
       ))}
-    </g>
-  )
-}
-
-/*
- * Clavícula de cá que sobe com o braço do pente: a ponta de fora gira para cima quando o braço se ergue e a cova acima
- * dela aprofunda; volta a deitar quando a mão desce ao quadril.
- */
-const NEAR_CLAVICLE = 'M336 129C342 131 348 129 353 125'
-const NEAR_CLAVICLE_RAISED = 'M335.2 125.6C341.4 129 348 128.4 353 125'
-const NEAR_HOLLOW = 'M337.4 131.2C342.4 133.2 348.4 131.2 353 127.4'
-const NEAR_HOLLOW_RAISED = 'M336.6 128.2C342 131.6 348.2 130.6 353 127.4'
-function ClavicleLift({ tone, glow }: { tone: string; glow: string }) {
-  if (STILL) return null
-  const lifted = (a: string, b: string) => flow(BOUNCE.map((u) => blend(a, b, lift(u))), '6s')
-  return (
-    <g fill="none" strokeLinecap="round">
-      <path d={NEAR_HOLLOW} stroke={tone} strokeWidth={1.6} opacity={0.12}>{lifted(NEAR_HOLLOW, NEAR_HOLLOW_RAISED)}</path>
-      <path d={NEAR_CLAVICLE} stroke={glow} strokeWidth={0.7} opacity={0.35}>{lifted(NEAR_CLAVICLE, NEAR_CLAVICLE_RAISED)}</path>
     </g>
   )
 }
@@ -2707,30 +2114,6 @@ function Pallor() {
 }
 
 /*
- * Axila do braço estendido (revelada): quanto mais o punho sobe acima do ombro, mais a axila se abre em sombra e a
- * borda do peitoral se estica para o braço; com o braço baixo ela fecha numa dobra.
- */
-function ArmpitOpen({ frames, dur, tone }: { frames: Reach[]; dur: string; tone: string }) {
-  const def = useDef()
-  const open = frames.map(({ wrist }) => Math.min(1, Math.max(0.15, (SHOULDER[1] - wrist[1]) / 30 + 0.55)))
-  const timing = { dur, repeatCount: 'indefinite' }
-  return (
-    <g fill="none" strokeLinecap="round">
-      <ellipse cx={ARMPIT[0]} cy={ARMPIT[1]} rx="3" ry={num(3 + 3 * open[0])} fill={def.url('ningyo-under')} opacity={open[0]}>
-        {!STILL && <animate attributeName="opacity" values={open.map(num).join(';')} {...timing} />}
-        {!STILL && <animate attributeName="ry" values={open.map((o) => num(3 + 3 * o)).join(';')} {...timing} />}
-      </ellipse>
-      <path d={PEC_STRETCH} stroke={tone} strokeWidth={1.2} opacity={0.2 * open[0]}>
-        {!STILL && <animate attributeName="opacity" values={open.map((o) => num(0.22 * o)).join(';')} {...timing} />}
-      </path>
-      <path d="M333.6 138.4Q336 140.6 338.8 140" stroke={tone} strokeWidth={0.6} opacity={0.4 * (1 - open[0])}>
-        {!STILL && <animate attributeName="opacity" values={open.map((o) => num(0.45 * (1 - o))).join(';')} {...timing} />}
-      </path>
-    </g>
-  )
-}
-
-/*
  * Mechas finas que o mar grudou nos ombros e no colo (revelada): fios que saem da nuca, cruzam o trapézio e escorrem
  * pela borda do ombro, cada um com o brilho da água; balançam pouco porque estão presos à pele molhada.
  */
@@ -2813,20 +2196,6 @@ function TailShadow({ t, play }: { t: TailArt[]; play: (frames: string[]) => Rea
     <g clipPath={def.url('ningyo-rock-clip')}>
       <path d={body[body.length - 1]} fill="#05080A" opacity={0.35} transform="translate(4 7)" filter={def.url('ningyo-blur')}>{play(body)}</path>
     </g>
-  )
-}
-
-/*
- * Sombra do braço de cá no peito: o braço que penteia (isca) ou o que chama (revelada), quadro a quadro, deslocado para
- * baixo e para a direita sobre o tronco e os seios, recortado pelo corpo (fica dentro de ningyo-body-clip).
- */
-// Na cor das sombras do corpo e bem difusa: em preto com borda curta ela acinzentava o seio e desenhava um anel de vidro.
-function ArmShadow({ frames, dur, color }: { frames: string[]; dur: string; color: string }) {
-  const def = useDef()
-  return (
-    <path d={frames[0]} fill={color} opacity={0.3} transform="translate(3.4 4.6)" filter={def.url('ningyo-soft')}>
-      {flow(frames, dur)}
-    </path>
   )
 }
 
@@ -2972,9 +2341,9 @@ function FinFlick({ t, dur }: { t: TailArt[]; dur: string }) {
  * (ningyo-slash, só com a classe attack), com o brilho frio do corte e as gotas que voam da mão.
  */
 const SLASHES = [0, 1, 2, 3].map((k) => `M${-10 + k * 1.6} ${-14 + k * 4}C${-2 + k} ${-12 + k * 4} ${6 + k} ${-4 + k * 4} ${10 + k * 0.8} ${8 + k * 3.4}`)
-function ClawSlash({ at }: { at: Pt }) {
+function ClawSlash() {
   return (
-    <g className="ningyo-slash" transform={`translate(${pt(add(at, [-16, 0]))})`} fill="none" strokeLinecap="round">
+    <g className="ningyo-slash" data-r="slash" fill="none" strokeLinecap="round">
       {SLASHES.map((d, k) => (
         <g key={d}>
           <path d={d} stroke="#C8F4FF" strokeWidth={2.2} opacity={0.25} />
@@ -3037,34 +2406,6 @@ function BoltRim() {
 }
 
 /*
- * Gotas que pingam do cotovelo do braço que penteia: a água do cabelo escorre pelo antebraço erguido, junta na ponta
- * do cotovelo e cai quando o braço está no alto.
- */
-function ElbowDrips() {
-  if (STILL) return null
-  const tip = COMB_LIMBS.map((l) => {
-    const inner = angleOf([0, 0], add(polar(1, angleOf(l.elbow, l.shoulder)), polar(1, angleOf(l.elbow, l.wrist))))
-    return add(l.elbow, polar(5, inner + 180))
-  })
-  return (
-    <Follow at={tip} dur="6s">
-      <circle r="0.7" fill="#E8F4FA" opacity={0.7} />
-      <circle className="ningyo-drip" r="0.9" fill="#D8ECF4" style={{ '--fall': `${num(WATERLINE - tip[0][1])}px`, animationDelay: '1.1s' } as CSSProperties} />
-    </Follow>
-  )
-}
-
-/*
- * Juntas dos raios das nadadeiras do antebraço: tracinhos de través em cada raio, como os da cauda; e a borda vermelha
- * da membrana.
- */
-const rayBones = (rays: string) => rays.split('M').filter(Boolean).map((seg) => {
-  const [a, b] = seg.split('L').map((s) => s.split(' ').map(Number) as Pt)
-  const n = angleOf(a, b) + 90
-  return [0.4, 0.7].map((f) => `M${pt(add(mix(a, b, f), polar(0.5, n)))}L${pt(add(mix(a, b, f), polar(-0.5, n)))}`).join('')
-}).join('')
-
-/*
  * Respiração da barriga: quando o peito sobe, o ventre recua, e a sombra do alto da barriga e a luz do baixo-ventre
  * trocam de força (o mesmo ciclo de .ningyo-breath, pelo CSS ningyo-belly).
  */
@@ -3125,28 +2466,6 @@ function BodyBeads({ dead }: { dead: boolean }) {
 }
 
 /*
- * Pintas luminosas nos braços (a partir de 50%): uma fileira de pontos ao longo do antebraço, rente à nadadeira, que
- * pulsam em onda do cotovelo para o punho, como as da linha lateral da cauda; seguem os quadros do braço.
- */
-const ARM_LUMENS = [0.25, 0.4, 0.55, 0.7, 0.85]
-const armLumens = (e: Pt, w: Pt, r: number) => ARM_LUMENS.map((t) => add(mix(e, w, t), polar(r * 0.55, litSide(e, w))))
-function ArmLumens({ frames, dur, strength }: { frames: Pt[][]; dur: string; strength: number }) {
-  const def = useDef()
-  return (
-    <g>
-      {ARM_LUMENS.map((t, j) => (
-        <Follow key={t} at={frames.map((f) => f[j])} dur={dur}>
-          <circle r="1.8" fill={def.url('ningyo-lumen')} opacity={strength * 0.6}>
-            {!STILL && <animate attributeName="opacity" values={`${num(strength * 0.1)};${num(strength * 0.7)};${num(strength * 0.1)}`} dur="2s" begin={`${num(j * 0.25)}s`} repeatCount="indefinite" />}
-          </circle>
-          <circle r="0.35" fill="#E8FFF8" opacity={strength} />
-        </Follow>
-      ))}
-    </g>
-  )
-}
-
-/*
  * Costelas que respiram (a partir de 50%, quando ela já emagreceu): no fôlego as costelas de baixo se abrem para fora
  * e sobem um pouco, e a luz entra nos vãos entre elas; voltam ao soltar o ar.
  */
@@ -3178,42 +2497,6 @@ function SeamBristle({ body, edge }: { body: string; edge: string }) {
         </g>
       ))}
     </g>
-  )
-}
-
-/*
- * Mão do pente, de perto: as lúnulas claras na base de cada unha, as dobras de pele sobre os nós dos dedos fechados e
- * a prega do punho, mais a água que fica no vão entre os dedos e o pente.
- */
-function CombHandDetail({ tone }: { tone: string }) {
-  return (
-    <g fill="none" strokeLinecap="round">
-      {GRIP_NAILS.map(([x, y]) => (
-        <path key={y} d={`M${x + 0.5} ${y - 0.42}Q${x + 0.1} ${y} ${x + 0.5} ${y + 0.42}`} stroke="#FFF4F0" strokeWidth={0.3} opacity={0.75} />
-      ))}
-      {GRIP_NAILS.slice(0, 3).map(([x, y]) => (
-        <path key={y} d={`M${x - 4.4} ${y - 0.8}q0.4 0.8 0 1.6M${x - 3.8} ${y - 0.6}q0.3 0.6 0 1.2`} stroke={tone} strokeWidth={0.22} opacity={0.4} />
-      ))}
-      <path d="M0.4 -4.2Q-0.4 -1 0.2 3.4M1.2 -4Q0.6 -1 1 3" stroke={tone} strokeWidth={0.25} opacity={0.35} />
-      <path d="M11 -1.6Q12.4 -0.4 11.6 1.2" stroke="#FFFFFF" strokeWidth={0.4} opacity={0.5} />
-    </g>
-  )
-}
-
-/*
- * Veias do lado de dentro do antebraço que penteia: duas linhas azuladas que correm do punho para a dobra do cotovelo
- * na face de sombra, seguindo os quadros do braço erguido.
- */
-const innerVeins = ({ elbow, wrist }: Limb) => {
-  const F = along(elbow, wrist, NEAR_R[1], NEAR_R[2], litSide(elbow, wrist) + 180)
-  return `M${pt(F(0.12, 0.25))}Q${pt(F(0.45, 0.5))} ${pt(F(0.88, 0.3))}M${pt(F(0.3, 0.1))}Q${pt(F(0.55, 0.05))} ${pt(F(0.7, 0.35))}`
-}
-function InnerVeins({ limbs, dur }: { limbs: Limb[]; dur: string }) {
-  const frames = limbs.map(innerVeins)
-  return (
-    <path d={frames[0]} fill="none" stroke="#8AA0C8" strokeWidth={0.4} strokeLinecap="round" opacity={0.35}>
-      {flow(frames, dur)}
-    </path>
   )
 }
 
@@ -3279,30 +2562,6 @@ function BreastScales({ p, s, color }: { p: (u: number, v: number) => string; s:
           <path d={`M${p(u - 1, v - 0.4)}Q${p(u, v)} ${p(u - 1, v + 0.5)}`} stroke="#C8F4EE" strokeWidth={0.25} opacity={0.45} />
         </g>
       ))}
-    </g>
-  )
-}
-
-/*
- * Braço que chama, por cima: o deltoide separado do bíceps por uma linha que corre do ombro para baixo, o bíceps que
- * incha no bote (ningyo-tense, com a classe attack) e o brilho comprido do luar na crista do braço; segue os quadros.
- */
-const reachFlex = ({ elbow }: { elbow: Pt }) => {
-  const U = along(SHOULDER, elbow, NEAR_R[0], NEAR_R[1], litSide(SHOULDER, elbow))
-  return {
-    delt: `M${pt(U(0.05, 0.9))}Q${pt(U(0.2, 0.4))} ${pt(U(0.34, -0.2))}`,
-    bicep: `M${pt(U(0.35, 1.02))}Q${pt(U(0.6, 1.25))} ${pt(U(0.88, 0.95))}`,
-    crest: `M${pt(U(0.12, 0.75))}Q${pt(U(0.5, 0.88))} ${pt(U(0.85, 0.7))}`,
-  }
-}
-function ReachFlex({ frames, tone, glow, dur }: { frames: { elbow: Pt }[]; tone: string; glow: string; dur: string }) {
-  const f = frames.map(reachFlex)
-  const anim = (key: 'delt' | 'bicep' | 'crest') => ({ d: f[0][key], children: flow(f.map((x) => x[key]), dur) })
-  return (
-    <g fill="none" strokeLinecap="round">
-      <path {...anim('delt')} stroke={tone} strokeWidth={0.45} opacity={0.35} />
-      <path {...anim('crest')} stroke={glow} strokeWidth={0.7} opacity={0.35} />
-      <path className="ningyo-tense" {...anim('bicep')} stroke={glow} strokeWidth={1.1} opacity={0.5} />
     </g>
   )
 }
@@ -3379,46 +2638,6 @@ function ClavicleDrops() {
 }
 
 /*
- * Nós dos punhos e pontas dos cotovelos: a ponta do osso que salta no punho fino (do lado do mindinho) e no cotovelo,
- * com a luz em cima; no braço de cá segue os quadros (o que penteia na isca, o que chama revelada) e no de lá fica
- * parado na laje. t é onde o nó fica no segmento (0.92 no antebraço para o punho, 0.97 no braço para o cotovelo).
- */
-const knob = (e: Pt, w: Pt, r: number, t: number) => {
-  const c = add(mix(e, w, t), polar(r * 0.9, litSide(e, w)))
-  const a = angleOf(e, w)
-  return `M${pt(add(c, polar(1.2, a - 180)))}Q${pt(add(c, polar(1, a + 90 * Math.sign(Math.cos(rad(a))))))} ${pt(add(c, polar(1.2, a)))}`
-}
-function Knob({ frames, dur, tone }: { frames: string[]; dur: string; tone: string }) {
-  return (
-    <g fill="none" strokeLinecap="round">
-      <path d={frames[0]} stroke={tone} strokeWidth={0.45} opacity={0.4}>{flow(frames, dur)}</path>
-      <path d={frames[0]} stroke={GLOW} strokeWidth={0.35} opacity={0.55} transform="translate(-0.3 -0.4)">{flow(frames, dur)}</path>
-    </g>
-  )
-}
-const limbKnobs = ({ shoulder, elbow, wrist }: Limb) => knob(elbow, wrist, NEAR_R[2], 0.92) + knob(shoulder, elbow, NEAR_R[1], 0.97)
-const COMB_KNOBS = COMB_LIMBS.map(limbKnobs)
-const FAR_KNOB = [knob(FAR_ELBOW, FAR_WRIST, 4.6, 0.92) + knob(FAR_SHOULDER, FAR_ELBOW, 5.2, 0.97)]
-
-/*
- * Covinhas do alto dos ombros: o ponto onde a clavícula encontra o ombro faz uma depressão pequena, com sombra embaixo
- * e o brilho do luar na borda de cima; mais fundas a partir de 50%, com o corpo mais magro.
- */
-const SHOULDER_DIMPLES: Pt[] = [[333.6, 127.4], [390.4, 127.4]]
-function ShoulderDimples({ tone, deep }: { tone: string; deep: boolean }) {
-  return (
-    <g fill="none" strokeLinecap="round">
-      {SHOULDER_DIMPLES.map(([x, y]) => (
-        <g key={x}>
-          <path d={`M${x - 1.6} ${y + 0.6}Q${x} ${y + 2} ${x + 1.6} ${y + 0.6}`} stroke={tone} strokeWidth={deep ? 0.7 : 0.45} opacity={deep ? 0.45 : 0.3} />
-          <path d={`M${x - 1.4} ${y - 0.4}Q${x} ${y - 1.2} ${x + 1.4} ${y - 0.4}`} stroke={GLOW} strokeWidth={0.4} opacity={0.5} />
-        </g>
-      ))}
-    </g>
-  )
-}
-
-/*
  * Geada na pele (a partir de 50%, com o frio do mar de tempestade): cristais miúdos de seis pontas no alto dos seios
  * e nos ombros, que piscam desencontrados ao luar; nos seios ficam no grupo de cada um e vão com ele.
  */
@@ -3476,34 +2695,6 @@ function CloudShade({ storm }: { storm: boolean }) {
 }
 
 /*
- * Arrepio dos braços na chuva (a partir de 75%): pontinhos na face de cima do braço, do ombro até o cotovelo, que
- * aparecem quando a chuva aperta; no braço que chama seguem os quadros, no de lá ficam parados.
- */
-const ARM_GOOSE: [number, number][] = [[0.15, 0.5], [0.24, 0.75], [0.33, 0.4], [0.42, 0.65], [0.5, 0.85], [0.58, 0.45], [0.67, 0.7], [0.76, 0.55], [0.85, 0.8]]
-const armGoose = (s: Pt, e: Pt, r1: number, r2: number) => {
-  const U = along(s, e, r1, r2, litSide(s, e))
-  return ARM_GOOSE.map(([t, k]) => `M${pt(U(t, k))}h0.01`).join('')
-}
-function ArmGoose({ frames, dur, tone }: { frames: string[]; dur: string; tone: string }) {
-  return (
-    <path className="ningyo-goose" d={frames[0]} fill="none" stroke={tone} strokeWidth={0.55} strokeLinecap="round" opacity={0.4}>
-      {frames.length > 1 && flow(frames, dur)}
-    </path>
-  )
-}
-
-/*
- * Pontas dos dedos enrugadas pela água: as dobrinhas finas de través nas polpas dos dedos que apertam o pente, de quem
- * passou a noite no mar.
- */
-function PrunedTips({ tone }: { tone: string }) {
-  return (
-    <path d={GRIP_NAILS.map(([x, y]) => `M${x - 1.6} ${y - 0.7}q0.3 0.35 0 0.7q-0.3 0.35 0 0.7M${x - 2.4} ${y - 0.6}q0.25 0.3 0 0.6q-0.25 0.3 0 0.6`).join('')}
-      fill="none" stroke={tone} strokeWidth={0.18} strokeLinecap="round" opacity={0.45} />
-  )
-}
-
-/*
  * O pente na derrota: o pente de laca da isca caiu da mão e boia no mar à direita da laje, partido em dois, as metades
  * deitadas na água (achatadas na altura) e afastando-se devagar uma da outra no balanço, cada uma com o reflexo
  * vermelho embaixo e um fio de cabelo preso nos dentes que se estende na água.
@@ -3512,10 +2703,7 @@ function DroppedComb() {
   const def = useDef()
   const half = (clip: string) => (
     <g clipPath={def.url(clip)}>
-      <path d={COMB_BODY} fill={def.url('ningyo-lacquer')} stroke="#3A0A10" strokeWidth={0.4} />
-      <path d={COMB_TEETH} fill="none" stroke="#5A1018" strokeWidth={0.7} strokeLinecap="round" />
-      <path d={COMB_GOLD} fill="none" stroke="#E8C060" strokeWidth={0.35} opacity={0.6} />
-      <path d={COMB_INLAY} fill="none" stroke="#E8F0F4" strokeWidth={0.45} strokeLinecap="round" opacity={0.5} />
+      <Kushi />
     </g>
   )
   const bob = (values: string, dur: string) => !STILL && <animateTransform attributeName="transform" type="translate" values={values} dur={dur} repeatCount="indefinite" />
@@ -3573,7 +2761,8 @@ const MOUTH: Pt = [351.4, 100.8]
  * guelras e as nadadeiras das orelhas e dos braços, e os olhos viram fenda; ao voltar para a isca (o aluno erra), ela
  * afunda de novo e volta a pentear.
  *
- * Daí em diante ela estende a mão de membrana ao aluno e balança, e no ataque grita (anéis de som) e chicoteia a cauda.
+ * Daí em diante o braço de cá ondula e chama o aluno, vira garra a 50% e se arrasta na laje a 25%; no ataque ela grita (anéis de
+ * som), dá o bote e chicoteia a cauda. Os dois braços, o pente e a mecha são do rig em ningyo/.
  * A cada faixa (≤75%, ≤50%, ≤25%) a cauda soma feridas que sangram na laje e tingem a água, as escamas sobem pela pele
  * e pelo rosto, as cores e as pintas luminosas se apagam; o colar arrebenta e o grampo de coral cai (≤50%); o cabelo
  * gruda no rosto, os olhos se fecham e a cabeça pende (≤25%). Derrotada, o tronco tomba de bruços sobre a laje e a
@@ -3593,10 +2782,14 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
   useLayoutEffect(() => {
     if (s === 4) svg.current?.querySelectorAll<SVGAnimationElement>('.ningyo-once').forEach((a) => a.beginElement())
   }, [s])
+  useNingyo(svg, { s, lure, event, shapes: SHAPES })
   const amp = AMPLITUDE[s]
   const dead = !lure && s === 4
   const skin = lure ? LURE_SKIN : SKIN[s]
   const face = lure ? LURE_FACE : { ...COLD_FACE, skin }
+  const changing = reveal || hide
+  // O preenchimento da pele: na metamorfose, o degradê que troca a cor onde a onda passa.
+  const hue = changing ? def.url('ningyo-wave') : skin
   // Sombras e contornos do corpo saem do próprio tom da pele, como os do rosto; na moça, uma sombra rosada.
   const tone = shade(skin, 0.62)
   // Sombra de volume com matiz, da família do blush do rosto (rosada na moça, azul-fria no peixe): o cinza de tone deixava
@@ -3621,21 +2814,38 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
     near: framesOf(amp, (i) => sideLock(i, amp, NEAR_ROOT, [317, 170], 3)),
     far: framesOf(sway, (i) => sideLock(i, sway, FAR_ROOT, [408, 172], 5)),
     curtain: framesOf(sway, (i) => curtain(i, sway, lure ? 0 : HEAD_TILT[s])),
-    reach: framesOf(amp, (i) => reachAt(i, amp)),
-    farHand: farHands(lure, amp, dead),
   }), [amp, s, lure, sway, dead])
-  // A mão de lá fica no luar e, como o braço de lá, ganha nadadeira só revelada.
-  const farLook = { skin, tone, glow: MOON, fin: colors.fin, s: lure ? 0 : s, dur: lure ? `${CYCLE[0] * 2}s` : dur }
+  // Nadadeira e escamas do antebraço, da revelação em diante; a membrana entre os dedos nasce a 75%.
+  const arm: LimbLook = { skin: hue, tone, flesh, glow: nearGlow, nail: lure ? '#F6D8D4' : NAIL[s], scale: lure ? undefined : shade(colors.fin, 0.6), vein: '#7C98B0', blush: lure ? '#F29A9E' : undefined }
+  const farArm: LimbLook = { ...arm, glow: MOON }
+  const webbed = (look: LimbLook): LimbLook => ({ ...look, scale: s >= 1 ? look.scale : undefined })
+  const fore = { glow: !lure && s >= 2 ? LUMINE[s] : 0, scales: !lure && s >= 2 }
   const play = (frames: string[]) => (dead ? once(frames, '1.2s') : flow(frames, tailDur))
   const skinScales = SKIN_SCALES.filter(([x, y]) => y > SCALE_TOP[s] && Math.abs(x - 362) > (y - SCALE_TOP[s] < 14 ? 26 : 14 - (y - SCALE_TOP[s] - 14) * 0.6))
+  const joints = (fill: string) => (
+    <>
+      <circle data-r="joint.near" cx="333" cy="136" r="11" fill={fill} />
+      <circle data-r="joint.far" cx="388" cy="137" r="11" fill={fill} />
+    </>
+  )
+  const pelvicFin = (k: number) => {
+    const { d, rays, root } = PELVIC[k]
+    return (
+      <g key={k}>
+        {!STILL && !dead && <animateTransform attributeName="transform" type="rotate" values={`0 ${pt(root)};${(k ? 1 : -1) * 7 * Math.max(amp, 0.5)} ${pt(root)};0 ${pt(root)}`} dur={`${2.2 + k * 0.5}s`} repeatCount="indefinite" />}
+        <path d={d} fill={colors.fin} opacity={0.6} />
+        <path d={rays} fill="none" stroke={shade(colors.fin, 0.5)} strokeWidth={0.5} strokeLinecap="round" />
+        <PelvicDetail d={d} rays={rays} edge={colors.edge} fin={colors.fin} />
+      </g>
+    )
+  }
   const mouth = headToBody(MOUTH, lure ? 0 : HEAD_TILT[s])
-  const comb = { at: COMB_ALL.map((c) => pt(c.wrist)), turn: COMB_ALL.map((c) => num(c.turn)) }
   const classes = ['ningyo', `s${s}`, lure ? 'lure' : '', dead ? 'dead' : '', reveal ? 'reveal' : '', hide ? 'hide' : '', shift && !reveal && !hide ? `shift-${shift.dir}` : '']
   // Seio com o balanço do braço (isca) e a classe que leva o tranco do CSS: o desenho, o recorte e o contorno usam o mesmo.
   const motion = useMemo(() => bustMotion(lure, amp), [lure, amp])
   const motionDur = lure ? '6s' : dur
   const bust = (k: number, props: Record<string, unknown>) => (
-    <path key={k} className="ningyo-jiggle" d={breast(...BUST[k])} {...props}>
+    <path key={k} className="ningyo-jiggle" data-r={k ? undefined : 'bust.near'} d={breast(...BUST[k])} {...props}>
       {motion && <Sway k={k} m={motion[k]} dur={motionDur} />}
       {morph(k, motion?.[k], breast, motionDur)}
     </path>
@@ -3667,6 +2877,10 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
               <stop offset="0" stopColor={shadow} stopOpacity={0.5} />
               <stop offset="1" stopColor={shadow} stopOpacity={0} />
             </radialGradient>
+            <radialGradient id={def.id('ningyo-joint')}>
+              <stop offset=".35" stopColor={skin} />
+              <stop offset="1" stopColor={skin} stopOpacity={0} />
+            </radialGradient>
             <radialGradient id={def.id('ningyo-flush')}>
               <stop offset="0" stopColor="#F2A0A4" stopOpacity={0.35} />
               <stop offset="1" stopColor="#F2A0A4" stopOpacity={0} />
@@ -3679,13 +2893,20 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
               <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
               <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
             </radialGradient>
+            {changing && <SkinWave id={def.id('ningyo-wave')} />}
+            {changing && (
+              <radialGradient id={def.id('ningyo-joint-mask')}>
+                <stop offset=".35" stopColor="#FFFFFF" />
+                <stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+              </radialGradient>
+            )}
             <linearGradient id={def.id('ningyo-skin')} x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor={shadow} stopOpacity={0.24} />
               <stop offset=".4" stopColor={shadow} stopOpacity={0} />
               <stop offset=".8" stopColor={shadow} stopOpacity={0.06} />
               <stop offset="1" stopColor={shade(shadow, 0.8)} stopOpacity={0.3} />
             </linearGradient>
-            <linearGradient id={def.id('ningyo-neck')} gradientUnits="userSpaceOnUse" x1="0" y1="112" x2="0" y2="132">
+            <linearGradient id={def.id('ningyo-neck')} gradientUnits="userSpaceOnUse" x1="0" y1="98" x2="0" y2="134">
               <stop offset="0" stopColor={shadow} stopOpacity={0.28} />
               <stop offset="1" stopColor={shadow} stopOpacity={0} />
             </linearGradient>
@@ -3817,79 +3038,35 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
               </g>
 
               <g className="ningyo-upper">
-                {/* Braço de lá, atrás do tronco, com a mão apoiada na laje. */}
-                <g className="ningyo-far-arm">
-                  <HandLayer art={art.farHand} layer="lines" look={farLook} />
-                  <path d={FAR_ARM} fill="none" stroke={tone} strokeWidth={1.2} strokeOpacity={0.6} />
-                  <path d={FAR_ARM} fill={skin} />
-                  <path d={FAR_ARM} fill={shadow} opacity={0.16} />
-                  <HandLayer art={art.farHand} layer="inside" look={farLook} />
-                  <ArmShade frames={FAR_LIGHT} tone={flesh} glow={MOON} dur={dur} />
-                  <Muscles frames={FAR_MUSCLES} tone={flesh} glow={MOON} dur={dur} />
-                  <ArmBeads frames={FAR_BEADS} dur={dur} />
-                  <JointSkin limbs={FAR_LIMB} r={5.2} tone={flesh} glow={MOON} dur={dur} />
-                  <FarLoad lure={lure} dead={dead} tone={flesh} glow={MOON} dur={dur} />
-                  {!lure && (
-                    <g className="ningyo-scales">
-                      <path className="ningyo-arm-fin" d={FAR_FIN.d} fill={colors.fin} opacity={0.55} />
-                      <path className="ningyo-arm-fin" d={FAR_FIN.rays} fill="none" stroke={shade(colors.fin, 0.5)} strokeWidth={0.5} />
-                      <path className="ningyo-arm-fin" d={rayBones(FAR_FIN.rays)} fill="none" stroke={shade(colors.fin, 0.45)} strokeWidth={0.3} />
-                      <path className="ningyo-arm-fin" d={FAR_FIN.d} fill="none" stroke={colors.edge} strokeWidth={0.4} opacity={0.5} />
-                      {s >= 2 && <ArmLumens frames={[armLumens(FAR_ELBOW, FAR_WRIST, 5.2)]} dur={dur} strength={LUMINE[s]} />}
-                      <Knob frames={FAR_KNOB} dur={dur} tone={flesh} />
-                      {!lure && s >= 1 && s < 4 && <ArmGoose frames={[armGoose(FAR_SHOULDER, FAR_ELBOW, 6.6, 5.2)]} dur={dur} tone={flesh} />}
-                      {s >= 3 && <path d={armScales(FAR_SHOULDER, FAR_ELBOW, 6.6, 5.2)} fill="none" stroke={scale} strokeWidth={0.7} strokeLinecap="round" opacity={0.7} />}
-                      <path d={FAR_VEIN} fill="none" stroke="#7C98B0" strokeWidth={0.5} strokeLinecap="round" opacity={0.35} />
-                      {s >= 2 && <path d={FAR_SCALES} fill="none" stroke={scale} strokeWidth={0.7} strokeLinecap="round" opacity={0.8} />}
-                    </g>
-                  )}
-                </g>
                 <g className="ningyo-head" style={{ rotate: `${lure ? 0 : HEAD_TILT[s]}deg` }}>
-                  <g transform={HEAD}><Hair frames={art.far} dur={dur} /></g>
+                  <g transform={HEAD}>
+                    <Hair frames={art.far} dur={dur} />
+                  </g>
                 </g>
 
-                {/* Braço de cá: na isca o que penteia (os quadros do pente), revelado o estendido; o ombro encaixa por trás do tronco. */}
-                {lure ? (
-                  <g>
-                    <path d={COMB_ALL[0].arm} fill="none" stroke={tone} strokeWidth={1.2} strokeOpacity={0.6}>{flow(COMB_ALL.map((c) => c.arm), '6s')}</path>
-                    <path d={COMB_ALL[0].arm} fill={skin}>{flow(COMB_ALL.map((c) => c.arm), '6s')}</path>
-                    <ArmShade frames={COMB_LIGHT} tone={flesh} glow={nearGlow} dur="6s" />
-                    <Muscles frames={COMB_MUSCLES} tone={flesh} glow={nearGlow} dur="6s" />
-                    <ArmBeads frames={COMB_BEADS} dur="6s" />
-                    <JointSkin limbs={COMB_LIMBS} r={5.4} tone={flesh} glow={nearGlow} dur="6s" />
-                    <ElbowDrips />
-                    <Knob frames={COMB_KNOBS} dur="6s" tone={flesh} />
-                    <InnerVeins limbs={COMB_LIMBS} dur="6s" />
-                    <ellipse cx="332" cy="137" rx="6" ry="6.4" fill={skin} />
-                  </g>
-                ) : (
-                  <g className="ningyo-arm">
-                    <ReachArm frames={art.reach} skin={skin} tone={tone} flesh={flesh} glow={nearGlow} colors={colors} s={s} scale={scale} dur={dur} />
-                    <ReachFlex frames={art.reach} tone={flesh} glow={nearGlow} dur={dur} />
-                    <Knob frames={art.reach.map(({ elbow, wrist }) => limbKnobs({ shoulder: SHOULDER, elbow, wrist }))} dur={dur} tone={flesh} />
-                    {s >= 1 && s < 4 && <ArmGoose frames={art.reach.map(({ elbow }) => armGoose(SHOULDER, elbow, NEAR_R[0], NEAR_R[1]))} dur={dur} tone={flesh} />}
-                    {!dead && <ClawSlash at={art.reach[0].wrist} />}
-                  </g>
-                )}
+                {!lure && <BackFin fin={colors.fin} edge={colors.edge} amp={amp} dur={dur} />}
+                {/* Braço de lá, atrás do tronco e na frente da mecha; o antebraço e a mão dele passam na frente (Fore). */}
+                <Arm id="far" look={farArm} edge={colors.edge} plates={!lure && s >= 3} />
+                {/* A mecha do pente cai por trás do braço que a penteia. */}
+                {lure && <CombedLock />}
+                <Arm id="near" look={arm} edge={colors.edge} plates={!lure && s >= 3} />
 
-                <path d={NECK} fill={skin} stroke={tone} strokeWidth={0.6} strokeOpacity={0.5} />
+                <path d={NECK} fill={hue} stroke={tone} strokeWidth={0.6} strokeOpacity={0.5} />
                 <Pulse lure={lure} s={s} tone={tone} />
                 {s < 4 && <ClavicleDrops />}
-                <ShoulderDimples tone={flesh} deep={!lure && s >= 2} />
                 {!lure && s >= 2 && s < 4 && <Frost at={FROST_SHOULDERS} seed={2300} />}
                 {!lure && !dead && <NeckStrain tone={tone} glow={nearGlow} />}
                 {!lure && <Gills tone={tone} />}
                 {!lure && !dead && <GillFlaps tone={tone} cycle={s === 3 ? CYCLE[s] * 0.45 : CYCLE[s]} />}
-                {!lure && <BackFin fin={colors.fin} edge={colors.edge} amp={amp} dur={dur} />}
                 {/* Os seios saem do contorno das costelas: o traço fica só onde o seio passa da borda do tronco. */}
-                {BUST.map((_, k) => bust(k, { fill: skin, stroke: tone, strokeWidth: 0.7, strokeOpacity: 0.6 }))}
+                {BUST.map((_, k) => bust(k, { fill: hue, stroke: tone, strokeWidth: 0.7, strokeOpacity: 0.6 }))}
                 {/* Contorno sem o segmento que fecha o topo, que riscava uma reta na base do pescoço. */}
-                <path d={BODY} fill={skin} />
-                <path d={BODY.slice(0, -1)} fill="none" stroke={tone} strokeWidth={0.7} strokeOpacity={0.6} />
-                <path d={BODY} fill={def.url('ningyo-skin')} />
-                {BUST.map((_, k) => bust(k, { fill: skin }))}
+                <path data-r="body" fill={hue} />
+                <path data-r="body.edge" fill="none" stroke={tone} strokeWidth={0.7} strokeOpacity={0.6} />
+                <path data-r="body" fill={def.url('ningyo-skin')} />
+                {BUST.map((_, k) => bust(k, { fill: hue }))}
                 {/* Aqui e não nas defs: o recorte balança com os seios, e o tranco vem da classe do evento no grupo acima. */}
-                <clipPath id={def.id('ningyo-body-clip')}><path d={BODY} />{BUST.map((_, k) => bust(k, {}))}</clipPath>
+                <clipPath id={def.id('ningyo-body-clip')}><path data-r="body" /><path d={NECK} />{BUST.map((_, k) => bust(k, {}))}</clipPath>
                 {/* As luzes que correm pela borda do tronco passam por trás dos seios: sem esta máscara elas atravessavam o seio
                     e o deixavam com cara de bolha translúcida. */}
                 <mask id={def.id('ningyo-no-bust')} maskUnits="userSpaceOnUse" x="300" y="90" width="130" height="140">
@@ -3897,7 +3074,13 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
                   {BUST.map((_, k) => bust(k, { fill: '#000000' }))}
                 </mask>
                 <g clipPath={def.url('ningyo-body-clip')}>
-                  <rect x="310" y="112" width="100" height="24" fill={def.url('ningyo-neck')} />
+                  {/* Sombra do braço de cá no peito, na cor das sombras do corpo e bem difusa: escura e de borda curta, desenhava um anel no seio. */}
+                  <path data-r="near.skin" fill={shadow} opacity={0.3} transform="translate(3.4 4.6)" filter={def.url('ningyo-soft')} />
+                  {/* O deltoide emenda no braço sem borda nem degrau de tom. */}
+                  {changing ? <rect x="315" y="110" width="92" height="50" fill={hue} mask={def.url('ningyo-joints')} /> : joints(def.url('ningyo-joint'))}
+                  {changing && <mask id={def.id('ningyo-joints')} maskUnits="userSpaceOnUse" x="315" y="110" width="92" height="50">{joints(def.url('ningyo-joint-mask'))}</mask>}
+                  {/* A sombra do rosto desce do pescoço ao colo sem emenda. */}
+                  <rect x="310" y="90" width="100" height="46" fill={def.url('ningyo-neck')} />
                   <path d={WAIST_SHADE} fill={shadow} opacity={0.18} />
                   <Anatomy tone={tone} flesh={flesh} lure={lure} lantern={lantern} s={s} />
                   <Breathing tone={tone} flesh={flesh} />
@@ -3911,7 +3094,6 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
                   {!lure && s >= 2 && <Mottle s={s} tone={tone} />}
                   {!lure && s >= 3 && <Bruises s={s} />}
                   {!lure && <Tense tone={tone} glow={nearGlow} />}
-                  {!lure && <ArmpitOpen frames={art.reach} dur={dur} tone={flesh} />}
                   {lure && <SingingFlush />}
                   <WetSkin lure={lure} />
                   <BodyBeads dead={dead} />
@@ -3928,18 +3110,17 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
                   {!dead && <HitFlush />}
                   {!lure && !dead && s >= 1 && <HeartGlow s={s} />}
                   {/* Sombra das mechas no ombro e no colo, com o mesmo vento e a mesma inclinação da cabeça. */}
+                  {lure && <g className="ningyo-hair-shadow" transform="translate(1.8 2.7)"><CombedLock /></g>}
                   <g className="ningyo-head" style={{ rotate: `${lure ? 0 : HEAD_TILT[s]}deg` }}>
                     <g transform={HEAD}>
                       <g className="ningyo-hair-shadow" transform="translate(1.6 2.4)">
-                        {lure ? <Hair frames={COMBED} dur="6s" /> : <Hair frames={art.near} dur={dur} />}
+                        {!lure && <Hair frames={art.near} dur={dur} />}
                         <Hair frames={art.far} dur={dur} />
                         {censored && <Hair frames={art.curtain} dur={dur} />}
                       </g>
                     </g>
                   </g>
-                  <ShoulderCap flesh={flesh} lure={lure} />
-                  {lure && <Stretch flesh={flesh} tone={tone} />}
-                  {lure && <ClavicleLift tone={flesh} glow={nearGlow} />}
+                  <Armpit flesh={flesh} tone={tone} />
                   {!dead && <Caustics />}
                   {s < 4 && <Rolls />}
                   <BustShadows motion={motion} dur={motionDur} tone={tone} />
@@ -3947,7 +3128,6 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
                   <Cleavage motion={motion} dur={motionDur} dead={dead} />
                   {lure && <WinkLean tone={tone} />}
                   {lure && <SongSwell />}
-                  <ArmShadow frames={lure ? COMB_ALL.map((c) => c.arm) : art.reach.map(({ elbow, wrist }) => capsule(SHOULDER, elbow, NEAR_R[0], NEAR_R[1]) + capsule(elbow, wrist, NEAR_R[1], NEAR_R[2]))} dur={lure ? '6s' : dur} color={shadow} />
                   {!lure && (
                     <g className="ningyo-scales" fill="none" stroke={scale} strokeWidth={0.8} strokeLinecap="round" opacity={0.75}>
                       {skinScales.map(([x, y]) => <path key={`${x} ${y}`} className="ningyo-shimmer" style={{ animationDelay: `${num((210 - y) * 0.06 + (x % 7) * 0.1)}s` }} d={`M${x - 2.8} ${y}q2.8 3.2 5.6 0`} />)}
@@ -3955,6 +3135,7 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
                   )}
                   {!lure && s >= 3 && <ShoulderScales color={scale} />}
                   {!lure && s >= 1 && <ScaleCreep s={s} color={scale} />}
+                  {(reveal || hide) && <Metamorphosis hide={hide} />}
                   {censored && <Bikini motion={motion} dur={motionDur} />}
                   {HIP_FLECKS.map(([x, y], k) => <path key={k} d={`M${num(x - 1.2)} ${num(y)}q1.2 1.4 2.4 0`} fill="none" stroke={k % 3 ? '#9AF0E8' : '#D8A8F0'} strokeWidth={0.5} opacity={0.5 * (1 - (198 - y) / 14)} />)}
                   <path d={SEAM} fill={colors.body} />
@@ -3964,17 +3145,9 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
                   <path d={SEAM_RIM} fill="none" stroke="#C8F4EE" strokeWidth={0.6} opacity={0.6} />
                   <WaterFilm s={s} dead={dead} />
                   {dead && <Pallor />}
-                  {(reveal || hide) && <Metamorphosis hide={hide} />}
                   {event?.kind === 'hit' && <Wash />}
                 </g>
-                {PELVIC.map(({ d, rays, root }, k) => (
-                  <g key={d}>
-                    {!STILL && !dead && <animateTransform attributeName="transform" type="rotate" values={`0 ${pt(root)};${(k ? 1 : -1) * 7 * Math.max(amp, 0.5)} ${pt(root)};0 ${pt(root)}`} dur={`${2.2 + k * 0.5}s`} repeatCount="indefinite" />}
-                    <path d={d} fill={colors.fin} opacity={0.6} />
-                    <path d={rays} fill="none" stroke={shade(colors.fin, 0.5)} strokeWidth={0.5} strokeLinecap="round" />
-                    <PelvicDetail d={d} rays={rays} edge={colors.edge} fin={colors.fin} />
-                  </g>
-                ))}
+                {[0, 1].map(pelvicFin)}
                 {lure && <Croon flesh={flesh} />}
                 {lure && <Swallow flesh={flesh} />}
                 <Necklace broken={!lure && s >= 2} amp={amp} dur={dur} />
@@ -3999,6 +3172,13 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
                         <g className="face-react face-shout"><Face shape={NINGYO_FACE} palette={face} expression="shout" slit id="ningyo-shout" /></g>
                       </g>
                     )}
+                    {/* O rosto de antes, só do lado da onda em que a pele ainda não mudou: acima dela ao se revelar, abaixo ao voltar. */}
+                    {changing && (
+                      <g clipPath={def.url('ningyo-old-face')}>
+                        <clipPath id={def.id('ningyo-old-face')}><rect data-r="meta.old" x="250" y={hide ? 0 : -300} width="200" height="300" /></clipPath>
+                        <Face shape={NINGYO_FACE} palette={hide ? COLD_FACE : LURE_FACE} expression={hide ? MOOD[0] : 'calm'} slit={hide} id="ningyo-old" />
+                      </g>
+                    )}
                     <FaceWet lure={lure} s={s} scale={scale} />
                     {!lure && !dead && s >= 2 && <PearlTears s={s} />}
                     {!lure && <EarFin fin={colors.fin} />}
@@ -4009,24 +3189,14 @@ export function Ningyo({ hp, max, event, censored = false }: { hp: number; max: 
                     {!lure && s >= 3 && <path d={PLASTERED} fill="#14161C" />}
                     {!lure && <Horns />}
                     {(lure || s < 2) && <Kanzashi />}
-                    {lure ? <Hair frames={COMBED} dur="6s" /> : <Hair frames={art.near} dur={dur} />}
+                    {!lure && <Hair frames={art.near} dur={dur} />}
                   </g>
                 </g>
-                {lure && (
-                  <g transform={`translate(${comb.at[0]}) rotate(${comb.turn[0]})`}>
-                    {!STILL && <animateTransform attributeName="transform" type="translate" values={comb.at.join(';')} dur="6s" repeatCount="indefinite" />}
-                    {!STILL && <animateTransform attributeName="transform" type="rotate" additive="sum" values={comb.turn.join(';')} dur="6s" repeatCount="indefinite" />}
-                    <CombHand skin={skin} tone={tone} />
-                    <CombHandDetail tone={tone} />
-                    <PrunedTips tone={tone} />
-                  </g>
-                )}
-                {lure && <CombDrips />}
-                {!lure && (
-                  <g className="ningyo-arm">
-                    <path d={STUCK} fill="none" stroke="#14161C" strokeWidth={1.2} strokeLinecap="round" opacity={0.85} />
-                  </g>
-                )}
+                <Fore id="far" look={farArm} hand={webbed(farArm)} {...fore} />
+                {!lure && <path data-r="near.stuck" fill="none" stroke="#14161C" strokeWidth={1.1} strokeLinecap="round" opacity={0.85} />}
+                <Fore id="near" look={arm} hand={webbed(arm)} {...fore}>{lure && <CombingHand look={arm} />}</Fore>
+                {!lure && !dead && <ClawSlash />}
+                <path data-r="drops" fill="#D8ECF4" opacity={0.85} />
                 {lure && <Song mouth={mouth} />}
                 {!lure && !dead && <Shriek mouth={mouth} />}
                 {!lure && !dead && <ColdBreath mouth={mouth} cycle={s === 3 ? CYCLE[s] * 0.45 : CYCLE[s]} />}

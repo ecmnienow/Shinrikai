@@ -112,7 +112,8 @@ function draw(ink: Pen, mood: Mood, t: number, turn: number) {
 
 const NEVER = -1e6
 const RESTING: Marks = { attack: NEVER, hit: NEVER, reveal: NEVER, hide: NEVER, worse: NEVER, better: NEVER, dead: NEVER }
-type Stage = { s: number; lure: boolean; event: DragonEvent | null }
+/** end é quantos segundos depois da derrota não há mais o que mover. */
+type Stage = { s: number; lure: boolean; event: DragonEvent | null; end?: number }
 /** Pinta o instante t; turn conta os quadros, e 0 é o primeiro depois de um render, em que tudo tem de sair. */
 type Paint = (ink: Pen, t: number, turn: number) => void
 /**
@@ -120,7 +121,7 @@ type Paint = (ink: Pen, t: number, turn: number) => void
  * chegam, para o primeiro quadro já sair certo; montada já derrotada, ela aparece caída. Com movimento reduzido, desenha
  * um quadro só por render. pose recebe os marcos a cada render e devolve quem pinta.
  */
-export function useClock(svg: RefObject<SVGSVGElement | null>, { s, lure, event }: Stage, pose: (marks: Marks, strike: number) => Paint) {
+export function useClock(svg: RefObject<SVGSVGElement | null>, { s, lure, event, end = Infinity }: Stage, pose: (marks: Marks, strike: number) => Paint) {
   const marks = useRef<Marks>(RESTING)
   // O primeiro ataque fecha a conta em 3: a sequência começa pelo bote de garras.
   const strikes = useRef(2)
@@ -146,27 +147,26 @@ export function useClock(svg: RefObject<SVGSVGElement | null>, { s, lure, event 
   })
   useEffect(() => {
     if (STILL) return
-    let [frame, count, last] = [0, 0, -1]
+    let [frame, count, last, still] = [0, 0, -1, false]
     const tick = () => {
       frame = requestAnimationFrame(tick)
       const now = svg.current?.getCurrentTime() ?? 0
       if (!live.current || now === last) return
       last = now
       count++
-      live.current.paint(live.current.ink, now, count)
+      // Caída e parada: a última pose sai inteira antes de o rig parar, mesmo que a aba tenha ficado escondida durante a queda.
+      const rested = seen.current.s === 4 && now - marks.current.dead > end
+      if (!rested || !still) live.current.paint(live.current.ink, now, rested ? 0 : count)
+      still = rested
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [svg])
+  }, [svg, end])
 }
 
 export const useRig = (svg: RefObject<SVGSVGElement | null>, { caress, ...stage }: Stage & { caress: boolean }) =>
-  useClock(svg, stage, (marks, strike) => {
+  useClock(svg, { ...stage, end: 2.1 }, (marks, strike) => {
     const { s, lure } = stage
     const mood: Mood = { s, lure, caress: lure && caress, marks, strike }
-    return (ink, t, turn) => {
-      // Caída e parada, não há mais o que mover.
-      if (s === 4 && turn > 0 && t - marks.dead > 2.1) return
-      draw(ink, mood, t, turn)
-    }
+    return (ink, t, turn) => draw(ink, mood, t, turn)
   })

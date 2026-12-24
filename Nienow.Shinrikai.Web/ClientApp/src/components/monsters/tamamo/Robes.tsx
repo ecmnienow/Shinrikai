@@ -1,9 +1,9 @@
 import { add, at, noise, num, polar, pt, useDef, type Pt } from '../../battle/art'
-import { EDGE, GOLD, KARAGINU, KASANE, UCHIKI } from './look'
+import { CRIMSON_DEEP, CRIMSON_LIT, EDGE, GOLD, KARAGINU, KASANE, MOONLIT, UCHIKI, WARM } from './look'
 
 /*
- * Jūnihitoe da Tamamo, de trás para a frente: o mo branco arrastando, a manga de lá, o hakama, o uchiki lavanda, o
- * karaginu de brocado vermelho e as mangas de cá. Luz: o luar frio vem do alto à esquerda e acende os ombros, as cristas
+ * Jūnihitoe da Tamamo, de trás para a frente: o mo branco arrastando, o hakama, o uchiki lavanda e o karaginu de
+ * brocado vermelho; as mangas vão nos braços (Arms.tsx). Luz: o luar frio vem do alto à esquerda e acende os ombros, as cristas
  * das dobras e a borda de cima das mangas; a luz quente do jardim (fogueira e kitsunebi), baixa e à esquerda, doura a
  * borda esquerda de cada peça. O peso da seda puxa tudo para baixo: as dobras nascem estreitas no ombro e na cintura e
  * se abrem até a barra, onde o tecido amontoa no chão.
@@ -17,8 +17,6 @@ export const ROBE = 'M342 118C330 121 319 128 313 140C306 168 300 206 293 244C28
 const KARAGINU_BODY = 'M342 118C330 121 319 128 313 140C309 160 306 182 304 204C330 212 380 214 413 206C409 180 404 154 398 136C392 125 380 119 366 118L352 134Z'
 const MO = 'M396 196C420 214 452 238 492 260C524 278 552 290 578 298L580 301H410L404 250Z'
 const HAKAMA = 'M282 288C300 284 340 284 372 286L436 288C448 292 452 297 450 301H264C264 295 272 290 282 288Z'
-const FAR_HEM = 'M388 252C404 256 422 254 432 246'
-const FAR_SLEEVE = 'M392 132C406 140 414 160 418 184C422 208 426 228 430 246C422 254 404 256 390 252C386 230 384 200 386 170Z'
 // Seigaiha (ondas) na barra branca do mo.
 export const WAVES = [[452, 288], [478, 292], [504, 295], [530, 297], [466, 278], [492, 284], [440, 278]]
   .map(([x, y]) => `M${x - 7} ${y}a7 7 0 0 1 14 0m-3 0a4 4 0 0 0 -8 0`).join('')
@@ -39,24 +37,6 @@ const sprigStems = LEAF_SPOTS.map(([x, y], i) => `M${x} ${y}l${pt(polar(4, noise
 const sprigsOf = (odd: boolean) => LEAF_SPOTS.map((p, i) => ((i % 2 === 1) === odd ? sprig(p, i) : '')).join('')
 // Nervura do meio de cada folha, na direção do raminho.
 const sprigRibs = LEAF_SPOTS.map(([x, y], i) => `M${x} ${y}l${pt(polar(6, noise(i + 90) * 360))}`).join('')
-const SLEEVE_MOUTH = 'M302 146C298 152 296 160 296 170C294 196 294 222 298 246'
-// Passa das bordas da manga, que recorta as pontas das faixas.
-const SLEEVE_TOP = 'M306 148.6C316 150.6 328 153.6 340 156.4C348 158.2 356 159.6 364 160.6'
-// A manga do braço do leque é uma peça à parte, pendurada no antebraço: em repouso cai baixa, com a borda de cima na
-// altura do pulso e a gola à mostra acima dela. Ao erguer a mão ela gira para cima (pivô no canto de dentro, TamamoNoMae.css), cobre a
-// gola e fica atravessada no antebraço. A bainha é a borda de fora, a abertura larga do kimono, do pulso até o pé.
-const SWING_SLEEVE = 'M300 198C318 193 340 188 358 185C366 205 373 236 371 267C346 260 320 252 296 245C295 230 296 214 300 198Z'
-const SWING_MOUTH = 'M358 185C366 205 373 236 371 267'
-// Na isca a manga de lá é uma só: sobe com o antebraço até a mão e pende embaixo dele. A bainha desce do pulso pela
-// borda da frente, com o mesmo comprimento da manga do leque.
-const LEFT_SLEEVE = 'M396 149C408 156 418 170 422 190C425 206 424 220 419 230C412 235 402 235 393.6 230.8C388 207 387 180 391 157Z'
-const LEFT_SLEEVE_MOUTH = 'M396 149L391 157C387 180 388 207 393.6 230.8'
-
-// Cores da luz: o luar frio, o reflexo quente do jardim e a sombra funda do carmim e da lavanda.
-const MOONLIT = '#E6E4FF'
-const WARM = '#FFC07A'
-const CRIMSON_DEEP = '#4A0A14'
-const CRIMSON_LIT = '#D2485C'
 const LAVENDER_DEEP = '#4E3E70'
 const LAVENDER_LIT = '#E2D8F6'
 const SILK_SHADE = '#8E94B8'
@@ -103,7 +83,7 @@ const hanabishi = (nodes: Pt[]) => nodes.map(([x, y]) => [0, 90, 180, 270].map((
 }).join('')).join('')
 
 type Brocade = { lattice: string; petals: string; veins: string; glints: string; hearts: string; rings: string; nodes: string }
-const brocade = (x0: number, y0: number, w: number, h: number, dx = 24, dy = 22, dy0 = 0): Brocade => {
+export const brocade = (x0: number, y0: number, w: number, h: number, dx = 24, dy = 22, dy0 = 0): Brocade => {
   const spots = motifGrid(x0, y0 + dy0, w, h, dx, dy)
   return {
     lattice: lattice(x0, y0, w, h, 6),
@@ -116,13 +96,8 @@ const brocade = (x0: number, y0: number, w: number, h: number, dx = 24, dy = 22,
   }
 }
 const BODY_BROCADE = brocade(300, 112, 118, 104, 24, 22, 8)
-const SLEEVE_BROCADE = brocade(290, 126, 88, 136, 22, 22, 14)
-const SWING_BROCADE = brocade(292, 180, 84, 92, 22, 22, 8)
-const FAR_BROCADE = brocade(384, 132, 50, 126, 22, 22, 6)
-const LEFT_BROCADE = brocade(386, 146, 40, 92, 20, 20, 6)
-
 /** O brocado tecido do karaginu na área já recortada: trama, karahana com o ouro e as florzinhas dos nós. */
-function Weave({ b, dim = 1 }: { b: Brocade; dim?: number }) {
+export function Weave({ b, dim = 1 }: { b: Brocade; dim?: number }) {
   return (
     <g>
       <path d={b.lattice} fill="none" stroke="#6E0E1C" strokeWidth={0.7} opacity={0.45 * dim} />
@@ -183,42 +158,6 @@ const tatewaku = (() => {
 })()
 // Faixas de brilho do cetim nas cristas: o luar risca a seda num fio estreito e comprido.
 const SATIN = 'M305 214C302 240 297 266 291 296M324 218C321 244 316 270 311 298M345 220C343.6 246 341 272 338 298M369 220C369.4 246 370 272 372 298M391 218C395 244 399 270 403 298'
-
-// Manga de cá: o pano cai do ombro em pregas largas até a boca, pesado embaixo, onde o canto arredonda.
-const SLEEVE_FOLDS: Fold[] = [
-  fold('M330 140C324 170 318 206 312 244', 'M333.6 141C328 171 322.4 206 316.6 245'),
-  fold('M346 144C346 176 342 212 336 250', 'M349.6 145C349.8 177 346.4 212 341 251'),
-  fold('M314 150C308 178 304 212 304 244', 'M317.6 150C312 178 308 212 308 246'),
-  fold('M360 154C364 182 366 214 364 246', 'M356.8 156C360.6 184 362.4 214 360.4 248'),
-  fold('M300 176C299 200 299 224 301 244', 'M303 178C302.4 200 302.4 224 304.6 246'),
-]
-// O fundo da manga pesa: dobras curtas e curvas logo acima da bainha, por onde o pano vira.
-const SLEEVE_BELLY = 'M304 240Q318 248 334 249M316 246Q330 252 346 251M336 250Q350 252 366 246M300 232Q306 238 312 240'
-// Repuxo diagonal do cotovelo, onde o braço por dentro dobra.
-const SLEEVE_ELBOW = 'M336 176Q344 182 352 184M334 184Q344 190 354 191M340 170Q346 175 352 176'
-// Na isca, o kimono caído sobre o braço: o pano sobra e afunda em pregas curvas entre o ombro e a manga.
-const LURE_SAG = 'M312 160Q328 170 346 168M306 170Q326 182 352 180M302 182Q324 194 356 190M318 156Q334 162 352 162'
-const LURE_SAG_LIT = 'M313 158Q328 167 345.6 165.6M307 168Q326 179 351.6 177.4M303 180Q324 191 355.6 187.4'
-
-// Manga do leque na isca, pendurada no antebraço: as pregas descem do pulso e se abrem para a bainha larga.
-const SWING_FOLDS: Fold[] = [
-  fold('M318 196C318 216 316 236 314 252', 'M321.6 195C321.8 215 320 236 318 253'),
-  fold('M336 192C338 214 338 238 338 258', 'M339.6 191.4C341.8 213 342 238 342 259'),
-  fold('M350 188C356 210 360 236 362 262', 'M353.4 187.6C359.4 210 363.6 236 365.6 263'),
-  fold('M304 204C303 220 302 234 302 246', 'M307.4 203C306.6 220 305.6 234 305.6 247'),
-]
-// Manga de lá na isca: sobe com o antebraço e o pano pende embaixo dele em pregas curvas.
-const LEFT_FOLDS: Fold[] = [
-  fold('M400 156C406 176 410 200 410 228', 'M397 158C403 177 406.6 200 406.4 229'),
-  fold('M410 166C416 184 418 206 416 230', 'M407.4 168C413 186 415 206 413 230.6'),
-  fold('M394 172C394 192 396 212 398 232', 'M391.6 174C391.6 193 393.4 212 395 232'),
-]
-// Manga de lá (fora da isca): está atrás do corpo, na sombra, com as pregas apenas sugeridas.
-const FAR_FOLDS: Fold[] = [
-  fold('M400 150C406 178 410 210 414 248', 'M397.4 152C403 180 407 210 410.6 249'),
-  fold('M412 176C416 200 420 224 424 248', 'M409.6 178C413.4 201 417.2 224 421 249'),
-  fold('M392 172C392 200 394 228 396 252', 'M389.8 174C389.6 201 391.4 228 393.4 252'),
-]
 
 // ——— Mo ———
 
@@ -328,33 +267,9 @@ const KIRIHAKU = Array.from({ length: 26 }, (_, k) => {
   return y > 212 + (x - 404) * 0.62 - 6 || x < 420 ? '' : `M${num(x)} ${num(y)}l${num(s)} ${num(-s)}l${num(s)} ${num(s)}l${num(-s)} ${num(s)}Z`
 }).join('')
 
-// Os dentes do rasgo: a bainha arrancada mostra as camadas de dentro e solta fios.
-const TEAR = 'M298 246L310 238L317 252L329 243L341 255'
-const TEAR_POINTS: Pt[] = [[298, 246], [304, 242], [310, 238], [313.5, 245], [317, 252], [323, 247.5], [329, 243], [335, 249], [341, 255]]
-const FRAY = TEAR_POINTS.map(([x, y], k) => {
-  const len = 2.6 + noise(k + 1010) * 4
-  const lean = (noise(k + 1020) - 0.5) * 3
-  return `M${x} ${y}q${num(lean * 0.3)} ${num(len * 0.6)} ${num(lean)} ${num(len)}`
-}).join('')
-// Dois fios compridos que se soltaram e pendem do rasgo, enrolando na ponta.
-const LOOSE_THREADS = 'M317 252C318 258 315 263 317 268C318 271 321 271 320.4 268.6M329 243.6C331 250 328 256 331 262'
-// Sem o rasgo, a bainha de baixo da manga tem a borda virada e pesada (fuki), com o forro aparecendo de leve.
-const SLEEVE_HEM = 'M298 246C320 256 348 256 370 246'
-// Costuras: a que prende a manga ao corpo (sodetsuke) e a do ombro, com os pontos miúdos.
-const SODETSUKE = 'M352 132C359 139 363 148 366 160'
 const SHOULDER_SEAM = 'M398 136C402 146 404 154 405 162'
 // O vinco do ombro: onde o karaginu dobra por cima do ombro e cai, um vale na sombra com a crista acesa pelo luar.
 const SHOULDER_CREASE = fold('M322 128Q330 133 341 131.6M374 128Q382 134 390 133', 'M322.4 126.2Q330.4 131 341 129.6M374.4 126.2Q382 132 390.4 131')
-// Na manga, o vinco em que o pano cai do ombro, logo abaixo da borda de cima.
-const SLEEVE_CREASE = fold('M333 134Q321 137.6 310 147', 'M333.4 132Q321.4 135.4 310.6 144.6')
-// Na manga de cá, a sombra da boca escurece mais no alto, onde o pulso entra; embaixo, o canto pesado vira para fora e
-// mostra o forro oliva pelo avesso.
-const MOUTH_WRIST = 'M319.4 147C316 152.6 314 160 313.8 171'
-const LINING_FLAP = 'M298 246C294 243.6 291.8 240.2 292 235.6C294.6 239.8 298.6 242.8 304.4 244.6Z'
-const LINING_FLAP_CREASE = 'M292 235.6C294.6 239.8 298.6 242.8 304.4 244.6'
-const LINING_FLAP_LIT = 'M292.6 237.4C293.2 240.4 295.2 242.8 297.8 244.4'
-const LINING_FLAP_SHADE = 'M292.2 236.4C295 240.6 299 243.6 304.4 245.6L305 247.4C299 245.6 294.6 242.4 292.2 238.6Z'
-
 // ——— Hakama ———
 
 // O hakama só aparece nas pontas, onde a saia amontoa no chão: pregas curtas e a barra pesada.
@@ -380,7 +295,7 @@ const HAKAMA_STITCH = 'M268 298.8C300 298.2 400 298.2 446 298.8'
  */
 
 // O brilho do ouro do brocado por faixa: a fuligem e a poeira o apagam.
-const GLOSS = [1, 0.96, 0.86, 0.7, 0.7]
+export const GLOSS = [1, 0.96, 0.86, 0.7, 0.7]
 const SOOT = '#1A0A08'
 const ASH = '#8A7E70'
 const MUD = '#5A4632'
@@ -480,8 +395,8 @@ const spattersOf = (list: Splash[], s: number) => list.filter((m) => s >= m[4]).
 }).join('')).join('')
 
 /** O desgaste de uma peça na faixa s: under é a cor do que aparece pelos furos e rasgos (a camada de baixo). */
-type Wear = { burns?: Burn[]; rips?: Rip[]; punctures?: Puncture[]; leaves?: Stuck[]; dust?: Dust[]; mud?: Splash[]; soot?: Splash[] }
-function Damage({ w, s, under, lit = CRIMSON_LIT }: { w: Wear; s: number; under: string; lit?: string }) {
+export type Wear = { burns?: Burn[]; rips?: Rip[]; punctures?: Puncture[]; leaves?: Stuck[]; dust?: Dust[]; mud?: Splash[]; soot?: Splash[] }
+export function Damage({ w, s, under, lit = CRIMSON_LIT }: { w: Wear; s: number; under: string; lit?: string }) {
   if (s < 1) return null
   const burn = burnsOf(w.burns ?? [], s)
   const rip = ripsOf(w.rips ?? [], s)
@@ -569,19 +484,22 @@ const MO_WEAR: Wear = {
   burns: [[444, 246, 3.2, 2.4, 2], [508, 284, 3, 2.2, 3]],
   rips: [[486, 268, -150, 18, 3], [548, 292, -170, 14, 3]],
 }
-const SLEEVE_WEAR: Wear = {
-  leaves: [[312, 206, 40, 1], [358, 214, -15, 2], [330, 168, 95, 3]],
-  burns: [[318, 198, 3.6, 2.8, 2], [352, 228, 3, 2.2, 2], [340, 176, 2.6, 2, 3]],
-  punctures: [[336, 186, 3], [304, 224, 3]],
-  rips: [[326, 222, -70, 14, 3]],
-  soot: [[306, 214, 10, 26, 2]],
-  dust: [[300, 366, 234, 250, 8, 1500]],
-}
-const FAR_WEAR: Wear = {
-  burns: [[404, 200, 3, 2.4, 2]],
-  rips: [[412, 228, -80, 12, 3]],
-  leaves: [[420, 236, -30, 1]],
-  dust: [[392, 428, 238, 252, 6, 1600]],
+/** Desgaste de cada manga, no lugar do brocado dela. */
+export const SLEEVE_WEAR: Record<'near' | 'far', Wear> = {
+  near: {
+    leaves: [[324, 206, 40, 1], [348, 214, -15, 2], [330, 178, 95, 3]],
+    burns: [[326, 198, 3.6, 2.8, 2], [346, 226, 3, 2.2, 2], [340, 180, 2.6, 2, 3]],
+    punctures: [[336, 190, 3], [318, 220, 3]],
+    rips: [[334, 214, -70, 14, 3]],
+    soot: [[320, 210, 10, 26, 2]],
+    dust: [[306, 366, 226, 246, 8, 1500]],
+  },
+  far: {
+    leaves: [[346, 220, -30, 1]],
+    burns: [[328, 206, 3, 2.4, 2]],
+    rips: [[338, 214, -80, 12, 3]],
+    dust: [[306, 366, 226, 246, 6, 1600]],
+  },
 }
 const HAKAMA_WEAR: Wear = {
   dust: [[266, 300, 290, 301, 8, 1700], [430, 450, 289, 301, 6, 1750]],
@@ -615,19 +533,6 @@ export function Kasane({ d, dx, dy }: { d: string; dx: number; dy: number }) {
           <path d={d} stroke="#FFFFFF" strokeWidth={0.5} strokeOpacity={k === 2 || k === 5 ? 0.35 : 0.22} transform={`translate(${lx} ${ly})`} />
         </g>
       ))}
-    </g>
-  )
-}
-
-/**
- * A boca de uma manga por dentro: depois da última camada do kasane, a espessura das sedas joga uma sombra funda no
- * brocado; os pontos miúdos da costura de bolso (fukuro-nui) correm na camada de fora. dx/dy: o passo das camadas.
- */
-function MouthDepth({ d, dx, dy }: { d: string; dx: number; dy: number }) {
-  return (
-    <g fill="none" strokeLinecap="round">
-      <path d={d} stroke="#1A0810" strokeWidth={5} opacity={0.28} transform={`translate(${num(dx * 6.5)} ${num(dy * 6.5)})`} />
-      <path d={d} stroke={GOLD} strokeWidth={0.3} strokeDasharray="0.8 1.2" opacity={0.55} transform={`translate(${num(dx * 0.55)} ${num(dy * 0.55)})`} />
     </g>
   )
 }
@@ -773,29 +678,6 @@ function Hikigoshi({ s }: { s: number }) {
   )
 }
 
-/** A manga de lá do karaginu, atrás do corpo (fora da isca): na sombra, só a borda de fora pega o luar. */
-export function FarSleeve({ s }: { s: number }) {
-  const def = useDef()
-  return (
-    <g>
-      <defs><clipPath id={def.id('tamamo-far-clip')}><path d={FAR_SLEEVE} /></clipPath></defs>
-      <path d={FAR_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
-      <g clipPath={def.url('tamamo-far-clip')}>
-        <rect x="380" y="130" width="54" height="130" fill={def.url('tamamo-brocade')} />
-        <Weave b={FAR_BROCADE} dim={0.55 * GLOSS[s]} />
-        <path d={valleys(FAR_FOLDS)} fill="none" stroke={CRIMSON_DEEP} strokeWidth={2.4} strokeLinecap="round" opacity={0.4} />
-        <path d={ridges(FAR_FOLDS)} fill="none" stroke={CRIMSON_LIT} strokeWidth={1} strokeLinecap="round" opacity={0.3} />
-        <path d={FAR_SLEEVE} fill={def.url('tamamo-cloth')} />
-        <path d="M384 132H436V262H384Z" fill="#14060C" opacity={0.16} />
-        <path d="M392 132C406 140 414 160 418 184C422 208 426 228 430 246" fill="none" stroke={MOONLIT} strokeWidth={1.2} opacity={0.22} />
-        <Damage w={FAR_WEAR} s={s} under="#2A1E3A" />
-        <Kasane d={FAR_HEM} dx={0} dy={-2.6} />
-        <MouthDepth d={FAR_HEM} dx={0} dy={-2.6} />
-      </g>
-    </g>
-  )
-}
-
 /** Hakama escarlate, a calça-saia que aparece amontoada na barra, dos dois lados do uchiki. */
 export function Hakama({ s }: { s: number }) {
   const def = useDef()
@@ -851,9 +733,6 @@ export function Uchiki({ s }: { s: number }) {
         <path d={sprigRibs} fill="none" stroke="#4E3E70" strokeWidth={0.25} opacity={0.5} />
         <path d="M290 200H436V222H290Z" fill={def.url('robes-hem-shadow')} />
         <path d="M270 270H440V302H270Z" fill={def.url('robes-floor')} />
-        {/* A manga de cá pesa sobre o uchiki e joga a sombra para baixo e para a direita, longe da luz. */}
-        <path d="M300 247C322 258 350 258 372 248L378 258C352 268 322 266 302 256Z" fill="#1A0E2A" opacity={0.18} />
-        <path d="M370 160C376 190 378 220 374 250L380 252C384 222 382 190 376 162Z" fill="#1A0E2A" opacity={0.16} />
         <path d={HEM_POOL} fill="none" stroke={LAVENDER_DEEP} strokeWidth={1.2} opacity={0.45} />
         <path d={HEM_POOL_LIT} fill="none" stroke={LAVENDER_LIT} strokeWidth={0.7} strokeLinecap="round" opacity={0.55} />
         <Kasane d="M350 122C340 150 328 190 316 230C308 256 300 280 292 302" dx={2.6} dy={0} />
@@ -912,115 +791,6 @@ export function Karaginu({ bare, s }: { bare: boolean; s: number }) {
       <path d="M305 206.4C330 214.4 380 216.4 412.6 208.4" fill="none" stroke="#6B7A2E" strokeWidth={1.2} opacity={0.85} />
       <path d={bare ? 'M304 204C330 212 380 214 413 206' : 'M313 140C309 160 306 182 304 204C330 212 380 214 413 206'} fill="none" stroke={GOLD} strokeWidth={1.4} />
       <path d={bare ? 'M304 203.2C330 211.2 380 213.2 413 205.2' : 'M312.4 140C308.4 160 305.4 182 303.4 203.4C330 211.2 380 213.2 413 205.2'} fill="none" stroke="#FFF0B8" strokeWidth={0.4} opacity={0.6} />
-    </g>
-  )
-}
-
-/** Manga de cá (d: inteira, rasgada ou, na isca, só o kimono caído sobre o braço, atravessado pela gola). */
-export function Sleeve({ d, bare, torn, s }: { d: string; bare: boolean; torn: boolean; s: number }) {
-  const def = useDef()
-  return (
-    <g>
-      <defs><clipPath id={def.id('tamamo-sleeve-clip')}><path d={d} /></clipPath></defs>
-      <path d={d} fill={KARAGINU} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
-      <g clipPath={def.url('tamamo-sleeve-clip')}>
-        <rect x="292" y="124" width="84" height="134" fill={def.url('tamamo-brocade')} />
-        <Weave b={SLEEVE_BROCADE} dim={GLOSS[s]} />
-        {bare ? (
-          <g>
-            <path d={LURE_SAG} fill="none" stroke={CRIMSON_DEEP} strokeWidth={2.2} strokeLinecap="round" opacity={0.4} />
-            <path d={LURE_SAG_LIT} fill="none" stroke={CRIMSON_LIT} strokeWidth={0.9} strokeLinecap="round" opacity={0.4} />
-          </g>
-        ) : (
-          <g>
-            <path d={valleys(SLEEVE_FOLDS)} fill="none" stroke={CRIMSON_DEEP} strokeWidth={3} strokeLinecap="round" opacity={0.42} />
-            <path d="M330 150C328 182 322 214 314 244M350 156C350 188 348 218 346 250" fill="none" stroke="#4A0A14" strokeWidth={0.9} opacity={0.5} />
-            <path d={ridges(SLEEVE_FOLDS)} fill="none" stroke={CRIMSON_LIT} strokeWidth={1.2} strokeLinecap="round" opacity={0.42} />
-            <path d={SLEEVE_ELBOW} fill="none" stroke={CRIMSON_DEEP} strokeWidth={0.9} strokeLinecap="round" opacity={0.4} />
-            <path d={SLEEVE_BELLY} fill="none" stroke={CRIMSON_DEEP} strokeWidth={1.4} strokeLinecap="round" opacity={0.38} />
-            <path d={SLEEVE_CREASE.valley} fill="none" stroke={CRIMSON_DEEP} strokeWidth={2} strokeLinecap="round" opacity={0.36} />
-            <path d={SLEEVE_CREASE.ridge} fill="none" stroke={MOONLIT} strokeWidth={0.8} strokeLinecap="round" opacity={0.26} />
-          </g>
-        )}
-        {!bare && <Damage w={SLEEVE_WEAR} s={s} under="#2A1220" />}
-        {bare && <Kasane d={SLEEVE_TOP} dx={0} dy={2.6} />}
-        {bare && <path d={SLEEVE_TOP} fill="none" stroke={GOLD} strokeWidth={1.2} transform="translate(0 15.6)" />}
-        {!bare && <path d={MOUTH_WRIST} fill="none" stroke="#0E0408" strokeWidth={4} strokeLinecap="round" opacity={0.3} />}
-        {!bare && <Kasane d={SLEEVE_MOUTH} dx={2.6} dy={0} />}
-        {!bare && <MouthDepth d={SLEEVE_MOUTH} dx={2.6} dy={0} />}
-        <rect x="292" y="124" width="84" height="134" fill={def.url('tamamo-sleeve')} />
-        {/* O ombro de cima pega o luar; a borda de fora, a luz quente do jardim. */}
-        <path d="M336 126C322 130 310 137 302 146" fill="none" stroke={MOONLIT} strokeWidth={2.4} strokeLinecap="round" opacity={0.3} />
-        <path d="M336 126C348 129 358 138 364 154" fill="none" stroke={MOONLIT} strokeWidth={1.4} strokeLinecap="round" opacity={0.2} />
-        {!bare && <path d="M296 170C294 196 294 222 298 246" fill="none" stroke={WARM} strokeWidth={2} opacity={0.2} transform="translate(2.6 0)" />}
-        {!bare && <path d={SODETSUKE} fill="none" stroke={CRIMSON_DEEP} strokeWidth={0.6} strokeDasharray="1.2 1" opacity={0.55} />}
-        {!bare && !torn && (
-          <g>
-            <path d={SLEEVE_HEM} fill="none" stroke={CRIMSON_DEEP} strokeWidth={3} opacity={0.4} />
-            <path d={SLEEVE_HEM} fill="none" stroke={KASANE[1]} strokeWidth={0.8} opacity={0.7} transform="translate(0 -1.2)" />
-            <path d={SLEEVE_HEM} fill="none" stroke={CRIMSON_LIT} strokeWidth={0.6} opacity={0.5} transform="translate(0 -2.6)" />
-          </g>
-        )}
-        {/* Rasgada, a bainha arrancada mostra as camadas de dentro ao longo dos dentes. */}
-        {torn && KASANE.slice(1, 5).map((c, k) => <path key={c} d={TEAR} fill="none" stroke={c} strokeWidth={1.4} strokeLinejoin="round" transform={`translate(${num(k * 0.4)} ${num(-1.2 - k * 1.3)})`} opacity={0.85} />)}
-        {torn && <path d={TEAR} fill="none" stroke={CRIMSON_DEEP} strokeWidth={4} strokeLinejoin="round" opacity={0.35} transform="translate(0 -6.6)" />}
-      </g>
-      {!bare && !torn && (
-        <g>
-          <path d={LINING_FLAP_SHADE} fill="#1A0810" opacity={0.4} />
-          <path d={LINING_FLAP} fill="#7A8A36" stroke="#4E5A1E" strokeWidth={0.4} />
-          <path d={LINING_FLAP_CREASE} fill="none" stroke={KASANE[0]} strokeWidth={0.6} />
-          <path d={LINING_FLAP_LIT} fill="none" stroke="#C8D48A" strokeWidth={0.5} strokeLinecap="round" opacity={0.6} />
-        </g>
-      )}
-      {torn && (
-        <g fill="none" strokeLinecap="round">
-          <path d={FRAY} stroke="#7E1420" strokeWidth={0.5} />
-          <path d={FRAY} stroke="#D9AE4E" strokeWidth={0.25} opacity={0.7} transform="translate(0.6 0)" />
-          <path d={LOOSE_THREADS} stroke="#9C1C2C" strokeWidth={0.45} />
-          <path d={LOOSE_THREADS} stroke={KASANE[0]} strokeWidth={0.3} opacity={0.8} transform="translate(1.2 0.4)" />
-        </g>
-      )}
-    </g>
-  )
-}
-
-/** Na isca, a manga do braço do leque pendurada no antebraço, que gira para cima quando ela ergue a mão. */
-export function SwingSleeve() {
-  const def = useDef()
-  return (
-    <g>
-      <defs><clipPath id={def.id('tamamo-swing-clip')}><path d={SWING_SLEEVE} /></clipPath></defs>
-      <path d={SWING_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.7} strokeOpacity={0.5} />
-      <g clipPath={def.url('tamamo-swing-clip')}>
-        <Weave b={SWING_BROCADE} />
-        <path d={valleys(SWING_FOLDS)} fill="none" stroke={CRIMSON_DEEP} strokeWidth={2.6} strokeLinecap="round" opacity={0.4} />
-        <path d={ridges(SWING_FOLDS)} fill="none" stroke={CRIMSON_LIT} strokeWidth={1} strokeLinecap="round" opacity={0.4} />
-        <Kasane d={SWING_MOUTH} dx={-2.6} dy={0} />
-        <MouthDepth d={SWING_MOUTH} dx={-2.6} dy={0} />
-        <rect x="292" y="176" width="86" height="96" fill={def.url('tamamo-sleeve')} />
-        <path d="M300 198C318 193 340 188 358 185" fill="none" stroke={MOONLIT} strokeWidth={1.8} strokeLinecap="round" opacity={0.28} />
-      </g>
-    </g>
-  )
-}
-
-/** Na isca, a manga de lá subindo com o antebraço que puxa a gola. */
-export function LeftSleeve() {
-  const def = useDef()
-  return (
-    <g>
-      <defs><clipPath id={def.id('tamamo-cuff-clip')}><path d={LEFT_SLEEVE} /></clipPath></defs>
-      <path d={LEFT_SLEEVE} fill={KARAGINU} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
-      <g clipPath={def.url('tamamo-cuff-clip')}>
-        <Weave b={LEFT_BROCADE} dim={0.8} />
-        <path d={valleys(LEFT_FOLDS)} fill="none" stroke={CRIMSON_DEEP} strokeWidth={2.4} strokeLinecap="round" opacity={0.42} />
-        <path d={ridges(LEFT_FOLDS)} fill="none" stroke={CRIMSON_LIT} strokeWidth={0.9} strokeLinecap="round" opacity={0.36} />
-        <Kasane d={LEFT_SLEEVE_MOUTH} dx={2.6} dy={0} />
-        <MouthDepth d={LEFT_SLEEVE_MOUTH} dx={2.6} dy={0} />
-        <path d={LEFT_SLEEVE} fill={def.url('tamamo-cloth')} />
-        <path d="M396 149C408 156 418 170 422 190" fill="none" stroke={MOONLIT} strokeWidth={1.4} strokeLinecap="round" opacity={0.24} />
-      </g>
     </g>
   )
 }

@@ -84,13 +84,15 @@ export function Lantern() {
   )
 }
 
-/** Vara de bambu da lanterna, com os nós e o luar no alto dela. */
+/** Ponta da vara de bambu, de onde a lanterna pende. */
+export const POLE_TIP = 54
+/** Vara de bambu ao longo do eixo x, com os nós e a luz no alto dela; a origem é a mão que a segura. */
 export const Pole = () => (
   <g strokeLinecap="round">
-    <path d="M240 146.6L202 109.6" stroke="#4A3220" strokeWidth={2.6} />
-    <path d="M240 146.6L202 109.6" stroke="#8A6A42" strokeWidth={1.7} />
-    <path d="M239.4 145L203 109.6" stroke="#D8BE8C" strokeWidth={0.5} opacity={0.8} />
-    <path d="M230.4 138.6L232.4 136.4M219.6 128.2L221.6 126M210 118.8L212 116.6" stroke="#3A2616" strokeWidth={0.9} />
+    <path d="M-10 0H54" stroke="#4A3220" strokeWidth={2.6} />
+    <path d="M-10 0H54" stroke="#8A6A42" strokeWidth={1.7} />
+    <path d="M8 -.5H52" stroke="#D8BE8C" strokeWidth={0.5} opacity={0.8} />
+    <path d="M14 -1.4V1.4M29 -1.4V1.4M42.6 -1.4V1.4" stroke="#3A2616" strokeWidth={0.9} />
   </g>
 )
 
@@ -217,8 +219,10 @@ export const MaskCord = () => (
   <g fill="none" strokeLinecap="round">
     <path d="M-13 2C-20 5 -26 4 -32 -1M13 2C15 6 16 10 14.6 15" stroke="#7A2214" strokeWidth={1.3} />
     <path d="M-13 2C-20 5 -26 4 -32 -1M13 2C15 6 16 10 14.6 15" stroke="#F08A6E" strokeWidth={0.7} strokeDasharray="1 0.9" />
-    <path d="M14.6 15C12.6 16.6 13.2 19 15 18.6C16.8 18 16.6 15.8 14.6 15Z" fill={VERMILION} stroke="#7A2214" strokeWidth={0.3} />
-    <path d="M14 18.8L12.8 25.4M14.6 19L14.2 26.2M15.2 19L15.6 26.2M15.8 18.6L17 25.2" stroke={VERMILION} strokeWidth={0.7} />
+    <g className="nogitsune-tassel">
+      <path d="M14.6 15C12.6 16.6 13.2 19 15 18.6C16.8 18 16.6 15.8 14.6 15Z" fill={VERMILION} stroke="#7A2214" strokeWidth={0.3} />
+      <path d="M14 18.8L12.8 25.4M14.6 19L14.2 26.2M15.2 19L15.6 26.2M15.8 18.6L17 25.2" stroke={VERMILION} strokeWidth={0.7} />
+    </g>
   </g>
 )
 

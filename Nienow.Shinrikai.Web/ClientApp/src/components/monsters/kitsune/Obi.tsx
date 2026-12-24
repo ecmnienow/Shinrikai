@@ -1,6 +1,7 @@
 import { useDef, type Pt } from '../../battle/art'
 import { ruff } from './fur'
-import { FOLD, GOLD, pleat } from './silk'
+import { pleat } from '../parts/sleeve'
+import { FOLD, GOLD } from './silk'
 
 const SASH = 'M334 182C348 188 376 188 390 180L391 194C376 200 349 200 335 196Z'
 // Lenço de shibori (obi-age) que aparece por cima da faixa, e o cordão trançado (obi-jime) no meio dela, com o nó.

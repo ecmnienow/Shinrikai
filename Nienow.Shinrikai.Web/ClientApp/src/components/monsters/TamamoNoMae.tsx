@@ -1,12 +1,16 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { add, DefsScope, glide, noise, num, polar, pt, scoped, STILL, useDef, useScope, steadyLoops, type Pt } from '../battle/art'
 import { stageOf, type DragonEvent, type StudyCard } from './Dragon'
 import { ImperialGarden } from '../scenes/ImperialGarden'
+import type { LimbLook } from './nure/Limbs'
 import { Face, FACES, type Expression, type FacePalette } from './parts/Face'
-import { Cords, FanArt, FanDefs, CORDS_SHUT, SLATS } from './tamamo/Fan'
+import { BareArm, FarArm, FarShoulder, NearArm } from './tamamo/Arms'
+import { useFaded } from './tamamo/fade'
+import { FanDefs } from './tamamo/Fan'
 import { BackHair, FaceDamage, FarEar, FrontLocks, HeadHair, LILY, LooseStrands, NearEar } from './tamamo/Hair'
 import { EDGE, GOLD } from './tamamo/look'
-import { Bell, FarSleeve, Kasane, Hakama, Karaginu, LeftSleeve, Sleeve, SwingSleeve, Train, Uchiki } from './tamamo/Robes'
+import { useTamamo } from './tamamo/rig'
+import { Hakama, Karaginu, Kasane, Train, Uchiki } from './tamamo/Robes'
 import { Sesshoseki } from './tamamo/Sesshoseki'
 import { Attack, FLAMES, FoxShadow, Gloss, Hagoromo, Kitsunebi, NightSky, Ofuda, Strike } from './tamamo/Spirits'
 import { TAIL_ROOT, TAIL_SHAPES, TailArt } from './tamamo/Tails'
@@ -51,37 +55,16 @@ const LABELS: (StudyCard & { at: Pt })[] = [
 
 // Desce até o fundo do decote em V da gola, que a cobre dos lados.
 export const NECK = 'M347 98C348.4 108 347.8 114 344 120L352 134L364 120C359 114 358 108 360.6 96Z'
-const SLEEVE = 'M336 126C322 130 310 137 302 146C298 152 296 160 296 170C294 196 294 222 298 246C320 256 348 256 370 246C374 218 372 182 364 154C358 138 348 129 336 126Z'
-const SLEEVE_TORN = 'M336 126C322 130 310 137 302 146C298 152 296 160 296 170C294 196 294 222 298 246L310 238L317 252L329 243L341 255C352 253 362 250 370 246C374 218 372 182 364 154C358 138 348 129 336 126Z'
-// Mão fechada no cabo do leque: dorso, quatro dedos dobrados em volta das varetas e o polegar por cima, ao longo delas.
-const HAND = 'M300.8 144.2C297 143.4 293.4 144.4 290.6 146.2C288.4 145.6 285.6 145.8 284.2 147.4C283.2 148.8 284 150.4 285.6 150.8C283.6 151.4 283.2 153.6 284.8 154.4C283.4 155.2 283.8 157.4 285.6 157.8C285 158.8 285.8 160.4 287.6 160.2C291.4 160 296 158.6 300.2 157Z'
-const HAND_LINES = 'M291 150.8Q288.4 150.6 285.6 150.8M291.2 154.2Q288.4 154 284.8 154.4M291.4 157.4Q289 157.4 285.6 157.8M290.6 146.4Q289.6 153 291.8 159.6'
-const THUMB = 'M300.8 144.4C296.4 142.6 290.6 140.8 285.4 140.6C283 140.6 282.6 142.8 284.2 143.8C287.2 145.2 289.8 146.6 291.6 148.4'
 // Isca: com a vida quase cheia ela se mostra humana, sem orelhas, caudas nem chamas, com o kimono caído dos ombros.
 // No primeiro golpe que a tira dessa faixa, ela se cobre.
 export const LURE = 0.875
 // A pele desce 14 abaixo da borda do kimono, escondida pela gola, para aparecer quando ela escorrega.
 const DECOLLETE = 'M348.2 108C347.6 113 344 117 336 120C330 122 324 123 320 125C314 129 312.6 135 312.6 142L314 164C330 168 346 171 364 169C378 167 390 163 400 160L400 146C401.4 134 396 123 386 120C376 117 366 116 362 113C360 111 359 109 358.8 107Z'
-const SHOULDERS = 'M348.2 108C347.6 113 344 117 336 120C330 122 324 123 320 125C314 129 312.6 135 312.6 142L314 150M358.8 107C359 109 360 111 362 113C366 116 376 117 386 120C396 123 401.4 134 400 146'
+// Só do pescoço ao alto do ombro: dali o contorno é o do braço.
+const SHOULDERS = 'M348.2 108C347.6 113 344 117 336 120C330 122 324 123 320 125M358.8 107C359 109 360 111 362 113C366 116 376 117 386 120'
 const NECKLINE = 'M313 150C330 154 346 157 364 155C378 153 390 149 401 146'
 // Tudo abaixo da borda do decote: a gola girando não sobe sobre a pele do outro lado.
 const BELOW_NECKLINE = `M290 144L${NECKLINE.slice(1)}L420 140V210H290Z`
-// O kimono caído desce até o meio do braço: as mangas continuam vestidas e começam na mesma borda do decote, que
-// atravessa o braço. A borda de fora da manga é a do braço; a boca fica do lado de dentro, embaixo, e por ela sai a mão
-// do leque, espelhada e girada 20° (pivô em 376 194): o antebraço vem do cotovelo, na altura da cintura, quase na
-// horizontal, e o leque abre para o lado do corpo, ao lado do colo. Os cordões giram de volta para continuar pendendo.
-const LURE_ARM = 'translate(664 42) scale(-1 1) rotate(-20 288 152)'
-// Só o kimono caído sobre o braço, até a borda de cima da manga em repouso: quando ela sobe, aparece o vestido.
-const SLEEVE_LURE = 'M313 150C322 152 331 154.4 340 156.4C352 164 360 174 364 186C340 192 318 198 298 204C297 192 298 182 301 174C303 166 307 156 313 150Z'
-// Mão esquerda puxando a gola: o antebraço sobe vestido na manga e a mão, a mesma do leque girada, pinça a borda.
-export const LEFT_HAND = 'translate(91 2) rotate(10 291 152)'
-export const LEFT_CUFF = 'M394.6 147.6C402 160 408 174 414 190C410 198 404 204 398 208C395 192 392 178 389.4 163Z'
-export const LEFT_CUFF_MOUTH = 'M394.6 147.6L389.4 163'
-// Na sexta puxada ela se esconde atrás do leque: a manga larga escorrega e o antebraço aparece despido, na linha do
-// cotovelo ao pulso, até a mão no rosto. Vai por baixo da manga, que sobe junto e cobre a parte dentro dela. Em repouso é só o
-// pulso, que sai da manga sob a mão. Os dois ficam por cima das mechas da frente, que senão cruzariam o braço.
-const FOREARM = 'M363 188L364 186Q366 184 368 185L368 192Z'
-const FOREARM_RAISED = 'M350 199L361 135Q365 132 369 139L362 201Z'
 const SPARKS: Pt[] = [[-28, -20], [-36, 4], [-14, 28], [16, -30], [30, 12], [4, -38]]
 
 // Anatomia do colo da isca, à maneira da Nure-onna no tronco da Tamamo (esterno em 353,6): os músculos do pescoço que
@@ -93,7 +76,7 @@ const THROAT = 'M348.6 99.4C351 103 355 104 359.4 102.4'
 const TRAPEZIUS = 'M347.8 112C342 117 334 120 324 123.4M359.4 111.6C365 115.6 374 118 386 120.6'
 const ACROMION = 'M318.4 127.8Q320.4 125.6 323 126.4M386.6 122.4Q389.4 121.6 391.4 123.6'
 const STERNUM = 'M353.6 125C353.2 132 352.6 138 351.4 144.6'
-const FIRELIT = 'M336 120C330 122 324 123 320 125C314 129 312.6 135 312.6 142'
+const FIRELIT = 'M336 120C330 122 324 123 320 125'
 function Throat() {
   const def = useDef()
   return (
@@ -156,37 +139,6 @@ function BustDetail() {
 }
 
 
-// Mão fechada com contorno quente na pele para integrar melhor com o sombreado: a fileira dos nós com luz por cima e
-// sombra no vão dos dedos, os tendões do dorso até o pulso, a dobra do polegar e as unhas (x, y, giro, tamanho) nas
-// pontas dobradas, viradas para a ponta de cada dedo; nail tinge a unha (laca da Jorōgumo) e nails=false as tira.
-const HAND_NAILS: [number, number, number, number][] = [[284.8, 149, 4, 0.8], [284.6, 152.6, 0, 0.8], [284.9, 156.2, -4, 0.8], [286.5, 159.2, -20, 0.75]]
-const HAND_TENDONS = 'M292.6 148.6C295 148.2 297.6 147.6 300.2 147M293 152.4C295.6 152.2 298 151.8 300.4 151.2M292.8 155.6C295.4 155.8 297.8 155.4 300.2 154.8'
-const HAND_KNUCKLES = 'M291.2 147.6Q292.4 149 291.6 150.2M291.6 151.4Q292.8 152.8 292 154M291.8 155Q292.8 156.4 292 157.6'
-const HAND_GAPS = 'M286.4 150.8Q288.6 151.6 290.8 151M285.8 154.4Q288.4 155.2 291 154.6M286.4 157.8Q288.8 158.6 291.2 158'
-const THUMB_FOLD = 'M287.6 141.4Q289 142.6 288.6 144'
-export function Hand({ skin, nail = '#F2DEDA', nails = true }: { skin: string; nail?: string; nails?: boolean }) {
-  return (
-    <g>
-      <path d={HAND} fill={skin} />
-      <path d={HAND_GAPS} fill="none" stroke="#9C6B62" strokeWidth={1} strokeLinecap="round" opacity={0.12} />
-      <path d={HAND.slice(0, -1)} fill="none" stroke="#9C6B62" strokeWidth={0.5} strokeOpacity={0.55} />
-      <path d={HAND_TENDONS} fill="none" stroke="#B8887E" strokeWidth={0.4} strokeLinecap="round" opacity={0.3} />
-      <path d={HAND_KNUCKLES} fill="none" stroke="#FFFFFF" strokeWidth={0.5} strokeLinecap="round" opacity={0.45} />
-      <path d={HAND_LINES} fill="none" stroke="#B8887E" strokeWidth={0.45} strokeLinecap="round" opacity={0.85} />
-      <path d={THUMB} fill={skin} stroke="#9C6B62" strokeWidth={0.5} strokeOpacity={0.55} />
-      <path d={THUMB_FOLD} fill="none" stroke="#B8887E" strokeWidth={0.35} strokeLinecap="round" opacity={0.6} />
-      <ellipse cx="284.8" cy="142.4" rx="1.3" ry="0.8" fill={nails ? nail : '#EFC3BC'} transform="rotate(15 284.8 142.4)" />
-      {nails &&
-        HAND_NAILS.map(([x, y, a, r]) => (
-          <g key={y} transform={`rotate(${a} ${x} ${y})`}>
-            <ellipse cx={x} cy={y} rx={1.4 * r} ry={0.75 * r} fill={nail} stroke="#9C6B62" strokeWidth={0.3} strokeOpacity={0.5} />
-            <ellipse cx={x - 0.3 * r} cy={y - 0.25 * r} rx={0.6 * r} ry={0.2 * r} fill="#FFFFFF" opacity={0.6} />
-          </g>
-        ))}
-    </g>
-  )
-}
-
 /**
  * Verdadeiro por ms depois que key muda, e na montagem: marca uma passagem que anima uma vez. A troca é guardada no
  * próprio render, senão o estado novo aparece um quadro antes da animação; o prazo recomeça a cada troca.
@@ -233,7 +185,9 @@ function useOfuda(event: DragonEvent | null) {
  * estrelas e kitsunebi alaranjado. Acima de 87,5% da vida ela é a isca: humana, sem orelhas, caudas nem chamas, com o
  * kimono caído dos ombros e o colo à mostra: puxa a gola cinco vezes, e os seios balançam; na sexta a gola
  * escorrega e fica caída por um instante, ela se assusta, a segura, cora e se esconde atrás do leque, e se recompõe
- * com uma piscadela. Abaixo disso se cobre. Na isca ela se abana com o leque sempre aberto; depois o segura fechado e o abre só nos ataques.
+ * com uma piscadela. Abaixo disso se cobre.
+ * Os braços são os da Nure-onna dentro da manga da corte (tamamo/rig.ts), com a coreografia dela (tamamo/gestures.ts): na isca ela
+ * se abana e fecha o leque na cintura; revelada, aponta com ele fechado, acende o fogo na palma e o abre para atacar e se defender.
  * Fora da isca ela perde as caudas e as chamas uma a uma conforme a vida cai, a cor do disfarce, a aura, o céu e o
  * hagoromo se apagam aos poucos (glide), as rachaduras se abrem e, a cada faixa, a raposa aparece: os enfeites caem, o hagoromo esmaece e o rosto racha como porcelana (≤75%), o hagoromo some, olhos
  * dourados de pupila em fenda, marcas vermelhas, manga rasgada e a sombra da raposa ao fundo (≤50%), presas, garras,
@@ -263,13 +217,16 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
   const stuck = useOfuda(event)
   const fresh = event?.right?.length ?? 0
   const first = (stuck[stuck.length - 1]?.n ?? 0) - fresh + 1
-  const sleeve = bare ? SLEEVE_LURE : s < 2 ? SLEEVE : SLEEVE_TORN
   const skin = SKIN[s]
+  // A 25% as unhas viram garras.
+  const look: LimbLook = { skin, tone: '#B08A80', flesh: '#C98A80', glow: '#FFE2C0', nail: s === 3 ? '#2A1E1A' : '#F2DEDA', blush: '#F29A9E', vein: '#9FB0D2' }
   const fox = s >= 2
   const face: FacePalette = { ...TAMAMO_PALETTE, skin, iris: fox ? FOX_IRIS : TAMAMO_PALETTE.iris }
   const count = lure || s === 4 ? 0 : Math.max(1, Math.ceil((TAILS * f) / LURE))
   const tails = Array.from({ length: count }, (_, i) => (count === 1 ? 30 : -18 + (i * 96) / (count - 1) + (noise(i + 3) - 0.5) * 14))
-  const open = bare
+  const svg = useRef<SVGSVGElement>(null)
+  useTamamo(svg, { s, lure, bare, event })
+  useFaded(svg, glide(SATURATION, f))
   const motion = { '--amp': AMPLITUDE[s], '--cycle': `${CYCLE[s]}s` } as CSSProperties
   const sky = glide(SKY, f)
   const shadow = glide(SHADOW, f)
@@ -277,7 +234,7 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
 
   return (
     <DefsScope.Provider value={scope}>
-      <svg className={`tamamo ${s === 4 ? 'dead' : ''} ${reveal ? 'reveal' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Tamamo-no-Mae com ${hp} de ${max} pontos de vida`}>
+      <svg ref={svg} className={`tamamo ${s === 4 ? 'dead' : ''} ${reveal ? 'reveal' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Tamamo-no-Mae com ${hp} de ${max} pontos de vida`}>
         <defs>
           <radialGradient id={def.id('tamamo-aura')}>
             <stop offset="0" stopColor="#FFD98A" stopOpacity={0.55} />
@@ -423,6 +380,8 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
           <clipPath id={def.id('tamamo-neckline-clip')}><path d={BELOW_NECKLINE} /></clipPath>
         </defs>
         <FanDefs />
+        {/* No Firefox o relógio do svg, de que o rig depende, só anda se houver um SMIL nele. */}
+        <rect width="0" height="0"><animate attributeName="x" values="0;0" dur="1s" repeatCount="indefinite" /></rect>
 
         <ImperialGarden s={s} f={f} />
         <circle cx="380" cy="150" r="190" fill={def.url('tamamo-aura')} opacity={glide(AURA, f)} />
@@ -433,7 +392,7 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
         <ellipse cx="400" cy="300" rx="150" ry="6" fill="#161313" opacity={0.28} filter={def.url('tamamo-soft-shadow')} />
 
         <g key={event?.id} ref={steadyLoops} className={event?.kind}>
-          <g className="tamamo-figure" style={{ filter: `saturate(${num(glide(SATURATION, f))})` }}>
+          <g className="tamamo-figure">
             <g className="tamamo-breathe">
               {ribbon > 0 && <Hagoromo opacity={ribbon} />}
               {tails.map((angle, i) => {
@@ -454,8 +413,6 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
 
               <Train s={s} />
 
-              {!bare && <FarSleeve s={s} />}
-
               <Hakama s={s} />
 
               <path d={NECK} fill={skin} stroke="#9C6B62" strokeWidth={0.5} strokeOpacity={0.45} />
@@ -465,6 +422,8 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
               <Karaginu bare={bare} s={s} />
               {bare && (
                 <g>
+                  <BareArm side="far" look={look} />
+                  <BareArm side="near" look={look} />
                   {/* Ombros e colo à mostra, com as camadas da gola caídas em faixas logo abaixo. */}
                   <path d={DECOLLETE} fill={skin} />
                   <path d={SHOULDERS} fill="none" stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.35} />
@@ -504,7 +463,7 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
                   </g>
                   {/* A gola puxada pela mão esquerda gira e desce; a pele e os seios aparecem por baixo. */}
                   <g clipPath={def.url('tamamo-neckline-clip')}>
-                    <g className="tamamo-collar">
+                    <g className="tamamo-collar" data-r="collar">
                       <Kasane d={NECKLINE} dx={0} dy={2.6} />
                       <path d={NECKLINE} fill="none" stroke={GOLD} strokeWidth={1.2} transform="translate(0 15.6)" />
                     </g>
@@ -516,6 +475,7 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
                 </g>
               )}
 
+              <FarShoulder s={s} bare={bare} />
               <BackHair s={s} />
 
               <g className={lure ? 'tamamo-head tamamo-shy' : 'tamamo-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
@@ -546,42 +506,10 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
                 {!lure && <NearEar tilt={s >= 3} reveal={reveal} />}
               </g>
 
-              <Sleeve d={sleeve} bare={bare} torn={!bare && s >= 2} s={s} />
               <FrontLocks s={s} />
-              {bare && <path d={FOREARM} fill={skin} stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.4} className="tamamo-forearm" style={{ '--rest': `path('${FOREARM}')`, '--up': `path('${FOREARM_RAISED}')` } as CSSProperties} />}
-              {bare && (
-                <g className="tamamo-sleeve-swing">
-                  <g className="tamamo-dangle"><Bell /></g>
-                  <SwingSleeve />
-                </g>
-              )}
-              {!bare && <Bell />}
-              {bare && (
-                <g className="tamamo-collar tamamo-grip">
-                  <LeftSleeve />
-                  <g transform={LEFT_HAND}><Hand skin={skin} /></g>
-                </g>
-              )}
               <LooseStrands s={s} />
-
-              <g transform={bare ? LURE_ARM : undefined}>
-              <g className={bare ? 'tamamo-raise' : undefined}>
-              <g className={open ? 'tamamo-fan tamamo-fanning' : 'tamamo-fan'}>
-                <g className={open ? undefined : 'tamamo-follow'} style={open ? undefined : ({ '--shut': CORDS_SHUT } as CSSProperties)}>
-                <g className={bare ? 'tamamo-hang' : undefined} transform={bare ? 'rotate(20)' : undefined}>
-                <g className="tamamo-cords"><Cords /></g>
-                </g>
-                </g>
-                {open ? <FanArt /> : SLATS.map(({ fold }, k) => (
-                  <g key={fold} className="tamamo-slat" style={{ '--fold': `${fold}deg` } as CSSProperties}>
-                    <g clipPath={def.url(`tamamo-slat-${k}`)}><FanArt /></g>
-                  </g>
-                ))}
-                <Hand skin={skin} />
-                {s === 3 && <path d="M284 148q-3.4 -.6 -5 2M283.4 151.6q-3.6 0 -4.6 3M284.4 155q-3 .8 -3.6 3.6" fill="none" stroke="#2A1E1A" strokeWidth={1} strokeLinecap="round" />}
-              </g>
-              </g>
-              </g>
+              <FarArm look={look} s={s} bare={bare} />
+              <NearArm look={look} s={s} bare={bare} />
             </g>
           </g>
 

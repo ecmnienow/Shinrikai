@@ -1,6 +1,8 @@
 import { useDef, type Pt } from '../../battle/art'
+import type { Side } from '../nure/clips'
 import { join } from './fur'
-import { crest, flakes, FOLD, foxfire, GOLD, INDIGO, mist, pleat, RUNNER, SILK, susuki, VERMILION } from './silk'
+import { pleat } from '../parts/sleeve'
+import { crest, flakes, FOLD, foxfire, GOLD, INDIGO, mist, RUNNER, SILK, susuki, VERMILION } from './silk'
 
 type Painting = {
   grass: { stems: string; plumes: string }[]
@@ -16,13 +18,6 @@ const SKIRT_PLEATS: [Pt, Pt, number, number, number][] = [
   [[383, 197], [432, 300], 1, 12, -10], [[389, 195], [454, 300], 1, 8, -14],
 ]
 const FLAP_PLEATS: [Pt, Pt, number, number, number][] = [[[337, 200], [304, 300], 1, 5, 4], [[341, 204], [313, 300], 0.8, 3, 5]]
-const SLEEVE_PLEATS: [Pt, Pt, number, number, number][] = [
-  [[262, 138], [256, 214], 1, 6, -5], [[276, 135], [272, 226], 1, 7, -4], [[292, 132], [290, 220], 1, 7, -3], [[308, 128], [306, 208], 1, 6, 0], [[322, 124], [318, 196], 1, 5, 2],
-]
-const HANGING_PLEATS: [Pt, Pt, number, number, number][] = [[[388, 124], [394, 234], 1, 6, 1], [[398, 134], [406, 238], 1, 6, 3], [[407, 152], [418, 232], 0.8, 4, 3]]
-const TUCK_PLEATS: [Pt, Pt, number, number, number][] = [[[386, 104], [390, 200], 0.8, 5, 6], [[392, 106], [400, 206], 0.8, 5, 7], [[397, 112], [411, 194], 0.6, 3, 5]]
-const CLUTCH_PLEATS: [Pt, Pt, number, number, number][] = [[[378, 152], [374, 196], 0.8, 5, -4], [[388, 160], [388, 204], 0.8, 5, -2], [[399, 170], [401, 198], 0.6, 4, 0]]
-
 const drape = (list: [Pt, Pt, number, number, number][]) => ({
   shade: list.map(([a, b, w0, w1, bow]) => pleat(a, b, w0, w1, bow)).join(''),
   deep: list.map(([a, b, w0, w1, bow]) => pleat([a[0] + w0 * 0.2, a[1] + (b[1] - a[1]) * 0.3], b, w0 * 0.3, w1 * 0.36, bow * 0.7)).join(''),
@@ -48,53 +43,32 @@ const FLAP_ART = {
     gold: flakes([302, 238, 334, 297], 18, 5121),
   } as Painting,
 }
-const SLEEVE_ART = {
-  pleats: drape(SLEEVE_PLEATS),
-  paint: {
-    grass: [susuki(278, 223, 6, 40, 5201), susuki(304, 212, 5, 30, 5221)],
-    fires: foxfire([[286, 190, 1.4], [262, 204, 1.1], [306, 188, 0.9], [270, 180, 0.7]]),
+// Mangas, numa caixa só (x 251 a 317, barra em y 224): a de cá com o brasão e as raposas correndo, a de lá com o susuki alto.
+const SLEEVE_PAINT: Record<Side, Painting> = {
+  near: {
+    grass: [susuki(274, 223, 6, 40, 5201), susuki(302, 222, 5, 30, 5221)],
+    fires: foxfire([[285, 190, 1.4], [262, 204, 1.1], [306, 190, 0.9], [269, 180, 0.7]]),
     mists: mist([[254, 208, 22], [276, 212, 24], [292, 200, 20], [260, 194, 12]]),
-    gold: flakes([252, 168, 318, 220], 30, 5241),
-    foxes: [[284, 214, 0.66, false], [266, 216, 0.56, false]],
-  } as Painting,
+    gold: flakes([252, 164, 318, 222], 30, 5241),
+    foxes: [[292, 217, 0.6, false], [268, 218, 0.5, false]],
+  },
+  far: {
+    grass: [susuki(290, 223, 7, 46, 5301), susuki(262, 223, 4, 28, 5311)],
+    fires: foxfire([[272, 196, 1.25], [299, 206, 1], [286, 176, 0.75], [260, 214, 0.7]]),
+    mists: mist([[256, 212, 20], [282, 204, 24], [270, 218, 18]]),
+    gold: flakes([254, 168, 316, 222], 24, 5321),
+  },
 }
-const HANGING_ART = {
-  pleats: drape(HANGING_PLEATS),
-  paint: {
-    grass: [susuki(402, 237, 5, 32, 5301)],
-    fires: foxfire([[408, 212, 1.2], [396, 226, 0.9], [402, 194, 0.7]]),
-    mists: mist([[390, 226, 18], [402, 216, 16]]),
-    gold: flakes([388, 184, 424, 234], 18, 5321),
-  } as Painting,
-}
-const TUCK_ART = {
-  pleats: drape(TUCK_PLEATS),
-  paint: {
-    grass: [susuki(398, 207, 5, 32, 5401)],
-    fires: foxfire([[402, 184, 1.1], [392, 196, 0.8], [399, 166, 0.7]]),
-    mists: mist([[386, 196, 16], [396, 186, 14]]),
-    gold: flakes([384, 158, 416, 204], 16, 5421),
-  } as Painting,
-}
-const CLUTCH_ART = {
-  pleats: drape(CLUTCH_PLEATS),
-  paint: {
-    grass: [susuki(384, 204, 5, 24, 5501)],
-    fires: foxfire([[380, 188, 1], [394, 192, 0.8]]),
-    mists: mist([[372, 194, 16], [386, 198, 14]]),
-    gold: flakes([370, 172, 410, 202], 14, 5521),
-  } as Painting,
-}
-const PIECES = { skirt: SKIRT_ART, flap: FLAP_ART, sleeve: SLEEVE_ART, hanging: HANGING_ART, tuck: TUCK_ART, clutch: CLUTCH_ART }
+const PIECES = { skirt: SKIRT_ART, flap: FLAP_ART }
 type Piece = keyof typeof PIECES
 // Altura em que o índigo começa e em que ele fica cheio, em cada peça.
-const DIP: Record<Piece, [number, number]> = { skirt: [232, 302], flap: [232, 302], sleeve: [172, 226], hanging: [184, 240], tuck: [154, 210], clutch: [170, 208] }
+const DIP: Record<Piece | 'sleeve', [number, number]> = { skirt: [232, 302], flap: [232, 302], sleeve: [168, 226] }
 
 export function KimonoDefs() {
   const def = useDef()
   return (
     <>
-      {(Object.keys(DIP) as Piece[]).map((piece) => (
+      {(Object.keys(DIP) as (keyof typeof DIP)[]).map((piece) => (
         <linearGradient key={piece} id={def.id(`nogi-dip-${piece}`)} gradientUnits="userSpaceOnUse" x1="0" y1={DIP[piece][0]} x2="0" y2={DIP[piece][1]}>
           <stop offset="0" stopColor="#8FA8DC" stopOpacity={0} />
           <stop offset=".4" stopColor="#7E9AD6" stopOpacity={0.34} />
@@ -103,7 +77,7 @@ export function KimonoDefs() {
         </linearGradient>
       ))}
       {/* Luz azul da lanterna, à esquerda, e o luar, à direita. */}
-      <linearGradient id={def.id('nogi-lamp')} gradientUnits="userSpaceOnUse" x1="244" y1="0" x2="330" y2="0">
+      <linearGradient id={def.id('nogi-lamp')} gradientUnits="userSpaceOnUse" x1="258" y1="0" x2="330" y2="0">
         <stop offset="0" stopColor="#7FC4FF" stopOpacity={0.42} />
         <stop offset="1" stopColor="#7FC4FF" stopOpacity={0} />
       </linearGradient>
@@ -124,11 +98,29 @@ export function KimonoDefs() {
   )
 }
 
-/**
- * Dobras e pintura de uma peça do quimono, recortadas na forma dela (clip é o id do recorte). Vem logo depois do tecido e
- * antes da barra vermelha; soft é para a peça que está na sombra.
- */
-export function SilkArt({ piece, shape, clip = `nogi-silk-${piece}`, soft = false }: { piece: Piece; shape: string; clip?: string; soft?: boolean }) {
+/** Pintura da barra: o campo de susuki, a névoa, os kitsunebi, as raposas e o ouro. */
+function Paint({ paint: { grass, fires, mists, gold, foxes } }: { paint: Painting }) {
+  return (
+    <>
+      <path d={mists} fill="#F4F8FF" opacity={0.34} />
+      {grass.map((g) => (
+        <g key={g.stems}>
+          <path d={g.stems} fill="none" stroke="#DCE6FA" strokeWidth={0.55} strokeLinecap="round" opacity={0.75} />
+          <path d={g.plumes} fill="#FFFFFF" opacity={0.85} />
+        </g>
+      ))}
+      <path d={fires.curl} fill="none" stroke="#BFE0FF" strokeWidth={0.55} strokeLinecap="round" opacity={0.8} />
+      <path d={fires.outer} fill="#4E8FE4" opacity={0.85} />
+      <path d={fires.inner} fill="#A8D8FF" opacity={0.95} />
+      <path d={fires.core} fill="#FFFFFF" />
+      {foxes?.map(([x, y, k, flip]) => <path key={x} d={RUNNER} transform={`translate(${x} ${y}) scale(${flip ? -k : k} ${k})`} fill="#FFFFFF" opacity={0.92} />)}
+      <path d={gold} fill={GOLD} opacity={0.9} />
+    </>
+  )
+}
+
+/** Dobras e pintura de uma peça do quimono, recortadas na forma dela. Vem logo depois do tecido e antes da barra vermelha. */
+export function SilkArt({ piece, shape, clip = `nogi-silk-${piece}` }: { piece: Piece; shape: string; clip?: string }) {
   const def = useDef()
   const { pleats, paint } = PIECES[piece]
   return (
@@ -136,60 +128,42 @@ export function SilkArt({ piece, shape, clip = `nogi-silk-${piece}`, soft = fals
       <clipPath id={def.id(clip)}><path d={shape} /></clipPath>
       <g clipPath={def.url(clip)}>
         <path d={shape} fill={def.url(`nogi-dip-${piece}`)} />
-        <path d={paint.mists} fill="#F4F8FF" opacity={0.34} />
-        {paint.grass.map((g) => (
-          <g key={g.stems}>
-            <path d={g.stems} fill="none" stroke="#DCE6FA" strokeWidth={0.55} strokeLinecap="round" opacity={0.75} />
-            <path d={g.plumes} fill="#FFFFFF" opacity={0.85} />
-          </g>
-        ))}
-        <path d={paint.fires.curl} fill="none" stroke="#BFE0FF" strokeWidth={0.55} strokeLinecap="round" opacity={0.8} />
-        <path d={paint.fires.outer} fill="#4E8FE4" opacity={0.85} />
-        <path d={paint.fires.inner} fill="#A8D8FF" opacity={0.95} />
-        <path d={paint.fires.core} fill="#FFFFFF" />
-        {paint.foxes?.map(([x, y, k, flip]) => <path key={x} d={RUNNER} transform={`translate(${x} ${y}) scale(${flip ? -k : k} ${k})`} fill="#FFFFFF" opacity={0.92} />)}
-        <path d={paint.gold} fill={GOLD} opacity={0.9} />
+        <Paint paint={paint} />
         <path d={pleats.shade} fill={FOLD} opacity={0.2} />
         <path d={pleats.deep} fill="#3E4066" opacity={0.24} />
         <path d={pleats.light} fill="#FFFFFF" opacity={0.42} />
-        {soft && <path d={shape} fill="#4A4668" opacity={0.14} />}
       </g>
+    </>
+  )
+}
+
+const SLEEVE_CREST = crest([298, 158], 4.6)
+/** Pintura de uma manga, sem recorte: quem a leva para cima do pano é o rig (parts/sleeve.ts). */
+export function SleevePaint({ side }: { side: Side }) {
+  const def = useDef()
+  return (
+    <>
+      <path d="M200 160H370V290H200Z" fill={def.url('nogi-dip-sleeve')} />
+      <Paint paint={SLEEVE_PAINT[side]} />
+      {side === 'near' && (
+        <g opacity={0.85}>
+          <path d={SLEEVE_CREST.stems} fill="none" stroke={INDIGO} strokeWidth={0.5} />
+          <path d={SLEEVE_CREST.ears} fill={INDIGO} />
+        </g>
+      )}
     </>
   )
 }
 
 // Barra acolchoada (fuki): o forro vermelho dobra para fora, com volume, a costura e o brilho em cima.
-export function Hem({ d, w = 3.2 }: { d: string; w?: number }) {
+export function Hem({ w = 3.2, ...line }: { d?: string; 'data-r'?: string; w?: number }) {
   return (
     <g fill="none" strokeLinecap="round">
-      <path d={d} stroke="#6E1C10" strokeWidth={w + 0.8} />
-      <path d={d} stroke={VERMILION} strokeWidth={w} />
-      <path d={d} stroke="#F08A6E" strokeWidth={w * 0.28} opacity={0.8} transform="translate(0 -.7)" />
-      <path d={d} stroke="#5E1A10" strokeWidth={0.4} strokeDasharray="1.2 1.6" opacity={0.5} transform="translate(0 .8)" />
+      <path {...line} stroke="#6E1C10" strokeWidth={w + 0.8} />
+      <path {...line} stroke={VERMILION} strokeWidth={w} />
+      <path {...line} stroke="#F08A6E" strokeWidth={w * 0.28} opacity={0.8} transform="translate(0 -.7)" />
+      <path {...line} stroke="#5E1A10" strokeWidth={0.4} strokeDasharray="1.2 1.6" opacity={0.5} transform="translate(0 .8)" />
     </g>
-  )
-}
-
-const SLEEVE_CREST = crest([302, 150], 4.6)
-// Boca da manga: o forro aparece por dentro, com a manga de baixo (juban) entre ele e o pulso.
-const CUFF = 'M254.9 137L250.3 157C252.4 154.8 256 148 257.4 138.4Z'
-const SHOULDER_SEAM = 'M330 123.6C325 133 322.6 146 323.6 160C324.4 170 325.8 177 328.4 183'
-
-/** O que só a manga da lanterna tem: a luz dela, a costura do ombro, o brasão da espiga e o forro na boca. */
-export function LanternSleeve({ shape }: { shape: string }) {
-  const def = useDef()
-  return (
-    <>
-      <SilkArt piece="sleeve" shape={shape} />
-      <path d={shape} fill={def.url('nogi-lamp')} />
-      <path d={SHOULDER_SEAM} fill="none" stroke={FOLD} strokeWidth={0.6} opacity={0.4} />
-      <path d={CUFF} fill="#7A2214" />
-      <path d="M255.6 138C254.6 145 252.8 151 250.8 155.4" fill="none" stroke="#FFFFFF" strokeWidth={0.8} opacity={0.75} />
-      <g opacity={0.85}>
-        <path d={SLEEVE_CREST.stems} fill="none" stroke={INDIGO} strokeWidth={0.5} />
-        <path d={SLEEVE_CREST.ears} fill={INDIGO} />
-      </g>
-    </>
   )
 }
 

@@ -12,10 +12,12 @@ import { KASANE } from './look'
  */
 
 // Hiōgi (leque de cipreste) aberto em 90° a partir da mão, com o contorno passando pela ponta de cada vareta.
-const FAN_PIVOT: Pt = [288, 152]
+export const FAN_PIVOT: Pt = [288, 152]
 const FROM = -165
 const TO = -75
 const R = 46
+/** Raio do leque, a borda dos cordões e o eixo do meio, por onde a mão o segura (rig.ts). */
+export const [FAN_R, FAN_FROM, FAN_AXIS] = [R, FROM, (FROM + TO) / 2]
 // Ponto no leque: raio a partir do pivô e ângulo (de FROM, a borda das cordas, a TO).
 const fp = (r: number, a: number): Pt => add(FAN_PIVOT, polar(r, a))
 const FAN_CORNER = fp(R, FROM)
@@ -29,10 +31,6 @@ export const SLATS = Array.from({ length: 12 }, (_, k) => {
   const a = FROM + k * 7.5
   return { d: `M${pt(FAN_PIVOT)}L${pt(fp(50, a - 0.3))}L${pt(fp(50, a + 7.8))}Z`, fold: -123.75 - a }
 })
-// Os cordões acompanham o canto do leque, que fechado vai com a primeira lâmina para a ponta do feixe.
-const CORNER_SHUT = fp(R, FROM + SLATS[0].fold)
-export const CORDS_SHUT = `${num(CORNER_SHUT[0] - FAN_CORNER[0])}px ${num(CORNER_SHUT[1] - FAN_CORNER[1])}px`
-
 // Lâminas: as 24 juntas entre as varetas. Cada lâmina cobre a seguinte, então a borda dela joga uma sombra fina do lado
 // de dentro e pega luz do lado de fora; perto do pé, a madeira crua aparece sem papel, com o veio do cipreste.
 const SEAMS = Array.from({ length: 23 }, (_, k) => FROM + (k + 1) * 3.75)

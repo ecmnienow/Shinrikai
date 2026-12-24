@@ -1,27 +1,24 @@
 @keyframes nure-wave { 0% { opacity: 0; translate: 120px 10px; } 30% { opacity: 1; } 70% { opacity: 0.9; translate: -60px 20px; } 100% { opacity: 0; translate: -140px 50px; } }
-/* Ningyo (Ningyo.tsx): sentada na laje, balança, respira, penteia o cabelo (isca) ou estende a mão ao aluno e grita. */
+/* Ningyo (Ningyo.tsx): sentada na laje, balança, respira e grita. */
 .battle .ningyo { width: 100%; height: auto; max-height: 300px; color: var(--text); }
 .ningyo .hit { animation: dragon-hit 0.35s; }
-.ningyo-pose, .ningyo-upper, .ningyo-head, .ningyo-arm, .ningyo-far-arm, .ningyo-breath, .ningyo-jiggle, .ningyo-ribs, .ningyo-tail { transform-box: view-box; }
+.ningyo-pose, .ningyo-upper, .ningyo-head, .ningyo-breath, .ningyo-jiggle, .ningyo-ribs, .ningyo-tail { transform-box: view-box; }
 .ningyo-upper { transform-origin: 362px 204px; animation: ningyo-sway calc(var(--cycle) * 2) ease-in-out infinite; }
 .ningyo-head { transform-origin: 360px 116px; transition: rotate 0.5s; }
 .ningyo-breath { transform-origin: 362px 136px; animation: ningyo-breath var(--cycle) ease-in-out infinite; }
 .ningyo.lure .ningyo-breath { animation-duration: 3s; }
 .ningyo-ribs { transform-origin: 362px 176px; animation: ningyo-ribs var(--cycle) ease-in-out infinite; }
 .ningyo.lure .ningyo-ribs { animation-duration: 3s; }
-.ningyo-arm { transform-origin: 332px 136px; animation: ningyo-reach calc(var(--cycle) * 2) ease-in-out infinite; }
-.ningyo-far-arm { transform-origin: 389px 137px; }
 @keyframes ningyo-sway { 25% { rotate: calc(var(--amp) * -2.4deg); } 75% { rotate: calc(var(--amp) * 1.8deg); } }
 @keyframes ningyo-breath { 50% { scale: 1 calc(1 + max(var(--amp), 0.5) * 0.028); translate: 0 -0.6px; } }
 @keyframes ningyo-ribs { 50% { scale: 1.02 1; translate: 0 -0.4px; } }
-@keyframes ningyo-reach { 50% { rotate: calc(var(--amp) * 6deg); } }
 /* Isca: canta de olhos fechados até 44% do ciclo do rosto, depois olha o aluno e pisca no fim; a cabeça pende para o
    lado do pente enquanto canta. */
 .ningyo.lure .ningyo-head { animation: ningyo-croon 18s ease-in-out infinite; }
 .ningyo-sing-face, .ningyo-wink-face { opacity: 0; }
 .ningyo-sing-face { animation: ningyo-sing 18s infinite; }
 .ningyo-wink-face { animation: ningyo-wink 18s infinite; }
-@keyframes ningyo-croon { 0%, 42% { rotate: -5deg; } 48%, 100% { rotate: 0deg; } }
+@keyframes ningyo-croon { 0%, 42%, 100% { rotate: -5deg; } 48%, 96% { rotate: 0deg; } }
 @keyframes ningyo-sing { 0%, 44% { opacity: 1; } 45%, 100% { opacity: 0; } }
 @keyframes ningyo-wink { 0%, 79%, 89%, 100% { opacity: 0; } 80%, 88% { opacity: 1; } }
 /* Os seios seguem o tronco com atraso (o balanço parado é SMIL, Sway em Ningyo.tsx, relativo a esta origem); no bote,
@@ -47,17 +44,9 @@
   70% { translate: 0 -0.5px; scale: 1 1.015; }
   86% { translate: 0 0.2px; scale: 1 0.995; }
 }
-/* Ataque: o tronco dá o bote para o aluno, o braço estende a garra, a cauda chicoteia e joga água, e o grito sai em anéis. */
+/* Ataque: o tronco dá o bote para o aluno, a cauda chicoteia e joga água, e o grito sai em anéis. Os braços são do rig (ningyo/). */
 .ningyo:not(.lure) .attack .ningyo-upper { animation: ningyo-lunge 0.7s ease-out; }
-.ningyo .attack .ningyo-arm { animation: ningyo-thrust 0.5s; }
-/* A mão aberta que chama vira garra no bote e volta a abrir. */
-.ningyo-claw { opacity: 0; }
-.ningyo .attack .ningyo-claw { animation: ningyo-claw 0.8s; }
-.ningyo .attack .ningyo-palm { animation: ningyo-palm 0.8s; }
-@keyframes ningyo-claw { 10%, 70% { opacity: 1; } }
-@keyframes ningyo-palm { 10%, 70% { opacity: 0; } }
 @keyframes ningyo-lunge { 35% { rotate: -12deg; } }
-@keyframes ningyo-thrust { 40% { rotate: 8deg; translate: -6px 0; } }
 .ningyo-tail { transform-origin: 380px 224px; }
 .ningyo .attack .ningyo-tail { animation: ningyo-lash 0.6s ease-out; }
 @keyframes ningyo-lash { 30% { rotate: -4deg; } 60% { rotate: 2.5deg; } }
@@ -97,22 +86,13 @@
 @keyframes ningyo-wash { 0% { stroke-dashoffset: 90; opacity: 0.7; } 55% { stroke-dashoffset: 0; opacity: 0.5; } 100% { stroke-dashoffset: -90; opacity: 0; } }
 /* Ferida, a 25%, ela arfa: o fôlego encurta. */
 .ningyo.s3:not(.lure) .ningyo-breath, .ningyo.s3:not(.lure) .ningyo-ribs { animation-duration: calc(var(--cycle) * 0.45); }
-/* Metamorfose na revelação: o calor escorre para baixo, a faixa de luz sobe e a onda de escamas vai atrás; ao voltar
-   à isca, o frio sobe e some, e as escamas descem. */
-.ningyo-drain, .ningyo-meta-row, .ningyo-meta-band { opacity: 0; }
-.ningyo-meta .ningyo-drain { animation: ningyo-drain 1.6s ease-in 0.2s backwards; }
-.ningyo-meta.hide .ningyo-drain { animation-name: ningyo-flood; }
-@keyframes ningyo-drain { from { opacity: 0.55; translate: 0 0; } to { opacity: 0; translate: 0 100px; } }
-@keyframes ningyo-flood { from { opacity: 0.55; translate: 0 0; } to { opacity: 0; translate: 0 -100px; } }
+/* Metamorfose: a linha em que a pele troca de cor é do rig (waveAt, em ningyo/rig.ts) e a onda de escamas vai atrás dela; as cores da
+   aréola mudam quando ela passa pelo peito. */
+.ningyo:is(.reveal, .hide) > defs stop { transition: stop-color 0.35s 0.75s; }
+.ningyo-meta-row { opacity: 0; }
 .ningyo-meta-row { animation: ningyo-meta-row 0.9s ease-out backwards; }
 @keyframes ningyo-meta-row { 30% { opacity: 0.9; } }
-.ningyo-meta-band { animation: ningyo-band 1.4s ease-out 0.2s backwards; }
-.ningyo-meta.hide .ningyo-meta-band { animation-direction: reverse; }
-@keyframes ningyo-band { from { opacity: 0.85; translate: 0 0; } to { opacity: 0; translate: 0 -90px; } }
-/* As nadadeiras dos braços se abrem depois dos chifres; o cabelo de trás se ergue com o estouro do mar e chicoteia no
-   bote. */
-.ningyo-arm-fin { transform-box: fill-box; transform-origin: 50% 100%; }
-.ningyo.reveal .ningyo-arm-fin { animation: ningyo-sprout 1s cubic-bezier(0.3, 1.4, 0.5, 1) 0.9s backwards; }
+/* O cabelo de trás se ergue com o estouro do mar e chicoteia no bote. */
 .ningyo-hair { transform-box: view-box; transform-origin: 370px 66px; }
 .ningyo.reveal .ningyo-hair { animation: ningyo-hair-lift 1.4s ease-out 0.3s; }
 .ningyo:not(.lure) .attack .ningyo-hair { animation: ningyo-hair-whip 0.8s ease-out; }
@@ -127,14 +107,11 @@
 @keyframes ningyo-shed { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 8% { opacity: 1; } 70% { opacity: 0.9; translate: 6px var(--fall); rotate: 300deg; } 76%, 100% { opacity: 0; translate: 6px var(--fall); rotate: 320deg; } }
 .ningyo-slap circle { opacity: 0; animation: ningyo-slap 3.3s ease-out infinite; }
 @keyframes ningyo-slap { 0% { opacity: 0; translate: 0 0; } 4% { opacity: 0.9; translate: 0 0; } 30% { opacity: 0.8; translate: var(--dx) var(--dy); } 50% { opacity: 0; translate: calc(var(--dx) * 1.4) calc(var(--dy) + 24px); } 100% { opacity: 0; } }
-/* No grito o peito enche e esvazia; derrotada, depois do tombo, um último fôlego e o corpo para. Na isca o braço de lá
-   firma o corpo a cada passada do pente. */
+/* No grito o peito enche e esvazia; derrotada, depois do tombo, um último fôlego e o corpo para. */
 .ningyo:not(.lure) .attack .ningyo-breath { animation: ningyo-heave 0.8s ease-out; }
 @keyframes ningyo-heave { 25% { scale: 1.02 1.06; translate: 0 -1.4px; } 70% { scale: 1 0.98; translate: 0 0.4px; } }
 .ningyo.dead .ningyo-breath, .ningyo.dead .ningyo-ribs { animation: ningyo-last-breath 3s ease-in-out 1.4s 1 both; }
 @keyframes ningyo-last-breath { 40% { scale: 1.01 1.04; translate: 0 -0.8px; } 100% { scale: 1 1; translate: 0 0; } }
-.ningyo.lure .ningyo-far-arm { animation: ningyo-brace 6s ease-in-out infinite; }
-@keyframes ningyo-brace { 30% { rotate: -1.4deg; } 70% { rotate: 0.8deg; } }
 .ningyo-pearl-roll { translate: var(--dx) var(--dy); animation: ningyo-roll 1.1s cubic-bezier(0.5, 0, 0.7, 1.4) backwards; }
 @keyframes ningyo-roll { from { translate: 0 0; } }
 .ningyo-foam { animation: ningyo-foam 3.2s ease-in-out infinite; }
@@ -147,11 +124,8 @@
 .ningyo.shift-better .ningyo-upper { animation: ningyo-heal-rise 1.5s ease-in-out; }
 @keyframes ningyo-recoil { 30% { rotate: 7deg; } }
 @keyframes ningyo-heal-rise { 45% { rotate: -4deg; scale: 1.03; } }
-/* Derrotada, o tronco tomba de bruços sobre a laje (a cauda escorrega junto, em SMIL) e o braço estendido se deita
-   à frente dela. */
+/* Derrotada, o tronco tomba de bruços sobre a laje (a cauda escorrega junto, em SMIL). */
 .ningyo.dead .ningyo-upper { rotate: -78deg; translate: 0 18px; animation: ningyo-slump 1.2s ease-in; }
-.ningyo.dead .ningyo-arm { rotate: 80deg; animation: ningyo-slump 1.2s ease-in; }
-.ningyo.dead .ningyo-far-arm { rotate: 12deg; animation: ningyo-slump 1.2s ease-in; }
 @keyframes ningyo-slump { 0%, 15% { rotate: 0deg; translate: 0 0; } }
 .ningyo-goose, .ningyo-pucker-lines { opacity: 0; animation: ningyo-shiver 7s ease-in-out infinite; }
 @keyframes ningyo-shiver { 0%, 50% { opacity: 0; } 58%, 82% { opacity: 1; } 100% { opacity: 0; } }
@@ -195,8 +169,6 @@
 @keyframes ningyo-sheet { to { stroke-dashoffset: 11.2; } }
 .ningyo-flame { animation: ningyo-flame 1.6s ease-in-out infinite; }
 @keyframes ningyo-flame { 30% { opacity: 0.7; } 60% { opacity: 1; } 80% { opacity: 0.8; } }
-.ningyo .attack .ningyo-arm-fin { animation: ningyo-flare 0.8s ease-out; }
-@keyframes ningyo-flare { 30% { scale: 1.25 1.4; } }
 .ningyo-flick { opacity: 0; animation: ningyo-flick 2s ease-out infinite; }
 @keyframes ningyo-flick { 0%, 40% { opacity: 0; translate: 0 0; } 45% { opacity: 1; } 70% { opacity: 1; translate: var(--dx) var(--dy); } 100% { opacity: 0; translate: calc(var(--dx) * 1.6) calc(var(--dy) + 16px); } }
 .ningyo-lateral { animation: ningyo-lateral 2.8s linear infinite; }

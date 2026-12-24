@@ -11,7 +11,9 @@ import { HEMOLYMPH, line, pick, px } from './look'
  * lenhador. Golpes: o bordado que se solta em folhas e pétalas, a hemolinfa que esguicha do abdome para um lado, a teia
  * que arrebenta e chicoteia e o rosto de porcelana que solta cacos. Cada um toca uma vez (Jorogumo.css) e termina invisível; quem os remonta é a key do evento.
  */
+// Ponta dos dedos da mão de cá quando ela atira a rede (CASTING, em gestures.ts), e quando isso acontece.
 const HAND: Pt = [226, 144]
+const CAST = 0.28
 
 // ---- Rede de seda ----------------------------------------------------------------------------------------------------
 const NET: Pt = [92, 142]
@@ -65,9 +67,9 @@ const SPARKS = Array.from({ length: 9 }, (_, k) => `M${num(pick(k, -40, -12))} $
 const FireBrood = () => (
   <g transform={`translate(${pt(add(HAND, [22, 24]))})`}>
     {LEAPS.map(({ to, arc, size, delay }) => (
-      <g key={delay} className="joro-leap" style={{ '--dx': px(to[0]), '--dy': px(to[1]), '--arc': px(arc), animationDelay: `${delay}s` } as CSSProperties}>
+      <g key={delay} className="joro-leap" style={{ '--dx': px(to[0]), '--dy': px(to[1]), '--arc': px(arc), animationDelay: `${CAST + delay}s` } as CSSProperties}>
         <g transform={`scale(${size})`}>
-          <g className="joro-spit" style={{ animationDelay: `${delay + 0.34}s` }}>
+          <g className="joro-spit" style={{ animationDelay: `${CAST + delay + 0.34}s` }}>
             {FLAME.map((f) => <path key={f.fill} d={f.d} fill={f.fill} opacity={f.opacity} transform="translate(-4 2)" />)}
             <path d={SPARKS} stroke="#FFD27A" strokeWidth={1.1} strokeLinecap="round" />
           </g>
@@ -169,10 +171,11 @@ const Snapped = () => (
 
 const ATTACKS = [SilkNet, FireBrood, Snare]
 const HITS = [Unstitched, Spray, Snapped, Shatter]
-/** Na isca (human) não há abdome nem teia para ferir: o golpe solta sempre o bordado e o ataque é a rede. */
+const movesOf = (event: DragonEvent) => (event.kind === 'attack' ? ATTACKS : HITS)
+/** Qual dos golpes o evento toca. Na isca (human) não há abdome nem teia para ferir: o golpe solta sempre o bordado e o ataque é a rede. */
+export const moveOf = (event: DragonEvent | null, human: boolean) => (event == null || human ? 0 : event.id % movesOf(event).length)
 export function Strike({ event, human }: { event: DragonEvent | null; human: boolean }) {
   if (event == null) return null
-  const moves = event.kind === 'attack' ? ATTACKS : HITS
-  const Move = moves[human ? 0 : event.id % moves.length]
+  const Move = movesOf(event)[moveOf(event, human)]
   return <Move />
 }

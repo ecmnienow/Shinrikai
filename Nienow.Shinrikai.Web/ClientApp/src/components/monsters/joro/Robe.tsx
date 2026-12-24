@@ -1,6 +1,7 @@
 import { useContext, type CSSProperties, type ReactNode } from 'react'
 import { add, at, DefsScope, num, polar, pt, samples, scoped, useDef, type Pt } from '../../battle/art'
-import { COLLAR, SLEEVE, SLEEVE_BACK, SLEEVE_TORN, TORSO, UNDER_COLLAR } from '../YukiOnna'
+import type { Side } from '../nure/clips'
+import { COLLAR, TORSO, UNDER_COLLAR } from '../YukiOnna'
 import { drape, fold, frays, gather, licoris, maple, ribbon, spiderlet, stream, veins, webFan, type Folds } from './cloth'
 import { EDGE, GOLD, KIMONO, line, mix, MOONLIGHT, pick, poly, RED } from './look'
 
@@ -52,21 +53,6 @@ const CHEST_FOLDS = gather([
   fold([[330, 137], [337, 134], [343, 128], [345, 120]], 1.6, false),
   fold([[392, 134], [385, 130], [376, 126], [370, 121]], 1.6, false),
 ])
-const SLEEVE_TOP: Pt[] = [[331, 128], [307.6, 128], [281.9, 132], [254.9, 137]]
-const SLEEVE_LOW: Pt[][] = [[[331, 170], [328.7, 182], [322.8, 192], [315.8, 200]], [[315.8, 200], [301.8, 214], [285.4, 225], [269, 224]], [[269, 224], [257.3, 223], [251.4, 216], [249.1, 206]]]
-const SLEEVE_FOLDS = gather([
-  drape((u) => at(SLEEVE_TOP, u), along(SLEEVE_LOW), [0.1, 0.22, 0.34, 0.47, 0.6, 0.72, 0.84, 0.94], 6, 71),
-  // O pano repuxa do ombro para o cotovelo, onde o braço o sustenta.
-  fold([[329, 134], [314, 137], [296, 141], [276, 143]], 1.8, false),
-  fold([[328, 142], [312, 148], [294, 151], [272, 149]], 2.2, false),
-])
-const BACK_TOP: Pt[] = [[386, 130], [398, 134], [407, 148], [411, 164]]
-const BACK_LOW: Pt[] = [[388, 210], [391, 230], [398, 238], [410, 238]]
-const BACK_FOLDS = gather([
-  drape((u) => at(BACK_TOP, u), (u) => at(BACK_LOW, u), [0.12, 0.36, 0.6, 0.86], 4.6, 91),
-  fold([[411, 164], [416, 184], [421, 202], [423, 220]], 3),
-])
-
 function Drapery({ folds, depth = 1 }: { folds: Folds; depth?: number }) {
   return (
     <g>
@@ -85,7 +71,7 @@ const ASANOHA = [[0, 0], [TW, 0], [TW / 2, TH / 2], [0, TH], [TW, TH]].map(([cx,
   return `M${num(cx)} ${num(cy)}l${num(a[0])} ${num(a[1])}M${num(cx)} ${num(cy)}l${num(b[0] / 2)} ${num(b[1] / 2)}M${num(cx + a[0])} ${num(cy + a[1])}L${num(cx + b[0] / 2)} ${num(cy + b[1] / 2)}`
 }).join('')).join('')
 
-export function RobeDefs({ s }: { s: number }) {
+export function RobeDefs() {
   const def = scoped(useContext(DefsScope))
   return (
     <>
@@ -105,10 +91,14 @@ export function RobeDefs({ s }: { s: number }) {
         <stop offset=".72" stopColor="#000000" stopOpacity={0.12} />
         <stop offset="1" stopColor="#000000" stopOpacity={0.46} />
       </linearGradient>
+      {/* Na manga a luz cobre o ombro inteiro, como no tronco, e apaga onde o pano começa a pender. */}
       <linearGradient id={def.id('joro-hang')} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#B9A6F0" stopOpacity={0.34} />
-        <stop offset=".34" stopColor="#B9A6F0" stopOpacity={0} />
-        <stop offset="1" stopColor="#000000" stopOpacity={0.4} />
+        <stop offset=".34" stopColor="#B9A6F0" stopOpacity={0.26} />
+        <stop offset=".54" stopColor="#B9A6F0" stopOpacity={0} />
+      </linearGradient>
+      <linearGradient id={def.id('joro-sink')} x1="0" y1="0" x2="0" y2="1">
+        <stop offset=".45" stopColor="#000000" stopOpacity={0} />
+        <stop offset=".84" stopColor="#000000" stopOpacity={0.4} />
       </linearGradient>
       <radialGradient id={def.id('joro-swell')} cx=".42" cy=".3" r=".7">
         <stop offset="0" stopColor="#C3ACF2" stopOpacity={0.26} />
@@ -123,8 +113,6 @@ export function RobeDefs({ s }: { s: number }) {
       </linearGradient>
       <clipPath id={def.id('joro-skirt-clip')}><path d={SKIRT} /></clipPath>
       <clipPath id={def.id('joro-lure-clip')}><path d={LURE_SKIRT} /></clipPath>
-      <clipPath id={def.id('joro-back-clip')}><path d={SLEEVE_BACK} /></clipPath>
-      <clipPath id={def.id('joro-sleeve-cut')}><path d={s < 2 ? SLEEVE : SLEEVE_TORN} /></clipPath>
     </>
   )
 }
@@ -236,8 +224,8 @@ function Rips({ part, hits }: { part: keyof typeof RIPS; hits: number }) {
   )
 }
 
-/** Uma peça do kimono: seda, adamascado, tintura, bordado, dobras por cima do bordado e a luz. */
-function Cloth({ d, clip, s, dye, light, folds, children }: { d: string; clip: string; s: number; dye?: string; light: string; folds: Folds; children?: ReactNode }) {
+/** Uma peça do kimono: seda, adamascado, tintura, bordado, dobras por cima do bordado e a luz, que em shine se apaga na queda (rig.ts). */
+function Cloth({ d, clip, s, dye, light, shine, folds, children }: { d: string; clip: string; s: number; dye?: string; light: string; shine?: string; folds: Folds; children?: ReactNode }) {
   const def = useDef()
   return (
     <g>
@@ -247,13 +235,13 @@ function Cloth({ d, clip, s, dye, light, folds, children }: { d: string; clip: s
         {dye && <path d={d} fill={def.url(dye)} opacity={1 - s * 0.17} />}
         <g opacity={0.4 + 0.6 * GOLD[s]}>{children}</g>
         <Drapery folds={folds} />
-        <path d={d} fill={def.url(light)} />
+        <path data-r={shine} d={d} fill={def.url(light)} />
       </g>
     </g>
   )
 }
 
-/** Retalho solto da mesma seda: a aba da gola e o punho da isca. */
+/** Retalho solto da mesma seda: a aba da gola da isca. */
 export function Silk({ d, s, light }: { d: string; s: number; light: string }) {
   const def = useDef()
   return (
@@ -346,13 +334,15 @@ export function Bodice({ s, hits, closed }: { s: number; hits: number; closed: b
   const def = useDef()
   return (
     <g>
-      <Cloth d={TORSO} clip="joro-torso-clip" s={s} light="joro-falls-light" folds={CHEST_FOLDS}>
+      <Cloth d={TORSO} clip="joro-torso-clip" s={s} light="joro-falls-light" shine="shine" folds={CHEST_FOLDS}>
         <Leaves list={CHEST_LEAVES} />
       </Cloth>
       {closed && (
         <g clipPath={def.url('joro-torso-clip')}>
-          <ellipse cx="342" cy="151" rx="18" ry="18" fill={def.url('joro-swell')} />
-          <ellipse cx="380" cy="151" rx="17" ry="18" fill={def.url('joro-swell')} />
+          <g data-r="shine">
+            <ellipse cx="342" cy="151" rx="18" ry="18" fill={def.url('joro-swell')} />
+            <ellipse cx="380" cy="151" rx="17" ry="18" fill={def.url('joro-swell')} />
+          </g>
           <Crest at={[385, 143]} r={4.2} />
           <Rips part="torso" hits={hits} />
         </g>
@@ -389,55 +379,46 @@ export function Collars({ s }: { s: number }) {
   )
 }
 
-const CUFF: Pt[] = [[254.9, 137], [253, 143.5], [251.6, 150], [250.3, 157]]
-const SLEEVE_HEM: Pt[][] = [[[249.1, 200], [252.6, 216], [259.6, 222], [269, 224]], [[269, 224], [285.4, 225], [301.8, 214], [315.8, 200]]]
-const SLEEVE_ROLL = padded(SLEEVE_HEM, 1.5)
-// Bordas do rasgo de baixo (SLEEVE_TORN), de onde pendem os fios.
-const SLEEVE_FRAYS = frays([[257, 220], [260.8, 221], [266.6, 212.6], [269, 216], [272.5, 222], [299.4, 211], [302, 214], [305.3, 217.6], [309, 211]], 6, 41)
-
-/** Manga do braço que chama; vai por cima da mão, dentro do .joro-arm. */
-export function NearSleeve({ s, hits }: { s: number; hits: number }) {
+// Meio de cada cena bordada das mangas, que fica no meio do pano (o motif de tamamo/sleeve.ts).
+const CENTER: Record<Side, Pt> = { near: [289, 148], far: [405, 160] }
+/** Cena bordada de uma manga: a tintura de baixo, o adamascado, a água, as folhas e as higanbanas, a luz e os rasgos. */
+export function SleeveScene({ side, s, hits }: { side: Side; s: number; hits: number }) {
   const def = useDef()
+  const [cx, cy] = CENTER[side]
+  const field = `M${cx - 90} ${cy - 60}H${cx + 90}V${cy + 110}H${cx - 90}Z`
   return (
-    <g>
-      <Cloth d={s < 2 ? SLEEVE : SLEEVE_TORN} clip="joro-sleeve-cut" s={s} dye="joro-dye-sleeve" light="joro-hang" folds={SLEEVE_FOLDS}>
-        <Water d={SLEEVE_WATER} />
-        <Gilt d={SLEEVE_WEB} />
-        <Leaves list={SLEEVE_LEAVES} />
-        <Lily at={[279, 212]} r={10} seed={13} turn={-6} />
-        <Lily at={[262, 209]} r={7} seed={17} turn={-14} />
-        <Lily at={[299, 206]} r={7.4} seed={21} turn={10} />
-        <Hanging from={[310, 128]} len={36} size={0.8} />
-      </Cloth>
-      <g clipPath={def.url('joro-sleeve-cut')}><Fuki {...SLEEVE_ROLL} s={s} /></g>
-      {/* Boca da manga: o forro, o branco do juban por dentro e a sombra em volta do pulso. */}
-      <path d={ribbon(CUFF, () => 2.4, () => 1.2)} fill="#F1E7DE" />
-      <path d={ribbon(CUFF, () => 1.6, () => -0.6)} fill="#C01C3E" />
-      <path d={ribbon(CUFF, () => 0.5, () => -1.6)} fill="#F0708A" opacity={0.7} />
-      <path d={line(samples(10).map((t) => add(at(SLEEVE_TOP, t), [0, 0.5])))} fill="none" stroke={MOONLIGHT} strokeWidth={0.8} strokeLinecap="round" opacity={0.6} />
-      <Rips part="sleeve" hits={hits} />
-      {s >= 2 && <path d={SLEEVE_FRAYS} fill="none" stroke="#B4163A" strokeWidth={0.35} strokeLinecap="round" />}
+    <g transform={`translate(${-cx} ${-cy})`}>
+      <path d={field} fill={def.url('joro-weave')} opacity={0.13} />
+      <path d={field} fill={def.url(side === 'near' ? 'joro-dye-sleeve' : 'joro-dye-back')} opacity={1 - s * 0.17} />
+      <g opacity={0.4 + 0.6 * GOLD[s]}>
+        {side === 'near' ? (
+          <g>
+            <Water d={SLEEVE_WATER} />
+            <Leaves list={SLEEVE_LEAVES} />
+            <Lily at={[279, 212]} r={10} seed={13} turn={-6} />
+            <Lily at={[262, 209]} r={7} seed={17} turn={-14} />
+            <Lily at={[299, 206]} r={7.4} seed={21} turn={10} />
+          </g>
+        ) : (
+          <g>
+            <Leaves list={BACK_LEAVES} />
+            <Lily at={[407, 226]} r={7} seed={33} turn={8} />
+          </g>
+        )}
+      </g>
+      <g data-r="shine"><path d={field} fill={def.url('joro-hang')} opacity={side === 'near' ? 1 : 0.4} /></g>
+      <path d={field} fill={def.url('joro-sink')} />
+      <Rips part={side === 'near' ? 'sleeve' : 'back'} hits={hits} />
     </g>
   )
 }
-
-const BACK_MOUTH: Pt[] = [[389, 216], [392, 230], [400, 237], [409.6, 236.4]]
-/** Manga de lá, pendendo atrás da cintura. */
-export function FarSleeve({ s, hits }: { s: number; hits: number }) {
-  return (
-    <g>
-      <Cloth d={SLEEVE_BACK} clip="joro-back-clip" s={s} dye="joro-dye-back" light="joro-hang" folds={BACK_FOLDS}>
-        <Gilt d={BACK_WEB} />
-        <Leaves list={BACK_LEAVES} />
-        <Lily at={[407, 226]} r={7} seed={33} turn={8} />
-      </Cloth>
-      <path d={ribbon(BACK_MOUTH, () => 1.4)} fill="#C01C3E" />
-      <path d={ribbon(BACK_MOUTH, () => 0.4, () => -1)} fill="#F0708A" opacity={0.7} />
-      <path d="M398 132.6C407 144 409 154 411 162C415 180 421 200 425 218" fill="none" stroke={MOONLIGHT} strokeWidth={0.9} strokeLinecap="round" opacity={0.55} />
-      <Rips part="back" hits={hits} />
-    </g>
-  )
-}
+/** Teia de ouro que nasce na costura do ombro. */
+export const SleeveWeb = ({ side, s }: { side: Side; s: number }) => (
+  <g opacity={0.4 + 0.6 * GOLD[s]}>
+    <Gilt d={side === 'near' ? SLEEVE_WEB : BACK_WEB} />
+    {side === 'near' && <Hanging from={[310, 128]} len={36} size={0.8} />}
+  </g>
+)
 
 // Tira da ponta da manga que o golpe de 50% levou: serpenteia no chão, com a barra acolchoada de um lado e a seda esfiapada
 // do outro.

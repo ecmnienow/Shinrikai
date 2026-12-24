@@ -57,13 +57,12 @@
   64.5% { scale: 1; rotate: 0deg; } 66% { rotate: -12deg; } 68% { rotate: 8deg; } 70% { rotate: -8deg; } 72% { scale: 1; rotate: 4deg; }
 }
 /* Rajada contrária na isca (56% a 82% do ciclo): o vento vem da esquerda, deita a susuki, arrasta os vaga-lumes, os riscos
-   e as folhas, esvoaça o cabelo e a manga, gira a lanterna e sacode o guizo; as golas levantam, o decote se abre aos
+   e as folhas, esvoaça o cabelo, gira a lanterna e sacode o guizo; as golas levantam, o decote se abre aos
    trancos e os seios balançam sob o tecido; a aba da saia voa e a fenda sobe até o quadril, também aos trancos, até o
    vento parar, já que a mão só dá conta das golas: aparece a perna de lá. Ela leva um susto, a mão de lá sobe e segura as golas até o vento parar, com vergonha, e a ponta da cauda escapa
    da barra e some de novo. */
-.nogitsune-hair, .nogitsune-sleeve, .nogitsune-flap, .nogitsune-jiggle, .nogitsune-clutch, .nogitsune-lantern-gust, .nogitsune-bell-gust { transform-box: view-box; }
+.nogitsune-hair, .nogitsune-flap, .nogitsune-jiggle, .nogitsune-lantern-gust, .nogitsune-bell-gust { transform-box: view-box; }
 .nogitsune-hair { transform-origin: 352px 56px; animation: nogitsune-blow 24s ease-in-out infinite; }
-.nogitsune-sleeve { transform-origin: 337px 122px; animation: nogitsune-flutter 24s ease-in-out infinite; }
 .nogitsune-flap { scale: 0 1; animation: nogitsune-flap 24s ease-out infinite; }
 .nogitsune-jiggle { transform-origin: 362px 141px; animation: nogitsune-jiggle 24s ease-in-out infinite, bust-breath 4.4s ease-in-out infinite; }
 .nogitsune-slit-wide { opacity: 0; animation: nogitsune-slit-wide 24s infinite; }
@@ -77,17 +76,11 @@
 .nogitsune.bodies .bust { translate: -3.6px 0; }
 .nogitsune.real .nogitsune-head { transform-origin: 351.8px 100.3px; }
 .nogitsune.real .nogitsune-body > .nogitsune-hair { transform-origin: 351.4px 49.8px; }
-.nogitsune.real .nogitsune-sleeve { transform-origin: 333px 103.4px; }
-.nogitsune.real .nogitsune-clutch { transform-origin: 403.7px 156.7px; }
 .nogitsune.real .nogitsune-skirt-flutter { transform-origin: 337.2px 171.3px; }
-/* Mãos e seios do tamanho do corpo realista: a mão encolhe em volta do pulso (no espaço de Hand e de HAND) e o seio em
-   volta da raiz no peito (origem em Mound), com a aréola de volta ao tamanho dela (Areola). */
-.nogitsune.real .nogitsune-palm { transform-box: view-box; transform-origin: 301px 150px; scale: 0.78; }
-.nogitsune.real .nogitsune-palm.near { transform-origin: 254.6px 143.4px; }
+/* Seios do tamanho do corpo realista: encolhem em volta da raiz no peito (origem em Mound), com a aréola de volta ao tamanho dela
+   (Areola). Os braços encolhem em kitsune/Arms.tsx. */
 .nogitsune.real .nogitsune-mound { transform-box: view-box; scale: 0.8; }
 .nogitsune.real .nogitsune-areola { transform-box: view-box; scale: 1.25; }
-.nogitsune-clutch { opacity: 0; transform-origin: 410px 184px; animation: nogitsune-clutch 24s ease-in-out infinite; }
-.nogitsune-hip-hand { animation: nogitsune-hip-hand 24s infinite; }
 .nogitsune-lantern-gust { transform-origin: 0 0; animation: nogitsune-lantern-gust 24s ease-in-out infinite; }
 .nogitsune-bell-gust { transform-origin: 0 2px; animation: nogitsune-bell-gust 24s ease-in-out infinite; }
 .nogitsune-gust-gasp, .nogitsune-gust-shy, .nogitsune-streak, .nogitsune-leaf, .nogitsune-open-wide { opacity: 0; }
@@ -101,41 +94,25 @@
 .nogitsune-gust-shy { animation: nogitsune-gust-shy 24s infinite; }
 .nogitsune-streak { animation: nogitsune-streak 24s linear calc(var(--i) * 0.3s) infinite; }
 .nogitsune-leaf { transform-box: fill-box; transform-origin: center; animation: nogitsune-leaf 24s linear calc(var(--i) * 0.5s) infinite; }
-.nogitsune.reveal :is(.nogitsune-hair, .nogitsune-sleeve, .nogitsune-flap, .nogitsune-jiggle, .nogitsune-clutch, .nogitsune-hip-hand,
-  .nogitsune-lantern-gust, .nogitsune-bell-gust, .nogitsune-open-wide, .nogitsune-slit-wide, .nogitsune-gust-gasp, .nogitsune-gust-shy, .nogitsune-streak, .nogitsune-leaf, .nogitsune-bite,
-  .nogitsune-tuck, .nogitsune-tuck-arm, .nogitsune-clutch-arm, .nogitsune-open, .nogitsune-open-edge, .nogitsune-slip-band, .nogitsune-backlight, .nogitsune-sheer, .nogitsune-cling, .nogitsune-sleeve-slide) { animation: none; }
+.nogitsune.reveal :is(.nogitsune-hair, .nogitsune-flap, .nogitsune-jiggle, .nogitsune-lantern-gust, .nogitsune-bell-gust, .nogitsune-open-wide,
+  .nogitsune-slit-wide, .nogitsune-gust-gasp, .nogitsune-gust-shy, .nogitsune-streak, .nogitsune-leaf, .nogitsune-bite, .nogitsune-clutch-folds,
+  .nogitsune-open, .nogitsune-open-edge, .nogitsune-slip-band, .nogitsune-backlight, .nogitsune-sheer, .nogitsune-cling) { animation: none; }
 @keyframes nogitsune-blow { 0%, 56%, 84%, 100% { transform: skewX(0deg); } 62%, 66%, 70%, 74% { transform: skewX(8deg); } 64%, 68%, 72%, 76% { transform: skewX(5deg); } }
-@keyframes nogitsune-flutter { 0%, 56%, 84%, 100% { transform: skewX(0deg); } 61%, 65%, 69%, 73%, 77% { transform: skewX(6deg); } 63%, 67%, 71%, 75% { transform: skewX(2.5deg); } }
 @keyframes nogitsune-open-wide { 0%, 58.5%, 61.5%, 66.5%, 100% { opacity: 0; } 59.5%, 60.5%, 62.5%, 65.5% { opacity: 1; } }
 @keyframes nogitsune-slit-wide {
   0%, 60%, 62%, 63.5%, 65.5%, 67.5%, 69%, 71.5%, 73%, 100% { opacity: 0; } 60.5%, 61.5%, 64%, 65%, 68%, 68.5%, 72%, 72.5% { opacity: 1; }
 }
 @keyframes nogitsune-flap { 0%, 58%, 68%, 100% { scale: 0 1; } 60% { scale: 0.8 1; } 61.5% { scale: 0.4 1; } 63% { scale: 1 1; } 64.5% { scale: 0.5 1; } 66% { scale: 0.7 1; } }
 @keyframes nogitsune-jiggle { 0%, 58%, 72%, 100% { translate: 0 0; } 59.5%, 62.5%, 65.5%, 68.5% { translate: 0 -1.4px; } 61%, 64%, 67%, 70% { translate: 0 1px; } }
-@keyframes nogitsune-clutch { 0%, 63%, 83%, 100% { opacity: 0; rotate: -70deg; } 63.4%, 82.6% { opacity: 1; rotate: -62deg; } 66%, 79% { opacity: 1; rotate: 0deg; } 72% { opacity: 1; rotate: -3deg; } }
-@keyframes nogitsune-hip-hand { 0%, 7.6%, 17.4%, 63.1%, 82.9%, 100% { opacity: 1; } 7.9%, 17.1%, 63.4%, 82.6% { opacity: 0; } }
-/* A manga do braço de cada gesto entra quando a manga inteira sai (nogitsune-hip-hand). */
-.nogitsune-tuck-arm, .nogitsune-clutch-arm { opacity: 0; }
-.nogitsune-tuck-arm { animation: nogitsune-tuck-arm 24s infinite; }
-@keyframes nogitsune-tuck-arm { 0%, 7.6%, 17.4%, 100% { opacity: 0; } 7.9%, 17.1% { opacity: 1; } }
-.nogitsune-clutch-arm { animation: nogitsune-clutch-arm 24s infinite; }
-@keyframes nogitsune-clutch-arm { 0%, 63.1%, 82.9%, 100% { opacity: 0; } 63.4%, 82.6% { opacity: 1; } }
-/* Fora da rajada: a mão de lá sobe e ajeita o cabelo atrás da orelha (8% a 17%); a gola escorrega do ombro de lá e volta
-   (26% a 48%); a seda fica fina contra o contraluz (30% a 40%). Na rajada, mechas colam no corpo e a manga da lanterna
-   desliza braço acima. */
-.nogitsune-tuck, .nogitsune-slip-band, .nogitsune-backlight, .nogitsune-cling { opacity: 0; }
-.nogitsune-tuck, .nogitsune-sleeve-slide { transform-box: view-box; }
-.nogitsune-tuck { transform-origin: 404px 160px; animation: nogitsune-tuck 24s ease-in-out infinite; }
-.nogitsune.real .nogitsune-tuck { transform-origin: 395.8px 130.1px; }
-/* A troca com a mão do quadril dura um instante e acontece já com o braço baixo, a caminho do cabelo. */
-/* Os dedos entram na franja (9,8%), levantam a mecha (11%), deslizam com ela para trás da orelha (13,5%) e a mão desce. */
-@keyframes nogitsune-tuck {
-  0%, 7.6%, 17.4%, 100% { opacity: 0; translate: 4px 30px; rotate: 24deg; }
-  7.9%, 17.1% { opacity: 1; translate: 4px 30px; rotate: 24deg; }
-  9.8% { opacity: 1; translate: 0 -4px; rotate: -2deg; }
-  11% { opacity: 1; translate: 0 -6px; rotate: -1deg; }
-  13.5%, 15.2% { opacity: 1; translate: 0 1px; rotate: 7deg; }
-}
+/* As pregas da gola só aparecem com a mão já fechada nela. */
+.nogitsune-clutch-folds { opacity: 0; animation: nogitsune-clutch-folds 24s infinite; }
+@keyframes nogitsune-clutch-folds { 0%, 65.4%, 79.6%, 100% { opacity: 0; } 66.4%, 78.6% { opacity: 1; } }
+/* Fora da rajada: a gola escorrega do ombro de lá e volta (26% a 48%); a seda fica fina contra o contraluz (30% a 40%). Na
+   rajada, mechas colam no corpo. Os braços e as mangas são do rig, com os tempos deste ciclo (kitsune/gestures.ts). */
+.nogitsune-slip-band, .nogitsune-backlight, .nogitsune-cling { opacity: 0; }
+/* A mão que sobe ao cabelo empurra a borla da máscara para o lado; parada, ela aparecia no vão entre os dedos. */
+.nogitsune-mask .nogitsune-tassel { transform-box: view-box; transform-origin: 14.6px 15px; animation: nogitsune-tassel 24s ease-in-out infinite; }
+@keyframes nogitsune-tassel { 0%, 8.2%, 17.6%, 100% { rotate: 0deg; } 10%, 15.4% { rotate: -62deg; } 18.6% { rotate: 14deg; } 19.6% { rotate: -6deg; } }
 /* A abertura da gola (Kitsune.tsx, OPENS) vai do ombro nu, segura, abre em volta do seio, segura e fecha pelo mesmo
    caminho; os caminhos de cada parada (--open0 a 2, --open-edge0 a 2) vêm do corpo posto. */
 .nogitsune-open { d: var(--open0); animation: nogitsune-open 24s ease-in-out infinite; }
@@ -150,9 +127,6 @@
 @keyframes nogitsune-sheer { 0%, 30%, 40%, 100% { fill-opacity: 1; } 33%, 37% { fill-opacity: 0.72; } }
 .nogitsune-cling { animation: nogitsune-cling 24s ease-in-out infinite; }
 @keyframes nogitsune-cling { 0%, 60%, 80%, 100% { opacity: 0; } 62%, 78% { opacity: 1; } }
-.nogitsune-sleeve-slide { transform-origin: 337px 128px; animation: nogitsune-sleeve-slide 24s ease-in-out infinite; }
-.nogitsune.real .nogitsune-sleeve-slide { transform-origin: 332.9px 108.4px; }
-@keyframes nogitsune-sleeve-slide { 0%, 58%, 82%, 100% { scale: 1 1; } 62%, 78% { scale: 0.88 1; } }
 @keyframes nogitsune-lantern-gust {
   0%, 56%, 84%, 100% { rotate: 0deg; }
   60% { rotate: -32deg; } 63% { rotate: -20deg; } 66% { rotate: -35deg; } 69% { rotate: -24deg; }

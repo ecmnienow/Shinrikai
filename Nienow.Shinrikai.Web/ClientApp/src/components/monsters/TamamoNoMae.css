@@ -1,70 +1,35 @@
 .battle .tamamo { width: 100%; height: auto; max-height: 300px; color: var(--text); }
 .tamamo .hit { animation: dragon-hit 0.35s; }
 .tamamo .attack { animation: dragon-attack 0.5s; }
-.tamamo-breathe, .tamamo-head, .tamamo-tail, .tamamo-fan, .tamamo-cords, .tamamo-stone { transform-box: view-box; }
+.tamamo-breathe, .tamamo-head, .tamamo-tail, .tamamo-collar, .tamamo-jiggle, .tamamo-stone { transform-box: view-box; }
 /* Respira pelo chão: a barra não descola do piso. */
 .tamamo-breathe { transform-origin: 380px 300px; animation: tamamo-breathe var(--cycle) ease-in-out infinite; }
 .tamamo-head { transform-origin: 354px 116px; transition: transform 0.4s; animation: tamamo-coy calc(var(--cycle) * 2) ease-in-out infinite; }
 .tamamo-tail { transform-origin: 0 0; animation: tamamo-sway var(--cycle) ease-in-out infinite; }
-.tamamo-fan { transform-origin: 292px 152px; animation: tamamo-fan calc(var(--cycle) * 1.5) ease-in-out infinite; }
-.tamamo-cords { transform-origin: 241.6px 140.1px; animation: tamamo-cords var(--cycle) ease-in-out infinite; }
-/* Abanando enquanto o leque está aberto. Na isca, num ciclo de 24 s, ela puxa a gola cinco vezes e os seios balançam
-   a cada puxão; na sexta a gola desliza devagar além da mão (--slip) e fica caída por um segundo; ela arregala os olhos, olha
-   para baixo, a segura, cora, vira o rosto e se esconde atrás do
-   leque, e por fim se recompõe com uma piscadela e um sorriso de canto. */
-.tamamo-fanning { animation: tamamo-fanning 1.4s ease-in-out infinite; }
-.tamamo-collar, .tamamo-jiggle, .tamamo-raise, .tamamo-hang { transform-box: view-box; }
-.tamamo-collar { --k: 1; --slip: 22deg; transform-origin: 340px 156px; animation: tamamo-collar 24s ease-in-out infinite; }
-/* A mão de lá acompanha a gola girando o antebraço pelo cotovelo, sem tirá-lo do lugar. */
-.tamamo-grip { --k: -0.28; --slip: -0.95deg; transform-origin: 406px 199px; }
-/* O guizo gira ao contrário da manga para continuar pendendo. */
-.tamamo-dangle { transform-box: view-box; transform-origin: 337px 249px; animation: tamamo-dangle 24s ease-in-out infinite; }
-@keyframes tamamo-dangle { 0%, 75%, 90%, 100% { rotate: 0deg; } 77.5%, 86% { rotate: 19deg; } }
+/* As gotas na pele são da Nure-onna. */
+.tamamo [data-r$=".beads"], .tamamo [data-r$=".glints"] { display: none; }
+/* Na isca, num ciclo de 24 s, ela puxa a gola cinco vezes e os seios balançam a cada puxão; na sexta a gola desliza além da mão e
+   fica caída por um segundo; ela arregala os olhos, olha para baixo, a segura, cora, vira o rosto e se esconde atrás do leque, e
+   por fim se recompõe com uma piscadela e um sorriso de canto. Os braços, o leque e a gola são do rig (tamamo/rig.ts), que lê o
+   tempo de tamamo-shy. */
+.tamamo-collar { transform-origin: 340px 156px; }
 .tamamo-jiggle { transform-origin: 351px 142px; animation: tamamo-jiggle 24s ease-out infinite, bust-breath 4s ease-in-out infinite; }
-.tamamo-raise { transform-origin: 288px 152px; animation: tamamo-raise 24s ease-in-out infinite; }
-/* Os cordões giram ao contrário do leque erguido para continuarem pendendo. */
-.tamamo-hang { transform-origin: 241.6px 140.1px; animation: tamamo-hang 24s ease-in-out infinite; }
 .tamamo-head.tamamo-shy { animation: tamamo-shy 24s ease-in-out infinite; }
-@keyframes tamamo-fanning { 0%, 100% { rotate: 0deg; } 35% { rotate: -14deg; } 65% { rotate: 5deg; } }
-@keyframes tamamo-collar {
-  0%, 2%, 9%, 12.5%, 14.5%, 21.5%, 25%, 27%, 34%, 37.5%, 39.5%, 46.5%, 50%, 52%, 59%, 62.5%, 64.5%, 78%, 100% { rotate: 0deg; }
-  4%, 7%, 16.5%, 19.5%, 29%, 32%, 41.5%, 44.5%, 54%, 57% { rotate: calc(3.4deg * var(--k)); }
-  66% { rotate: calc(3.4deg * var(--k)); animation-timing-function: ease-in; }
-  69%, 73% { rotate: var(--slip); }
-  74.5% { rotate: calc(17deg * var(--k)); }
-}
-@keyframes tamamo-raise { 0%, 75%, 90%, 100% { translate: 0 0; rotate: 0deg; } 77.5%, 86% { translate: 27px -62px; rotate: 77deg; } }
-@keyframes tamamo-hang { 0%, 75%, 90%, 100% { rotate: 0deg; } 77.5%, 86% { rotate: -77deg; } }
-.tamamo-forearm { animation: tamamo-forearm 24s ease-in-out infinite; }
-@keyframes tamamo-forearm { 0%, 75%, 90%, 100% { d: var(--rest); } 77.5%, 86% { d: var(--up); } }
-.tamamo-sleeve-swing { transform-box: view-box; transform-origin: 300px 198px; animation: tamamo-sleeve-swing 24s ease-in-out infinite; }
-@keyframes tamamo-sleeve-swing { 0%, 75%, 90%, 100% { translate: 0 0; rotate: 0deg; } 77.5%, 86% { translate: 0 -12px; rotate: -19deg; } }
 .tamamo-flame { animation: tamamo-flame 2.6s ease-in-out infinite; }
 .tamamo-flicker { transform-box: fill-box; transform-origin: 50% 80%; animation: tamamo-flicker 0.9s ease-in-out infinite alternate; }
 @keyframes tamamo-breathe { 50% { scale: 1 calc(1 + var(--amp) * 0.01); } }
 @keyframes tamamo-coy { 0%, 100% { rotate: 0deg; } 40% { rotate: calc(var(--amp) * -4deg); } 70% { rotate: calc(var(--amp) * 2deg); } }
 @keyframes tamamo-sway { 0%, 100% { rotate: calc(var(--amp) * -7deg); } 50% { rotate: calc(var(--amp) * 7deg); } }
-@keyframes tamamo-fan { 50% { rotate: calc(var(--amp) * -6deg); } }
-@keyframes tamamo-cords { 0%, 100% { rotate: calc(var(--amp) * 4deg); } 50% { rotate: calc(var(--amp) * -4deg); } }
 @keyframes tamamo-flame { 50% { translate: 0 -7px; } }
 @keyframes tamamo-flicker { to { scale: 0.9 1.12; } }
 .tamamo-ribbon { animation: tamamo-ribbon calc(var(--cycle) * 2) ease-in-out infinite; }
 .tamamo-star { transform-box: fill-box; transform-origin: center; animation: tamamo-star 3s ease-in-out infinite; }
 @keyframes tamamo-ribbon { 50% { translate: calc(var(--amp) * 4px) calc(var(--amp) * -5px); } }
 @keyframes tamamo-star { 50% { opacity: 0.3; scale: 0.6; } }
-/* Ataque: abana o leque e lança uma rajada de kitsunebi; golpe: tufos de pelo dourado voando do peito. */
+/* Ataque: lança uma rajada de kitsunebi; golpe: tufos de pelo dourado voando do peito. */
 .tamamo-blast, .tamamo-sparks > * { opacity: 0; }
-.tamamo .attack .tamamo-fan { animation: tamamo-flick 0.5s; }
-.tamamo .attack .tamamo-blast { transform-box: fill-box; transform-origin: 100% 50%; animation: tamamo-blast 0.8s ease-out; }
+.tamamo .attack .tamamo-blast { transform-box: fill-box; transform-origin: 100% 50%; animation: tamamo-blast 0.8s ease-out 0.15s; }
 .tamamo .hit .tamamo-sparks > * { transform-box: fill-box; transform-origin: center; animation: tamamo-spark 0.7s ease-out; }
-@keyframes tamamo-flick { 40% { rotate: 22deg; } }
-/* Fora da isca o leque fica fechado e abre no ataque: as lâminas se espalham do feixe e voltam, e os cordões seguem o canto. */
-.tamamo-slat { transform-box: view-box; transform-origin: 288px 152px; rotate: var(--fold); }
-.tamamo-follow { translate: var(--shut); }
-.tamamo .attack .tamamo-slat { animation: tamamo-unfold 1s ease-in-out; }
-.tamamo .attack .tamamo-follow { animation: tamamo-follow 1s ease-in-out; }
-@keyframes tamamo-unfold { 22%, 72% { rotate: 0deg; } }
-@keyframes tamamo-follow { 22%, 72% { translate: 0 0; } }
 @keyframes tamamo-blast { 0% { opacity: 0; scale: 0.1 0.6; } 30% { opacity: 1; } 100% { opacity: 0; scale: 1 1.1; } }
 @keyframes tamamo-spark { 0% { opacity: 1; translate: 0 0; rotate: 0deg; } 100% { opacity: 0; translate: var(--dx) var(--dy); rotate: 140deg; } }
 /* Derrotada, some numa nuvem e a Sesshō-seki surge no lugar: a pose final é estática, a animação só parte dela. */

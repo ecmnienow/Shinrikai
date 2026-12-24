@@ -8,3 +8,10 @@ export const FUR = '#D9952F'
 export const KASANE = ['#D4A53A', '#6B7A2E', '#E9E2F2', '#C7B8DE', '#8E1B2A', '#F5EFE3']
 export const UCHIKI = '#A797C6'
 export const KARAGINU = '#9C1C2C'
+// Cores da luz na seda: o luar frio, o reflexo quente do jardim, a sombra funda do carmim e o brilho dele.
+export const MOONLIT = '#E6E4FF'
+export const WARM = '#FFC07A'
+export const CRIMSON_DEEP = '#4A0A14'
+export const CRIMSON_LIT = '#D2485C'
+/** Contorno do brocado: escuro contra a noite e quase nada contra o próprio brocado. */
+export const CRIMSON_EDGE = '#4E0F1A'

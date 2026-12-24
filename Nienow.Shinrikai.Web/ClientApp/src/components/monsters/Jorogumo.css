@@ -1,12 +1,14 @@
 .battle .joro { width: 100%; height: auto; max-height: 300px; color: var(--text); }
 .joro .hit { animation: dragon-hit 0.35s; }
 .joro .attack { animation: dragon-attack 0.5s; }
-.joro-pose, .joro-upper, .joro-head, .joro-arm, .joro-far-sleeve, .joro-abdomen, .joro-dangle, .joro-web { transform-box: view-box; }
+.joro-pose, .joro-upper, .joro-head, .joro-flap, .joro-abdomen, .joro-dangle, .joro-web { transform-box: view-box; }
+/* As gotas na pele são da Nure-onna. */
+.joro [data-r$=".beads"], .joro [data-r$=".glints"] { display: none; }
 /* O tronco balança sobre a cintura e o abdome pulsa; patas e cabelo são SMIL (Jorogumo.tsx). */
 .joro-upper { transform-origin: 362px 192px; animation: joro-sway calc(var(--cycle) * 2) ease-in-out infinite; }
 .joro-abdomen { transform-origin: 412px 228px; animation: joro-pulse var(--cycle) ease-in-out infinite; }
 .joro-head { transform-origin: 354px 116px; transition: transform 0.4s; }
-.joro-far-sleeve { transform-origin: 390px 132px; }
+.joro-flap { transform-origin: 385px 122px; }
 /* A teia é ancorada na rocha e não balança inteira: girá-la redesenharia todos os fios a cada quadro (3 fps no Firefox). */
 .joro-web { transform-origin: 410px 110px; }
 .joro-dangle { transform-origin: 402px 56px; animation: joro-dangle var(--cycle) ease-in-out infinite; }
@@ -15,56 +17,19 @@
 @keyframes joro-pulse { 50% { scale: calc(1 + var(--amp) * 0.035); rotate: calc(var(--amp) * -2deg); } }
 @keyframes joro-dangle { 0%, 100% { rotate: calc(var(--amp) * -8deg); } 50% { rotate: calc(var(--amp) * 8deg); } }
 @keyframes joro-dew { 50% { opacity: 0.25; } }
-/* O braço estendido chama o aluno com a mão e cai conforme ela se machuca; o ataque reaproveita o empurrão da yuki-onna. */
-.joro { --arm: 0deg; }
-.joro.s2 { --arm: -8deg; }
-.joro.s3 { --arm: -26deg; }
-.joro-arm { transform-origin: 328px 134px; animation: joro-beckon calc(var(--cycle) * 2) ease-in-out infinite; }
-.joro .attack .joro-arm { animation: yuki-thrust 0.5s; }
-@keyframes joro-beckon { 0%, 100% { rotate: var(--arm); } 50% { rotate: calc(var(--arm) + var(--amp) * 5deg); } }
-/* Derrotada, o corpo de aranha desaba com as patas encolhidas e o tronco tomba para a frente, de rosto no chão; braço e
-   manga de lá giram antes para caírem estendidos à frente e pendendo, e não para cima. */
+/* Derrotada, o corpo de aranha desaba com as patas encolhidas; quem tomba o tronco e larga os braços no chão é o rig
+   (joro/rig.ts). A ferida aparece com ele já caído, as gotas escorrem e a poça se espalha. */
 .joro.dead .joro-pose { translate: 0 46px; animation: dragon-fall 1.2s ease-in; }
-/* O tronco tomba e se solta da aranha, caindo um pouco à frente; a ferida aparece com ele já caído, as gotas
-   escorrem e a poça se espalha. */
-.joro.dead .joro-upper { rotate: -100deg; animation: joro-slump 1.2s ease-in; }
-/* Sem censura (torn) o tronco se solta e cai um pouco à frente da cintura; censurada, tomba presa à aranha. */
-.joro.dead.torn .joro-upper { translate: -38px 2px; }
 .joro-bleed { animation: joro-bleed 0.5s ease-out 0.7s backwards; }
 .joro-drip-in { transform-box: view-box; transform-origin: 365px 200px; animation: joro-drip-in 2.4s ease-in 1s backwards; }
 @keyframes joro-drip-in { from { scale: 1 0; } }
 .joro-pool { transform-box: fill-box; transform-origin: center; animation: joro-pool 3s ease-out 1s backwards; }
 @keyframes joro-pool { from { scale: 0; } }
-/* O braço fica deitado no chão com a mão à vista; a manga, que pendia, murcha contra a terra. */
-.joro.dead .joro-arm { rotate: 101deg; animation: joro-slump 1.2s ease-in; }
-.joro.dead .joro-arm-cloth { transform-box: view-box; transform-origin: 292px 150px; scale: 1 0.26; animation: joro-flatten 1.2s ease-in; }
-@keyframes joro-flatten { 0%, 45% { scale: 1; } }
-.joro.dead .joro-far-sleeve { rotate: 90deg; animation: joro-slump 1.2s ease-in; }
-@keyframes joro-slump { 0%, 25% { translate: 0 0; rotate: 0deg; } }
 /* Isca, no mesmo ciclo de 24 s da Tamamo-no-Mae: puxa a aba da gola cinco vezes e o seio balança a cada puxão; na
-   sexta a aba escorrega além da mão (--slip) e fica caída por um segundo; ela arregala os olhos, a segura, cora, fecha
-   os olhos virando o rosto e se recompõe com uma piscadela e um sorriso de canto. */
-.joro-collar, .joro-jiggle { transform-box: view-box; }
-.joro-collar { --slip: -14deg; transform-origin: 385px 122px; animation: joro-collar 24s ease-in-out infinite; }
-.joro-grip { --slip: -3deg; }
-.joro-jiggle { transform-origin: 362px 138px; animation: tamamo-jiggle 24s ease-out infinite, bust-breath 4.2s ease-in-out infinite; }
-/* Aba e mão balançam com o seio girando no ombro, onde a aba se prende; deslizar abriria uma fresta ali. */
-.joro-bounce { transform-box: view-box; transform-origin: 385px 122px; animation: joro-bounce 24s ease-out infinite; }
-@keyframes joro-bounce {
-  0%, 4%, 8%, 16.5%, 20.5%, 29%, 33%, 41.5%, 45.5%, 54%, 58%, 68.8%, 73%, 100% { rotate: 0deg; }
-  5%, 17.5%, 30%, 42.5%, 55% { rotate: -4deg; }
-  6%, 18.5%, 31%, 43.5%, 56% { rotate: 2.6deg; }
-  7%, 19.5%, 32%, 44.5%, 57% { rotate: -1.3deg; }
-  69.5% { rotate: -6.6deg; } 70.5% { rotate: 4.6deg; } 71.8% { rotate: -2.3deg; }
-}
+   sexta a aba escorrega além da mão e fica caída por um segundo; ela arregala os olhos, a segura, cora, fecha os olhos virando o
+   rosto e se recompõe com uma piscadela e um sorriso de canto. Os braços e a aba são do rig, que lê o tempo de tamamo-shy. */
+.joro-jiggle { transform-box: view-box; transform-origin: 362px 138px; animation: tamamo-jiggle 24s ease-out infinite, bust-breath 4.2s ease-in-out infinite; }
 .joro-head.joro-coy { animation: tamamo-shy 24s ease-in-out infinite; }
-@keyframes joro-collar {
-  0%, 2%, 9%, 12.5%, 14.5%, 21.5%, 25%, 27%, 34%, 37.5%, 39.5%, 46.5%, 50%, 52%, 59%, 62.5%, 64.5%, 78%, 100% { rotate: 0deg; }
-  4%, 7%, 16.5%, 19.5%, 29%, 32%, 41.5%, 44.5%, 54%, 57% { rotate: -3deg; }
-  66% { rotate: -3deg; animation-timing-function: ease-in; }
-  69%, 73% { rotate: var(--slip); }
-  74.5% { rotate: -6deg; }
-}
 /* Revelação ao sair da isca (Jorogumo.tsx marca .reveal por 3 s): um clarão, a saia de mulher cai e se desfaz em
    fumaça, as patas se desdobram do quadril (as de trás primeiro), o abdome incha, a teia se tece girando e o corpo de
    aranha ergue o tronco que tinha afundado com a saia. */
@@ -102,8 +67,9 @@
 /* Golpes da Jorōgumo (joro/Strikes.tsx), uma vez cada: a rede sai da mão girando e se abre, a ninhada salta em arco e cospe
    fogo ao pousar, o laço corre pelo chão e se enrola; o bordado voa, a hemolinfa esguicha e a teia arrebentada chicoteia. */
 .joro-net, .joro-net-lines, .joro-leap, .joro-spit, .joro-creep > *, .joro-noose, .joro-coil, .joro-burst, .joro-fly, .joro-spray, .joro-lash { opacity: 0; }
-.joro-net { animation: joro-net 1.1s cubic-bezier(0.2, 0.7, 0.3, 1); }
-.joro-net-lines { animation: joro-net-lines 0.9s ease-out; }
+/* A rede e a ninhada saem da mão no fim do arremesso (CASTING, em joro/gestures.ts). */
+.joro-net { animation: joro-net 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) 0.28s; }
+.joro-net-lines { animation: joro-net-lines 0.9s ease-out 0.28s; }
 .joro-leap { animation: joro-leap 1.2s linear backwards; }
 .joro-spit { transform-origin: 0 0; animation: joro-spit 0.62s ease-out backwards; }
 .joro-creep > * { stroke-dasharray: 1; animation: joro-creep 1.1s ease-out; }

@@ -1,27 +1,28 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { add, DefsScope, noise, num, polar, pt, scoped, useDef, useScope, steadyLoops, type Pt } from '../battle/art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { Settle } from '../scenes/joren/Settle'
 import { JorenFalls, JorenFront } from '../scenes/JorenFalls'
 import { Abdomen, Drops, HemoPools } from './joro/Abdomen'
+import { Arm } from './joro/Arms'
 import { Carapace } from './joro/Carapace'
 import { Legs, LostLegs } from './joro/Legs'
 import { Bun, FallenPins, Fringe, LooseStrands, Nape } from './joro/Coiffure'
 import { AMPLITUDE, CHITIN, CYCLE, EDGE, GOLD, RED, SKIN, YELLOW } from './joro/look'
 import { Farewell, Guests } from './joro/Guests'
-import { Claws, Spinning } from './joro/Hands'
 import { Mask } from './joro/Mask'
 import { FallenObi, Obi } from './joro/Obi'
-import { Bodice, Collars, FarSleeve, LureSkirt, NearSleeve, RobeDefs, Scrap, Silk, Skirt } from './joro/Robe'
+import { useJorogumo } from './joro/rig'
+import { Bodice, Collars, LureSkirt, RobeDefs, Scrap, Silk, Skirt } from './joro/Robe'
 import { Shadow } from './joro/Shadow'
-import { Strike } from './joro/Strikes'
+import { moveOf, Strike } from './joro/Strikes'
 import { LowerCut, UpperCut } from './joro/Sunder'
 import { Web } from './joro/Web'
 import { Throat } from './Kitsune'
 import { GLOW, NOTCH } from './NureOnna'
 import { Face, FACES, type Expression, type FacePalette } from './parts/Face'
-import { Hand, LEFT_CUFF, LEFT_CUFF_MOUTH, LEFT_HAND, LURE, NECK } from './TamamoNoMae'
-import { Fingers, framesOf, Hair, HAND, HAND_FIT, lock, TORSO, wave } from './YukiOnna'
+import { LURE, NECK } from './TamamoNoMae'
+import { framesOf, Hair, lock, TORSO, wave } from './YukiOnna'
 
 const AURA = [0.6, 0.45, 0.3, 0.15, 0]
 const HEAD_TILT = [0, 0, -3, -10, -8]
@@ -45,9 +46,6 @@ const PORES: Pt[] = [[348, 200], [356, 198], [364, 197], [372, 198], [380, 200],
 // Derrotada, o tronco de mulher se solta da aranha (joro/Sunder.tsx) e o sangue se empoça entre as duas metades.
 const BLOOD = '#7A0A14'
 const SPLATTER: Pt[] = [[286, 298], [300, 302], [392, 300], [408, 297], [322, 304], [376, 304]]
-// Fora da isca a mão esquerda sai pela boca da manga de lá e pousa na frente da saia (a mão da Tamamo,
-// virada com os dedos para baixo e para a frente e o punho escondido na manga).
-const FAR_HAND = 'translate(413 233) rotate(-70) translate(-301 -150)'
 
 // A cabeça da Tamamo-no-Mae é desenhada menor que o tronco da Yuki-onna: crescida 14% a partir do queixo e baixada até a
 // gola, sem pescoço comprido.
@@ -125,11 +123,11 @@ function useTurnOn(on: boolean, ms: number) {
 /**
  * Jorōgumo da batalha, alternativa ao dragão com o mesmo contrato: mulher de beleza sedutora cujo quadril vira o corpo de
  * uma aranha-jorō, diante da teia dourada, na cachoeira de Jōren (`JorenFalls`). As partes ficam em joro/: patas (Legs),
- * carapaça, abdome, kimono (Robe), obi, penteado (Coiffure), o que a aranha faz no rosto (Mask) e nas mãos (Hands), a teia
- * (Web) com quem mora nela (Guests), a sombra (Shadow) e os golpes (Strikes).
+ * carapaça, abdome, kimono (Robe), obi, penteado (Coiffure), o que a aranha faz no rosto (Mask), os braços da Nure-onna com a seda e a
+ * coreografia dela (Arms, rig, gestures), a teia (Web) com quem mora nela (Guests), a sombra (Shadow) e os golpes (Strikes).
  *
  * Acima de 87,5% da vida ela é a isca: humana, de kimono até o chão, sem aranha nem teia (só a sombra tem patas), chamando
- * com a mão direita e abrindo a gola com a esquerda, no ciclo da Tamamo-no-Mae: cinco puxões com o seio balançando, a aba
+ * com a mão direita, de que pende a seda, e abrindo a gola com a esquerda, no ciclo da Tamamo-no-Mae: cinco puxões com o seio balançando, a aba
  * escorrega, ela se assusta, segura, cora e fecha os olhos virando o rosto, e se recompõe com uma piscadela. Ao sair da
  * isca ela se revela: a saia cai em fumaça, as patas se desdobram, o abdome incha e a teia se tece.
  *
@@ -166,11 +164,13 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
     near: framesOf(amp, (i) => sideLock(i, amp, [374, 80], [370, 128], 3)),
     far: framesOf(amp, (i) => sideLock(i, amp, [340, 74], [335, 116], 5)),
   }), [amp])
+  const svg = useRef<SVGSVGElement>(null)
+  useJorogumo(svg, { s, lure, bare, event, move: moveOf(event, lure), torn })
   const motion = { '--amp': amp, '--cycle': `${CYCLE[s]}s` } as CSSProperties
 
   return (
     <DefsScope.Provider value={scope}>
-      <svg className={`joro s${s} ${s === 4 ? 'dead' : ''} ${torn ? 'torn' : ''} ${reveal ? 'reveal' : ''} ${opening ? 'opening' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Jorōgumo com ${hp} de ${max} pontos de vida`}>
+      <svg ref={svg} className={`joro s${s} ${s === 4 ? 'dead' : ''} ${torn ? 'torn' : ''} ${reveal ? 'reveal' : ''} ${opening ? 'opening' : ''}`} style={motion} viewBox="0 0 680 330" role="img" aria-label={`Jorōgumo com ${hp} de ${max} pontos de vida`}>
         <defs>
           <radialGradient id={def.id('joro-smoke')}>
             <stop offset="0" stopColor="#E9DDF6" stopOpacity={0.95} />
@@ -267,7 +267,7 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
             <stop offset="0" stopColor="#FF3A3A" stopOpacity={0.6} />
             <stop offset="1" stopColor="#FF3A3A" stopOpacity={0} />
           </radialGradient>
-          <RobeDefs s={s} />
+          <RobeDefs />
           <radialGradient id={def.id('joro-shade')}>
             <stop offset="0" stopColor="#04050B" stopOpacity={0.62} />
             <stop offset=".55" stopColor="#04050B" stopOpacity={0.3} />
@@ -277,10 +277,6 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
             <stop offset="0" stopColor="#9FB2DC" stopOpacity={0.5} />
             <stop offset=".6" stopColor="#8296C4" stopOpacity={0.26} />
             <stop offset="1" stopColor="#8296C4" stopOpacity={0} />
-          </radialGradient>
-          <radialGradient id={def.id('joro-fingertip')}>
-            <stop offset="0" stopColor="#2A1420" />
-            <stop offset="1" stopColor="#2A1420" stopOpacity={0} />
           </radialGradient>
           <linearGradient id={def.id('joro-strand')} gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="236">
             <stop offset="0" stopColor="#FFF1C8" stopOpacity={0.95} />
@@ -359,12 +355,7 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
                     ))}
                   </g>
                 )}
-                <g className="joro-upper">
-                  <g className="joro-far-sleeve">
-                    {!bare && <g transform={FAR_HAND}><Hand skin={skin} nail={RED} /><Claws hand="far" s={s} lure={lure} /></g>}
-                    <FarSleeve s={s} hits={hits} />
-                  </g>
-
+                <g data-r="torso"><g className="joro-upper">
                   <g className={lure ? 'joro-head joro-coy' : 'joro-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
                     <g transform={HEAD}>
                       <Hair frames={art.far} dur={dur} />
@@ -447,15 +438,12 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
                         <ellipse cx="366" cy="138" rx="16" ry="9" fill={def.url('joro-blush')} />
                         <circle cx={MOLE[0]} cy={MOLE[1]} r="0.6" fill="#5A3A34" opacity={0.75} />
                       </g>
-                      {/* A aba puxada gira no ombro: a cada puxão abre um pouco; na sexta escorrega além da mão. Aba e mão balançam
-                          junto com o seio, que elas seguram. */}
+                      {/* A aba puxada gira no ombro com a mão de lá (joro/rig.ts) e balança com o seio, que elas seguram. */}
                       <g clipPath={def.url('joro-torso-clip')}>
-                        <g className="joro-bounce">
-                          <g className="joro-collar">
-                            <Silk d={FLAP} s={s} light="joro-falls-light" />
-                            <path d={LINING} fill={RED} stroke={EDGE} strokeWidth={0.5} />
-                            <path d={PULLED} fill="none" stroke="#E3B54A" strokeWidth={0.9} opacity={GOLD[s]} transform="translate(0 3)" />
-                          </g>
+                        <g className="joro-flap" data-r="flap">
+                          <Silk d={FLAP} s={s} light="joro-falls-light" />
+                          <path d={LINING} fill={RED} stroke={EDGE} strokeWidth={0.5} />
+                          <path d={PULLED} fill="none" stroke="#E3B54A" strokeWidth={0.9} opacity={GOLD[s]} transform="translate(0 3)" />
                         </g>
                       </g>
                       <path d={LAPEL} fill="none" stroke={RED} strokeWidth={3.4} />
@@ -466,17 +454,7 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
                   )}
                   {!loose && <Obi s={s} />}
                   {torn && <UpperCut />}
-                  {bare && (
-                    <g className="joro-bounce">
-                      <g className="joro-collar joro-grip">
-                        <g transform="translate(8 -2)">
-                          <Silk d={LEFT_CUFF} s={s} light="joro-hang" />
-                          <path d={LEFT_CUFF_MOUTH} stroke={RED} strokeWidth={2.2} strokeLinecap="round" />
-                          <g transform={LEFT_HAND}><Hand skin={skin} nail={RED} /></g>
-                        </g>
-                      </g>
-                    </g>
-                  )}
+                  {s < 4 && <Arm side="far" s={s} hits={hits} lure={lure} />}
 
                   <g className={lure ? 'joro-head joro-coy' : 'joro-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
                     <g transform={HEAD}>
@@ -507,16 +485,10 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
                     </g>
                   </g>
 
-                  <g className="joro-arm">
-                    <g transform={HAND_FIT}>
-                      <path d={HAND} fill={skin} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.6} />
-                      <Fingers tone="#B08A80" nail={RED} />
-                      <Claws hand="near" s={s} lure={lure} />
-                      {s < 4 && <Spinning helper={s < 3} />}
-                    </g>
-                    <g className="joro-arm-cloth"><NearSleeve s={s} hits={hits} /></g>
-                  </g>
-                </g>
+                  <Arm side="near" s={s} hits={hits} lure={lure} />
+                  {/* Caída de lado, o braço de lá passa por cima do corpo e fica na frente do outro. */}
+                  {s === 4 && <Arm side="far" s={s} hits={hits} lure={lure} />}
+                </g></g>
               </g>
             </g>
 
