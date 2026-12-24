@@ -135,6 +135,10 @@ cp .env.example .env          # troque as senhas e a JWT_KEY
 docker compose up --build     # http://localhost:8090 (WEB_PORT no .env muda a porta)
 ```
 
+Dentro do Docker, o build do React usa cerca de 2 GB e pede uns 5 GB para o WSL. No Windows, para publicar
+sem isso, use o `docker-publish.bat`: ele compila o React fora (Node 22 e `npm ci` já feito em `ClientApp`) e
+sobe os containers. O `infra/deploy.ps1` faz o mesmo.
+
 Para dar papel de administrador, cadastre-se pela tela e rode o `isql` do container:
 
 ```bash

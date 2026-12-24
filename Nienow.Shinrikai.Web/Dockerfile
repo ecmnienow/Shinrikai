@@ -9,10 +9,15 @@ WORKDIR /src/Nienow.Shinrikai.Web/ClientApp
 COPY Nienow.Shinrikai.Web/ClientApp/package.json Nienow.Shinrikai.Web/ClientApp/package-lock.json ./
 RUN npm ci
 COPY Nienow.Shinrikai.Web/ClientApp/ ./
-# O Node limita o heap a ~1/4 da memória da VM (~1 GB com o WSL em 2 GB), e o build das criaturas e
-# lugares em SVG passa disso.
-ENV NODE_OPTIONS=--max-old-space-size=1536
+# O Node limita o heap a uma fração da memória da VM, e o build das criaturas e lugares em SVG usa ~2 GB:
+# o WSL precisa de uns 5 GB (memory no .wslconfig), senão o build roda em swap e leva meia hora.
+ENV NODE_OPTIONS=--max-old-space-size=3072
 RUN npm run build
+
+# Com `--build-context wwwroot=Nienow.Shinrikai.Web/wwwroot`, o build já feito fora do Docker entra no lugar
+# deste estágio e o de cima nem roda (docker-publish.bat e infra/deploy.ps1).
+FROM scratch AS wwwroot
+COPY --from=client /src/Nienow.Shinrikai.Web/wwwroot /
 
 # 2. Publicação do host .NET, reaproveitando o wwwroot do estágio anterior (sem rodar o npm de novo).
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
@@ -21,7 +26,7 @@ COPY global.json Directory.Build.props ./
 COPY Nienow.Shinrikai.Web/Nienow.Shinrikai.Web.csproj Nienow.Shinrikai.Web/
 RUN dotnet restore Nienow.Shinrikai.Web/Nienow.Shinrikai.Web.csproj
 COPY Nienow.Shinrikai.Web/ Nienow.Shinrikai.Web/
-COPY --from=client /src/Nienow.Shinrikai.Web/wwwroot Nienow.Shinrikai.Web/wwwroot
+COPY --from=wwwroot / Nienow.Shinrikai.Web/wwwroot
 RUN dotnet publish Nienow.Shinrikai.Web/Nienow.Shinrikai.Web.csproj -c Release -o /app --no-restore -p:SkipClientApp=true
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final

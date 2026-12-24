@@ -91,6 +91,7 @@ database/import/                conteúdo didático exportado do banco; fora do 
 docs/                           este mapa e relatórios das importações N5
 */Dockerfile                    imagens da API e da interface (contexto: raiz do repositório)
 compose.yaml, .env.example      Firebird 5.0.4 + API + interface; segredos no .env (ignorado pelo git)
+docker-publish.bat              compila o React no Windows e sobe os containers (o WSL fica em 2 GB)
 infra/                          Azure: Bicep (Container Apps, VM do Firebird, VNet, identidade OIDC do GitHub), cloud-init, deploy.ps1
 azure-publish.bat               confere Docker, az login e gh auth e roda infra/deploy.ps1
 .github/workflows/build.yml     CI: build, testes, Sonar (não bloqueante), build do ClientApp, imagens Docker

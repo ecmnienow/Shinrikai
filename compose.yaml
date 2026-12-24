@@ -1,6 +1,6 @@
 # Shinrikai em containers: Firebird 5 + API + interface.
 #   cp .env.example .env    (e troque as senhas e a chave)
-#   docker compose up --build
+#   docker compose up --build    (ou docker-publish.bat, com o React compilado no Windows)
 #   http://localhost:8090
 #
 # Só a interface é publicada no host. A API fica na rede interna e só é alcançada pelo YARP da

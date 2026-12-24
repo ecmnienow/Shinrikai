@@ -132,12 +132,16 @@ if (-not $SkipImages) {
     $tag = (git rev-parse --short HEAD).Trim()
     if (git status --porcelain) { $tag += '-local' }
 
+    # Fora do Docker, onde o build do React pediria uns 5 GB para o WSL.
+    npm --prefix Nienow.Shinrikai.Web/ClientApp run build
+    if ($LASTEXITCODE -ne 0) { throw 'Falha no build do React.' }
+
     Invoke-Az acr login --name $registry | Out-Null
     foreach ($app in 'api', 'web') {
         $image = "$server/shinrikai-${app}:$tag"
         $dockerfile = if ($app -eq 'api') { 'Nienow.Shinrikai.Api/Dockerfile' } else { 'Nienow.Shinrikai.Web/Dockerfile' }
         Write-Host "Montando e enviando $image..."
-        docker build -f $dockerfile -t $image .
+        docker build --build-context wwwroot=Nienow.Shinrikai.Web/wwwroot -f $dockerfile -t $image .
         if ($LASTEXITCODE -ne 0) { throw "Falha ao montar $image." }
         docker push $image
         if ($LASTEXITCODE -ne 0) { throw "Falha ao enviar $image." }
