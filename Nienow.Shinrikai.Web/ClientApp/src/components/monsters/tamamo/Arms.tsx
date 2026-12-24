@@ -18,7 +18,6 @@ const OSODE: SleeveLook = {
   id: 'tamamo-sleeve', seam: { near: 'M331 116H354V152H331Z' }, cloth: KARAGINU, edge: CRIMSON_EDGE, fold: CRIMSON_DEEP, ridge: CRIMSON_LIT,
   light: { near: WARM, far: MOONLIT }, inside: '#5A1020', lining: '#B8AC9C', lips: KASANE,
 }
-const BARE: SleeveLook = { ...OSODE, seam: {} }
 
 /** O ombro e o braço despidos do quimono caído, atrás da pele do colo. */
 export const BareArm = ({ side, look }: { side: Side; look: LimbLook }) => <g transform={at(side)}><ArmArt id={side} look={look} /></g>
@@ -53,9 +52,15 @@ export function NearArm({ look, s, bare }: ArmProps) {
       <SleeveCast side="near" clip={def.url('tamamo-robe-clip')} at={at('near')} />
       <g transform={at('near')}>
         <g data-r="near.bell"><g transform="translate(-336 -249)"><Bell /></g></g>
-        <Sleeve side="near" look={bare ? BARE : OSODE} scene={<Scene {...sleeve} />} hem={<Hem {...sleeve} />}><ForearmArt id="near" look={look} /></Sleeve>
+        {/* A borda caída vem antes do antebraço, que se dobra na frente dela quando o leque sobe ao rosto. */}
+        {bare && (
+          <g>
+            <SleeveTop side="near" look={OSODE} scene={<Scene {...sleeve} />} />
+            <Rim side="near" />
+          </g>
+        )}
+        <Sleeve side="near" look={OSODE} scene={<Scene {...sleeve} />} hem={<Hem {...sleeve} />} whole={!bare}><ForearmArt id="near" look={look} /></Sleeve>
         <Fray {...sleeve} />
-        {bare && <Rim side="near" />}
         <g data-r="fan.cords"><Cords /></g>
         <HandArt id="near.hand" look={look} />
         <g data-r="fan">

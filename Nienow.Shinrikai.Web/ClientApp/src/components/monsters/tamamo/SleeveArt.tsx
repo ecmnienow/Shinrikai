@@ -9,7 +9,7 @@ import type { Side } from '../nure/clips'
 export type Part = 'upper' | 'fore' | 'bag' | 'drape'
 const FRONT: Part[] = ['drape', 'fore', 'bag']
 /** O braço inteiro ou só do cotovelo em diante, quando o ombro foi pintado antes, por baixo do cabelo (SleeveTop). */
-export const WHOLE: Part[] = ['upper', ...FRONT]
+const WHOLE: Part[] = ['upper', ...FRONT]
 export type SleeveLook = {
   /** Prefixo dos ids e a forma por onde o contorno não passa, na emenda do ombro. */
   id: string
@@ -25,17 +25,19 @@ export type SleeveLook = {
   lining: string
   lips: string[]
 }
-type SilkProps = { side: Side; look: SleeveLook; parts?: Part[]; /** Estampa, em volta do ponto 0 0 no meio da manga. */ scene: ReactNode; /** Bordado preso ao ombro, que não anda com a estampa. */ crest?: ReactNode; hem?: ReactNode }
+type SilkProps = { side: Side; look: SleeveLook; /** Estampa, em volta do ponto 0 0 no meio da manga. */ scene: ReactNode; /** Bordado preso ao ombro, que não anda com a estampa. */ crest?: ReactNode; hem?: ReactNode }
 
-function Silk({ side, look: { id, cloth, edge, fold, ridge, light }, parts = WHOLE, scene, crest, hem, seam }: SilkProps & { seam?: string }) {
+/** Contorno, que as peças de pano cobrem para dentro da silhueta. */
+const Edge = ({ side, look, parts, seam }: { side: Side; look: SleeveLook; parts: Part[]; seam?: string }) => (
+  <g clipPath={seam}>{parts.map((part) => <path key={part} data-r={`${side}.${part}`} stroke={look.edge} strokeWidth={1.3} />)}</g>
+)
+
+function Silk({ side, look: { id, cloth, fold, ridge, light }, parts, scene, crest, hem }: SilkProps & { parts: Part[] }) {
   const def = useDef()
   const clip = `${id}-${side}-${parts[0]}`
   return (
     <g>
       <clipPath id={def.id(clip)} clipPath={def.url(`${id}-${side}-gap`)}>{parts.map((part) => <path key={part} data-r={`${side}.${part}`} />)}</clipPath>
-      <g clipPath={seam}>
-        {parts.map((part) => <path key={part} data-r={`${side}.${part}`} stroke={edge} strokeWidth={1.3} />)}
-      </g>
       <g clipPath={def.url(clip)}>
         {parts.map((part) => <path key={part} data-r={`${side}.${part}`} fill={cloth} />)}
         <g data-r={`${side}.motif`}>{scene}</g>
@@ -62,10 +64,18 @@ function Silk({ side, look: { id, cloth, edge, fold, ridge, light }, parts = WHO
 }
 
 /** Ombro e braço da manga, para pintar por baixo do cabelo; do cotovelo em diante quem pinta é Sleeve, sem whole. */
-export const SleeveTop = (props: Omit<SilkProps, 'parts' | 'hem'>) => <g fill="none" strokeLinecap="round" strokeLinejoin="round"><Silk {...props} parts={['upper']} /></g>
+export const SleeveTop = (props: Omit<SilkProps, 'hem'>) => (
+  <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <Edge {...props} parts={['upper']} />
+    <Silk {...props} parts={['upper']} />
+  </g>
+)
 
-/** Manga com o forro e as sedas de baixo na boca; children é o que sai dela, entre a borda de trás e a da frente. */
-export function Sleeve({ children, whole = true, ...props }: Omit<SilkProps, 'parts'> & { whole?: boolean; children: ReactNode }) {
+/**
+ * Manga com o forro e as sedas de baixo na boca; children é o que sai dela, entre a borda de trás e a da frente, e passa por cima
+ * do ombro quando o braço se dobra.
+ */
+export function Sleeve({ children, whole = true, ...props }: SilkProps & { whole?: boolean; children: ReactNode }) {
   const { side, look: { id, seam, inside, lining, lips } } = props
   const def = useDef()
   const [gap, joint, mouth] = ['gap', 'seam', 'mouth'].map((name) => `${id}-${side}-${name}`)
@@ -81,13 +91,15 @@ export function Sleeve({ children, whole = true, ...props }: Omit<SilkProps, 'pa
       <clipPath id={def.id(joint)} clipPath={def.url(gap)}>
         {whole ? <path clipRule="evenodd" d={`M-300 -300H980V630H-300Z${seam[side] ?? ''}`} /> : <path data-r={`${side}.within`} clipRule="evenodd" />}
       </clipPath>
+      <Edge {...props} parts={whole ? WHOLE : FRONT} seam={def.url(joint)} />
+      {whole && <Silk {...props} parts={['upper']} />}
       <path data-r={`${side}.inside`} fill={inside} />
       <path data-r={`${side}.inside`} fill={def.url(`${id}-${side}-depth`)} />
       <path data-r={`${side}.back`} stroke={lining} strokeWidth={1.3} />
       {children}
       <g clipPath={def.url(mouth)} fill="#260812"><path data-r={`${side}.deep.0`} opacity={0.4} /><path data-r={`${side}.deep.1`} /></g>
       {lips.map((c, k) => k > 0 && <path key={c} data-r={`${side}.lip.${k}`} stroke={c} strokeWidth={2.5} />).reverse()}
-      <Silk {...props} parts={whole ? WHOLE : FRONT} seam={def.url(joint)} />
+      <Silk {...props} parts={FRONT} />
       <path data-r={`${side}.lip.0`} stroke={lips[0]} strokeWidth={2.5} />
       <path data-r={`${side}.lip.dark`} stroke="#2A121A" strokeWidth={0.5} opacity={0.5} />
       <path data-r={`${side}.lip.lit`} stroke="#FFFFFF" strokeWidth={0.4} opacity={0.4} />

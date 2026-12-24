@@ -24,11 +24,13 @@ export type Cut = {
 }
 const at3 = ([x, y]: Pt, r: number): Disc => [[x, y, 0], r]
 const line = (points: Pt[]) => `M${p2(points[0])}${smooth(points)}`
-// Do alto (0) ao pé (180) do laço, por um lado.
-const HALF = [0, 14, 32, 56, 84, 112, 138, 160, 180]
+// Do alto (0) ao pé (180) do laço, por um lado; mais juntos no alto, onde ele dá a volta no braço erguido.
+const HALF = [0, 8, 14, 22, 32, 43, 56, 84, 112, 138, 160, 180]
 // Rasgos da barra: onde, da ponta de dentro ao pé da boca, e quanto cada ponta desce (ou o rasgo sobe).
 const TEETH: Pt[] = [[0.05, -3], [0.12, 1.5], [0.2, -8], [0.24, -5], [0.33, 3], [0.41, -13], [0.46, -4], [0.5, 0.6], [0.56, -5], [0.68, 2.6], [0.77, -10], [0.83, -2.5], [0.88, 1.6], [0.94, -4]]
 
+/** Quanto do braço a borda do quimono caído cobre. */
+const RIM = 17
 /** Largura do pano com a boca de quina. */
 const LEAST = 32
 /**
@@ -53,15 +55,23 @@ export function drawOsode(ink: Pen, key: string, side: Side, { shoulder, elbow, 
   const m = hx / Math.hypot(hx, hz, 0.2)
   const open = Math.sqrt(1 - m * m) * ramp(Math.abs(m), 0, 0.5)
   const near = m > 0 ? -1 : 1
+  // Erguido, o braço sai por dentro do laço: ele nasce do lado de dentro do antebraço, cruza-o por diante e por trás e pende do lado de fora.
+  const raised = ramp(-fy, 0.1, 0.55) * ramp(Math.abs(m), 0, 0.35)
+  const girth = rc * Math.abs(fy) * raised
   const sway = (d: number) => 1.1 * Math.sin(t * 1.2 + d * 2.4 + (side === 'near' ? 0 : 2)) * d
   /** Ponto do laço da seda k, a a graus do alto, pelo lado (−1 ou 1) da tela. */
   const loop = (k: number, a: number, lateral: number): Pt => {
     const d = (1 - cos(a)) / 2
     // A borda de cá pende quase reta; a de lá se afasta dela no alto e as duas se fecham em ponta na barra.
-    const wide = open * (lateral === near ? 6 : 17) * (1 - 0.05 * k) * 2.26 * (1 - d) ** 0.8 * d ** 0.45 + rc * Math.abs(fy) * sin(a) * (1 - d) ** 4
+    const front = lateral === near
+    const wide = open * (front ? lerp(6, 2, raised) : 17) * (1 - 0.05 * k) * 2.26 * (1 - d) ** 0.8 * d ** 0.45 + (rc * Math.abs(fy) - girth) * sin(a) * (1 - d) ** 4
+    const fallen = d * (gape ?? length)
+    const around = ramp(fallen, 0, 2 * rc * Math.abs(fx) + (front ? 6 : 1))
+    // No braço erguido as sedas se empilham ao longo dele; penduradas, ficam lado a lado.
+    const piled = raised * (1 - ramp(fallen, 0, 2 * rc * Math.abs(fx) + 10))
     return [
-      cuff[0] + lateral * wide + m * (k * 2.3 * (0.45 + 0.55 * Math.min(1, d * 4)) + (gape ? 1.5 : 8) * d) + (lx * d + sway(d)) * (gape ? 0.3 : 1),
-      cuff[1] - rc * Math.abs(fx) - k * 0.2 + d * ((gape ?? length) - k * 0.5) + ly * d,
+      cuff[0] + lateral * wide + near * girth * (1 - 2 * around) * (1 - d) ** 0.7 + lerp(m * k * 2.3 * (0.45 + 0.55 * Math.min(1, d * 4)), fx * k * 1.15, piled) + m * (gape ? 1.5 : 8) * d + (lx * d + sway(d)) * (gape ? 0.3 : 1),
+      cuff[1] - rc * Math.abs(fx) + lerp(-k * 0.2, fy * k * 1.15, piled) + d * ((gape ?? length) - k * 0.5) + ly * d,
     ]
   }
   const half = (k: number, lateral: number) => HALF.map((a) => loop(k, a, lateral))
@@ -85,7 +95,8 @@ export function drawOsode(ink: Pen, key: string, side: Side, { shoulder, elbow, 
   const edgeOf = (at: (u: number) => Pt) => (torn ? `L${teethOf(at).map(p2).join('L')}L${p2(at(last))}` : smooth([0.14, 0.3, 0.46, 0.62, 0.8, last].map(at)))
   const hem = along(corner, foot)
   // Com o cotovelo para o lado de dentro da boca é dele que o pano pende, e não da axila, que deixaria um vão embaixo do braço.
-  const [ex, ey] = mixPt(armpit, [e[0] + near * re * 0.9, e[1] + 1], ramp(near * (e[0] - armpit[0]), 0, 12))
+  // Caído, ele só começa abaixo da borda, para não cobrir as sedas dela.
+  const [ex, ey] = mixPt(from ? mixPt(s, e, 0.8) : armpit, [e[0] + near * re * 0.9, e[1] + 1], ramp(near * (e[0] - armpit[0]), 0, 12))
   const inner: Pt[] = [[ex, ey], [lerp(ex, corner[0], 0.6), lerp(ey, corner[1], 0.5)], [corner[0] - across * 0.03, corner[1] - 13], [corner[0] + across * 0.03, corner[1] - 2.6], hem(0.14)]
   // Costurada, a ponta de fora é redonda (tamoto) e a borda sobe fechada até a abertura.
   const flank: Pt[] = gape ? [hem(last), [lerp(corner[0], foot[0], 0.98), foot[1] - 3], [foot[0] + m, foot[1] - 12], [lerp(foot[0], sewn[0], 0.5) + m, lerp(foot[1], sewn[1], 0.55)], sewn] : [sewn]
@@ -96,23 +107,24 @@ export function drawOsode(ink: Pen, key: string, side: Side, { shoulder, elbow, 
   const [ax, ay]: Pt = [(e[0] - s[0]) / long, (e[1] - s[1]) / long]
   const root = mixPt(s, e, from)
   const [ux, uy] = [w[0] - e[0], w[1] - e[1]].map((v) => v / (Math.hypot(w[0] - e[0], w[1] - e[1]) || 1))
-  const mouth = [1, -1].map((v) => at3([cuff[0] - uy * rc * v, cuff[1] + ux * rc * v], 0.6))
+  // No braço erguido o tubo acaba enviesado, como a borda da frente: mais curto do lado de fora.
+  const mouth = [near, -near].map((v, i) => at3([cuff[0] - uy * rc * v - ux * girth * i, cuff[1] + ux * rc * v - uy * girth * i], 0.6))
   // Do ombro o tubo nasce redondo; caído no braço, nasce reto, sob a borda da gola.
-  const brim: Pt = [root[0] + ax * 3, root[1] + ay * 3]
-  const sleeve = from ? hull([1, -1].map((v) => at3([brim[0] - ay * rs * v, brim[1] + ax * rs * v], 0.3)).concat([at3(e, re)])) : pill(s, e, rs, re)
+  const tube = (start: number, slim: number) => hull([1, -1].map((v) => at3([root[0] + ax * start - ay * (rs - slim) * v, root[1] + ay * start + ax * (rs - slim) * v], 0.3)).concat([at3(e, re - slim)]))
   // No instante em que a boca passa de um lado a outro, o pano ainda faz volume em volta do braço, para a manga não virar um risco.
   const bulk = (LEAST / 2) * (1 - ramp(Math.abs(m), 0.04, 0.22))
   const middle = foot[0]
   const skirt = along([middle - bulk, foot[1] - 1], [middle + bulk, foot[1] - 1])
   ink.d(`${key}.drape`, bulk > 0.5 ? `M${p2([e[0] - re, e[1]])}L${p2([middle - bulk - 1, foot[1] - 12])}Q${p2([middle - bulk - 1, foot[1] - 2])} ${p2(skirt(0.14))}${edgeOf(skirt)}Q${p2([middle + bulk + 2, foot[1] - 2])} ${p2([middle + bulk + 1, foot[1] - 12])}L${p2([e[0] + re, e[1]])}Z` : '')
-  ink.d(`${key}.upper`, sleeve)
+  ink.d(`${key}.upper`, from ? tube(3, 0) : pill(s, e, rs, re))
   ink.d(`${key}.fore`, hull([at3(e, re), ...mouth]))
-  ink.d(`${key}.within`, `M-300 -300H980V630H-300Z${pill(mixPt(s, e, from), e, rs - 0.9, re - 0.9)}`)
+  // Sobre a borda caída (RIM), o pano da frente mostra o contorno.
+  ink.d(`${key}.within`, `M-300 -300H980V630H-300Z${from ? tube(RIM, 0.9) : pill(s, e, rs - 0.9, re - 0.9)}`)
   ink.d(`${key}.gap`, `M-300 -300H980V630H-300Z${line([...lip, ...[...far].reverse()])}Z`)
   ink.d(`${key}.inside`, `${line([...half(layers - 1, near), ...half(layers - 1, -near).reverse()])}Z`)
   ink.d(`${key}.back`, line(half(layers - 1, -near)))
   // De boca para o aluno, o cotovelo ficaria à vista lá dentro: some no escuro do forro.
-  ;[7, 5.4].forEach((r, k) => ink.d(`${key}.deep.${k}`, pill(e, mixPt(e, cuff, 0.76 - k * 0.36), r, r - 1.4)))
+  ;[7, 5.4].forEach((r, k) => ink.d(`${key}.deep.${k}`, pill(e, mixPt(e, cuff, 0.76 - k * 0.36 - 0.4 * raised), r, r - 1.4)))
   const silks = Array.from({ length: layers }, (_, k) => k)
   silks.forEach((k) => ink.d(`${key}.lip.${k}`, line(half(k, near))))
   ink.d(`${key}.lip.dark`, silks.map((k) => line(half(k + 0.55, near))).join(''))
