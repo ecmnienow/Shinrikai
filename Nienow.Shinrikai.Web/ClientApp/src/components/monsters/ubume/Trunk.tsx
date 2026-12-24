@@ -49,6 +49,40 @@ const COILS = [
   'M351 226C357 220 364 225 370 221C377 218 380 225 376 229', 'M354 232C360 227 366 232 373 230',
 ]
 const CAVITY = rip([0, 0], 19, 20, 27, 0.2)
+const PIT = rip([1.4, -0.4], 14.6, 15.4, 127, 0.24)
+
+/*
+ * Coluna lombar no fundo da cavidade, na linha média do tronco (362, a do esterno). Na escala dela uma vértebra tem 8 de largura
+ * e 4 de altura; a fileira some atrás da parede em cima e das alças embaixo.
+ */
+const VERTEBRAE = [172.6, 178.4, 184.2, 190, 195.8, 201.6]
+const PROCESSES = VERTEBRAE.map((y) => `M358.6 ${num(y + 1.8)}L355 ${num(y + 1.2)}M365.4 ${num(y + 1.8)}L369 ${num(y + 1.2)}`).join('')
+function Spine({ place }: { place: string }) {
+  const def = useDef()
+  return (
+    <g clipPath={def.url('ubume-pit-clip')} fill="none" strokeLinecap="round">
+      <clipPath id={def.id('ubume-pit-clip')}><path d={PIT} transform={place} /></clipPath>
+      {/* Os psoas, que descem dos dois lados e se afastam para o quadril. */}
+      <path d="M357.6 170C354 180 351 192 348 208H358.4V170ZM366.4 170C370 180 373 192 376 208H365.6V170Z" fill="#5E1218" stroke={FLESH.pit} strokeWidth={0.6} />
+      <Fibres from={[[355.6, 172], [358, 172]]} to={[[349, 207], [357, 207]]} count={8} seed={61} />
+      <Fibres from={[[366, 172], [368.4, 172]]} to={[[367, 207], [375, 207]]} count={8} seed={71} />
+      <path d={PROCESSES} stroke={BONE.edge} strokeWidth={1.9} />
+      <path d={PROCESSES} stroke={BONE.shade} strokeWidth={1.2} />
+      {/* Os discos: a faixa de trás, que só aparece entre uma vértebra e outra. */}
+      <path d="M358.8 170H365.2V208H358.8Z" fill="#8C5A58" stroke={BONE.edge} strokeWidth={0.5} />
+      {VERTEBRAE.map((y) => (
+        <g key={y} transform={`translate(362 ${y})`}>
+          <path d="M-4 0Q0 -0.7 4 0Q4.3 0.6 3.2 2Q4.3 3.4 4 4Q0 4.7 -4 4Q-4.3 3.4 -3.2 2Q-4.3 0.6 -4 0Z" fill={def.url('ubume-bone')} stroke={BONE.edge} strokeWidth={0.5} />
+          <path d="M-3 3.5Q0 4 3 3.5" stroke={BONE.shade} strokeWidth={0.7} />
+        </g>
+      ))}
+      {/* A sombra da parede de cima e o sangue que molha o osso. */}
+      <ellipse cx="363" cy="172" rx="19" ry="11" fill={def.url('ubume-clot')} />
+      <path d="M360.4 172C359.8 180 361 188 360 196C359.8 200 360.4 204 360 207M364.4 176C365 182 363.8 187 364.6 192" stroke={BLOOD.wet} strokeWidth={0.8} opacity={0.85} />
+    </g>
+  )
+}
+
 /** Ventre aberto: a mortalha rasgada em volta, a parede do ventre em corte, a cavidade e o que ainda está nela. */
 function Open({ n, children }: { n: number; children: ReactNode }) {
   const def = useDef()
@@ -64,23 +98,14 @@ function Open({ n, children }: { n: number; children: ReactNode }) {
         <path d={CAVITY} fill={def.url('ubume-meat')} stroke="#A88E80" strokeWidth={1.3} strokeLinejoin="round" />
         {/* Gordura só no lado de cá, onde a parede virou. */}
         <path d="M-16.6 -9C-18.4 -3 -17.6 4 -14.6 9.6C-12 14 -8 16.6 -3 17.4" fill="none" stroke="#B98444" strokeWidth={1.9} strokeLinecap="round" strokeDasharray="3 1.6 5 2 1.6 2.4" />
-        <path d={rip([1.4, -0.4], 14.6, 15.4, 127, 0.24)} fill={def.url('ubume-pit')} />
+        <path d={PIT} fill={def.url('ubume-pit')} />
       </g></g></g>
       <g transform={place}>
         <Fibres from={[[11, -14], [18, -2]]} to={[[8.6, -8], [12.6, 2]]} count={9} seed={6} width={0.5} />
         <Fibres from={[[-10, -15], [4, -19]]} to={[[-7, -10], [3, -13]]} count={9} seed={16} width={0.5} />
         <Fibres from={[[17, 4], [8, 17]]} to={[[12, 3], [5, 12]]} count={9} seed={26} width={0.5} />
       </g>
-      {n >= SPINE_AT && (
-        <g>
-          {[177, 182.4, 187.8].map((y) => (
-            <g key={y}>
-              <path d={`M357.6 ${y}Q366 ${y - 2.4} 374.4 ${y}Q372.6 ${y + 2} 374 ${y + 4}Q366 ${y + 2.6} 358 ${y + 4}Q359.6 ${y + 2} 357.6 ${y}Z`} fill={def.url('ubume-bone')} stroke={BONE.edge} strokeWidth={0.5} />
-              <path d={`M352 ${y + 2}L358.4 ${y + 1.6}M380 ${y + 1}L373.8 ${y + 1.6}`} stroke={BONE.skin} strokeWidth={1.6} strokeLinecap="round" />
-            </g>
-          ))}
-        </g>
-      )}
+      {n >= SPINE_AT && <Spine place={place} />}
       {/* O que pende nasce lá dentro, atrás das alças apertadas, e passa por cima da borda de baixo. */}
       {children}
       <ellipse cx="364" cy="207" rx="17" ry="5" fill={def.url('ubume-clot')} />
