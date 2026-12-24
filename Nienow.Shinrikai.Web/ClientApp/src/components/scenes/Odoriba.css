@@ -74,3 +74,10 @@
 @media (prefers-reduced-motion: reduce) {
   .odo-dancer, .odo-susuki, .odo-arm, .odo-knot, .odo-geese, .odo-goose, .odo-wing, .odo-bat, .odo-crows, .odo-owl-head, .odo-smoke, .odo-broom, .odo-moth, .odo-walk, .odo-meteor { animation: none; }
 }
+
+/* Loja, gente e quintal (Shop, People, Yard). Cada pano do noren balança no seu tempo. */
+.odo-noren { animation-delay: calc(var(--i, 0) * -0.7s); }
+
+/* Céu, paisagem e campo (Sky, Distance, Town, Road, Field, Flowers, Well, Ring, Stele, Dawn). */
+/* Sem a caixa própria, a escala da lua na tina a levava para o meio do capim. */
+.odo-ripple { transform-box: fill-box; transform-origin: center; }
