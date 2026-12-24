@@ -32,6 +32,17 @@ namespace Nienow.Shinrikai.Kanji
             return BuildSession(normalized, kanjis, mistakes, rng ?? Random.Shared, k => requirements.Inputs(k, normalized));
         }
 
+        /// <summary>Domínio dos kanjis da sessão normal do nível; null se o nível é inválido.</summary>
+        public async Task<Mastery?> GetMasteryAsync(int userId, string? level, CancellationToken ct = default)
+        {
+            if (KanjiLevels.IndexOf(level) < 0)
+                return null;
+
+            var kanjis = await _repository.GetKanjisAsync(KanjiLevels.Of(level!), ct);
+            var ids = kanjis.Where(k => !string.IsNullOrEmpty(k.KanjiLetter)).Select(k => k.ID).ToList();
+            return Mastery.Of(ids, await _monitors.GetManyAsync(MonitorTables.Kanji, userId, ids, ct));
+        }
+
         public async Task<ReadingRequirements> GetRequirementsAsync(CancellationToken ct = default)
         {
             var kanjis = await _repository.GetKanjisAsync(null, ct);

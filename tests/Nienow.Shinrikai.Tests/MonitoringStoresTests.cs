@@ -16,6 +16,9 @@ namespace Nienow.Shinrikai.Tests
     /// </summary>
     public sealed class DatabaseFactAttribute : FactAttribute
     {
+        /// <summary>Coleção das classes com testes de banco: em paralelo, o DDL de uma trava o da outra ("lock conflict on no wait").</summary>
+        public const string Collection = "Database";
+
         public static readonly string? ConnectionString = Environment.GetEnvironmentVariable("SHINRIKAI_TEST_DB");
 
         public DatabaseFactAttribute()
@@ -25,6 +28,7 @@ namespace Nienow.Shinrikai.Tests
         }
     }
 
+    [Collection(DatabaseFactAttribute.Collection)]
     public sealed class MonitoringStoresTests
     {
         private static readonly DateTime Now = new DateTime(2026, 12, 17, 9, 30, 0);

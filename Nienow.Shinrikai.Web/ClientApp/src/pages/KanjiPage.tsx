@@ -67,7 +67,7 @@ export function KanjiPage() {
         {drill.totalItems > 0 && <span className="muted push-right">{drill.totalItems} kanjis listados</span>}
       </div>
 
-      {drill.totalItems > 0 && <Battle modality="kanji" round={drill.round} total={drill.totalItems} results={drill.results} cards={cards} />}
+      {drill.totalItems > 0 && <Battle modality="kanji" content={{ level }} round={drill.round} total={drill.totalItems} results={drill.results} cards={cards} />}
 
       <DrillForm drill={drill}>
         {drill.page.map((k) => {

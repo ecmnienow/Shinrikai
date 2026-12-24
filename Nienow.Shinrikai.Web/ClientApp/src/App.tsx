@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { DialogProvider } from './components/Dialogs'
@@ -8,6 +8,9 @@ import { AboutPage } from './pages/AboutPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { ProfilePage } from './pages/ProfilePage'
+
+// Sob demanda: os desenhos das medalhas só são baixados por quem as abre.
+const MedalsPage = lazy(() => import('./pages/MedalsPage').then((m) => ({ default: m.MedalsPage })))
 
 /** [Authorize] / [Authorize(Roles = "Administrator, Teacher")] do original. */
 function RequireAuth({ children, editors, admins }: { children: ReactNode; editors?: boolean; admins?: boolean }) {
@@ -95,6 +98,7 @@ export default function App() {
               <Route path="/sobre" element={<AboutPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/perfil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+              <Route path="/perfil/medalhas" element={<RequireAuth><MedalsPage /></RequireAuth>} />
               {routes(STUDENT_MENU.flat())}
               {routes(TEACHER_MENU.flat(), true)}
               {routes(ADMIN_MENU, false, true)}

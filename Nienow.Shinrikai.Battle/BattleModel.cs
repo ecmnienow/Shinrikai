@@ -1,3 +1,5 @@
+using System;
+
 namespace Nienow.Shinrikai.Battle
 {
     /// <summary>Criatura que o aluno enfrenta na batalha de uma modalidade de estudo (tabela BATTLES).</summary>
@@ -16,5 +18,13 @@ namespace Nienow.Shinrikai.Battle
         public string Id { get; } = id;
         public bool ForTeachers { get; } = forTeachers;
         public int? Order { get; } = order;
+    }
+
+    /// <summary>Criatura que o aluno derrotou com o conteúdo dominado, quantas vezes e desde quando (tabela VICTORIES).</summary>
+    public sealed class TVictory(string creature, int count, DateTime first)
+    {
+        public string Creature { get; } = creature;
+        public int Count { get; } = count;
+        public DateTime First { get; } = first;
     }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { api, errorMessage } from '../api/client'
 import type { ProfileUpdateResult, Role, UserProfile } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
@@ -95,7 +96,7 @@ export function ProfilePage() {
 
   return (
     <main className="narrow">
-      <PageTitle>Meus dados</PageTitle>
+      <PageTitle help={<Link className="button" to="/perfil/medalhas">Minhas medalhas</Link>}>Meus dados</PageTitle>
       <form className="card stack" onSubmit={submit} noValidate>
         <label>Login<input value={profile.login} disabled readOnly /></label>
         <fieldset disabled aria-describedby="role-hint">

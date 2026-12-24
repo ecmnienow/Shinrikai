@@ -64,6 +64,23 @@ export interface CreatureSetting {
   order: number | null
 }
 
+/**
+ * Resposta à derrota de uma criatura: a medalha só sai com o conteúdo dominado, sem palavra por responder (unseen) nem
+ * pendente em "Refazer erradas" (pending).
+ */
+export interface Mastery {
+  unseen: number
+  pending: number
+  mastered: boolean
+}
+
+/** Criatura derrotada com o conteúdo dominado: quantas vezes e quando foi a primeira. */
+export interface Victory {
+  creature: string
+  count: number
+  first: string
+}
+
 export interface Subject {
   id: number
   name: string

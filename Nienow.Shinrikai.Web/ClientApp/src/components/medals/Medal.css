@@ -1,0 +1,18 @@
+/* Medalhas das criaturas derrotadas (Medal.tsx) e a galeria delas (MedalsPage.tsx). */
+.medal { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 5px 6px rgb(0 0 0 / 0.35)); }
+
+.medals { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.medals .card { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; margin: 0; text-align: center; }
+.medals .medal { max-width: 230px; transform-origin: 50% 4%; transition: transform 0.5s ease-out; }
+/* A que falta é só a silhueta; o halo a separa do cartão no tema escuro. */
+.medals .missing .medal { filter: brightness(0) drop-shadow(0 0 1.5px var(--muted)); }
+.medals .missing strong { margin-top: 0.5rem; }
+/* Pende da barra, como no peito de quem a recebeu. */
+.medals .card:hover .medal { transform: rotate(-3deg); }
+.medals ruby { margin-top: 0.5rem; font-size: 1.35rem; }
+.medals p { flex: 1; margin: 0; font-size: 0.9rem; }
+@media (max-width: 560px) {
+  .medals { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .medals .card { padding: 0.75rem 0.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .medals .medal { transition: none; } }

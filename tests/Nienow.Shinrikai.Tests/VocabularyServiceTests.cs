@@ -477,6 +477,50 @@ namespace Nienow.Shinrikai.Tests
             Assert.Null(Assert.Single(await service.ExplainMistakesAsync(EJLPT.N5, "Animais", false, false, results)).Meaning);
         }
 
+        /// <summary>Responde as palavras 1 a 3 do assunto em japonês → português; as de <paramref name="wrong"/>, errado.</summary>
+        private static Task AnswerAll(VocabularyService service, bool useKanji, params int[] wrong) =>
+            service.CheckAnswersAsync(7, EJLPT.N5, "Animais", false, useKanji,
+                Enumerable.Range(1, 3).Select(i => new VocabularyAnswer(i, "?", wrong.Contains(i) ? "errado" : $"bicho{i}")).ToList());
+
+        [Fact]
+        public async Task Mastery_is_of_one_modality_of_the_subject()
+        {
+            var service = Seed(3).Service();
+            await AnswerAll(service, false);
+
+            Assert.True((await service.GetMasteryAsync(7, 1, false, false))!.Mastered);
+            Assert.Equal(3, (await service.GetMasteryAsync(7, 1, false, true))!.Unseen);
+            Assert.Equal(3, (await service.GetMasteryAsync(7, 1, true, false))!.Unseen);
+            Assert.Equal(3, (await service.GetMasteryAsync(8, 1, false, false))!.Unseen);
+            Assert.Null(await service.GetMasteryAsync(7, 999, false, false));
+        }
+
+        [Fact]
+        public async Task A_mistake_holds_the_mastery_until_ten_right_answers()
+        {
+            var service = Seed(3).Service();
+            await AnswerAll(service, false, 2);
+            for (var i = 0; i < 9; i++)
+                await AnswerAll(service, false);
+            Assert.Equal(1, (await service.GetMasteryAsync(7, 1, false, false))!.Pending);
+
+            await AnswerAll(service, false);
+            Assert.True((await service.GetMasteryAsync(7, 1, false, false))!.Mastered);
+        }
+
+        [Fact]
+        public async Task Mastering_in_kanji_also_masters_the_kana_but_a_kana_mistake_stays_there()
+        {
+            var service = Seed(3).Service();
+            await AnswerAll(service, true);
+            Assert.True((await service.GetMasteryAsync(7, 1, false, true))!.Mastered);
+            Assert.True((await service.GetMasteryAsync(7, 1, false, false))!.Mastered);
+
+            await AnswerAll(service, false, 2);
+            Assert.True((await service.GetMasteryAsync(7, 1, false, true))!.Mastered);
+            Assert.Equal(1, (await service.GetMasteryAsync(7, 1, false, false))!.Pending);
+        }
+
         [Fact]
         public async Task An_unknown_subject_keeps_the_results()
         {

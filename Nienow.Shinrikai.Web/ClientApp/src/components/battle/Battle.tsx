@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { api } from '../../api/client'
-import type { BattleSetting } from '../../api/types'
+import { api, post } from '../../api/client'
+import type { BattleSetting, Mastery } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { artOf, CREATURES, shownCreature, toCreature, type Creature, type Modality } from './creatures'
 import type { DragonEvent, StudyCard } from '../monsters/Dragon'
@@ -11,15 +11,24 @@ import { SoundToggle } from '../SoundToggle'
 const hpFor = (total: number) => Math.ceil(total * 0.6)
 const livesFor = (total: number) => Math.max(3, Math.floor(total * 0.2) + 1)
 
+/** O que falta para a medalha de uma criatura já derrotada. */
+function medalHint({ unseen, pending, mastered }: Mastery) {
+  if (mastered) return 'A medalha está no seu perfil.'
+  const missing = [unseen > 0 && `${unseen} por responder`, pending > 0 && `${pending} em "Refazer erradas"`].filter(Boolean)
+  return `A medalha vem quando você dominar o conteúdo: ${unseen + pending === 1 ? 'falta' : 'faltam'} ${missing.join(' e ')}.`
+}
+
 /**
  * Batalha da lista de estudo: cada acerto tira um ponto de vida da criatura (dragão, dracolich, dragão de ossos, dragão cibernético, kitsune,
  * gashadokuro, Ryū, bake-danuki, oni, yuki-onna, Tamamo-no-Mae, dragão demoníaco, Abadom, jorōgumo, nue, nure-onna, hone-onna, ningyo ou o mecha Hitotsume, a que o administrador
  * escolheu para a modalidade); cada erro devolve um ponto a ela e custa um coração ao aluno. A correção vem do servidor; a batalha
  * repassa à criatura os itens acertados e errados (cards, de qualquer modalidade), que ela pode mostrar. A batalha
- * vive só no cliente e recomeça a cada rodada (lista nova). Perder não bloqueia o estudo.
+ * vive só no cliente e recomeça a cada rodada (lista nova); a medalha da vitória é o
+ * servidor que dá, quando o conteúdo (content, os parâmetros da lista) está dominado. Perder não bloqueia o estudo.
  */
-export function Battle({ modality, round, total, results, cards }: {
+export function Battle({ modality, content, round, total, results, cards }: {
   modality: Modality
+  content: Record<string, unknown> | null
   round: number
   total: number
   results: Record<number, { wrong: boolean }> | null
@@ -31,6 +40,8 @@ export function Battle({ modality, round, total, results, cards }: {
   const [hp, setHp] = useState(hpFor(total))
   const [lives, setLives] = useState(livesFor(total))
   const [event, setEvent] = useState<DragonEvent | null>(null)
+  // Com a rodada: a resposta que chega depois de outra lista começar não vale para a batalha nova.
+  const [claim, setClaim] = useState<{ round: number; result: Mastery | null } | null>(null)
   // Nula até o servidor responder, para não mostrar o dragão e trocar logo depois; sem resposta, fica o dragão.
   const [creature, setCreature] = useState<Creature | null>(null)
   const seesSensitive = useAuth().user?.seesSensitive ?? false
@@ -68,6 +79,17 @@ export function Battle({ modality, round, total, results, cards }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [results])
 
+  // Derrotada a criatura, cada correção seguinte pode ser a que termina de dominar o conteúdo.
+  const defeated = hp === 0
+  useEffect(() => {
+    if (!results || !defeated || !creature) return
+    if (claim?.round === round && claim.result?.mastered) return
+    // A medalha é da criatura que o aluno viu, não da que foi escolhida para a modalidade.
+    post<Mastery>('/battles/victories', { ...content, modality, creature: shownCreature(creature, seesSensitive) })
+      .then((result) => setClaim({ round, result }), () => setClaim({ round, result: null }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [results, defeated, creature])
+
   if (creature === null) return null
   const maxLives = livesFor(words)
   const shown = shownCreature(creature, seesSensitive)
@@ -91,7 +113,8 @@ export function Battle({ modality, round, total, results, cards }: {
         <span className="hearts" role="img" aria-label={`${lives} de ${maxLives} corações`}>
           {Array.from({ length: maxLives }, (_, i) => <span key={i} className={i < lives ? '' : 'lost'}>♥</span>)}
         </span>
-        {hp === 0 && <span className="ok">{won}</span>}
+        {defeated && <span className="ok">{won} {claim?.round === round && claim.result && medalHint(claim.result)}</span>}
+        {claim?.round === round && !claim.result && <span className="error">Não foi possível verificar a medalha.</span>}
         {hp > 0 && lives === 0 && <span className="muted">{lost} Use "Refazer erradas" para treinar os erros.</span>}
       </div>
     </div>

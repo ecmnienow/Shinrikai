@@ -1,5 +1,5 @@
 /*
- * Shinrikai — esquema do banco (Firebird 3/4/5, dialeto 3, UTF8).
+ * Shinrikai — esquema do banco (Firebird 4/5, dialeto 3, UTF8).
  *
  * Reconstruído a partir do SQL do sistema original (DB*.cs do MVC 5) e do port (.NET 10):
  * mesmas tabelas, colunas e generators, para o código funcionar sem nenhuma alteração.
@@ -165,6 +165,14 @@ CREATE TABLE CREATURES (
   CRT_TEACHERS  CHAR(1),                          -- 'S': liberada aos professores
   CRT_ORDER     INTEGER,
   CONSTRAINT PK_CREATURES PRIMARY KEY (CRT_ID)
+);
+
+/* Cada vitória do usuário sobre uma criatura com o conteúdo dominado (as medalhas do perfil). */
+CREATE TABLE VICTORIES (
+  VIC_USR_ID    INTEGER NOT NULL,
+  VIC_CREATURE  VARCHAR(30) NOT NULL,
+  VIC_DATETIME  TIMESTAMP WITH TIME ZONE NOT NULL,  -- sai em UTC; quem converte é o navegador
+  CONSTRAINT PK_VICTORIES PRIMARY KEY (VIC_USR_ID, VIC_CREATURE, VIC_DATETIME)
 );
 
 /* ---------------------------------------------------------------- Kanji (DBKanji) */

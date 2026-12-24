@@ -147,6 +147,19 @@ namespace Nienow.Shinrikai.Tests
             Assert.Null(await _service.GetReadingReportAsync("水"));
         }
 
+        [Fact]
+        public async Task Mastery_is_of_the_kanjis_of_one_level()
+        {
+            _repository.Items.Add(new TKanji { ID = 4, KanjiLetter = "", JLPT = "N5" }); // a sessão também ignora
+            await _service.CheckAnswersAsync(7, new[] { Answer(1, "ひ"), Answer(3, "x") });
+
+            Assert.True((await _service.GetMasteryAsync(7, "n5"))!.Mastered);
+            Assert.Equal(1, (await _service.GetMasteryAsync(7, "N4"))!.Unseen);
+            Assert.Equal(1, (await _service.GetMasteryAsync(7, "N1"))!.Pending);
+            Assert.False((await _service.GetMasteryAsync(8, "N5"))!.Mastered);
+            Assert.Null(await _service.GetMasteryAsync(7, "N6"));
+        }
+
         public static IEnumerable<object?[]> InvalidKanjis()
         {
             yield return new object?[] { New(letter: "日本") };

@@ -81,6 +81,16 @@ namespace Nienow.Shinrikai.Vocabulary
             return subject == null ? 0 : (await KanjiReviewAsync(userId, userLevel, subjectId, subject.Name, toJapanese, ct)).Count;
         }
 
+        /// <summary>Domínio das palavras do assunto na modalidade; null se o assunto não existe.</summary>
+        public async Task<Mastery?> GetMasteryAsync(int userId, int subjectId, bool toJapanese, bool useKanji, CancellationToken ct = default)
+        {
+            if (!(await _repository.GetSubjectsAsync(ct)).Any(s => s.Id == subjectId))
+                return null;
+
+            var ids = (await _repository.GetVocabularyBySubjectAsync(subjectId, ct)).Select(w => w.ID).ToList();
+            return Mastery.Of(ids, await _monitors.GetManyAsync(MonitorTables.Vocabulary(toJapanese, useKanji), userId, ids, ct));
+        }
+
         /// <summary>
         /// Variação de páginas sobre uma sessão já gerada: julga se o aluno está apto no assunto e, na variante de
         /// múltipla escolha, dá a cada item a resposta certa e alternativas de outras palavras do assunto. Sem escolha

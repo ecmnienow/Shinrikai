@@ -39,9 +39,10 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
     api<Subject[]>(`${basePath}/subjects`).then(setSubjects).catch((e) => setError(e.message))
   }, [basePath])
 
+  const params = subject && { subjectId: subject.id, ...sessionParams }
   const drill = useDrill<VocabularyItem, string, VocabularyResult, VocabularyVariation>({
     basePath,
-    params: subject && { subjectId: subject.id, ...sessionParams },
+    params,
     restartOn: [subject?.id, kanjiReview?.active],
     emptyMessage: (mistakes) => {
       if (mistakes) return 'Nenhuma palavra pendente neste assunto. 🎉'
@@ -126,7 +127,7 @@ export function WordDrill({ basePath, extraControls, sessionParams, promptLang, 
         </fieldset>
       </div>
 
-      {battle && drill.totalItems > 0 && <Battle modality={battle} round={drill.round} total={drill.totalItems} results={drill.results} cards={cards} />}
+      {battle && drill.totalItems > 0 && <Battle modality={battle} content={params} round={drill.round} total={drill.totalItems} results={drill.results} cards={cards} />}
 
       <DrillForm drill={drill}>
         {drill.page.map((item) => {
