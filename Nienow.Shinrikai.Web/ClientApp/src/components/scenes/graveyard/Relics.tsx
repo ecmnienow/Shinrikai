@@ -171,7 +171,7 @@ export const BellGrave = ({ x, y, ringing }: { x: number; y: number; ringing: bo
     <path d="M4.4 1V-6H8V1Z" fill="#2B3A32" stroke="#6F876F" strokeWidth={0.5} />
     <ellipse cx={6.2} cy={-6} rx={1.8} ry={0.7} fill="#050907" />
     <g>
-      {ringing && !STILL && <animateTransform attributeName="transform" type="rotate" values="0 6 -29;16 6 -29;-15 6 -29;12 6 -29;-9 6 -29;5 6 -29;0 6 -29;0 6 -29" keyTimes="0;0.06;0.14;0.22;0.3;0.38;0.46;1" dur="3.4s" repeatCount="indefinite" />}
+      {ringing && !STILL && <animateTransform data-sound="bell" attributeName="transform" type="rotate" values="0 6 -29;16 6 -29;-15 6 -29;12 6 -29;-9 6 -29;5 6 -29;0 6 -29;0 6 -29" keyTimes="0;0.06;0.14;0.22;0.3;0.38;0.46;1" dur="3.4s" repeatCount="indefinite" />}
       <path d="M6 -29V-27M1.2 -19.4C2.6 -21 2.4 -27 6 -27S9.4 -21 10.8 -19.4Z" fill="#4E4A2E" stroke="#4E4A2E" strokeWidth={0.8} />
       <path d="M1.2 -19.4C2.6 -21 2.4 -27 6 -27" fill="none" stroke="#CFC58E" strokeWidth={0.7} />
       <path d="M1.2 -19.4H10.8M3 -21.6H9" stroke="#1D1B10" strokeWidth={0.5} />

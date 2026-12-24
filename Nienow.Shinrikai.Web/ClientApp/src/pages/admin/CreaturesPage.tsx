@@ -1,4 +1,4 @@
-import { memo, Suspense, useEffect, useState, type DragEvent, type HTMLAttributes, type KeyboardEvent } from 'react'
+import { memo, Suspense, useEffect, useRef, useState, type DragEvent, type HTMLAttributes, type KeyboardEvent } from 'react'
 import LINES from 'virtual:creature-lines'
 import { api, errorMessage } from '../../api/client'
 import type { CreatureSetting, Response } from '../../api/types'
@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { FpsMeter, PageTitle } from '../../components/common'
 import { artOf, CREATURES, orderedCreatures, RATINGS, shownCreature, type Creature, type Rating } from '../../components/battle/creatures'
 import { Modal, useDialogs } from '../../components/Dialogs'
+import { useScore } from '../../components/battle/score'
 import type { DragonEvent } from '../../components/monsters/Dragon'
 import { SoundToggle } from '../../components/SoundToggle'
 import { useCensored } from '../../components/battle/useCensored'
@@ -57,12 +58,14 @@ export const CreatureStage = memo(function CreatureStage({ creature, censored }:
   const [event, setEvent] = useState<DragonEvent | null>(null)
   const [dressed, setDressed] = useState(true)
   const [real, setReal] = useState(false)
+  const stage = useRef<HTMLElement>(null)
+  useScore(stage, shown, { hp, max: stages, event, censored })
   const nudge = (delta: number) => {
     setHp(hp + delta)
     setEvent({ kind: delta < 0 ? 'hit' : 'attack', id: (event?.id ?? 0) + 1 })
   }
   return (
-    <section className={`card stack battle creature-stage rated-${rating} ${censored ? 'censored' : ''} ${dressed ? '' : 'undressed'}`}>
+    <section ref={stage} className={`card stack battle creature-stage rated-${rating} ${censored ? 'censored' : ''} ${dressed ? '' : 'undressed'}`}>
       <div className="row">
         <strong>{name}</strong>
         <RatingBadge rating={rating} />
@@ -80,7 +83,7 @@ export const CreatureStage = memo(function CreatureStage({ creature, censored }:
             <option value="real">Realista</option>
           </select>
         </label>
-        {'sound' in CREATURES[shown] && <SoundToggle />}
+        <SoundToggle />
         {isAdmin && <code className="muted">{creature}</code>}
         {isAdmin && <FpsMeter />}
       </div>

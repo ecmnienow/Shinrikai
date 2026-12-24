@@ -1,63 +1,19 @@
-import { audio, connect, crackle, duck, filterOf, fm, gainOf, loopOf, metal, noise, noiseSource, preload, sample, thump, tone } from '../../sound'
+import type { Recording } from '../../recordings'
+import { audio, connect, crackle, duck, filterOf, fm, gainOf, loopOf, metal, noise, noiseSource, pick, preload, sample, take, thump, tone } from '../../sound'
 
 // Sons do dragão cibernético e de Keihin. at: segundos a partir de agora; pan: -1 (esquerda) a 1. A cabeça fica à
 // esquerda do quadro (x ≈ 166 de 680), a torreta no meio e o flare à direita.
 const HEAD = -0.45
 export const panOf = (x: number) => x / 340 - 1
 
-/**
- * As gravações (public/sounds/<nome>.ogg), todas em domínio público (CC0), do Freesound: título, autor e número. Salvo as
- * marcadas com *, foram recortadas e niveladas: o trecho mais alto de cada uma fica em -10 dB RMS.
- */
-const FILES = [
-  'arcs', // sete arcos a cada 0,6 s: "Electricity Sound", NachtmahrTV (556717); "Welding_Electric Sparks", weaveofkev (396240)
-  'arm-motor', // * "Electric motor engine start stop", kentspublicdomain (476943); firme de 0,1 a 5 s, depois para
-  'arm-turret', // * "Tank Turret Rotate", KieranKeegan (418881); um giro de 1,1 s que para no fim, 11 dB mais baixo
-  'boom-1', // "explosion_big_02", derplayer (587193)
-  'boom-2', // "explosion_big_01", derplayer (587194)
-  'boom-far', // "Huge Explosion Part 3 - Long Crash", bevibeldesign (366086)
-  'boom-rubble', // "Explosion and Rubble/Debris" (132929); de 3 s em diante, só os destroços
-  'crush-boom', // * "dumpster 1", Logicogonist (812069); o oco grave de uma caçamba vazia
-  'crush-car', // "Car body crushed by machine", craigsmith (675480); a chapa amassa a partir de 0,15 s
-  'fire', // laço: "Fire Burning Loop", midimagician (249418)
-  'flamethrower', // * "Blast + Flamethrower cooldown", Breviceps (447941); estouro em 50 ms, jato de ~1 s, cauda até 1,8 s
-  'groan', // "Metallic Groan", hinchinbrook (496836)
-  'heli', // laço: "UH-60 Black Hawk Helicopter Hover Loop 1", qubodup (854493)
-  'hit-crash', // "Large hard metal crash; optical", craigsmith (675462)
-  'hit-tank', // três batidas a cada 0,7 s: "Debris Falling on Tank 1", Richard27 (530209)
-  'hit-thud', // "Heavy Metal Thud on Ground", 7of9Designs (640204)
-  'jaw-close', // * "single big impact, industrial press", vestibule-door (668993); o golpe cai em 0,3 s
-  'laser-charge', // "Laser Charge Up (Stronger)", magnuswaker (592573)
-  'laser-shot', // "Ion Cannon", qubodup (814049)
-  'mech-step-1', // * "mech_step_001", pgi (211957)
-  'mech-step-2', // * "mech_step_002", pgi (213041); zumbe depois de 0,5 s
-  'metal-drops', // doze quedas a cada 0,7 s: "Toolbox_Metal_Drop", Nox_Sound (556648); "Dropping Metal on Concrete" (383458)
-  'power-down', // "Machine Shutdown", Qvantor (886830)
-  'roar-dragon', // "Dragon Roar", qubodup (442964)
-  'roar-robot', // "Robotic Monster Roar", ItsThatRoboGuy (528772)
-  'robot-steps', // * "Heavy Robot Footsteps", Artem_Zaitsev (837389); onze pisadas isoladas por silêncio
-  'siren', // laço: "air_raid.R", torn.rugged.audio.35 (45933); um lamento de 5,2 s
-  'splash', // "Big Water Splash", qubodup (442773)
-  'steam', // "Large burst of steam", craigsmith (675574)
-  'turbine', // laço: "Idle F-22 Jet Plane", qubodup (187734)
-  'wreck', // "Large Metal Vehicle Crashes", craigsmith (487143)
+const FILES: Recording[] = [
+  'arcs', 'arm-motor', 'arm-turret', 'boom-1', 'boom-2', 'boom-far', 'boom-rubble', 'crush-boom',
+  'crush-car', 'fire', 'flamethrower', 'groan', 'heli', 'hit-crash', 'hit-tank', 'hit-thud',
+  'jaw-close', 'laser-charge', 'laser-shot', 'mech-step-1', 'mech-step-2', 'metal-drops', 'power-down', 'roar-dragon',
+  'roar-robot', 'robot-steps', 'siren', 'splash', 'steam', 'turbine', 'wreck',
 ]
 /** Decodifica as gravações de antemão, para o primeiro som de cada não sair mudo. */
 export const warmUp = () => FILES.forEach(preload)
-
-type Play = Parameters<typeof sample>[1]
-
-// Sorteia de 0 a n - 1 sem repetir o último daquele nome: o mesmo som duas vezes seguidas denuncia a gravação.
-const last = new Map<string, number>()
-function pick(name: string, n: number) {
-  let k = Math.floor(Math.random() * n)
-  if (k === last.get(name)) k = (k + 1) % n
-  last.set(name, k)
-  return k
-}
-// Um dos n trechos de uma gravação que os traz a cada grid segundos.
-const take = (name: string, n: number, grid: number, o: Play) =>
-  sample(name, { ...o, offset: pick(name, n) * grid, dur: Math.min(o.dur ?? Infinity, (grid - 0.02) / (o.rate ?? 1)) })
 
 // Arco elétrico: de um estalo a uma descarga de meio segundo.
 const arc = (at: number, gain: number, pan = 0, rate = 1) => take('arcs', 7, 0.6, { at, gain: gain * 2, pan, rate: rate * (0.85 + Math.random() * 0.3), wet: 0.2 })
@@ -141,7 +97,7 @@ export function tick(at = 0, pan = 0) {
 }
 
 // Passos gravados: arquivo, início, duração e o ganho que iguala o volume deles.
-type Step = [string, number, number, number]
+type Step = [Recording, number, number, number]
 const STEPS: Step[] = [
   ['mech-step-1', 0, 1.1, 0.35],
   ['mech-step-2', 0, 0.5, 0.64],
@@ -241,7 +197,7 @@ export const plasma = (at = 0) => sample('flamethrower', { at: at - 0.05, gain: 
 
 /** Estouro de uma placa de armadura (cyber-burst): uma explosão pequena e curta, a chapa arrancada e o arco. */
 export function blast(at = 0, pan = 0) {
-  sample(`boom-${pick('boom', 2) + 1}`, { at, dur: 0.9, rate: 1.15 + Math.random() * 0.2, gain: 0.35, pan, wet: 0.3, fade: 0.7 })
+  sample(pick('boom', 2) ? 'boom-1' : 'boom-2', { at, dur: 0.9, rate: 1.15 + Math.random() * 0.2, gain: 0.35, pan, wet: 0.3, fade: 0.7 })
   take('hit-tank', 3, 0.7, { at, rate: 0.8, gain: 0.2, pan, wet: 0.3 })
   arc(at + 0.08, 0.3, pan)
   duck(0.35, 0.6, at)
@@ -381,7 +337,7 @@ export function explosion(at = 0, size = 1, pan = 0, far = 0) {
   const rate = (1.08 - size * 0.14) * (0.95 + Math.random() * 0.1)
   if (far < 0.5) {
     sample('boom-rubble', { at, dur: 0.6, rate, gain: 1.1 - far * 0.6, pan, wet: 0.3, attack: 0.001, fade: 0.5 })
-    sample(`boom-${pick('boom', 2) + 1}`, { at, rate, gain: 0.55 - far * 0.3, pan, wet: 0.3 + far * 0.4, fade: 1 })
+    sample(pick('boom', 2) ? 'boom-1' : 'boom-2', { at, rate, gain: 0.55 - far * 0.3, pan, wet: 0.3 + far * 0.4, fade: 1 })
     sample('boom-rubble', { at: at + 0.6, offset: 3, rate, gain: 1.6 * (1 - far), pan, wet: 0.3, attack: 0.2, fade: 0.8 })
   } else sample('boom-far', { at, rate, gain: 0.6, pan, wet: 0.4, fade: 3, muffle: 4000 * (1.2 - far) })
   tone({ at, from: 55, to: 32, dur: 0.9 + size * 0.4, gain: 0.2 * (1 - far * 0.4), pan, filter: ['lowpass', 120] })

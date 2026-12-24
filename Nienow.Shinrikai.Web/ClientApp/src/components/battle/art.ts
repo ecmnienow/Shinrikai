@@ -29,6 +29,15 @@ export const steadyLoops = (g: SVGGElement | null) =>
     if (anim.effect?.getTiming().iterations === Infinity) anim.startTime = 0
   })
 
+/** Faixa de dano: 0 (intacto) a 4 (derrotado). */
+export const stageOf = (hp: number, max: number) => {
+  const ratio = max > 0 ? hp / max : 0
+  if (ratio > 0.75) return 0
+  if (ratio > 0.5) return 1
+  if (ratio > 0.25) return 2
+  return ratio > 0 ? 3 : 4
+}
+
 export type Pt = [number, number]
 // Contorno fechado: ponto inicial e trechos cúbicos [controle, controle, fim].
 export type Shape = { start: Pt; segs: Pt[][] }

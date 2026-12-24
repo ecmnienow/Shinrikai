@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type SVGProps } from 'react'
-import { add, angleOf, at, curveOf, DefsScope, dist, frame, ik, noise, num, pathOf, polar, pt, samples, scoped, STILL, useDef, useScope, wrap, type Pt, type Shape } from '../battle/art'
+import { add, angleOf, at, curveOf, DefsScope, dist, frame, ik, noise, num, pathOf, polar, pt, samples, scoped, stageOf, STILL, useDef, useScope, wrap, type Pt, type Shape } from '../battle/art'
 import './shared.css'
+
+export { stageOf }
 
 /** Evento da última correção: golpe do aluno (acertos) ou ataque do dragão (erros). */
 /**
@@ -2109,15 +2111,6 @@ const FALLEN: Record<DragonPart, number[]> = {
 // Em volta de que ponto cada parte gira ao cair: onde estava presa.
 const PIVOT = { farWing: FAR_WING_PIVOT, tail: [516, 192] as Pt, farHind: [528, 196] as Pt, wing: SHOULDER }
 
-/** Faixa de dano: 0 (intacto) a 4 (derrotado). */
-export const stageOf = (hp: number, max: number) => {
-  const ratio = max > 0 ? hp / max : 0
-  if (ratio > 0.75) return 0
-  if (ratio > 0.5) return 1
-  if (ratio > 0.25) return 2
-  return ratio > 0 ? 3 : 4
-}
-
 // Degradês que a DragonHead usa com as cores da aparência (luz, músculo, olho e brasa): nas defs do Dragon e nas de
 // quem a desenha fora dele.
 export function HeadDefs({ look }: { look: DragonLook }) {
@@ -2486,6 +2479,9 @@ export function Dragon({ hp, max, event, look = DRAGON }: { hp: number; max: num
           </linearGradient>
         ))}
       </defs>
+      {/* A passada e a batida de asa, para a sonoplastia (battle/score.ts). */}
+      {pace > 0 && <g data-sound="gait" data-begin={parseFloat(clock.run('walk', cycle))} data-period={cycle} />}
+      {WING_EVERY[ws] > 0 && !look.rest && !STILL && kept('wing') && <g data-sound="wing" data-begin={parseFloat(clock.run('wing', WING_EVERY[ws]))} data-period={WING_EVERY[ws]} />}
 
       {look.scene?.(s, pace, prior)}
       <ellipse cx="420" cy="310" rx="180" ry="7" fill="#000" opacity={0.35} filter="url(#dragon-soft-shadow)" />

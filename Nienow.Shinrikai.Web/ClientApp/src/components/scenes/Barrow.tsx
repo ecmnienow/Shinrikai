@@ -449,7 +449,7 @@ function Breath({ stir }: { stir: boolean }) {
     <g>
       {!STILL && [0, 1].map((k) => (
         <circle key={k} cx={216} cy={279} r={2} fill={stir ? '#C8784A' : '#9A928A'} opacity={0}>
-          <animateTransform attributeName="transform" type="translate" values={`0 0;0 0;${-12 - k * 6} ${5 + k * 2}`} keyTimes="0;0.45;1" dur={dur} repeatCount="indefinite" />
+          <animateTransform data-sound="snore" attributeName="transform" type="translate" values={`0 0;0 0;${-12 - k * 6} ${5 + k * 2}`} keyTimes="0;0.45;1" dur={dur} repeatCount="indefinite" />
           <animate attributeName="r" values="1;1;5" keyTimes="0;0.45;1" dur={dur} repeatCount="indefinite" />
           <animate attributeName="opacity" values="0;0.35;0" keyTimes="0;0.5;1" dur={dur} repeatCount="indefinite" />
         </circle>
@@ -457,7 +457,7 @@ function Breath({ stir }: { stir: boolean }) {
       {[[203, 296, 20], [209, 298, -30], [198, 299, 10]].map(([x, y, turn], k) => (
         <g key={k} transform={`translate(${x} ${y})`}>
           <g>
-            {!STILL && <animateTransform attributeName="transform" type="rotate" values={`0;0;${k % 2 ? 6 : -6};0`} keyTimes="0;0.5;0.6;0.75" dur={dur} repeatCount="indefinite" />}
+            {!STILL && <animateTransform data-sound="jingle" attributeName="transform" type="rotate" values={`0;0;${k % 2 ? 6 : -6};0`} keyTimes="0;0.5;0.6;0.75" dur={dur} repeatCount="indefinite" />}
             <Coin c={[0, 0, turn, 0.9]} />
           </g>
         </g>

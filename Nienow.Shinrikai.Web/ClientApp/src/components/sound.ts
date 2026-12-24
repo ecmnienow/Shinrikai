@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import type { Recording } from './recordings'
 
 /**
  * Sonoplastia na Web Audio API: gravações (public/sounds) e, por baixo delas ou onde são pequenas, síntese. Grafo: voz →
@@ -26,6 +27,8 @@ const subscribe = (listener: () => void) => {
 }
 export const useMuted = () => useSyncExternalStore(subscribe, () => muted)
 export const isMuted = () => muted
+/** Se um som pedido agora sai: sem gesto do usuário o contexto fica suspenso. */
+export const sounding = () => !muted && ctx?.state === 'running'
 
 export function setMuted(value: boolean) {
   muted = value
@@ -298,7 +301,7 @@ export const thump = (at: number, size: number, gain: number, pan = 0, wet = 0.2
 const samples = new Map<string, Promise<AudioBuffer | null>>()
 
 /** Baixa e decodifica uma gravação de public/sounds antes de ela ser pedida, para tocar sem atraso. */
-export function preload(name: string) {
+export function preload(name: Recording) {
   const c = audio()
   if (c == null) return null
   if (!samples.has(name)) samples.set(name, fetch(`/sounds/${name}.ogg`).then((r) => r.arrayBuffer()).then((data) => c.decodeAudioData(data)).catch(() => null))
@@ -311,13 +314,15 @@ export function preload(name: string) {
  * fade segundos; attack evita o clique ao entrar no meio de um som; muffle abafa (passa-baixa, em Hz), para o que está
  * longe ou é grande. Se ainda não chegou, não toca: atrasado é pior que mudo.
  */
-export function sample(name: string, { at = 0, gain = 1, pan = 0, wet = 0, rate = 1, rateTo, offset = 0, dur = Infinity, fade = 0.15, attack = 0.003, muffle }: { at?: number; gain?: number; pan?: number; wet?: number; rate?: number; rateTo?: number; offset?: number; dur?: number; fade?: number; attack?: number; muffle?: number }) {
+export function sample(name: Recording, { at = 0, gain = 1, pan = 0, wet = 0, rate = 1, rateTo, offset = 0, dur = Infinity, fade = 0.15, attack = 0.003, muffle }: { at?: number; gain?: number; pan?: number; wet?: number; rate?: number; rateTo?: number; offset?: number; dur?: number; fade?: number; attack?: number; muffle?: number }) {
   const c = audio()
   const loading = preload(name)
   if (c == null || loading == null) return
-  const t = c.currentTime + Math.max(0, at)
+  const due = c.currentTime + Math.max(0, at)
   loading.then((buffer) => {
-    if (buffer == null || c.currentTime > t) return
+    // Mesmo já baixada, a promessa resolve um instante depois: sem a folga, o que é pedido para já perderia a vez.
+    if (buffer == null || c.currentTime > due + 0.1) return
+    const t = Math.max(due, c.currentTime)
     const src = c.createBufferSource()
     src.buffer = buffer
     const g = c.createGain()
@@ -335,11 +340,23 @@ export function sample(name: string, { at = 0, gain = 1, pan = 0, wet = 0, rate 
   })
 }
 
+// Sorteia de 0 a n - 1 sem repetir o último daquele nome: o mesmo som duas vezes seguidas denuncia a gravação.
+const last = new Map<string, number>()
+export function pick(name: string, n: number) {
+  let k = Math.floor(Math.random() * n)
+  if (k === last.get(name)) k = (k + 1) % n
+  last.set(name, k)
+  return k
+}
+/** Um dos n trechos de uma gravação que os traz a cada grid segundos. */
+export const take = (name: Recording, n: number, grid: number, o: NonNullable<Parameters<typeof sample>[1]>) =>
+  sample(name, { ...o, offset: pick(name, n) * grid, dur: Math.min(o.dur ?? Infinity, (grid - 0.02) / (o.rate ?? 1)) })
+
 /**
  * Gravação em laço (emendada no arquivo), ligada a dest a partir de at (instante do contexto) até o stop. Começa num ponto
  * sorteado, assim que ela chega; rate é o giro, para deslizar (turbina).
  */
-export function loopOf(c: AudioContext, name: string, dest: AudioNode, at = 0) {
+export function loopOf(c: AudioContext, name: Recording, dest: AudioNode, at = 0) {
   const src = c.createBufferSource()
   src.loop = true
   let end = Infinity

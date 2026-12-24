@@ -3,6 +3,7 @@ import { api, post } from '../../api/client'
 import type { BattleSetting, Mastery } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { artOf, CREATURES, shownCreature, toCreature, type Creature, type Modality } from './creatures'
+import { useScore } from './score'
 import type { DragonEvent, StudyCard } from '../monsters/Dragon'
 import { SoundToggle } from '../SoundToggle'
 
@@ -90,18 +91,21 @@ export function Battle({ modality, content, round, total, results, cards }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [results, defeated, creature])
 
-  if (creature === null) return null
+  const stage = useRef<HTMLDivElement>(null)
+  const shown = creature && shownCreature(creature, seesSensitive)
+  useScore(stage, shown, { hp, max, event, censored: !seesSensitive })
+
+  if (shown === null) return null
   const maxLives = livesFor(words)
-  const shown = shownCreature(creature, seesSensitive)
   const { name, of, won, lost } = CREATURES[shown]
   const Art = artOf(shown)
   return (
-    <div className={`card stack battle ${seesSensitive ? '' : 'censored'}`}>
+    <div ref={stage} className={`card stack battle ${seesSensitive ? '' : 'censored'}`}>
       <div className="row">
         <strong>{name}</strong>
         <span className="spacer" />
         <span className="muted">{hp} / {max}</span>
-        {'sound' in CREATURES[shown] && <SoundToggle />}
+        <SoundToggle />
       </div>
       <div className="hp" role="progressbar" aria-label={`Vida ${of}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={hp}>
         <div style={{ width: `${max > 0 ? (hp / max) * 100 : 0}%` }} />

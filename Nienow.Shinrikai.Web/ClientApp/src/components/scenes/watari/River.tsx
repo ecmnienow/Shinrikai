@@ -160,7 +160,7 @@ export const Bubble = ({ at: [x, y, r, dur, late], boil }: { at: Boil; boil: boo
   return (
     <g transform={`translate(${x} ${y})`}>
       <g opacity={0}>
-        {boil && !STILL && <animate attributeName="opacity" values="0;0;.9;0;0" keyTimes="0;.74;.76;.94;1" {...loop} />}
+        {boil && !STILL && <animate data-sound="bubble" attributeName="opacity" values="0;0;.9;0;0" keyTimes="0;.74;.76;.94;1" {...loop} />}
         <path d={ring(0, 0, r * 1.5)} fill="none" stroke="#E07A74" strokeWidth={1.1} />
         <path d={ring(0, 0, r * 2.1)} fill="none" stroke="#1C0206" strokeWidth={1.4} opacity={0.7} />
         <path d={[-1.5, -0.8, 0.1, 0.9, 1.6].map((u, k) => `M${num(u * r)} ${num(-r * (0.35 + noise(k + r) * 0.9))}h.01`).join('')} stroke="#C22A32" strokeWidth={num(r * 0.17)} strokeLinecap="round" />

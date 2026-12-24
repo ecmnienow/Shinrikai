@@ -648,7 +648,7 @@ function Horse({ at: [x, y], uneasy }: { at: Pt; uneasy: boolean }) {
       {[[x - 10, -1.2], [x + 8, 1.4]].map(([lx, knee], k) => (
         <path key={lx} d={leg(lx, knee)} fill="none" stroke="#0A0810" strokeWidth={2.3} strokeLinejoin="round">
           {/* Inquieto, bate a pata da frente no chão. */}
-          {!STILL && uneasy && k === 0 && <animateTransform attributeName="transform" type="translate" values="0 0;0 0;-0.6 -2.4;0 0" keyTimes="0;0.6;0.75;0.85" dur="1.7s" repeatCount="indefinite" />}
+          {!STILL && uneasy && k === 0 && <animateTransform data-sound="hoof" attributeName="transform" type="translate" values="0 0;0 0;-0.6 -2.4;0 0" keyTimes="0;0.6;0.75;0.85" dur="1.7s" repeatCount="indefinite" />}
         </path>
       ))}
       {[x - 10, x - 8, x + 8, x + 12].map((hx) => <path key={hx} d={`M${hx - 1.4} ${y}h2.8l-0.4 -1.6h-2Z`} fill="#1A1620" />)}
@@ -926,7 +926,7 @@ function Cultist({ rite, calm, lit, seed }: { rite: Rite; calm: boolean; lit: nu
               <ellipse cx={-5.6} cy={-15} rx={1.4} ry={4.6} fill="#8A7456" stroke="#3A2A1A" strokeWidth={0.5} />
               <path d="M-5.2 -18.4L-5.9 -11.6" stroke="#B89A6A" strokeWidth={0.3} opacity={0.6} />
               <g>
-                {!STILL && <animateTransform attributeName="transform" type="rotate" values="0 1.4 -16;-24 1.4 -16;6 1.4 -16;0 1.4 -16" keyTimes="0;0.4;0.55;1" dur={`${beat}s`} repeatCount="indefinite" />}
+                {!STILL && <animateTransform data-sound="drum" attributeName="transform" type="rotate" values="0 1.4 -16;-24 1.4 -16;6 1.4 -16;0 1.4 -16" keyTimes="0;0.4;0.55;1" dur={`${beat}s`} repeatCount="indefinite" />}
                 <path d="M1.4 -16Q0 -13 -2.6 -13.4" fill="none" stroke={CLOAK} strokeWidth={2.2} strokeLinecap="round" />
                 <path d="M-2.6 -13.4L-4.4 -16.6" stroke="#6A5440" strokeWidth={0.6} strokeLinecap="round" />
               </g>
@@ -1030,7 +1030,7 @@ function Boat({ calm, out }: { calm: boolean; out: boolean }) {
       <path d="M9.4 1H22M10 2.2H18" stroke="#3A3458" strokeWidth={0.4} opacity={0.5} />
       <path d="M1 0V-4.6Q1.4 -7 3 -7Q4.6 -7 4.8 -4.6V0Z" fill="#0A0910" />
       <g>
-        {!STILL && <animateTransform attributeName="transform" type="rotate" values="-20 2.6 -3.6;24 2.6 -3.6;-20 2.6 -3.6" dur="2.6s" repeatCount="indefinite" />}
+        {!STILL && <animateTransform data-sound="oar" attributeName="transform" type="rotate" values="-20 2.6 -3.6;24 2.6 -3.6;-20 2.6 -3.6" dur="2.6s" repeatCount="indefinite" />}
         <path d="M2.6 -3.6L8.6 3.4" stroke="#1A1620" strokeWidth={0.5} />
       </g>
       <path d="M-7.6 0V-4" stroke="#1A1620" strokeWidth={0.4} />
