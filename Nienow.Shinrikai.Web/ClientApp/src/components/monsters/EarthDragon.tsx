@@ -1,9 +1,23 @@
 import { useRef } from 'react'
 import { stageOf } from '../battle/art'
+import { LOWEST, WIDTH } from '../scenes/cavern/sheet'
 import type { DragonEvent } from './Dragon'
 import { degreeOf, LURE } from './earth/damage'
-import { useStage } from './earth/useStage'
-import type { Mark } from './earth/world'
+import { castOf } from './earth/load'
+import { createPainter } from './earth/paint'
+import { resolution, sprites, warm } from './earth/sprites'
+import { createWorld, type Mark, type World } from './earth/world'
+import { useStage, type Stage } from './parts/useStage'
+
+const STAGE: Stage<World> = {
+  width: WIDTH,
+  lowest: LOWEST,
+  resolution,
+  baked: () => sprites().res,
+  bake: (res) => warm(castOf(), res),
+  open: (announce) => createWorld(castOf().pieces, announce),
+  painter: (board) => createPainter(board, castOf().pieces, sprites()),
+}
 
 /** O que o mundo avisa à partitura (scores/earthDragon.ts), o som de cada aviso e de que ponto da cena ele vem. */
 const MARKS: Record<Mark, [sound: string, x: number]> = { foreN: ['terra-fore', 610], foreF: ['terra-fore', 700], hindN: ['terra-hind', 330], hindF: ['terra-hind', 300], breath: ['terra-breath', 960], growl: ['terra-growl', 960], bats: ['terra-bats', 600] }
@@ -18,7 +32,7 @@ export function EarthDragon({ hp, max, event }: { hp: number; max: number; event
   const svg = useRef<SVGSVGElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const s = stageOf(hp, max)
-  useStage(svg, canvas, {
+  useStage(svg, canvas, STAGE, {
     degree: degreeOf(hp, max),
     lure: hp / max > LURE,
     cornered: s === 3,

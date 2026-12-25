@@ -3,16 +3,7 @@
  * couro e a carne; os chifres e o gancho da asa quebram. No degrau 1 ele acorda, ainda enterrado; em FREED sai da terra, inteiro;
  * no último, cai.
  */
-export const STEPS = 16
-/** Acima disto da vida ele ainda está enterrado. */
-export const LURE = 0.875
-export const FREED = 2
-export function degreeOf(hp: number, max: number) {
-  if (hp <= 0) return STEPS
-  // O golpe que o solta não lhe arranca nada, tenha a batalha 5 pontos ou 50.
-  if (hp === Math.floor(max * LURE)) return FREED
-  return Math.min(STEPS - 1, Math.floor((1 - hp / max) * STEPS + 1e-6))
-}
+export { degreeOf, FREED, LURE, STEPS } from '../parts/degrees'
 
 const BROKEN: string[][] = [
   [], [], [],

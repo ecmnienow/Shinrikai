@@ -1,0 +1,4 @@
+/* Dragão de Gales (WelshDragon.tsx): o svg transparente dá o tamanho e o canvas se ajusta a ele. Sem WebGL, fica a miniatura. */
+.goch-lair { position: relative; background: url('../../assets/creatures/welshDragon.webp') center / contain no-repeat; }
+.battle .goch-lair svg { display: block; width: 100%; height: auto; max-height: 300px; }
+.goch-lair canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }

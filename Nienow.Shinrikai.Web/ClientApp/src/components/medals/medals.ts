@@ -30,6 +30,7 @@ import { SteamDragonEmblem, SteamDragonOver } from './emblems/SteamDragon'
 import { TamamoEmblem, TamamoOver } from './emblems/Tamamo'
 import { ThunderDragonEmblem, ThunderDragonOver } from './emblems/ThunderDragon'
 import { UbumeEmblem } from './emblems/Ubume'
+import { WelshDragonEmblem, WelshDragonOver } from './emblems/WelshDragon'
 import { WindDragonEmblem, WindDragonOver } from './emblems/WindDragon'
 import { YamahimeEmblem } from './emblems/Yamahime'
 import { YukiOnnaEmblem } from './emblems/YukiOnna'
@@ -59,6 +60,7 @@ export const MEDALS: Record<Creature, MedalDesign> = {
   ryu: { metal: 'gold', shape: 'scales', field: ['#2a7fc0', '#061a38'], ribbon: ['#134a8a', '#ffffff', '#eabf55'], seal: '龍', kanji: '龍', kana: 'りゅう', motif: 'Ryūjin enrolado na joia da maré, acima das ondas', Emblem: RyuEmblem, Over: RyuOver },
   thunderDragon: { metal: 'gold', shape: 'scales', field: ['#6a57b5', '#120c2c'], ribbon: ['#2c2160', '#ffd84a', '#c4203a'], seal: '雷', kanji: '雷の竜', kana: 'いかずちのりゅう', motif: 'O trovão preso na fenda da lápide de Sugaru', Emblem: ThunderDragonEmblem, Over: ThunderDragonOver },
   earthDragon: { metal: 'bronze', shape: 'scales', field: ['#3f7274', '#071417'], ribbon: ['#2c3325', '#b0502f', '#d9d2b0'], seal: '震', kanji: '地震の竜', kana: 'じしんのりゅう', motif: 'O dragão que faz a terra tremer rompendo o chão, que se abre em lajes em volta dele', Emblem: EarthDragonEmblem, Over: EarthDragonOver },
+  welshDragon: { metal: 'copper', shape: 'scales', field: ['#3d4f63', '#0b0d14'], ribbon: ['#7a1230', '#e8dcc0', '#d9a441'], seal: '赤', kanji: '赤い竜', kana: 'あかいりゅう', motif: 'O dragão vermelho que dormia na lagoa e parte ao meio a torre de Vortigern', Emblem: WelshDragonEmblem, Over: WelshDragonOver },
   bakeDanuki: { metal: 'copper', shape: 'lobes', field: ['#35805a', '#0a1f16'], ribbon: ['#2a5a40', '#e8d9a8', '#7a3c1c'], seal: '狸', kanji: '化け狸', kana: 'ばけだぬき', motif: 'A chaleira do templo Morin-ji que criou cabeça e cauda de tanuki', Emblem: BakeDanukiEmblem, Over: BakeDanukiOver },
   oni: { metal: 'iron', shape: 'lobes', field: ['#5d6f94', '#0a0f1c'], ribbon: ['#14171d', '#c42a1f', '#eabf55'], seal: '鬼', kanji: '鬼', kana: 'おに', motif: 'Shuten-dōji, o oni do monte Ōe, com o kanabō e a tigela de saquê', Emblem: OniEmblem, Over: OniOver },
   yukiOnna: { metal: 'silver', shape: 'lobes', field: ['#5f9fd0', '#0d2546'], ribbon: ['#e8f4ff', '#5f9fd0', '#16385f'], seal: '雪', kanji: '雪女', kana: 'ゆきおんな', motif: 'O sopro gelado que apaga a lamparina da cabana', Emblem: YukiOnnaEmblem },

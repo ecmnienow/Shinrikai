@@ -2,6 +2,7 @@ import { noise } from '../../battle/art'
 import { overhead } from '../../scenes/cavern/breach'
 import { SCARE } from '../../scenes/cavern/detail/drift'
 import type { Layer } from '../../scenes/cavern/layers'
+import type { Fate, News } from '../parts/useStage'
 import { brokenAt, DOOMED, DROPPING, FIRST_SPIKE, FRACTURES, GRAVITY, loosening, ROOT, SPIKES, STEPS } from './damage'
 import { createGait, type Limb } from './gait'
 import type { Drawn } from './load'
@@ -24,9 +25,6 @@ const STIR = 0.2
 /** Boca e queixo, no desenho. */
 const MOUTH: [number, number] = [985, 392]
 const CHIN: [number, number] = [985, 420]
-
-export interface Fate { degree: number; lure: boolean; cornered: boolean; dead: boolean }
-export interface News { at: number; fate: Fate; event?: 'hit' | 'attack'; strike: number }
 
 /** Uma figura que voa: cada parte é uma peça do dragão (inteira ou o caco de uma fratura) ou uma pedra da caverna. */
 interface Part { piece?: number; shard?: string; layer?: Layer; matrix: Affine }

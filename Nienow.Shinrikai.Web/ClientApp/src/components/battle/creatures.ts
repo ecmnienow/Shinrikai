@@ -35,6 +35,7 @@ const SteamDragon = lazyArt(() => Promise.all([import('../monsters/SteamDragon')
 const TamamoNoMae = lazyArt(() => Promise.all([import('../monsters/TamamoNoMae').then((m) => m.TamamoNoMae), import('../monsters/TamamoNoMae.css'), import('../scenes/ImperialGarden.css')]))
 const ThunderDragon = lazyArt(() => Promise.all([import('../monsters/ThunderDragon').then((m) => m.ThunderDragon), import('../monsters/ThunderDragon.css'), import('../scenes/Asuka.css'), import('../monsters/Ryu.css'), import('../scenes/Itsukushima.css')]))
 const Ubume = lazyArt(() => Promise.all([import('../monsters/Ubume').then((m) => m.Ubume), import('../monsters/Ubume.css')]))
+const WelshDragon = lazyArt(() => Promise.all([import('../monsters/WelshDragon').then((m) => m.WelshDragon), import('../monsters/WelshDragon.css'), import('../monsters/welsh/load').then((m) => m.loadCast())]))
 const WindDragon = lazyArt(() => Promise.all([import('../monsters/WindDragon').then((m) => m.WindDragon), import('../monsters/WindDragon.css'), import('../scenes/Teotihuacan.css')]))
 const Yamahime = lazyArt(() => Promise.all([import('../monsters/Yamahime').then((m) => m.Yamahime), import('../monsters/Yamahime.css'), import('../monsters/yama/Skirt.css'), import('../monsters/yama/Strikes.css'), import('../scenes/Shiratani.css')]))
 const YukiOnna = lazyArt(() => Promise.all([import('../monsters/YukiOnna').then((m) => m.YukiOnna), import('../monsters/YukiOnna.css'), import('../scenes/SnowPass.css')]))
@@ -63,7 +64,7 @@ export interface ArtProps {
 
 // Criaturas da batalha, com o mesmo contrato de desenho (vida, máximo e último evento). stages: quantos pontos de
 // vida a prévia da página de criaturas dá a ela, um por estágio de dano (as 5 faixas, a isca e as faixas finais cabem
-// em 12; o Hitotsume e o dragão da terra têm 16, os dragões cibernéticos 20 degraus, o Zirnitra, o ancestral, o biomecânico, o a vapor, o cósmico e o da Cor 24 e o Abadom 28).
+// em 12; o Hitotsume, o dragão da terra e o de Gales têm 16, os dragões cibernéticos 20 degraus, o Zirnitra, o ancestral, o biomecânico, o a vapor, o cósmico e o da Cor 24 e o Abadom 28).
 export const CREATURES = {
   dragon: { name: 'Dragão (Beowulf)', Art: RedDragon, of: 'do dragão', won: 'Você derrotou o dragão!', lost: 'O dragão venceu esta rodada.', stages: 12, rating: 'free' },
   dracolich: { name: 'Dracolich (Níðhöggr)', Art: Dracolich, of: 'do dracolich', won: 'Você derrotou o dracolich!', lost: 'O dracolich venceu esta rodada.', stages: 12, rating: 'scenes' },
@@ -84,6 +85,7 @@ export const CREATURES = {
   ryu: { name: 'Ryū', Art: Ryu, of: 'do Ryū', won: 'Você derrotou o Ryū!', lost: 'O Ryū venceu esta rodada.', stages: 12, rating: 'free' },
   thunderDragon: { name: 'Dragão do trovão (Ikazuchi)', Art: ThunderDragon, of: 'do dragão do trovão', won: 'Você prendeu o dragão do trovão!', lost: 'O dragão do trovão venceu esta rodada.', stages: 12, rating: 'free' },
   earthDragon: { name: 'Dragão da terra (Jishin)', Art: EarthDragon, of: 'do dragão da terra', won: 'Você derrotou o dragão da terra!', lost: 'O dragão da terra venceu esta rodada.', stages: 16, rating: 'free' },
+  welshDragon: { name: 'Dragão de Gales (Y Ddraig Goch)', Art: WelshDragon, of: 'do dragão de Gales', won: 'Você fez o dragão de Gales dormir de novo!', lost: 'O dragão de Gales venceu esta rodada.', stages: 16, rating: 'free' },
   bakeDanuki: { name: 'Bake-danuki', Art: BakeDanuki, of: 'do bake-danuki', won: 'Você derrotou o bake-danuki!', lost: 'O bake-danuki venceu esta rodada.', stages: 12, rating: 'free' },
   oni: { name: 'Oni', Art: Oni, of: 'do oni', won: 'Você derrotou o oni!', lost: 'O oni venceu esta rodada.', stages: 12, rating: 'free' },
   yukiOnna: { name: 'Yuki-onna', Art: YukiOnna, of: 'da yuki-onna', won: 'Você derrotou a yuki-onna!', lost: 'A yuki-onna venceu esta rodada.', stages: 12, rating: 'free' },

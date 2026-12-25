@@ -239,4 +239,3 @@ export function createPainter(canvas: HTMLCanvasElement, pieces: Drawn[], sprite
     pen.drawImage(cavern.fore.image, 0, 0)
   }
 }
-export type Painter = ReturnType<typeof createPainter>

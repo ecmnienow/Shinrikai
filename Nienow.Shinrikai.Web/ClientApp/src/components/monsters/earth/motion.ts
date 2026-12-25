@@ -1,4 +1,4 @@
-import { smooth } from './space'
+import { pulse, smooth, thud } from './space'
 
 /*
  * O que a batalha soma à marcha e à respiração (rig.ts): os três ataques, o golpe, a saída da terra, a fúria de quase morto e a
@@ -48,10 +48,6 @@ export const FALL = { knees: 1.55, rump: 2.2, head: 2.85, vault: 4.3 }
 export const CAVE_IN = 1.05
 
 export const REST: Act = { chest: [0, 0], rump: 0, pitch: 0, neck: 0, droop: 0, head: 0, jaw: 0, tail: 0, wing: 0, splay: 0, hoof: null, knock: 0, limp: 0, fury: 0, alive: 1, lungs: 1 }
-/** Sobe de a a b e desce de c a d. */
-const pulse = (t: number, a: number, b: number, c: number, d: number) => smooth(a, b, t) * (1 - smooth(c, d, t))
-/** Baque em 0 que se amortece; os três primeiros quadros o armam, para não ser um estalo. */
-const thud = (t: number, fade = 6) => (t < 0 ? 0 : Math.min(1, t / 0.05) * Math.exp(-fade * t))
 
 export function stomp(t: number, a: Act) {
   const rear = pulse(t, 0.22, 0.95, 1, ATTACKS[0].strikes)

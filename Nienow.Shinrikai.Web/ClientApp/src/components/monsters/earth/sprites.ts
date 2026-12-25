@@ -1,6 +1,6 @@
 import { createBreach } from '../../scenes/cavern/breach'
 import { bakeCavern, type Cavern } from '../../scenes/cavern/layers'
-import { glow, HEIGHT, sheet, WIDTH, type Box, type Sprite } from '../../scenes/cavern/sheet'
+import { glow, HEIGHT, inSlices, resolutionFor, sheet, WIDTH, type Box, type Sprite } from '../../scenes/cavern/sheet'
 import { FRACTURES, type Point } from './damage'
 import { DETAILS, SPILL } from './detail'
 import type { Cast, Ink } from './load'
@@ -71,10 +71,7 @@ function snap({ image, box }: Sprite, line: Point[], corners: Point[], keep: 'in
   return { image: cut.image, box }
 }
 
-/** Folhas pelo tamanho em que a cena aparece, em quartos: menores que a tela, embaçam; maiores, só pesam. */
-export const LOWEST = 0.5
-export const resolution = (width: number, height: number) =>
-  Math.min(1.5, Math.max(LOWEST, Math.ceil(Math.min(width / WIDTH, height / HEIGHT) * devicePixelRatio * 4) / 4))
+export const resolution = resolutionFor(WIDTH, HEIGHT)
 
 function* baking({ pieces, cavern }: Cast, res: number): Generator<void, Sprites> {
   const whole: Sprite[] = []
@@ -99,27 +96,9 @@ function* baking({ pieces, cavern }: Cast, res: number): Generator<void, Sprites
 
 // Uma resolução por vez: a janela que muda de tamanho não acumula folhas.
 let ready: Sprites | undefined
-export function spritesOf(cast: Cast, res: number): Sprites {
-  if (ready?.res === res) return ready
-  const work = baking(cast, res)
-  let step = work.next()
-  while (!step.done) step = work.next()
-  return (ready = step.value)
-}
-const SLICE = 12
-/** Assa de antemão, em fatias de SLICE ms: de uma vez só, a página travaria uns décimos de segundo ao abrir a batalha. */
+export const sprites = () => ready!
 export async function warm(cast: Cast, res: number) {
-  const work = baking(cast, res)
-  let since = performance.now()
-  let step = work.next()
-  while (!step.done) {
-    if (performance.now() - since > SLICE) {
-      await new Promise((next) => setTimeout(next))
-      since = performance.now()
-    }
-    step = work.next()
-  }
-  ready = step.value
+  ready = await inSlices(baking(cast, res))
 }
 
 export const SHADE = glow(256, [[0, 'rgba(0,0,0,.9)'], [0.45, 'rgba(0,0,0,.62)'], [1, 'rgba(0,0,0,0)']])
