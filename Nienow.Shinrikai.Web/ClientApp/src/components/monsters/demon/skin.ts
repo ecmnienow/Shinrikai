@@ -1,7 +1,8 @@
+import type { Pt } from '../../battle/art'
 import { clamp, dot, minus, unit, type V3 } from '../body/kin'
 import { lift, nearness, project, type Mat } from './space'
 import type { Relief } from './volume'
-import { BONES, DIGITS, DIGIT_R, type Bone, type Frame, type Side } from './skeleton'
+import { BONES, DIGITS, DIGIT_R, mixed, type Bone, type Frame, type Side } from './skeleton'
 
 /*
  * Pele: cada ponto do contorno ganha profundidade e o peso dos ossos mais próximos; ao posar, vai para onde eles o levam e
@@ -16,6 +17,27 @@ export const parse = (d: string) => {
     on: Uint8Array.from(marks, (m) => (m[1] === 'M' || m[1] === 'L' ? 1 : 0)),
     ends: marks.flatMap((m, i) => (i > 0 && m[1].toLowerCase() === 'm' ? [i] : [])).concat(marks.length),
   }
+}
+
+/** O mesmo traço com o dobro de pontos, para uma peça que se dobra: com poucos, a curva cortaria caminho. */
+export function refined(d: string) {
+  const { xy, on, ends } = parse(d)
+  const mid = ([ax, ay]: Pt, [bx, by]: Pt): Pt => [(ax + bx) / 2, (ay + by) / 2]
+  return ends.map((end, l) => {
+    const start = l ? ends[l - 1] : 0
+    const n = end - start
+    const at = (k: number) => start + ((k + n) % n)
+    const out: [Pt, number][] = []
+    for (let k = 0; k < n; k++) {
+      const [before, i, after] = [at(k - 1), at(k), at(k + 1)]
+      if (on[i]) out.push([xy[i], 1], ...(on[after] && k < n - 1 ? [[mid(xy[i], xy[after]), 1] as [Pt, number]] : []))
+      else {
+        const [from, to] = [before, after].map((o) => (on[o] ? xy[o] : mid(xy[i], xy[o])))
+        out.push([mid(from, xy[i]), 0], [mid(xy[i], to), 0])
+      }
+    }
+    return out.map(([[x, y], corner], k) => `${k ? (corner ? 'L' : 'Q') : corner ? 'M' : 'm'}${x.toFixed(2)} ${y.toFixed(2)}`).join('')
+  }).join('')
 }
 
 /**
@@ -102,15 +124,37 @@ export const KEPT = 3
 export type Skin = Outline & { rest: Float64Array; bone: Uint16Array; weight: Float64Array; rig: (f: Frame) => Mat[] }
 export type Limb = { from: V3; to: V3; r: number; depth: number; of: (f: Frame) => Mat }
 export const limb = (b: Bone): Limb => ({ ...BONES[b], of: (f) => f[b] })
+/** O mesmo, para o que é da cabeça: a base do pescoço acompanha ela, e não o tronco, quando ele se vira. */
+export const nape = (b: Bone): Limb => (b === 'collar' ? { ...BONES[b], of: (f) => f.scruff } : limb(b))
 /** As duas falanges de cada dedo de uma mão. */
 export const digits = (s: Side): Limb[] => DIGITS[s].flatMap(({ base, knot, tip }, i) => [
   { from: base, to: knot, r: DIGIT_R, depth: 7, of: (f: Frame) => f.digits[s][i][0] },
   { from: knot, to: tip, r: DIGIT_R - 2, depth: 5, of: (f: Frame) => f.digits[s][i][1] },
 ])
+export const limbsOf = (side: Side, ...bones: string[]) => bones.map((b) => limb(`${b}${side}` as Bone))
+/** O antebraço de cá troca de rumo quando ele se vira: a pele do cotovelo, presa aos dois ossos, se torceria como papel de bala. */
+export const parted = (b: Bone, side: Bone): Limb => ({ ...BONES[b], of: (f) => mixed(f[b], f[side], f.loose) })
+export const forearm = (side: Side) => [side === 'R' ? parted('armR', 'foreR') : limb('armL'), ...limbsOf(side, 'fore', 'hand'), ...digits(side)]
+/** A espora sai do nó do dedo dela e gira com a primeira falange. */
+export const spurred = (side: Side, root: Pt, tip: Pt): Limb[] => {
+  const finger = digits(side).slice(-2)
+  return [limb(`hand${side}`), ...finger, { ...finger[0], from: lift(...root, 58), to: lift(...tip, 50) }]
+}
 
 /** Prende um desenho aos ossos; sharp alto deixa a dobra na junta mais seca, e relief dá a profundidade no lugar da dos ossos. */
 export function skinned(d: string, limbs: Limb[], sharp = 4, relief: Relief = (_x, _y, z) => z): Skin {
   const { xy, on, ends } = parse(d)
+  return hung(xy, on, ends, limbs, sharp, ([x, y], z) => lift(x, y, relief(x, y, z)))
+}
+/** O mesmo para um desenho d que não é visto de frente: place põe cada ponto dele no corpo. */
+export function placed(d: string, limbs: Limb[], place: (x: number, y: number) => V3): Skin {
+  const { xy, on, ends } = parse(d)
+  const spots = xy.map(([x, y]) => place(x, y))
+  return hung(spots.map(([x, y]): Pt => [x, y]), on, ends, limbs, 4, (_p, _z, i) => spots[i])
+}
+/** Pontos soltos no espaço, presos aos ossos. */
+export const pinned = (spots: V3[], limbs: Limb[]): Skin => hung(spots.map(([x, y]): Pt => [x, y]), new Uint8Array(spots.length).fill(1), [spots.length], limbs, 4, (_p, _z, i) => spots[i])
+function hung(xy: Pt[], on: Uint8Array, ends: number[], limbs: Limb[], sharp: number, spot: (p: Pt, z: number, i: number) => V3): Skin {
   const rest = new Float64Array(xy.length * 3)
   const bone = new Uint16Array(xy.length * KEPT)
   const weight = new Float64Array(xy.length * KEPT)
@@ -124,7 +168,7 @@ export function skinned(d: string, limbs: Limb[], sharp = 4, relief: Relief = (_
       return { b, w: 1 / (away + 2) ** sharp, z: l.from[2] + axis[2] * t + l.depth * Math.sqrt(1 - Math.min(1, away / l.r) ** 2) }
     }).sort((a, b) => b.w - a.w).slice(0, KEPT)
     const sum = near.reduce((s, n) => s + n.w, 0)
-    rest.set(lift(x, y, relief(x, y, near.reduce((s, n) => s + (n.w / sum) * n.z, 0))), i * 3)
+    rest.set(spot([x, y], near.reduce((s, n) => s + (n.w / sum) * n.z, 0), i), i * 3)
     near.forEach((n, k) => {
       bone[i * KEPT + k] = n.b
       weight[i * KEPT + k] = n.w / sum

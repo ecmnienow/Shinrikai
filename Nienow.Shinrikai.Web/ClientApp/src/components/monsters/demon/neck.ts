@@ -4,6 +4,7 @@ import type { Ink } from './ink'
 import { HUES, lit } from './look'
 import type { Frame } from './skeleton'
 import { apply, lift, project, rotate } from './space'
+import { lineAt } from './torso'
 
 /*
  * Pescoço: um tubo que sai de entre os ombros e entra no crânio por trás. Com a cabeça erguida ele fica curto e grosso,
@@ -61,6 +62,7 @@ export type Neck = ReturnType<typeof neckOf>
 export function neckOf(f: Frame) {
   const tube = rings(f)
   const slim = tube[0].half / GIRTH[0]
+  const aside = ramp(f.side, 0.5, 0.95)
   // Até a queda, o lado da nuca fica rente à juba: cheio, ele seria uma corcunda preta atrás dela.
   const nape = lerp(0.5, 1, bareNape(slim))
   /** Ponto do tubo: u da raiz (0) ao crânio (1), v da garganta (-1) à nuca (1), e out para fora dela. */
@@ -71,17 +73,20 @@ export function neckOf(f: Frame) {
     const away = lerp(a.half, b.half, s) * v * (v > 0 ? nape : 1) + out
     return project([0, 1, 2].map((c) => lerp(a.at[c], b.at[c], s) + lerp(a.back[c], b.back[c], s) * away) as V3)
   }
-  return { tube, on, slim }
+  return { tube, on, slim, aside }
 }
 
-export function drawNeck(ink: Ink, { tube, on, slim }: Neck, { ember, ash, lava }: { ember: number; ash: number; lava: string }) {
+/** front é a beirada da garganta de lado, que o tubo não passa. */
+export function drawNeck(ink: Ink, { tube, on, slim, aside }: Neck, front: Pt[] | null, { ember, ash, lava }: { ember: number; ash: number; lava: string }) {
   const half = (u: number) => lerp(tube[0].half, tube[N].half, u)
   /** Folha: de root à ponta pelo lado de fora e de volta pelo de dentro. */
   const leaf = (outer: Pt[], tip: Pt, inner: Pt[]) => `M${p2(outer[0])}${smooth([...outer, tip])}${smooth([tip, ...inner, outer[0]])}Z`
   const tone = (u: number, v: number) => lit(HUES.scale(190), unit(plus(times(tube[Math.round(u * N)].back, v), [0, 0, Math.sqrt(1 - v * v)])), ember, ash)
 
   const steps = Array.from({ length: N + 1 }, (_, k) => k / N)
-  const [nape, throat] = [1, -1].map((v) => steps.map((u) => on(u, v)))
+  // De lado a nuca é mais cheia: sem isso, o fundo apareceria entre a cabeça e as mechas.
+  const [nape, throat] = [1, -1].map((v) => steps.map((u) => on(u, v, v > 0 ? 12 * aside : 0)))
+  if (front) throat.forEach((p) => (p[0] = Math.max(p[0], lineAt(front, p[1]) + 2)))
   ink.d('neck.ink', `M${p2(nape[0])}${smooth(nape)}L${p2(throat[N])}${smooth(throat.reverse())}Z`)
   const open = bareNape(slim)
   ink.show('neck.nape', open > 0)

@@ -25,8 +25,8 @@ const EMBERS = Array.from({ length: 56 }, (_, i) =>
 /**
  * Dragão demoníaco: de pé e de frente, rugindo para o céu com a boca acesa, chifres em meia-lua, asas abertas que
  * emolduram o corpo, plastrão em V, garras abertas e a cauda enrolada ao lado, com lava nas frestas. O desenho
- * (demon/trace.ts) veste um esqueleto em 3D (demon/skeleton.ts) que respira, bate as asas, ruge, ataca e cai conforme o
- * relógio do svg (demon/motion.ts); cada ponto de vida perdido abre uma ferida (demon/detail/wounds.ts).
+ * (demon/trace.ts) veste um esqueleto em 3D (demon/skeleton.ts) que respira, bate as asas, ruge, vira-se de lado, ataca e cai
+ * conforme o relógio do svg (demon/motion.ts); cada ponto de vida perdido abre uma ferida (demon/detail/wounds.ts).
  */
 export function DemonicDragon({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
   const s = stageOf(hp, max)

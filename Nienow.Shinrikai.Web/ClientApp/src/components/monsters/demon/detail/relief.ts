@@ -130,7 +130,7 @@ const toward = ([x, y]: Pt, [top, tip]: [Pt, Pt], by: number): Pt => {
   const k = by / Math.hypot(top[0] - tip[0], top[1] - tip[1])
   return [x + (top[0] - tip[0]) * k, y + (top[1] - tip[1]) * k]
 }
-const plastron = PLATES.flatMap(({ l, lit, dim, low, keel, rings }) => {
+function worked({ l, lit, dim, low, keel, rings }: Plate): Detail[] {
   const plate = contour('trunk', 'plate', l)
   return [
     ...lit.map((run, i) => lip('trunk', plate, run, 1.7, i ? 2 : 3)),
@@ -140,7 +140,10 @@ const plastron = PLATES.flatMap(({ l, lit, dim, low, keel, rings }) => {
     ...rings.map(([run, inset]) => keel ? scar('trunk', along(plate, run, 2, 0).map((p) => toward(p, keel, inset)), 2) : growth('trunk', plate, run, inset)),
     ...(keel ? ridge(keel) : []),
   ]
-})
+}
+const plastron = PLATES.flatMap(worked)
+/** A última placa da barriga outra vez, para a virada. */
+const hem = PLATES.filter(({ l }) => l === 18).flatMap(worked).map((one) => ({ ...one, part: 'hem' as const }))
 /** Bico lascado: a ponta que falta fica na sombra e a quebra pega luz. Os pontos dão a volta como em stroke, ou os sulcos se anulariam. */
 const snapped = (tip: Pt, ...crack: Pt[]): Detail[] => [
   { part: 'trunk', tone: 'groove', d: shape([...crack, tip], [0, 1, 2, 3]) },
@@ -189,6 +192,14 @@ const blades = (part: Part, list: Blade[]) => list.flatMap(({ l, lit, low, duct,
 // Escamas: número do contorno, a aresta que pega luz e o sulco do lado oposto. A largura do chanfro sai do tamanho da escama.
 type Scale = [l: number, lit: Run | null, low?: Run]
 const SCALES: Partial<Record<Part, Scale[]>> = {
+  // Ventre da cauda, da bacia para baixo
+  rump: [
+    [0, [[279, 415], [286, 397]], [[289.6, 439.6], [269, 423]]],
+    [1, [[293.6, 442], [298, 417]], [[309, 464.6], [284, 447.6]]],
+    [2, [[313.2, 466], [312.8, 440]], [[333, 488], [306, 474.4]]],
+    [3, [[335.6, 488], [332, 461]], [[359, 507], [334, 496.8]]],
+    [4, [[362, 507.6], [355.2, 485]], [[379, 517], [364, 511.8]]],
+  ],
   trunk: [
     // Flanco e virilha
     [2, [[279, 282], [290, 268.6]]],
@@ -227,7 +238,6 @@ const SCALES: Partial<Record<Part, Scale[]>> = {
     [6, [[193.4, 324.6], [202.4, 318.4]]],
     [7, [[174, 327.6], [193.6, 319.2]], [[194.4, 325], [175, 329.8]]],
     [8, [[175.6, 332.4], [187.6, 328]], [[188, 329], [174, 336.4]]],
-    [9, [[153.6, 330.6], [162.6, 334.6]], [[163.8, 337], [155, 336.6]]],
     [5, [[184.6, 314.6], [189.4, 311.2]]],
   ],
   foreR: [
@@ -341,10 +351,14 @@ const THROAT: { l: number; lit: Run; low: Run; ring?: Run }[] = [
   { l: 1, lit: [[310, 154], [325, 146]], low: [[325.4, 150], [305.6, 163.4]], ring: [[321, 155], [308, 162.4]] },
   { l: 2, lit: [[304.6, 167.2], [323.4, 159.2]], low: [[322, 167], [296.6, 178]], ring: [[318, 170], [301, 176.4]] },
   { l: 3, lit: [[294.6, 180.8], [316, 174.4]], low: [[312, 182], [286.4, 189.2]] },
+  { l: 4, lit: [[284, 193.4], [292, 190.6]], low: [[288, 197.4], [278, 201]] },
+  { l: 6, lit: [[263, 219.4], [286, 200.6]], low: [[282, 212.8], [263, 220.4]] },
+  { l: 7, lit: [[261.8, 207], [270.6, 199.8]], low: [[271.4, 206], [262, 216.4]] },
+  { l: 8, lit: [[245, 213], [259.4, 205.4]], low: [[259.6, 217], [256.8, 224]] },
 ]
 const throat = THROAT.flatMap(({ l, lit, low, ring }) => {
-  const plate = contour('head', 'throat', l)
-  return [lip('head', plate, lit, 1.3, 2), furrow('head', plate, low), ...(ring ? [growth('head', plate, ring, 3.4)] : [])]
+  const [part, plate] = [l > 5 ? 'bib' as const : 'head' as const, contour('head', 'throat', l)]
+  return [lip(part, plate, lit, 1.3, 2), furrow(part, plate, low), ...(ring ? [growth(part, plate, ring, 3.4)] : [])]
 })
 
 /** Ponto do chifre à altura u (0 na base, 1 na ponta) e à distância v da borda iluminada. */
@@ -370,4 +384,4 @@ const horns = [
 ]
 
 /** Relevo das escamas, das placas, das ombreiras, das garras e dos chifres. */
-export const RELIEF: Detail[] = [...plastron, ...worn, ...blades('padR', RIGHT_PAD), ...blades('padL', LEFT_PAD), ...scales, ...thighs, ...flesh, ...head, ...throat, ...horns, ...CLAWS]
+export const RELIEF: Detail[] = [...plastron, ...worn, ...blades('padR', RIGHT_PAD), ...blades('padL', LEFT_PAD), ...scales, ...thighs, ...flesh, ...head, ...hem, ...throat, ...horns, ...CLAWS]

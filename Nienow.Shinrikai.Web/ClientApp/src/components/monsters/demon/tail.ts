@@ -16,8 +16,8 @@ const N = 40
 const BONE = sampled(SPINE, N)
 const Z: V3 = [0, 0, 1]
 const Y: V3 = [0, 1, 0]
-/** Partes do desenho: a raiz até depois da curva e a ponta enrolada, que passa na frente. */
-type Stretch = 'tailA' | 'tailB'
+/** Partes do desenho: a última placa da barriga (hem) e as do ventre, entre as pernas, a raiz até depois da curva e a ponta enrolada, que passa na frente. */
+type Stretch = 'hem' | 'rump' | 'tailA' | 'tailB'
 /** roll é o giro de cada parte e o da ligação entre elas (seam); over, quanto da meia volta cada altura já deu. */
 type TailPose = { bone: V3[]; along: V3[]; side: V3[]; front: V3[]; roll: Record<Stretch | 'seam', number[]>; over: number[] }
 /** Em cada altura, along segue a espinha, side vai do eixo ao contorno, como nós o vemos, e front vem do eixo para nós. */
@@ -26,7 +26,7 @@ function around(bone: V3[], roll: TailPose['roll'], over: number[]): TailPose {
   const side = along.map((a) => unit(cross(Z, a)))
   return { bone, along, side, front: along.map((a, k) => cross(a, side[k])), roll, over }
 }
-const AT_REST = around(BONE, { tailA: BONE.map(() => 0), tailB: BONE.map(() => 0), seam: BONE.map(() => 0) }, BONE.map(() => 0))
+const AT_REST = around(BONE, { hem: BONE.map(() => 0), rump: BONE.map(() => 0), tailA: BONE.map(() => 0), tailB: BONE.map(() => 0), seam: BONE.map(() => 0) }, BONE.map(() => 0))
 
 /** Direção de cada trecho em repouso, em graus e sem saltar de volta: da raiz, que desce, à ponta, que volta por cima. */
 const COURSE = BONE.slice(1).reduce<number[]>((all, b, k) => {
@@ -66,7 +66,7 @@ function nearest(x: number, y: number, from: number, to: number): [u: number, v:
   return [u, v]
 }
 /** Trecho da espinha em que cada parte do desenho se prende: a ponta enrolada passa perto da raiz e roubaria pontos dela. */
-export const SPAN: Record<Stretch, [number, number]> = { tailA: [0, 0.68], tailB: [0.42, 1] }
+export const SPAN: Record<Stretch, [number, number]> = { hem: [0, 0.68], rump: [0, 0.68], tailA: [0, 0.68], tailB: [0.42, 1] }
 /** Onde a ponta passa a tapar a raiz. */
 const SEAM = 0.65
 /**
@@ -161,11 +161,13 @@ export const laid = (d: string, part: TailSkin['part']) => wrap(d, part, false, 
   const u = (SEAM + x / LONG) * N
   return [u, ...wrapped(u, y), 0]
 })
+/** Quanto as placas do ventre rolam para baixo com ele de lado. */
+const UNDER = (32 * Math.PI) / 180
 export function poseTail(f: Frame, whip: (u: number) => Whip): TailPose {
   // Ela só acompanha uma parte do giro do corpo: é o contrapeso, e por inteiro sumiria atrás das pernas.
   const root = mul(turnBy(-0.75 * f.yaw), f.pelvis)
   const bone: V3[] = [apply(f.pelvis, BONE[0])]
-  const roll: TailPose['roll'] = { tailA: [], tailB: [], seam: [] }
+  const roll: TailPose['roll'] = { hem: [], rump: [], tailA: [], tailB: [], seam: [] }
   const overs: number[] = []
   const lies: number[] = []
   for (let k = 0; k <= N; k++) {
@@ -175,6 +177,10 @@ export function poseTail(f: Frame, whip: (u: number) => Whip): TailPose {
     const m = mul(root, mul(spin(Y, swing), mul(spin(Z, turn + uncurl + lie * (course - now)), spin(AT_REST.side[k], -reach))))
     if (k > 0) bone.push(plus(bone[k - 1], rotate(m, minus(BONE[k], BONE[k - 1]))))
     roll.tailA.push(((rolled + 180 * (1 - over) * ramp(over, 0, 0.6) * ramp(k / N, TWIST[0], TWIST[1])) * Math.PI) / 180)
+    // De lado a coxa avança sobre a cauda, e o ventre é o que se vê na beirada de baixo.
+    const under = lerp(roll.tailA[k], UNDER, ramp(f.side, 0.15, 0.7))
+    roll.hem.push(under)
+    roll.rump.push(under)
     roll.tailB.push(((rolled - 180 * over) * Math.PI) / 180)
     // Ela sai do flanco da raiz e chega ao da ponta que está à vista, o do espelho.
     roll.seam.push(lerp(roll.tailA[k], roll.tailB[k] + Math.PI, ramp(k / N, SEAM - 0.07, SEAM + 0.05)))
@@ -207,6 +213,34 @@ export function sweep(s: TailSkin, pose: TailPose) {
       any ||= seen
     }
     shown[l] = +any
+  }
+  return s
+}
+/** Quanto a beirada da última placa da barriga saiu do lugar que teria se fosse da cauda: o meio dela lá, o quanto andou e o quanto girou. */
+type Pull = { at: Pt; by: Pt; turn: number }
+export function pullOf(from: Float64Array, to: Float64Array, edge: number[]): Pull {
+  const [a, b] = [from, to].map((p) => edge.map((i) => project([p[i * 3], p[i * 3 + 1], p[i * 3 + 2]])))
+  const [at, now] = [a, b].map((list) => [0, 1].map((c) => list.reduce((sum, spot) => sum + spot[c], 0) / edge.length) as Pt)
+  let [along, across] = [0, 0]
+  a.forEach(([x, y], i) => {
+    const [ax, ay, bx, by] = [x - at[0], y - at[1], b[i][0] - now[0], b[i][1] - now[1]]
+    along += ax * bx + ay * by
+    across += ax * by - ay * bx
+  })
+  return { at, by: [now[0] - at[0], now[1] - at[1]], turn: Math.atan2(across, along) }
+}
+/** Até que altura a fileira do ventre vai toda com a barriga, e onde ela já é só da cauda: entre as duas, cada placa cede um pouco. */
+const [HELD, FREE] = [1.5, 11]
+/** Leva a raiz da cauda com a barriga: presa só à própria espinha, a primeira placa dela se desencaixaria da última de cima. */
+export function pulled(s: TailSkin, { at, by, turn }: Pull) {
+  const [c, n] = [Math.cos(turn) - 1, Math.sin(turn)]
+  for (let i = 0; i < s.p.length; i += 3) {
+    const k = ramp(s.at[(i / 3) * STRIDE], FREE, HELD)
+    if (!k) continue
+    const z = s.p[i + 2]
+    const [x, y] = project([s.p[i], s.p[i + 1], z])
+    const [dx, dy] = [x - at[0], y - at[1]]
+    s.p.set(lift(x + k * (by[0] + dx * c - dy * n), y + k * (by[1] + dx * n + dy * c), z), i)
   }
   return s
 }

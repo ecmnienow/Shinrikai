@@ -1,11 +1,11 @@
-import { clamp, drift, lerp, mix3, plateau, plus, ramp, ring, track, type V3 } from '../body/kin'
-import { POLE, WRIST, type Bone, type Pose, type Reach, type Side } from './skeleton'
+import { clamp, drift, lerp, mix3, plateau, plus, ramp, ring, times, track, type V3 } from '../body/kin'
+import { POLE, TURNED as SPIN, WRIST, type Bone, type Pose, type Reach, type Side } from './skeleton'
 import type { Whip } from './tail'
 import type { Stroke } from './wing'
 
 /*
  * Movimento do dragão demoníaco: tudo é função do relógio do svg. A rotina de 32 s alterna calma, três batidas de asa,
- * rugido, a garra que se fecha e o corpo que se vira para um lado e para o outro; golpe, ataque e queda entram por cima dela. s vai de 0 (inteiro) a 4 (derrotado).
+ * rugido, a garra que se fecha e o corpo que se vira de lado e volta; golpe, ataque e queda entram por cima dela. s vai de 0 (inteiro) a 4 (derrotado).
  */
 /** Hora do último acontecimento de cada tipo; o que ainda não houve fica num passado distante. */
 export type Marks = { attack: number; hit: number; worse: number; better: number; dead: number }
@@ -34,10 +34,10 @@ const CORNERED = [0, 0.15, 0.45, 1]
 // ——— Rotina ———
 const ROUTINE = 32
 /**
- * Vira-se para a esquerda do quadro, depois para a direita. Mais que isto, o desenho, que é de frente, ficaria de quina; e
- * para a direita ele vai menos, porque a cabeça foi desenhada voltada para o outro lado e se espremeria.
+ * Depois de voltar de lado, ele ainda se vira um pouco para a direita do quadro. Mais que isto, a cabeça, que foi desenhada
+ * voltada para o outro lado, se espremeria.
  */
-const LOOK = track([[22.9, 0], [25.2, 24], [26.1, 24], [28.6, -9], [29.2, -9], [30.6, 0]])
+const LOOK = track([[26.1, 0], [28.6, -9], [29.2, -9], [30.6, 0]])
 const PHRASES = {
   /** Três batidas de asa que quase o tiram do chão. */
   beats: (c: number) => plateau(c, 6.2, 7.6, 11.4, 13),
@@ -122,6 +122,7 @@ export function wingAt(side: Side, mood: Mood, now: number) {
       beat(t, power),
       { sweep: 3 * hush, lift: 2.4 * hush, pitch: 2 * hush, fold: 0.05 * hush, billow: 3 * hush, sag: 0 },
       scale({ sweep: -24, lift: 12, pitch: -14, fold: 0.6, billow: -10, sag: 0 }, gather),
+      scale({ sweep: 0, lift: -12, pitch: 0, fold: 0.6, billow: -10, sag: 0 }, side === 'L' ? tucking(mood, now) : 0),
       scale({ sweep: 16 + 2 * Math.sin(t * 31), lift: 9 + 1.2 * Math.sin(t * 27), pitch: 10, fold: -0.42, billow: 20, sag: 0 }, roar * vigor),
       // Acuado, ele as mantém abertas para parecer maior, e a rasgada, à direita do quadro, pende um pouco; somada à de um
       // ataque, esta pose tiraria as asas do quadro.
@@ -236,6 +237,31 @@ function resting(side: Side, t: number, vigor: number, cornered: number): Arm {
 const curls = ({ close, splay, ripple }: Arm, t: number, side: Side) =>
   [0, 1, 2, 3].map((i) => 34 * clamp(close * 1.15 - i * 0.05, -0.5, 1.2) - 12 * splay + ripple * (1.8 + 1.2 * i) * wave(t - i * 0.2, 3.2, side === 'L' ? 0 : 0.4))
 
+/** Onde cada mão fica com ele de lado: as duas adiante do peito, a de cá mais baixa. */
+const GOAL: Record<Side, V3> = { L: [124, 266, -46], R: [188, 312, 60] }
+/** Quando ele começa a se virar, chega de lado, começa a voltar e chega de frente, em segundos da rotina. */
+const ASIDE = [3, 5, 23.3, 25.5]
+/** Quanto ele está virado de lado, de 0 a 1: recua um pouco antes de partir e passa um pouco do ponto ao chegar. */
+const asideIn = (t: number): number => {
+  const c = inRoutine(t)
+  const [a, b, d, e] = ASIDE
+  const swing = (x: number) => ramp(x, 0, 1) - 0.05 * Math.sin(Math.PI * clamp(x / 0.24)) + 0.035 * Math.sin(Math.PI * clamp((x - 0.86) / 0.5))
+  return c < d ? swing((c - a) / (b - a)) : 1 - swing((c - d) / (e - d))
+}
+/** O mesmo, em combate: ferido de morte de lado, ele se desvira enquanto os joelhos cedem, e cai sempre de frente. */
+const sideAt = ({ s, marks }: Mood, t: number) => (s === 4 && t > marks.dead ? asideIn(marks.dead) * (1 - ramp(t - marks.dead, 0, 1.1)) : asideIn(t))
+/** Ao passar por trás dele, a asa de lá se recolhe: aberta e de quina, seria uma estaca atrás da cabeça. */
+const tucking = (mood: Mood, t: number) => {
+  // Começa a fechar antes de o corpo partir e só abre depois de ele chegar; na queda, fecha-se de uma vez.
+  const [early, late] = [clamp(sideAt(mood, t + 0.22)), clamp(sideAt(mood, t - 0.16))]
+  const open = ramp(Math.min(early, late), 0.66, 1) * (mood.s === 4 ? 1 - ramp(t - mood.marks.dead, 0, 0.2) : 1)
+  return ramp(Math.max(early, late), 0, 0.42) * (1 - open)
+}
+/** O quanto cada pé já passou do passo dele: primeiro o de lá abre o giro, depois o de cá o fecha. */
+const stepOf = (side: Side, mood: Mood, t: number) => {
+  const s = clamp(sideAt(mood, t))
+  return Math.sin(Math.PI * (side === 'L' ? clamp((s - 0.1) / 0.36) : clamp((s - 0.5) / 0.36)))
+}
 function reach(side: Side, mood: Mood, t: number, vigor: number, cornered: number): Reach {
   const { marks, s } = mood
   const arms: [Arm, number][] = [[resting(side, t, vigor, cornered), calm(mood, t)]]
@@ -246,8 +272,11 @@ function reach(side: Side, mood: Mood, t: number, vigor: number, cornered: numbe
   // Braço erguido vira o cotovelo para fora.
   const up = clamp(-sum.shift[1] / 110)
   return {
+    // De lado ele guarda um terço do gesto: com o braço dobrado à frente do peito, o gesto inteiro bateria no queixo.
+    goal: plus(GOAL[side], sum.shift.map((v) => v * -0.67) as V3),
     wrist: plus(WRIST[side], plus(sum.shift, [0.8 * dragAt(mood, t - 0.1), 0, 0])),
-    pole: mix3(POLE[side], [-mirror[side], 0.5, -0.4], up),
+    // De lado, o cotovelo de cá é resolvido à parte (skeleton.ts).
+    pole: mix3(mix3(POLE[side], [-mirror[side], 0.5, -0.4], up), [0.3, 1, 0], side === 'L' ? ramp(sideAt(mood, t), 0.2, 0.8) : 0),
     turn: sum.turn,
     curl: curls(sum, t, side),
   }
@@ -406,8 +435,8 @@ function feetAt(mood: Mood, t: number): Pose['feet'] {
   const pivot = 0.3 * yawAt(mood, t)
   const stride = attackOf(mood) === 'claws' && t > mood.marks.attack ? STRIDE(t - mood.marks.attack) : [0, 0, 0]
   return {
-    L: { move: plus([-6 * up, -40 * up, 26 * up], stride as V3), heel: 7 * Math.max(0, sway) + Math.max(0, -pivot) },
-    R: { move: [0, 0, 0], heel: 6 * Math.max(0, -sway) + Math.max(0, pivot) },
+    L: { move: plus(plus([-6 * up, -40 * up, 26 * up], stride as V3), times([4, -24, 10], stepOf('L', mood, t))), heel: 7 * Math.max(0, sway) + Math.max(0, -pivot) },
+    R: { move: times([-6, -20, 12], stepOf('R', mood, t)), heel: 6 * Math.max(0, -sway) + Math.max(0, pivot) },
   }
 }
 
@@ -419,10 +448,26 @@ export function poseAt(mood: Mood, t: number): Pose {
   const { root, turns: pulled } = sprung(mood, t)
   const c = inRoutine(t)
   const fire = surge(mood, t)
+  const [side, lead, legs] = [sideAt(mood, t), sideAt(mood, t + 0.14), clamp(sideAt(mood, t - 0.05))]
+  const all = { ...turns, ...pulled }
+  // O tronco gira mais do que as pernas, quase tudo na cintura, e o pescoço devolve o que a cabeça não precisa.
+  const twist = -side * (SPIN.torso - SPIN.legs)
+  add(all, { spine: [-5 * side, 0.62 * twist, 0], chest: [-6 * side, 0.26 * twist, 0], collar: [-4 * side, 0.12 * twist, 0], neck1: [0, side * SPIN.torso - lead * SPIN.head, -12 * lead], neck2: [0, 0, -13 * lead], skull: [0, 0, -25 * lead], jaw: [0, 0, 7 * lead] })
+  // De perfil ele olha adiante: não cabeceia na calma, e só para rugir e soprar ergue o focinho.
+  const rest = lead * calm(mood, t)
+  add(all, { neck1: [0, 0, 5], neck2: [0, 0, 8], skull: [0, 0, 11] }, rest * 0.5 * plateau(c, 0.8, 2.6, 5.2, 6.8))
+  add(all, { neck1: [0, 0, 3], neck2: [0, 0, 5], skull: [0, 0, 12], jaw: [0, 0, -9] }, rest * PHRASES.roar(c) * 1.5)
+  // De frente também há um momento em que ele baixa o focinho e olha adiante.
+  const bow = (1 - clamp(lead)) * calm(mood, t) * plateau(c, 26.2, 27.4, 29.6, 30.9)
+  add(all, { neck1: [0, 0, -5], neck2: [0, 0, -9], skull: [0, 0, -24], jaw: [0, 0, 8] }, bow)
   return {
     root,
-    yaw: yawAt(mood, t),
-    turns: { ...turns, ...pulled },
+    side: Math.max(0, side),
+    bow,
+    trail: Math.max(0, sideAt(mood, t - 0.16)),
+    furl: tucking(mood, t),
+    yaw: yawAt(mood, t) * (1 - legs) + SPIN.legs * side,
+    turns: all,
     // O ar estufa a garganta, e o fogo a alarga por onde passa.
     swell: { neck1: 0.012 * breath(t) + 0.13 * fire(190), neck2: 0.012 * breath(t - 0.2) + 0.13 * fire(152) },
     breath: calm(mood, t) * (breath(t) * (1 + 0.6 * cornered) + 1.6 * PHRASES.gather(c) - 1.2 * PHRASES.roar(c)),

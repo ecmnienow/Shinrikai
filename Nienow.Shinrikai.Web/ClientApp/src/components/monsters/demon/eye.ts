@@ -2,7 +2,7 @@ import type { Pt } from '../../battle/art'
 import { fix, lerp, mixPt, p2, smooth } from '../body/kin'
 import type { Ink } from './ink'
 import type { Frame } from './skeleton'
-import { grip, limb, skinned } from './skin'
+import { grip, nape, skinned } from './skin'
 import { apply, lift, project } from './space'
 import { headRelief } from './volume'
 
@@ -18,7 +18,7 @@ const IRIS: Pt = [335.5, 100.6]
 const LONG: Pt = [0.72, 0.7]
 /** A pele em que ele mora: preso só ao crânio, ele escorregaria sobre as escamas em volta. */
 const DEPTH = headRelief(337.2, 102, 0)
-const SOCKET = skinned('M337.2 102', (['neck1', 'neck2', 'skull'] as const).map(limb), 4, headRelief)
+const SOCKET = skinned('M337.2 102', (['neck1', 'neck2', 'skull'] as const).map(nape), 4, headRelief)
 
 const oval = ([x, y]: Pt, along: number, across: number): Pt[] => Array.from({ length: 9 }, (_, i) => {
   const [c, s] = [Math.cos((i * Math.PI) / 4) * along, Math.sin((i * Math.PI) / 4) * across]

@@ -36,6 +36,6 @@ export function spindle(points: Pt[], width: number | ((u: number) => number)): 
 export const stroke = (points: Pt[], width: number | ((u: number) => number)) => shape(spindle(points, width), [0, points.length - 1])
 /** Os contornos do desenho original de uma parte e camada, em pontos a cada step unidades, para o detalhe nascer deles. */
 export function loopsOf(part: Part, layer: string, step = 3): Pt[][] {
-  const { xy, on, ends } = parse((TRACE[part] as Record<string, string>)[layer] ?? '')
+  const { xy, on, ends } = parse((TRACE as Partial<Record<Part, Record<string, string>>>)[part]?.[layer] ?? '')
   return ends.map((end, l) => dense(xy, on, l ? ends[l - 1] : 0, end, step))
 }

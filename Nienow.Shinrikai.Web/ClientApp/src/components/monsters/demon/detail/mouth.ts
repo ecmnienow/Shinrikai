@@ -3,7 +3,7 @@ import { clamp, lerp, mixPt, p2, plateau, ramp, smooth } from '../../body/kin'
 import type { Ink } from '../ink'
 import { molten } from '../look'
 import type { Bone, Frame } from '../skeleton'
-import { flex, limb, outline, skinned, type Skin } from '../skin'
+import { flex, nape, outline, skinned, type Skin } from '../skin'
 import { apply, lift, project } from '../space'
 import { TRACE } from '../trace'
 import { headRelief } from '../volume'
@@ -51,30 +51,30 @@ function fang([root, tip, width, hook]: Tooth, face: number) {
   }
   return face < 1 ? shape([at(0, 1), at(0.55, 1), tip, at(0, 1 - 2 * face)], [0, 2, 3]) : shape([at(0, 1), at(0.55, 1), tip, at(0.55, -1), at(0, -1)], [0, 2, 4])
 }
-const teeth = (face: number) => ([[FRONT, HEAD], [UPPER, ['skull']], [LOWER, ['jaw']]] as [Tooth[], Bone[]][]).map(([row, bones]) => skinned(row.map((tooth) => fang(tooth, face)).join(''), bones.map(limb), 4, headRelief))
+const teeth = (face: number) => ([[FRONT, HEAD], [UPPER, ['skull']], [LOWER, ['jaw']]] as [Tooth[], Bone[]][]).map(([row, bones]) => skinned(row.map((tooth) => fang(tooth, face)).join(''), bones.map(nape), 4, headRelief))
 /** O osso inteiro, já na sombra, e por cima a face clara. */
 const [BONE, ENAMEL] = [teeth(1), teeth(0.5)]
 /** Gengiva: um cordão no vão preto entre o lábio e a lava, por cima das raízes. */
 const GUM = [skinned([
   shape([[300.2, 78.4], [304.8, 78.6], [309, 81.2], [312.6, 85.8], [316, 90.6], [319.4, 95.4], [321, 101.2], [319.9, 101.4], [318, 96.2], [315, 91.8], [311.6, 87.8], [307.8, 83], [304.2, 80.5], [300.6, 80]]),
   shape([[301, 98.3], [306, 102.5], [310.6, 106.6], [314.8, 110.4], [314.7, 109], [310.8, 105], [306.6, 101.4], [302, 97.9]]),
-].join(''), HEAD.map(limb), 4, headRelief)]
+].join(''), HEAD.map(nape), 4, headRelief)]
 /** O vão da boca: da gengiva de cima para baixo. Com ela fechada, o que é da mandíbula some atrás do focinho. */
-const GAP = [skinned(shape([[284, 82], [297, 80], [304.2, 79.8], [307.8, 82.2], [311.6, 87], [315, 91.2], [318.2, 95.8], [320.2, 101.4], [321, 114], [300, 122], [278, 104]], [0, 1, 8, 9, 10]), HEAD.map(limb), 4, headRelief)]
+const GAP = [skinned(shape([[284, 82], [297, 80], [304.2, 79.8], [307.8, 82.2], [311.6, 87], [315, 91.2], [318.2, 95.8], [320.2, 101.4], [321, 114], [300, 122], [278, 104]], [0, 1, 8, 9, 10]), HEAD.map(nape), 4, headRelief)]
 /** O interior aceso da boca, como está no desenho: é a primeira lava da cabeça. */
-const HOLE = [skinned(TRACE.head.lava.split(/(?=M)/)[0], HEAD.map(limb), 4, headRelief)]
+const HOLE = [skinned(TRACE.head.lava.split(/(?=M)/)[0], HEAD.map(nape), 4, headRelief)]
 /** Fundo da boca: a sombra do céu dela, logo atrás da gengiva, e a goela acesa, bem mais longe. Recuados, eles deslizam atrás dos dentes. */
-const recessed = (d: string, by: number) => [skinned(d, HEAD.map(limb), 4, (x, y, z) => headRelief(x, y, z) - by)]
+const recessed = (d: string, by: number) => [skinned(d, HEAD.map(nape), 4, (x, y, z) => headRelief(x, y, z) - by)]
 const PALATE = recessed(shape([[300.6, 80], [304.6, 81.6], [309.2, 85.4], [313.2, 90.6], [316.8, 95.8], [319.4, 102], [317.6, 104], [314.6, 97.8], [310.6, 92], [306, 88], [301, 86.4]], [0, 5, 6, 10]), 7)
 const GULLET = [[7.4, 4.4], [4.6, 2.5]].map(([long, wide]) => recessed(shape(Array.from({ length: 10 }, (_, i): Pt => {
   const [c, s] = [Math.cos((i * Math.PI) / 5) * long, Math.sin((i * Math.PI) / 5) * wide]
   return [313.4 + 0.62 * c - 0.78 * s, 101 + 0.78 * c + 0.62 * s]
 })), 14))
 /** Narina: a fenda sob a asa do focinho, que o desenho deixa em preto. */
-const NOSTRIL = [skinned(shape([[309.4, 73.6], [312.4, 72.3], [315, 73], [315.8, 75.2], [313.4, 73.7]], [0, 3]), [limb('skull')], 4, headRelief)]
+const NOSTRIL = [skinned(shape([[309.4, 73.6], [312.4, 72.3], [315, 73], [315.8, 75.2], [313.4, 73.7]], [0, 3]), [nape('skull')], 4, headRelief)]
 const posed = (skins: Skin[], f: Frame) => skins.map((skin) => outline(flex(skin, f))).join('')
 /** Um ponto preso à pele, para o que é desenhado na hora sair do lugar certo. */
-const anchor = (x: number, y: number, ...bones: Bone[]) => skinned(`M${x} ${y}`, bones.map(limb), 4, headRelief)
+const anchor = (x: number, y: number, ...bones: Bone[]) => skinned(`M${x} ${y}`, bones.map(nape), 4, headRelief)
 const seen = (skin: Skin, f: Frame) => {
   const [x, y, z] = flex(skin, f).p
   return project([x, y, z])

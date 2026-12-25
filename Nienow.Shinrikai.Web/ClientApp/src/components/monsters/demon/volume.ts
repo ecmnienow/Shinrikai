@@ -1,7 +1,8 @@
 import type { Pt } from '../../battle/art'
 import { clamp, lerp, mixPt, type V3 } from '../body/kin'
+import { sampled } from './curve'
 import type { Skin } from './skin'
-import { lift, type Mat } from './space'
+import { lift, project, type Mat } from './space'
 
 /*
  * Volume da cabeça e dos chifres: a que distância de nós está cada ponto do desenho. O lado que vemos é o de cá: a crista, no meio
@@ -77,6 +78,35 @@ export const hornRelief = (horn: Horn): Relief => {
     const { away, r, edge } = around(rings, [x, y])
     return edge + r * Math.max(0, 1 - (away / r) ** 2)
   }
+}
+
+/** A espinha do chifre, da base à ponta, em trechos iguais. */
+export const spineOf = (horn: Horn) => sampled(ringed(horn).map(([x, y, , edge]): V3 => [x, y, edge]), 24)
+/** Leva o chifre, desenhado em volta da espinha from, para a espinha to: ele se dobra sem perder a grossura; wide a multiplica. */
+export function curled(skin: Skin, from: V3[], to: V3[], wide = 1) {
+  const [rest, posed] = [from, to].map((line) => line.map(project))
+  const last = rest.length - 2
+  for (let i = 0; i < skin.rest.length; i += 3) {
+    const [x, y] = project([skin.rest[i], skin.rest[i + 1], skin.rest[i + 2]])
+    let best = { away: Infinity, k: 0, u: 0, ahead: 0, aside: 0 }
+    for (let k = 0; k <= last; k++) {
+      const [[ax, ay], [bx, by]] = [rest[k], rest[k + 1]]
+      const long = Math.hypot(bx - ax, by - ay)
+      const [tx, ty] = [(bx - ax) / long, (by - ay) / long]
+      const run = (x - ax) * tx + (y - ay) * ty
+      const u = clamp(run / long)
+      const [ahead, aside] = [run - u * long, (y - ay) * tx - (x - ax) * ty]
+      const away = Math.hypot(ahead, aside)
+      if (away < best.away) best = { away, k, u, ahead, aside }
+    }
+    const { k, u, ahead } = best
+    const aside = best.aside * wide
+    const [[ax, ay], [bx, by]] = [posed[k], posed[k + 1]]
+    const long = Math.hypot(bx - ax, by - ay) || 1
+    const [tx, ty] = [(bx - ax) / long, (by - ay) / long]
+    skin.p.set(lift(lerp(ax, bx, u) + tx * ahead - ty * aside, lerp(ay, by, u) + ty * ahead + tx * aside, lerp(to[k][2], to[k + 1][2], u)), i)
+  }
+  return skin
 }
 
 /**

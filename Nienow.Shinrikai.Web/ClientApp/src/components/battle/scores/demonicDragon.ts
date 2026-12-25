@@ -5,7 +5,7 @@ import { fall, mass, smack, swing, vary } from '../foley'
 import type { Beat, Play, Score } from '../score'
 
 // De pé no Pandemônio. O rig dele é função do relógio do svg (monsters/demon/motion.ts), e os tempos daqui são os de lá: a
-// rotina de 32 s (batidas de asa, pisada, rugido, garra) e as trilhas de ataque e queda. A cada faixa a lava do corpo esfria
+// rotina de 32 s (virada, batidas de asa, pisada, rugido, garra) e as trilhas de ataque e queda. A cada faixa a lava do corpo esfria
 // (LAVA) e o rugido vira tosse, e o calor passa para o lugar (RAGE, de scenes/pandemonium): o lago ferve, o monte jorra e as bombas voam.
 const ROUTINE = 32
 const BEAT = 2.4
@@ -131,12 +131,13 @@ const score: Score = {
       take('fire-whoosh', 3, 1, { at, rate: vary(0.45), gain: 0.07, pan: -0.7, wet: 0.4, muffle: 2200 })
       thump(at, 0.8, 0.08, -0.7, 0.4)
     }]),
-    // Vira-se para um lado e para o outro: o couro range e o peso troca de pé.
-    [ROUTINE, 24, calm((at) => take('growl-drake', 3, 2.7, { at, rate: 0.8, dur: 2.2, gain: 0.09, pan: -0.15, wet: 0.35, attack: 0.4, fade: 1, muffle: 1300 }))],
-    ...[25.2, 28.6].map((t, k): Beat => [ROUTINE, t, calm((at) => {
-      thump(at, 1.8, 0.16, k * 0.4 - 0.2, 0.3)
-      take('cloth-flap', 5, 0.8, { at: at - 0.3, rate: 0.35, gain: 0.07, pan: 0.2 - k * 0.4, wet: 0.35, muffle: 1500 })
-    })]),
+    // Vira-se de lado e, lá adiante, volta: o couro range, e cada pé pousa por sua vez, primeiro o que abre o giro.
+    ...[3.1, 23.4].map((t): Beat => [ROUTINE, t, calm((at) => take('growl-drake', 3, 2.7, { at, rate: 0.8, dur: 2.2, gain: 0.09, pan: -0.15, wet: 0.35, attack: 0.4, fade: 1, muffle: 1300 }))]),
+    ...[[3.94, -0.2], [4.52, 0.2], [24.39, 0.2], [25.06, -0.2]].map(([t, pan]): Beat => [ROUTINE, t, calm((at, _, { s }) => stomp(at, pan, 0.4 - s * 0.06))]),
+    // A asa de lá se fecha para passar por trás dele e se abre do outro lado.
+    ...[3.3, 4.85, 23.5, 25.15].map((t): Beat => [ROUTINE, t, calm((at) => take('cloth-flap', 5, 0.8, { at, rate: 0.35, gain: 0.07, pan: 0.1, wet: 0.35, muffle: 1500 }))]),
+    // De frente de novo, ainda se vira um pouco para o outro lado, e o peso troca de pé.
+    [ROUTINE, 28.6, calm((at) => thump(at, 1.8, 0.16, 0.2, 0.3))],
   ],
   smil: [
     // As bolhas do lago: incham até a metade do laço e estouram.

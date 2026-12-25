@@ -186,7 +186,7 @@ const Z: V3 = [0, 0, 1]
 export function poseWing({ spec, ribs, body, places }: Wing, f: Frame, at: (u: number) => Stroke): WingPose {
   const { m } = spec
   const [wrist0, elbow0, shoulder0, ...flank0] = body
-  const base = f.collar
+  const base = f.wing[m === 1 ? 'L' : 'R']
   const toward = ({ sweep, lift: up, pitch }: Stroke, extra = 0) => mul(mul(base, spin(Y, sweep * m)), mul(spin(Z, (up + extra) * m), spin(X, pitch)))
   // O braço levanta menos que os dedos: erguido por inteiro, o pulso cruzaria por cima da cabeça.
   const arm = (u: number) => {
@@ -210,7 +210,7 @@ export function poseWing({ spec, ribs, body, places }: Wing, f: Frame, at: (u: n
     }
     return out
   })
-  const flank = flank0.map((p) => apply(f.chest, p))
+  const flank = flank0.map((p) => apply(f.back[m === 1 ? 'L' : 'R'], p))
   return { ribs: [...posed, limbRib([wrist, elbow, shoulder, ...flank], places)], crown: mul(shift(wrist), mul([...toward(waves[0]).map((v, i) => (i % 4 === 3 ? 0 : v))], shift([-wrist0[0], -wrist0[1], -wrist0[2]]))), elbow, shoulder, flank }
 }
 /** Estica a membrana de um vão entre as duas nervuras já posadas; o que passa do braço para dentro fica preso às costas (back). */
