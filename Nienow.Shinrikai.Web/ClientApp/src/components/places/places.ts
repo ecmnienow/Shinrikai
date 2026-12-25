@@ -9,8 +9,9 @@ const Fushimi = lazyArt(() => Promise.all([import('./fushimi/Fushimi').then((m) 
 const Kinkakuji = lazyArt(() => Promise.all([import('./kinkakuji/Kinkakuji').then((m) => m.Kinkakuji), import('./kinkakuji/Kinkakuji.css')]))
 const Kiyomizu = lazyArt(() => Promise.all([import('./kiyomizu/Kiyomizu').then((m) => m.Kiyomizu), import('./kiyomizu/Kiyomizu.css')]))
 const Sagano = lazyArt(() => Promise.all([import('./sagano/Sagano').then((m) => m.Sagano), import('./sagano/Sagano.css')]))
+const Yakushima = lazyArt(() => Promise.all([import('./yakushima/Yakushima').then((m) => m.Yakushima), import('./yakushima/Yakushima.css')]))
 
-export type Place = 'kinkakuji' | 'sagano' | 'kiyomizu' | 'fushimi' | 'fluelen' | 'caxias'
+export type Place = 'kinkakuji' | 'sagano' | 'kiyomizu' | 'fushimi' | 'fluelen' | 'caxias' | 'yakushima'
 
 /** Lugares da página Lugares: o desenho, que recebe a estação, e o texto do "?" (a história e a paisagem). */
 export const PLACES: Record<Place, { name: string; local: string; Art: ComponentType<{ season: Season }>; history: string; landscape: string }> = {
@@ -150,5 +151,30 @@ export const PLACES: Record<Place, { name: string; local: string; Art: Component
       'inverno é de geada e cerração: o gramado amanhece branco e derrete com o sol, e a neve é rara. A cena aproxima o ' +
       'parreiral, que no parque é menor. No banco do gramado, dois nonnos dividem o chimarrão, a erva-mate na cuia, tomada ' +
       'pela bomba e servida com água da térmica: costume guarani que virou hábito de todo o Rio Grande do Sul.',
+  },
+  yakushima: {
+    name: 'Yakushima',
+    local: '屋久島 · Senpiro-no-taki (千尋の滝), Kagoshima',
+    Art: Yakushima,
+    history:
+      'Yakushima é uma ilha de granito ao sul de Kyūshū, erguida do mar por um magma que se solidificou há uns 15 milhões de ' +
+      'anos. Os cedros velhos das montanhas, os yakusugi, eram tidos por sagrados. Em 1640 o monge e erudito Tomari Jochiku, ' +
+      'nascido na ilha, propôs ao clã Shimazu que fossem cortados, e no período Edo os ilhéus pagavam o tributo ao domínio de ' +
+      'Satsuma em hiragi, tabuinhas de telhado de yakusugi. Conta-se que antes do corte se encostava o machado na árvore por ' +
+      'uma noite: se amanhecesse caído, os deuses tinham recusado.\n\n' +
+      'O botânico inglês Ernest Wilson esteve na ilha em 1914, e o toco oco de um cedro derrubado no fim do século XVI leva o ' +
+      'nome dele. O mais famoso dos vivos, o Jōmon-sugi, tem 16 m de volta. Em dezembro de 1993 cerca de um quinto da ilha ' +
+      'entrou na lista do Patrimônio Mundial, junto com a serra de Shirakami: os primeiros sítios naturais do Japão.',
+    landscape:
+      'A vista é a do mirante, que olha para o norte. O rio Tainokawa cai 60 m num paredão escuro, no fundo de um vale em V; ' +
+      'à esquerda desce uma laje inteiriça de granito, de centenas de metros, no flanco do monte Mocchomu, de 940 m. O nome ' +
+      'Senpiro, "mil braças", viria dela: teria a largura de mil pessoas de mãos dadas. O mar fica atrás de quem olha.\n\n' +
+      'A mata é perene, de sudajii, himeyuzuriha e carvalhos sempre-verdes, e aqui embaixo não há neve nem encosta vermelha: ' +
+      'o que muda é a luz e a água. Na primavera vêm os brotos claros, as cerejeiras-do-monte (yamazakura) e a azaleia ' +
+      'sakura-tsutsuji; no verão, depois das chuvas de junho, a cachoeira engrossa e o martim-pescador-vermelho (akashōbin) ' +
+      'aparece na mata; no começo de outubro os sashiba, gaviões em migração, sobem em círculos junto ao Mocchomu; no ' +
+      'inverno a água afina, o haze-no-ki avermelha e o sol baixo do meio-dia abre arco-íris na garoa. Chove tanto que ' +
+      'Hayashi Fumiko pôs no romance Ukigumo que ali chove trinta e cinco dias por mês. As plantas da beira do mirante são ' +
+      'composição do desenho.',
   },
 }

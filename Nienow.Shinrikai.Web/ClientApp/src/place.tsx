@@ -25,7 +25,8 @@ const setup = () => {
   // plano, 7 clima, 8 tinta da noite, 9 luzes; em Flüelen: 0 céu, 1 céu da noite, 2 terra, 3 vida do lago, 4 vapor, 5 bosque
   // do cais, 6 trem, 7 frente, 8 clima, 9 tinta da noite, 10 luzes; no Fushimi Inari: 0 céu, 1 céu da
   // noite, 2 terra, 3 vida, 4 primeiro plano, 5 clima, 6 tinta da noite, 7 luzes; em Caxias: 0 céu, 1 céu da noite,
-  // 2 terra, 3 vida, 4 parreiral, 5 moldura, 6 clima, 7 tinta da noite, 8 luzes).
+  // 2 terra, 3 vida, 4 parreiral, 5 moldura, 6 clima, 7 tinta da noite, 8 luzes; em Yakushima: 0 céu, 1 céu da noite,
+  // 2 terra, 3 água, 4 blocos e primeiro plano, 5 aves e insetos, 6 clima, 7 tinta da noite, 8 luzes).
   query.get('layers')?.split(',').forEach((k) => layers[Number(k)]?.style.setProperty('display', 'none'))
   const t = query.get('t')
   if (t != null) document.getAnimations().forEach((a) => {
