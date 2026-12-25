@@ -36,6 +36,7 @@ const TamamoNoMae = lazyArt(() => Promise.all([import('../monsters/TamamoNoMae')
 const ThunderDragon = lazyArt(() => Promise.all([import('../monsters/ThunderDragon').then((m) => m.ThunderDragon), import('../monsters/ThunderDragon.css'), import('../scenes/Asuka.css'), import('../monsters/Ryu.css'), import('../scenes/Itsukushima.css')]))
 const Ubume = lazyArt(() => Promise.all([import('../monsters/Ubume').then((m) => m.Ubume), import('../monsters/Ubume.css')]))
 const WindDragon = lazyArt(() => Promise.all([import('../monsters/WindDragon').then((m) => m.WindDragon), import('../monsters/WindDragon.css'), import('../scenes/Teotihuacan.css')]))
+const Yamahime = lazyArt(() => Promise.all([import('../monsters/Yamahime').then((m) => m.Yamahime), import('../monsters/Yamahime.css'), import('../monsters/yama/Skirt.css'), import('../monsters/yama/Strikes.css'), import('../scenes/Shiratani.css')]))
 const YukiOnna = lazyArt(() => Promise.all([import('../monsters/YukiOnna').then((m) => m.YukiOnna), import('../monsters/YukiOnna.css'), import('../scenes/SnowPass.css')]))
 const Zirnitra = lazyArt(() => Promise.all([import('../monsters/Zirnitra').then((m) => m.Zirnitra), import('../monsters/Zirnitra.css'), import('../scenes/Rethra.css')]))
 
@@ -94,6 +95,7 @@ export const CREATURES = {
   nekomata: { name: 'Nekomata (Totsuka)', Art: Nekomata, of: 'da nekomata', won: 'Você derrotou a nekomata!', lost: 'A nekomata venceu esta rodada.', stages: 12, rating: 'free' },
   nureOnna: { name: 'Nure-onna', Art: NureOnna, of: 'da nure-onna', won: 'Você derrotou a nure-onna!', lost: 'A nure-onna venceu esta rodada.', stages: 12, rating: 'scenes' },
   ubume: { name: 'Ubume', Art: Ubume, of: 'da ubume', won: 'Você libertou a ubume!', lost: 'A ubume venceu esta rodada.', stages: 12, rating: 'scenes' },
+  yamahime: { name: 'Yamahime', Art: Yamahime, of: 'da yamahime', won: 'Você calou a yamahime!', lost: 'A yamahime venceu esta rodada.', stages: 12, rating: 'scenes' },
   honeOnna: { name: 'Hone-onna', Art: HoneOnna, of: 'da hone-onna', won: 'Você derrotou a hone-onna!', lost: 'A hone-onna venceu esta rodada.', stages: 12, rating: 'scenes' },
   ningyo: { name: 'Ningyo', Art: Ningyo, of: 'da ningyo', won: 'Você devolveu a ningyo ao mar!', lost: 'A ningyo venceu esta rodada.', stages: 12, rating: 'scenes' },
   hitotsume: { name: 'Mecha (Hitotsume)', Art: Hitotsume, of: 'do Hitotsume', won: 'Você derrubou o Hitotsume!', lost: 'O Hitotsume venceu esta rodada.', stages: 16, rating: 'free' },

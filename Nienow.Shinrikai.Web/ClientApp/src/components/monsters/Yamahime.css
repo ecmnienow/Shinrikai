@@ -1,0 +1,10 @@
+/* Yamahime: o rig (monsters/yama/rig.ts) gira .yama-upper em volta da cintura e .yama-head em volta do pescoço a cada
+   quadro; o quadril, as pernas e a saia não se movem com eles. Os trancos de uma vez também são do rig
+   (joltOf), para a raiz da cabeleira longa acompanhar a nuca. */
+.yama-upper, .yama-head { transform-box: view-box; }
+.yama-upper { transform-origin: 362px 192px; }
+.yama-head { transform-origin: 354px 116px; }
+
+/* Rosto de dor no golpe: espera o ramo chegar (batidas em 0,32 e 0,70 s, yama/Strikes.tsx) e fica enquanto os braços se
+   defendem; com o tempo comum (Face.css), a careta vinha antes do ramo e o sorriso voltava com ele ainda no peito. */
+.yamahime .hit .face-hurt { animation: face-react 1.45s ease-out 0.25s; }

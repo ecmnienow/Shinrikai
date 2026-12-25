@@ -1,0 +1,46 @@
+/* Vale de Shiratani atrás da yamahime (Shiratani.tsx). */
+
+/* Fuga da corça e do macaco quando ela se revela (shiratani/Fauna.tsx): uma vez, e ficam fora. */
+.shiratani-leap { opacity: 0; }
+.shiratani-fled .shiratani-rest { animation: shiratani-off 0.1s 0.14s forwards; }
+.shiratani-fled .shiratani-leap { animation: shiratani-on 0.1s 0.14s forwards; }
+.shiratani-fled .shiratani-deer { animation: shiratani-bound 1.6s cubic-bezier(0.3, 0, 0.7, 1) forwards; }
+.shiratani-fled .shiratani-monkey { animation: shiratani-spring 1.1s cubic-bezier(0.25, 0, 0.6, 1) 0.2s forwards; }
+@keyframes shiratani-on { to { opacity: 1; } }
+@keyframes shiratani-off { to { opacity: 0; } }
+@keyframes shiratani-bound {
+  0% { translate: 0 0; }
+  10% { translate: 3px 3px; }
+  28% { translate: -42px -20px; }
+  44% { translate: -88px -2px; }
+  62% { translate: -140px -18px; }
+  80% { translate: -196px -2px; }
+  100% { translate: -250px -12px; opacity: 0; visibility: hidden; }
+}
+@keyframes shiratani-spring {
+  0% { translate: 0 0; }
+  18% { translate: -2px 3px; }
+  55% { translate: 46px -26px; }
+  100% { translate: 120px 4px; opacity: 0; visibility: hidden; }
+}
+
+/* Rajada de cada golpe: samambaias e ramos vergam para fora dela e voltam; as folhas arrancadas cruzam o quadro. */
+.shiratani-gust.blown { animation: shiratani-gust 1.3s ease-out; }
+.shiratani-gust.blown .shiratani-flurry > * { animation: shiratani-flurry 1.6s ease-out; }
+.shiratani-flurry > * { opacity: 0; }
+@keyframes shiratani-gust {
+  15% { rotate: calc(var(--lean, 1) * 9deg); }
+  40% { rotate: calc(var(--lean, 1) * -4deg); }
+  65% { rotate: calc(var(--lean, 1) * 2deg); }
+}
+@keyframes shiratani-flurry {
+  0% { opacity: 0; translate: 0 0; rotate: 0deg; }
+  12% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; translate: var(--dx) var(--dy); rotate: var(--spin); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shiratani-fled .shiratani-deer, .shiratani-fled .shiratani-monkey { animation-duration: 0.01s; }
+  .shiratani-gust.blown, .shiratani-gust.blown .shiratani-flurry > * { animation: none; }
+}

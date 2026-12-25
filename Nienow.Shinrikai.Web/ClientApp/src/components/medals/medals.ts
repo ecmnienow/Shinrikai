@@ -31,6 +31,7 @@ import { TamamoEmblem, TamamoOver } from './emblems/Tamamo'
 import { ThunderDragonEmblem, ThunderDragonOver } from './emblems/ThunderDragon'
 import { UbumeEmblem } from './emblems/Ubume'
 import { WindDragonEmblem, WindDragonOver } from './emblems/WindDragon'
+import { YamahimeEmblem } from './emblems/Yamahime'
 import { YukiOnnaEmblem } from './emblems/YukiOnna'
 import { ZirnitraEmblem, ZirnitraOver } from './emblems/Zirnitra'
 
@@ -69,6 +70,7 @@ export const MEDALS: Record<Creature, MedalDesign> = {
   nekomata: { metal: 'bronze', shape: 'lobes', field: ['#3f5590', '#0b1230'], ribbon: ['#1f3f6b', '#f6efe6', '#c98a4b'], seal: '猫', kanji: '猫又', kana: 'ねこまた', motif: 'A gata Tora dançando com o tenugui na cabeça e as duas caudas', Emblem: NekomataEmblem, Over: NekomataOver },
   nureOnna: { metal: 'silver', shape: 'lobes', field: ['#4c6e92', '#0a1526'], ribbon: ['#123247', '#c3cbd6', '#c4203a'], seal: '濡', kanji: '濡女', kana: 'ぬれおんな', motif: 'A serpente do mar enrolada no pente de laca, na chuva de Iwami', Emblem: NureOnnaEmblem },
   ubume: { metal: 'silver', shape: 'lobes', field: ['#475d9c', '#0b1026'], ribbon: ['#39476f', '#f6efe6', '#c4392b'], seal: '母', kanji: '産女', kana: 'うぶめ', motif: 'O Jizō de babador vermelho que acolhe a criança no vau de Watari', Emblem: UbumeEmblem },
+  yamahime: { metal: 'jade', shape: 'lobes', field: ['#3a7f47', '#08190c'], ribbon: ['#1f4a2a', '#f6efe6', '#14171d'], seal: '山', kanji: '山姫', kana: 'やまひめ', motif: 'De costas, ela penteia o cabelo que desce a serra como uma cachoeira', Emblem: YamahimeEmblem },
   honeOnna: { metal: 'bronze', shape: 'lobes', field: ['#8a3860', '#1c0714'], ribbon: ['#4a1730', '#f4a9bf', '#c98a4b'], seal: '灯', kanji: '骨女', kana: 'ほねおんな', motif: 'A lanterna de peônia que ela leva nas noites de Obon', Emblem: HoneOnnaEmblem },
   ningyo: { metal: 'jade', shape: 'lobes', field: ['#2490ae', '#052638'], ribbon: ['#0f5a73', '#ffffff', '#7dbf9a'], seal: '寿', kanji: '人魚', kana: 'にんぎょ', motif: 'A cauda que mergulha entre as camélias brancas da monja de oitocentos anos', Emblem: NingyoEmblem, Over: NingyoOver },
   hitotsume: { metal: 'iron', shape: 'gear', field: ['#5c6e44', '#10150b'], ribbon: ['#3b4a2c', '#c4392b', '#14171d'], seal: '眼', kanji: '一つ目', kana: 'ひとつめ', motif: 'O olho único aceso sob o jingasa, com a bandeira da unidade', Emblem: HitotsumeEmblem, Over: HitotsumeOver },

@@ -1,0 +1,17 @@
+/* Saia de samambaia da yamahime (yama/Skirt.tsx): o tranco das frondes no golpe e as duas que caem no riacho. */
+.yama-frond, .yama-shed { transform-box: view-box; }
+.hit .yama-frond { animation: yama-jolt 0.9s ease-out; }
+@keyframes yama-jolt {
+  12% { rotate: var(--jolt); }
+  34% { rotate: calc(var(--jolt) * -0.5); }
+  58% { rotate: calc(var(--jolt) * 0.2); }
+}
+/* A fronde solta tomba enquanto cai, deita na água (achatada, vista de lado) e desce com a corrente até sumir. */
+.yama-shed { animation: yama-shed 3s linear both; }
+@keyframes yama-shed {
+  0% { transform: translate(0, 0) scale(1, 1) rotate(0deg); animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.6); }
+  12% { transform: translate(calc(var(--sway) * -0.5), calc(var(--fall) * 0.18)) scale(1, 0.9) rotate(calc(var(--spin) * 0.4)); }
+  30% { transform: translate(var(--sway), var(--fall)) scale(1, 0.35) rotate(var(--spin)); animation-timing-function: ease-in; }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(170px, var(--fall)) scale(1, 0.35) rotate(var(--spin)); }
+}

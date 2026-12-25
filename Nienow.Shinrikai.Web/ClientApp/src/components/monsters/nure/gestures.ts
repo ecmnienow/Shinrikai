@@ -12,8 +12,17 @@ import { blend, reacting, read, type Band, type Beat, type Marks, type Pose } fr
  */
 /** strike conta os ataques, que se revezam entre três botes diferentes; caress é a isca sem censura, em que a mão de lá acaricia o seio. */
 export type Mood = Band & { caress: boolean; marks: Marks; strike: number; stand?: Stand }
-/** Outra mulher com este corpo, de pé na água (a ubume): onde ela apara o cabelo e para onde a cabeça se vira. */
-export type Stand = { floor: (t: number) => number; head: (t: number) => number }
+/**
+ * Outra mulher com este corpo (a ubume, de pé na água; a yamahime, sentada na pedra): onde ela apara o cabelo e para onde a
+ * cabeça se vira; com coreografia própria, também quem segura cada mecha, quando a solta e quando joga a cabeleira de trás.
+ */
+export type Stand = {
+  floor: (t: number) => number
+  head: (t: number) => number
+  hold?: (side: Side, t: number) => Hold
+  released?: (side: Side, t: number) => number[]
+  toss?: (t: number) => number
+}
 
 /*
  * Cobra desperta (até a metade da vida): o braço de cá ondula para o aluno como uma cabeça de cobra, chama, vira a palma
@@ -374,7 +383,8 @@ export const shaking = ({ s, lure }: Mood) => (lure ? 0 : [0, 0, 0.8, 2, 0][s])
 export const drumming = ({ s, lure }: Mood, t: number) => (lure ? bathDrum(t) : s < 2 ? plateau(t % FAR_CYCLE, 1.5, 2, 4, 4.6) : 0)
 
 /** O que segura cada mecha agora: as mãos da isca, o cacho enrolado no dedo ou o bote que chicoteia com o cabelo. */
-export function holdOf(side: Side, { s, lure, caress, marks, strike }: Mood, t: number): Hold {
+export function holdOf(side: Side, { s, lure, caress, marks, strike, stand }: Mood, t: number): Hold {
+  if (stand?.hold) return stand.hold(side, t)
   if (lure) return caress && side === 'far' ? { along: 0.5, force: 0 } : bathHold(side, t)
   const whip = t - marks.attack
   if (side === 'far' && strike % 3 === 2 && whip >= 0 && whip < 1.1) return { along: 0.6, force: plateau(whip, 0.02, 0.14, 0.5, 0.62) }
@@ -382,8 +392,8 @@ export function holdOf(side: Side, { s, lure, caress, marks, strike }: Mood, t: 
   return side === 'far' && s < 2 && u > 0 ? { along: lerp(0.42, 0.36, ramp(u, 3, 9)), force: 0.92 * plateau(u, 2, 2.6, 9.6, 9.9) } : { along: 0.5, force: 0 }
 }
 /** Há quanto tempo cada mão soltou a mecha pela última vez, em cada soltura do ciclo. */
-export const released = (side: Side, { s, lure, caress }: Mood, t: number) =>
-  lure ? (caress && side === 'far' ? [] : bathReleases(side, t)) : side === 'far' && s < 2 ? [(t - PROUD_FAR.length - 9.7 + 2 * FAR_CYCLE) % FAR_CYCLE] : []
+export const released = (side: Side, { s, lure, caress, stand }: Mood, t: number) =>
+  stand?.released ? stand.released(side, t) : lure ? (caress && side === 'far' ? [] : bathReleases(side, t)) : side === 'far' && s < 2 ? [(t - PROUD_FAR.length - 9.7 + 2 * FAR_CYCLE) % FAR_CYCLE] : []
 
 const LOOK = [
   track([[0, 0], [3, -1.6], [4.8, 1.2], [7.4, -2.2], [10, 1.4], [13, 0]], 13),
@@ -392,7 +402,7 @@ const LOOK = [
   track([[0, 0], [4.6, -1], [6.4, -3], [8.2, 1], [11, 0]], 11),
 ]
 /** Último instante em que a mão de lá soltou a cabeleira de trás de uma vez: no banho ou no gesto da cobra (PROUD_FAR). */
-export const lastToss = ({ s, lure, caress }: Mood, t: number) => (lure ? (caress ? -FAR_CYCLE : bathToss(t)) : s < 2 ? Math.floor(t / FAR_CYCLE) * FAR_CYCLE + 8.1 : -FAR_CYCLE)
+export const lastToss = ({ s, lure, caress, stand }: Mood, t: number) => (stand?.toss ? stand.toss(t) : lure ? (caress ? -FAR_CYCLE : bathToss(t)) : s < 2 ? Math.floor(t / FAR_CYCLE) * FAR_CYCLE + 8.1 : -FAR_CYCLE)
 /** Ângulo da cabeça sobre o pescoço, somado à inclinação da faixa. */
 export const headTurn = ({ s, lure, marks }: Mood, t: number) => {
   if (lure) return bathHead(t)

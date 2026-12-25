@@ -1,0 +1,92 @@
+/* Golpes da yamahime (yama/Strikes.tsx): cada um é montado no evento, roda uma vez e termina apagado. Cada grupo gira e
+   cresce em volta da própria origem, posta pelo transform do pai. */
+.yama-bough, .yama-shide, .yama-flash, .yama-fly, .yama-ring, .yama-jet, .yama-ripple, .yama-chill, .yama-glint, .yama-gust, .yama-ray,
+.yama-mote, .yama-fall, .yama-sway, .yama-hush, .yama-calm { transform-box: view-box; transform-origin: 0 0; }
+.yama-bough, .yama-flash, .yama-fly, .yama-ring, .yama-jet, .yama-ripple, .yama-chill, .yama-glint, .yama-gust, .yama-ray, .yama-mote,
+.yama-fall, .yama-hush, .yama-calm { opacity: 0; }
+
+/* O ramo entra deitado, sobe e desce num golpe que passa pelo peito dela. Nas batidas (0,32 s e 0,70 s) ele está no desenho,
+   sem giro: as folhas que se soltam saem dali. As shide atrasam o balanço. */
+.yama-bough { animation: yama-bough 1.6s; }
+@keyframes yama-bough {
+  0% { opacity: 1; translate: -400px 24px; rotate: 8deg; animation-timing-function: ease-out; }
+  13% { translate: 0 0; rotate: -8deg; animation-timing-function: ease-in; }
+  20% { rotate: 0deg; animation-timing-function: ease-out; }
+  27% { rotate: 6deg; animation-timing-function: ease-in-out; }
+  37% { rotate: -9deg; animation-timing-function: ease-in; }
+  44% { rotate: 0deg; animation-timing-function: ease-out; }
+  52% { rotate: 7deg; animation-timing-function: ease-in-out; }
+  62% { opacity: 1; translate: 0 0; rotate: 1deg; animation-timing-function: ease-in; }
+  100% { opacity: 1; translate: -430px 30px; rotate: -4deg; }
+}
+.yama-shide { animation: yama-shide 1.6s ease-in-out; }
+@keyframes yama-shide {
+  0% { rotate: 24deg; } 13% { rotate: 14deg; } 20% { rotate: -16deg; } 27% { rotate: 18deg; } 37% { rotate: -6deg; }
+  44% { rotate: -18deg; } 52% { rotate: 20deg; } 62% { rotate: -10deg; } 72% { rotate: 6deg; } 84%, 100% { rotate: -24deg; }
+}
+/* A folha que se solta some do galho no instante em que a cópia dela começa a voar. */
+.yama-pluck { animation: yama-pluck var(--at) step-end forwards; }
+@keyframes yama-pluck { to { opacity: 0; } }
+.yama-flash { animation: yama-flash 0.4s ease-out; }
+@keyframes yama-flash { 0% { opacity: 1; scale: 0.7; } 30% { opacity: 1; } 100% { opacity: 0; scale: 1.6; } }
+
+/* Pedaços soltos (folhas, gotas, fios): saem até --dx --dy girando e virando de face (--flip), e caem --fall. */
+.yama-fly { --fall: 90px; --flip: -0.5; animation: yama-fly var(--dur, 0.9s) linear; }
+@keyframes yama-fly {
+  0% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1); }
+  40% { translate: var(--dx) var(--dy); rotate: calc(var(--spin) * 0.5); scale: 1 var(--flip); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6); }
+  70% { scale: 1 0.8; }
+  90% { opacity: 1; }
+  100% { opacity: 0; translate: calc(var(--dx) * 1.3) calc(var(--dy) + var(--fall)); rotate: var(--spin); scale: 1 calc(var(--flip) * 0.6); }
+}
+
+/* As ondas do riso saem da boca, crescem e correm para o aluno. */
+.yama-ring { --peak: 0.9; animation: yama-ring 0.62s cubic-bezier(0.2, 0.7, 0.5, 1); }
+.yama-coy .yama-ring { --peak: 0.6; animation-duration: 0.55s; }
+@keyframes yama-ring {
+  0% { opacity: 0; translate: -4px 0; scale: 0.5; }
+  14% { opacity: var(--peak); }
+  60% { opacity: calc(var(--peak) * 0.6); }
+  100% { opacity: 0; translate: var(--far) 0; scale: var(--grow); }
+}
+/* O hálito frio pulsa na boca a cada "ha" da gargalhada. */
+.yama-breath { opacity: 0; animation: yama-breath 0.95s linear; }
+@keyframes yama-breath {
+  0%, 12%, 23%, 36%, 55%, 66%, 79% { opacity: 0.9; }
+  6%, 17%, 29%, 61%, 72% { opacity: 0.3; } 46% { opacity: 0.15; } 100% { opacity: 0; }
+}
+
+.yama-jet { animation: yama-jet 1.1s ease-out; }
+@keyframes yama-jet { 0% { opacity: 1; scale: 0.6 0; } 28% { opacity: 1; scale: 1 1; animation-timing-function: ease-in; } 100% { opacity: 0; scale: 1.15 0.1; } }
+.yama-ripple { animation: yama-ripple var(--dur, 1.4s) ease-out; }
+@keyframes yama-ripple { 0% { opacity: 0.9; scale: 0.3; } 100% { opacity: 0; scale: 2.4; } }
+.yama-chill { animation: yama-chill 1.3s ease-out; }
+@keyframes yama-chill { 0% { opacity: 0; translate: 0 70px; scale: 0.6; } 18% { opacity: 0.85; } 100% { opacity: 0; translate: 0 -70px; scale: 1.2; } }
+.yama-glint { animation: yama-glint 0.9s ease-out; }
+@keyframes yama-glint { 0% { opacity: 1; translate: 0 0; scale: 0.3 1; } 100% { opacity: 0; translate: var(--dx) 0; scale: 2 1; } }
+
+.yama-gust { animation: yama-gust 0.9s ease-in-out; }
+@keyframes yama-gust { 0% { opacity: 0; translate: -120px 0; } 30% { opacity: 1; } 100% { opacity: 0; translate: 220px -8px; } }
+
+/* A luz quente treme: acende, cai pela metade e volta, como sol entre galhos ao vento. */
+.yama-ray { animation: yama-ray 1.4s linear; }
+@keyframes yama-ray { 0% { opacity: 0; } 10% { opacity: 0.9; } 20% { opacity: 0.45; } 31% { opacity: 1; } 44% { opacity: 0.5; } 58% { opacity: 0.85; } 74% { opacity: 0.4; } 100% { opacity: 0; } }
+.yama-mote { animation: yama-mote 1.4s ease-out; }
+@keyframes yama-mote { 0% { opacity: 0; translate: 0 0; } 25% { opacity: 1; } 100% { opacity: 0; translate: var(--dx) var(--dy); } }
+
+/* Na derrota a folha cai num ritmo só e balança; pousada, fica deitada no riacho e a corrente a leva para a direita. */
+.yama-fall { animation: yama-fall var(--dur) linear; }
+@keyframes yama-fall { 0% { opacity: 0; translate: 0 0; } 8% { opacity: 1; } 78% { translate: 0 var(--fall); } 90% { opacity: 1; } 100% { opacity: 0; translate: 10px var(--fall); } }
+.yama-sway { animation: yama-sway var(--dur) ease-in-out; }
+@keyframes yama-sway {
+  0% { translate: 0 0; rotate: 0deg; scale: 1; }
+  16% { translate: var(--sway) 0; rotate: 28deg; scale: 1 0.7; }
+  32% { translate: calc(var(--sway) * -1) 0; rotate: -22deg; scale: 1; }
+  48% { translate: var(--sway) 0; rotate: 24deg; scale: 1 0.6; }
+  64% { translate: calc(var(--sway) * -0.6) 0; rotate: -14deg; scale: 1 0.9; }
+  78%, 100% { translate: 0 0; rotate: var(--rest); scale: 1 0.42; }
+}
+.yama-hush { animation: yama-hush 2.4s cubic-bezier(0.5, 0, 0.9, 0.6); }
+@keyframes yama-hush { 0% { opacity: 0; scale: 1; } 20% { opacity: 0.9; } 85% { opacity: 0.8; } 100% { opacity: 0; scale: 0.06; } }
+.yama-calm { animation: yama-calm 0.6s ease-out; }
+@keyframes yama-calm { 0% { opacity: 0; scale: 0.6; } 30% { opacity: 1; } 100% { opacity: 0; scale: 1.3; } }
