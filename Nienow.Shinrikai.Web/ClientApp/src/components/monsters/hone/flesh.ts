@@ -1,10 +1,10 @@
 import { noise, type Pt } from '../../battle/art'
-import { drawArm, type ArmBones } from '../nure/arm'
-import type { HandPose } from '../nure/hand'
-import { fix, lerp, minus, mix3, p2, plus, smooth, times, unit, type Pen, type V3 } from '../nure/kin'
+import { drawArm, type ArmBones } from '../body/arm'
+import type { HandPose } from '../body/hand'
+import { fix, lerp, minus, mix3, p2, plus, smooth, times, unit, type Pen, type V3 } from '../body/kin'
 
 /*
- * O que resta de carne no braço, do ombro até o corte (cut: 0 no ombro, 1 no cotovelo, 2 no pulso): é o braço da Nure-onna,
+ * O que resta de carne no braço, do ombro até o corte (cut: 0 no ombro, 1 no cotovelo, 2 no pulso): é o braço comum,
  * recortado (clip) onde a pele acabou. Dali saem abas de pele seca que o peso puxa para baixo, as fibras do músculo que se
  * afinam até o osso e os tendões finos que ainda o ligam à junta seguinte.
  */
@@ -23,7 +23,7 @@ function piece(ink: Pen, key: string, bones: ArmBones, a: V3, b: V3, cut: number
     PARTS.forEach((part) => ink.d(`${key}.${part}`, ''))
     return
   }
-  drawArm({ ...ink, d: (name, d) => { if (!/beads|glints/.test(name)) ink.d(name, d) } }, key, bones, { light: LIGHT, wrist: 1, scales: 0, fin: 0 })
+  drawArm(ink, key, bones, { light: LIGHT, wrist: 1, wet: false })
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]]
   const long = Math.hypot(dx, dy) || 1
   const [ux, uy] = [dx / long, dy / long]

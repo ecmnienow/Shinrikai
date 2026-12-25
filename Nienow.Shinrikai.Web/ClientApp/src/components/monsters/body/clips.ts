@@ -16,6 +16,9 @@ export type Clip = { length: number; arm: (t: number) => number[]; grip: (t: num
 export const clip = (length: number, arm: ArmKey[], grips: [number, GripName][], loop = true): Clip =>
   ({ length, arm: track(arm, loop ? length : undefined), grip: gripTrack(grips, loop ? length : undefined), anatomic: true })
 
+/** A mesma pose noutro instante. */
+export const at = (time: number, [, ...rest]: ArmKey): ArmKey => [time, ...rest] as ArmKey
+
 /** Encadeia trechos que se emendam na mesma pose. */
 export const chain = (...clips: Clip[]): Clip => {
   const length = clips.reduce((sum, c) => sum + c.length, 0)

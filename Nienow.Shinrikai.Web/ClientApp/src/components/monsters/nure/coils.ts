@@ -1,6 +1,6 @@
 import { noise, type Pt } from '../../battle/art'
 import { fallen, type Mood } from './gestures'
-import { clamp, disc, fix, lerp, mixPt, p2, ramp, ring, smooth, type Pen } from './kin'
+import { clamp, disc, fix, lerp, mixPt, p2, ramp, ring, smooth, type Pen } from '../body/kin'
 
 /*
  * Corpo de serpente da Nure-onna: um tubo ao longo de uma espinha, refeito a cada quadro. Tudo nele é medido em estações

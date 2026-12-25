@@ -1,5 +1,5 @@
 import { noise, type Pt } from '../../battle/art'
-import { cos, fix, lerp, p2, sin, smooth, type Pen } from '../nure/kin'
+import { cos, fix, lerp, p2, sin, smooth, type Pen } from '../body/kin'
 
 /*
  * Pano podre: os buracos que a terra roeu na manga, no espaço do cotovelo (o braço em +x, com o ombro em -44, e +y para baixo). A borda não tem

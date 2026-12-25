@@ -1,15 +1,15 @@
 import { useDef } from '../../battle/art'
-import type { Side } from '../nure/clips'
-import { ArmArt, ForearmArt, HandArt, type LimbLook } from '../nure/Limbs'
+import type { Side } from '../body/clips'
+import { ArmArt, ForearmArt, HandArt, type LimbLook } from '../body/Limbs'
 import { Cords, FanArt, SLATS } from './Fan'
 import { PLACE } from './gestures'
 import { CRIMSON_DEEP, CRIMSON_EDGE, CRIMSON_LIT, GOLD, KARAGINU, KASANE, MOONLIT, WARM } from './look'
 import { Bell, brocade, Damage, GLOSS, SLEEVE_WEAR, Weave } from './Robes'
-import { Sleeve, SleeveCast, SleeveTop, type SleeveLook } from './SleeveArt'
+import { Sleeve, SleeveCast, SleeveTop, type SleeveLook } from '../body/OsodeArt'
 import { Flame } from './Spirits'
 
 /*
- * Braços da Tamamo-no-Mae, que o rig (rig.ts) preenche: a pele e a mão da Nure-onna, a manga da corte, o leque e o guizo. Cada
+ * Braços da Tamamo-no-Mae, que o rig (rig.ts) preenche: a pele e a mão comuns (body/), a manga da corte, o leque e o guizo. Cada
  * braço fica num grupo que leva os ombros do rig aos dela.
  */
 const at = (side: Side) => `translate(${PLACE[side].join(' ')})`

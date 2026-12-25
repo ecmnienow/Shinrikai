@@ -1,4 +1,4 @@
-import { clamp, fix } from '../nure/kin'
+import { clamp, fix } from '../body/kin'
 
 type Traced = SVGElement & { was?: Record<string, string> }
 /** Leva caminho, cor, opacidade e lugar aos traços marcados com data-r; o que não mudou não toca o DOM. */

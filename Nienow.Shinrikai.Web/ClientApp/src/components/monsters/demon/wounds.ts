@@ -1,5 +1,5 @@
 import { noise, type Pt } from '../../battle/art'
-import { clamp, fix, lerp, p2, ramp } from '../nure/kin'
+import { clamp, fix, lerp, p2, ramp } from '../body/kin'
 import { WOUNDS } from './detail/wounds'
 import type { Ink } from './ink'
 import { molten } from './look'

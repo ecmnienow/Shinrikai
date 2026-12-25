@@ -1,18 +1,18 @@
 import { useRef, type RefObject } from 'react'
 import { polar, type Pt } from '../../battle/art'
 import type { DragonEvent } from '../Dragon'
-import { drawArm } from '../nure/arm'
-import type { Side } from '../nure/clips'
-import { drawSplitHand, palmOf, tipOf, type HandPose } from '../nure/hand'
-import { fix, lerp, mix3, mixPt, p2, plus, ramp, smooth, times, unit, type Pen } from '../nure/kin'
-import { limbOf, useClock } from '../nure/rig'
+import { drawArm } from '../body/arm'
+import type { Side } from '../body/clips'
+import { drawSplitHand, palmOf, slim, tipOf, type HandPose } from '../body/hand'
+import { fix, lerp, mix3, mixPt, p2, plus, ramp, smooth, times, unit, type Pen } from '../body/kin'
+import { limbOf, useClock } from '../body/rig'
 import { REAL_ARMS } from './Arms'
 import { POLE_TIP } from './Charms'
 import { gestureOf, gustAt, lockAt, type Act } from './gestures'
-import { drawSleeve, pendulum } from '../parts/sleeve'
+import { drawSleeve, pendulum } from '../body/sleeve'
 
 /*
- * Rig da moça da estrada: os dois braços da Nure-onna (nure/) com a coreografia dela (gestures.ts), as mangas de furisode que
+ * Rig da moça da estrada: os dois braços comuns (body/) com a coreografia dela (gestures.ts), as mangas de furisode que
  * pendem deles e a lanterna na ponta da vara. O resto do corpo segue no Kitsune.css.
  */
 // A lanterna acesa, à esquerda, e o luar, à direita.
@@ -66,8 +66,7 @@ function drawSide(ink: Pen, side: Side, act: Act, t: number) {
   const poseAt = (at: number) => gestureOf(side, act, at)
   const past = (at: number): Pt => [poseAt(at).wrist[0], poseAt(at).wrist[1]]
   const { bones, hand } = limbOf(side, poseAt, t, {})
-  // Pele seca: as gotas do braço da Nure-onna ficam de fora.
-  drawArm({ ...ink, d: (key, d) => { if (!/beads|glints/.test(key)) ink.d(key, d) } }, side, bones, { light: LIGHTS[side], wrist: 0.86 + 0.18 * Math.abs(hand.axes[2][2]), scales: 0, fin: 0 })
+  drawArm(ink, side, bones, { light: LIGHTS[side], wrist: slim(hand), wet: false })
   // A manga escorrega para o cotovelo conforme o antebraço sobe, e o vento a empurra mais um pouco.
   const gust = act.lure ? gustAt(act.cycle(t)) : 0
   const cover = lerp(side === 'near' ? 0.28 : 0.46, 0.72, ramp(bones.wrist[1] - bones.elbow[1], -20, 26)) - 0.05 * gust
@@ -86,12 +85,12 @@ function drawSide(ink: Pen, side: Side, act: Act, t: number) {
 
 export function useNogitsune(svg: RefObject<SVGSVGElement | null>, { s, lure, real, event }: { s: number; lure: boolean; real: boolean; event: DragonEvent | null }) {
   const ahead = useRef(0)
-  useClock(svg, { s, lure, event }, (marks) => {
+  useClock(svg, { s, lure, real }, { event }, (fight) => {
     // As animações do CSS contam de quando a moça montou, e não de quando o svg abriu.
     const tilt = svg.current?.querySelector('.nogitsune-head')?.getAnimations().find((a) => (a as CSSAnimation).animationName === 'nogitsune-tilt')
-    const act: Act = { lure, real, marks, cycle: (t) => t + ahead.current }
+    const act: Act = { ...fight, cycle: (t) => t + ahead.current }
     return (ink, t) => {
-      if (!lure && t - marks.reveal > GONE) return
+      if (!lure && t - fight.marks.reveal > GONE) return
       if (tilt && tilt.currentTime !== null) ahead.current = Number(tilt.currentTime) / 1000 - t
       drawSide(ink, 'near', act, t)
       drawSide(ink, 'far', act, t)

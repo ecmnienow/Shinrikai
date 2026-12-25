@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { add, DefsScope, glide, noise, num, polar, pt, scoped, STILL, useDef, useScope, steadyLoops, type Pt } from '../battle/art'
 import { stageOf, type DragonEvent, type StudyCard } from './Dragon'
 import { ImperialGarden } from '../scenes/ImperialGarden'
-import type { LimbLook } from './nure/Limbs'
+import type { LimbLook } from './body/Limbs'
 import { Face, FACES, type Expression, type FacePalette } from './parts/Face'
 import { BareArm, FarArm, FarShoulder, NearArm } from './tamamo/Arms'
 import { useFaded } from './tamamo/fade'
@@ -186,7 +186,7 @@ function useOfuda(event: DragonEvent | null) {
  * kimono caído dos ombros e o colo à mostra: puxa a gola cinco vezes, e os seios balançam; na sexta a gola
  * escorrega e fica caída por um instante, ela se assusta, a segura, cora e se esconde atrás do leque, e se recompõe
  * com uma piscadela. Abaixo disso se cobre.
- * Os braços são os da Nure-onna dentro da manga da corte (tamamo/rig.ts), com a coreografia dela (tamamo/gestures.ts): na isca ela
+ * Os braços são os comuns (body/) dentro da manga da corte (tamamo/rig.ts), com a coreografia dela (tamamo/gestures.ts): na isca ela
  * se abana e fecha o leque na cintura; revelada, aponta com ele fechado, acende o fogo na palma e o abre para atacar e se defender.
  * Fora da isca ela perde as caudas e as chamas uma a uma conforme a vida cai, a cor do disfarce, a aura, o céu e o
  * hagoromo se apagam aos poucos (glide), as rachaduras se abrem e, a cada faixa, a raposa aparece: os enfeites caem, o hagoromo esmaece e o rosto racha como porcelana (≤75%), o hagoromo some, olhos

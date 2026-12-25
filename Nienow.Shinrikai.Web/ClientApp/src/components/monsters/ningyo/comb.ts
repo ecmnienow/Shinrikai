@@ -1,6 +1,6 @@
 import type { Pt } from '../../battle/art'
-import { palmOf, type HandPose } from '../nure/hand'
-import { cos, fix, p2, plus, sin, times, type V3 } from '../nure/kin'
+import { palmOf, type HandPose } from '../body/hand'
+import { cos, fix, p2, plus, sin, times, type V3 } from '../body/kin'
 import { lock } from '../YukiOnna'
 
 /*

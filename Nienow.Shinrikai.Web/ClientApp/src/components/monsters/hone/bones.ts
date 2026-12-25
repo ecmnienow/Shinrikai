@@ -1,8 +1,8 @@
 import { type Pt } from '../../battle/art'
-import type { ArmBones } from '../nure/arm'
-import type { Side } from '../nure/clips'
-import type { HandPose } from '../nure/hand'
-import { cross, fix, inFrame, mix3, p2, pill, plus, sin, times, unit, type Disc, type Pen, type V3 } from '../nure/kin'
+import type { ArmBones } from '../body/arm'
+import type { Side } from '../body/clips'
+import type { HandPose } from '../body/hand'
+import { cross, fix, inFrame, mix3, p2, pill, plus, sin, times, unit, type Disc, type Pen, type V3 } from '../body/kin'
 
 /*
  * Ossos do braço da Hone-onna sobre as juntas do rig: o úmero, o rádio e a ulna, o carpo, os metacarpos e as falanges, cada

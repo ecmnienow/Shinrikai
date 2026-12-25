@@ -1,4 +1,4 @@
-import { minus, mix3, plus, size, times, unit, type V3 } from '../nure/kin'
+import { minus, mix3, plus, size, times, unit, type V3 } from '../body/kin'
 import { about, aim, apply, bend, euler, grow, lift, mul, rotate, shift, spin, type Mat } from './space'
 
 /*

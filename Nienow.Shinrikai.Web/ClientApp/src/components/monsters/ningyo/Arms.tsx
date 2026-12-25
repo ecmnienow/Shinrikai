@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { num, STILL, useDef } from '../../battle/art'
-import { ArmArt, ForearmArt, HandArt, type LimbLook } from '../nure/Limbs'
+import { ArmArt, ForearmArt, HandArt, type LimbLook } from '../body/Limbs'
 import { LUMENS } from './rig'
 
 /*

@@ -1,21 +1,22 @@
 import type { RefObject } from 'react'
 import { add, polar, type Pt } from '../../battle/art'
 import type { DragonEvent } from '../Dragon'
-import { drawArm } from '../nure/arm'
-import type { Side } from '../nure/clips'
-import type { Pose } from '../nure/gestures'
-import { drawSplitHand, palmOf, type HandPose } from '../nure/hand'
-import { clamp, fix, lerp, plus, ramp, times, type Pen, type V3 } from '../nure/kin'
-import { LIGHTS, limbOf } from '../nure/rig'
-import { lagOf } from '../parts/sleeve'
+import { drawArm } from '../body/arm'
+import type { Side } from '../body/clips'
+import { drawSplitHand, palmOf, slim, type HandPose } from '../body/hand'
+import { clamp, fix, flat, lerp, plus, ramp, times, type Pen } from '../body/kin'
+import { beforeSleeve, drawOsode, type Cut } from '../body/osode'
+import type { Pose } from '../body/pose'
+import { LIGHTS, limbOf } from '../body/rig'
+import { lagOf } from '../body/sleeve'
+import { useAct, type Act, type Stage } from '../body/stage'
 import { FAN_AXIS, FAN_FROM, FAN_PIVOT, FAN_R, SLATS } from './Fan'
 import { collarAt, gestureOf, openOf, trembling, wispOf } from './gestures'
-import { drawOsode, type Cut } from './sleeve'
-import { useAct, type Act, type Stage } from './stage'
+import { KASANE } from './look'
 
 /*
- * Rig dos braços da Tamamo-no-Mae: os ossos, o músculo e a mão em 3D são os da Nure-onna (nure/), dentro da manga da corte
- * (sleeve.ts), com o leque preso entre o polegar e os dedos.
+ * Rig dos braços da Tamamo-no-Mae: os ossos, o músculo e a mão em 3D são os comuns (body/), dentro da manga da corte
+ * (osode.ts), com o leque preso entre o polegar e os dedos.
  */
 
 /** Polegar de um lado do leque e os dedos do outro. */
@@ -29,13 +30,6 @@ const aroundFan = (hand: HandPose) => {
     return slot >= front || (tips && front > thumb)
   }
 }
-/** Mão que passa na frente da própria manga, dobrada junto do ombro; fora dali as sedas lhe cobrem o pulso. */
-export const beforeSleeve = ([x, y]: Pt, [sx, sy]: V3, [ex, ey]: V3) => {
-  const u = clamp(((x - sx) * (ex - sx) + (y - sy) * (ey - sy)) / ((ex - sx) ** 2 + (ey - sy) ** 2 || 1))
-  return Math.hypot(x - lerp(sx, ex, u), y - lerp(sy, ey, u)) < 15
-}
-
-const flat = ([x, y]: V3): Pt => [x, y]
 const HIDDEN = 'scale(0)'
 /**
  * Leque: o pé entre o polegar e o indicador, o eixo entre o rumo da mão e o do polegar. open vai de 0, as varetas no feixe,
@@ -63,7 +57,7 @@ function drawFan(ink: Pen, hand: HandPose, open: number, [lx]: Pt, t: number) {
 function drawLimb(ink: Pen, side: Side, poseAt: (t: number) => Pose, t: number, { claw, open, ...rest }: Cut & { claw: number; open: number; calm?: number; shake?: number }) {
   const { bones, hand } = limbOf(side, poseAt, t, rest)
   const lag = lagOf(flat(bones.wrist), flat(poseAt(t - 0.2).wrist))
-  drawArm(ink, side, bones, { light: LIGHTS[side], wrist: 0.86 + 0.18 * Math.abs(hand.axes[2][2]), scales: 0, fin: 0 })
+  drawArm(ink, side, bones, { light: LIGHTS[side], wrist: slim(hand) })
   drawOsode(ink, side, side, bones, lag, t, rest)
   if (side === 'near') {
     drawSplitHand(ink, side, hand, LIGHTS[side], claw, aroundFan(hand))
@@ -84,7 +78,7 @@ const CLAW = [0, 0, 0, 0.8, 0]
 const FALLEN = 0.36
 function draw(ink: Pen, act: Act, t: number) {
   const { s, bare } = act
-  const cut = { from: bare ? FALLEN : 0, drop: 78, torn: s >= 2, shake: trembling(act), claw: CLAW[s], open: openOf(act, t) }
+  const cut = { from: bare ? FALLEN : 0, drop: 78, layers: KASANE.length, torn: s >= 2, shake: trembling(act), claw: CLAW[s], open: openOf(act, t) }
   drawLimb(ink, 'near', (at) => gestureOf('near', act, at), t, cut)
   const { hand } = drawLimb(ink, 'far', (at) => gestureOf('far', act, at), t, cut)
   // O fogo paira acima da palma aberta, sempre a prumo.

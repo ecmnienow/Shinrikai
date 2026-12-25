@@ -1,11 +1,10 @@
 import { noise, type Pt } from '../../battle/art'
-import type { ArmBones } from '../nure/arm'
-import type { Side } from '../nure/clips'
-import { clamp, cos, disc, fix, hull, lerp, minus, mixPt, p2, pill, ramp, sin, smooth, unit, type Disc, type Pen } from '../nure/kin'
-import { KASANE } from './look'
+import type { ArmBones } from './arm'
+import type { Side } from './clips'
+import { at3, clamp, cos, disc, fix, hull, lerp, line, minus, mixPt, p2, pill, ramp, sin, smooth, unit, type Pen, type V3 } from './kin'
 
 /*
- * Ōsode, a manga da corte, presa aos ossos do braço da Nure-onna (nure/arm.ts): o tubo veste o braço, o pano pende dele pelo
+ * Ōsode, a manga da corte, presa aos ossos do braço (arm.ts): o tubo veste o braço, o pano pende dele pelo
  * próprio peso e a boca é um laço comprido, aberto do punho à barra. O laço existe em 3D: de lado é uma linha e, com o
  * antebraço vindo para o aluno, se abre e mostra o forro. As sedas de baixo saem dela em degraus.
  */
@@ -18,12 +17,10 @@ export type Cut = {
   /** Altura da abertura, na manga costurada abaixo do punho (furisode); sem ela, a boca se abre até a barra (ōsode). */
   gape?: number
   /** Sedas que aparecem na boca. */
-  layers?: number
+  layers: number
   /** Fração do antebraço que ela cobre na horizontal. */
   cover?: number
 }
-const at3 = ([x, y]: Pt, r: number): Disc => [[x, y, 0], r]
-const line = (points: Pt[]) => `M${p2(points[0])}${smooth(points)}`
 // Do alto (0) ao pé (180) do laço, por um lado; mais juntos no alto, onde ele dá a volta no braço erguido.
 const HALF = [0, 8, 14, 22, 32, 43, 56, 84, 112, 138, 160, 180]
 // Rasgos da barra: onde, da ponta de dentro ao pé da boca, e quanto cada ponta desce (ou o rasgo sobe).
@@ -40,7 +37,7 @@ const LEAST = 32
  * (as sedas da boca), key.rim.k (a borda do quimono caído), key.hem e key.side (a barra e a borda costurada), key.pull, key.valleys, key.ridges, key.shade e as posições key.motif, da
  * estampa, e key.bell, do guizo.
  */
-export function drawOsode(ink: Pen, key: string, side: Side, { shoulder, elbow, wrist }: ArmBones, [lx, ly]: Pt, t: number, { from, drop, torn, gape, layers = KASANE.length, cover: reach = 0.84 }: Cut) {
+export function drawOsode(ink: Pen, key: string, side: Side, { shoulder, elbow, wrist }: ArmBones, [lx, ly]: Pt, t: number, { from, drop, torn, gape, layers, cover: reach = 0.84 }: Cut) {
   const [s, e, w]: Pt[] = [shoulder, elbow, wrist].map(([x, y]): Pt => [x, y])
   const [fx, fy, fz] = unit(minus(wrist, elbow))
   // Erguido, o antebraço sai despido: a manga larga escorrega até o cotovelo. Caído, ela cobre metade da mão.
@@ -167,4 +164,10 @@ export function drawOsode(ink: Pen, key: string, side: Side, { shoulder, elbow, 
   const turn = fix(clamp(lx * 0.7 + (fx > 0 ? 1 : -1) * 3 * (1 - Math.abs(fy)), -12, 12))
   ink.move(`${key}.motif`, `translate(${p2(mixPt(mixPt(armpit, cuff, 0.5), e, 0.3))}) rotate(${turn}) scale(${fix(lerp(0.74, 1, clamp(Math.abs(across) / 46)))} 1)`)
   ink.move(`${key}.bell`, `translate(${p2(hem(0.5))}) rotate(${fix(-lx * 1.1)})`)
+}
+
+/** Mão que passa na frente da própria manga, dobrada junto do ombro; fora dali as sedas lhe cobrem o pulso. */
+export const beforeSleeve = ([x, y]: Pt, [sx, sy]: V3, [ex, ey]: V3) => {
+  const u = clamp(((x - sx) * (ex - sx) + (y - sy) * (ey - sy)) / ((ex - sx) ** 2 + (ey - sy) ** 2 || 1))
+  return Math.hypot(x - lerp(sx, ex, u), y - lerp(sy, ey, u)) < 15
 }

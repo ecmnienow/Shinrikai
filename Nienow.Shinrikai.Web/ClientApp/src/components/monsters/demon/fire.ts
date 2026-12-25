@@ -1,5 +1,5 @@
 import { noise, type Pt } from '../../battle/art'
-import { clamp, fix, lerp, minus, mix3, plus, ramp, smooth, times, unit, type V3 } from '../nure/kin'
+import { clamp, fix, lerp, minus, mix3, plus, ramp, smooth, times, unit, type V3 } from '../body/kin'
 import type { Ink } from './ink'
 import { attackOf, breathed, clawing, coughed, downwash, stomped, type Mood } from './motion'
 import { DIGITS, type Frame } from './skeleton'

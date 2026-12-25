@@ -1,5 +1,5 @@
 import type { Pt } from '../../../battle/art'
-import { fix } from '../../nure/kin'
+import { fix } from '../../body/kin'
 import { dense } from '../curve'
 import type { Part } from '../rig'
 import { parse } from '../skin'

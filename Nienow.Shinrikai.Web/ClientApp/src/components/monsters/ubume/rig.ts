@@ -1,12 +1,13 @@
-import { useRef, type RefObject } from 'react'
+import type { RefObject } from 'react'
 import { angleOf, dist, noise, polar, type Pt } from '../../battle/art'
 import type { DragonEvent } from '../Dragon'
-import { drawArm, type ArmBones } from '../nure/arm'
-import type { Side } from '../nure/clips'
+import { drawArm, type ArmBones } from '../body/arm'
+import type { Side } from '../body/clips'
+import { drawHand, palmOf, slim, tipOf, type HandPose } from '../body/hand'
+import { clamp, fix, lerp, mixPt, pill, ramp, ring, type Pen, type V3 } from '../body/kin'
+import { sinceLast } from '../body/pose'
+import { LIGHTS, limbOf, useClock } from '../body/rig'
 import type { Mood } from '../nure/gestures'
-import { drawHand, palmOf, tipOf, type HandPose } from '../nure/hand'
-import { clamp, fix, lerp, mixPt, pill, ramp, ring, type Pen, type V3 } from '../nure/kin'
-import { LIGHTS, limbOf, useClock } from '../nure/rig'
 import { drawHair } from '../nure/strands'
 import { drawTorso } from '../nure/torso'
 import { FLASH, freedAt, gestureOf, lookOf, nursing, trembling, type Act } from './gestures'
@@ -14,8 +15,8 @@ import { drawGuts, LOOP_AT } from './guts'
 import { drawBodice, drawMotif, drawSkirt, drawSleeve } from './robe'
 
 /*
- * Rig da ubume: o tronco, os braços, as mãos em 3D e o cabelo são os da Nure-onna (nure/), com a coreografia, a roupa, o
- * bebê, as feridas e o sangue dela.
+ * Rig da ubume: os braços e as mãos em 3D são os comuns (body/), e o tronco e o cabelo, os da Nure-onna (nure/),
+ * com a coreografia, a roupa, o bebê, as feridas e o sangue dela.
  */
 /** Linha d'água no espaço do tronco: nos joelhos com ela de pé, no ventre quando ela se ajoelha, libertada. */
 const WATER = 290
@@ -87,7 +88,7 @@ function draw(ink: Pen, act: Act, mood: Mood, t: number, turn: number) {
     const pose = (at: number) => gestureOf(side, act, at)
     const { bones, hand, shift } = limbOf(side, pose, t, { shake: trembling(act) * (1 - free) })
     shrugs[side] = shift
-    drawArm(ink, side, bones, { light: LIGHTS[side], wrist: 0.86 + 0.18 * Math.abs(hand.axes[2][2]), scales: 0, fin: 0 })
+    drawArm(ink, side, bones, { light: LIGHTS[side], wrist: slim(hand) })
     drawHand(ink, `${side}.hand`, hand, LIGHTS[side], lure || s === 4 ? 0 : [0, 0.15, 0.3, 0.4][s])
     // O pano molhado chega depois do pulso.
     const past = pose(t - 0.2).wrist
@@ -99,8 +100,7 @@ function draw(ink: Pen, act: Act, mood: Mood, t: number, turn: number) {
     // A mão só deita sombra no corpo quando encosta nele.
     ink.fade(`${side}.hand.cast`, side === 'far' ? 0.3 * (1 - ramp(Math.hypot(hand.wrist[0] - 394, hand.wrist[1] - 186), 5, 17)) : 0)
   }
-  const since = t - Math.max(marks.attack, marks.hit, marks.reveal, marks.hide, marks.worse, marks.better, marks.dead)
-  const { frame } = drawHair(ink, mood, t, {}, turn === 0 || since < 3 || turn % 2 === 0)
+  const { frame } = drawHair(ink, mood, t, {}, turn === 0 || sinceLast(marks, t) < 3 || turn % 2 === 0)
   ink.turn('body', 0, down)
   ink.turn('torso', frame.sway)
   ink.turn('head', frame.head)
@@ -118,13 +118,9 @@ function draw(ink: Pen, act: Act, mood: Mood, t: number, turn: number) {
 
 /** n são os doze avos de vida perdidos: o degrau das feridas dentro de cada faixa. */
 export const useUbume = (svg: RefObject<SVGSVGElement | null>, { s, lure, n, event }: { s: number; lure: boolean; n: number; event: DragonEvent | null }) => {
-  const stage = useRef({ now: { s, lure }, from: { s, lure } })
-  useClock(svg, { s, lure, event }, (marks) => {
-    const { now } = stage.current
-    if (now.s !== s || now.lure !== lure) stage.current = { now: { s, lure }, from: now }
-    const act: Act = { s, lure, n, marks, from: stage.current.from }
+  useClock(svg, { s, lure, n }, { event }, (act) => {
     const mood: Mood = {
-      s: s === 4 ? 0 : s, lure: false, caress: false, marks, strike: 0,
+      s: s === 4 ? 0 : s, lure: false, caress: false, marks: act.marks, strike: 0,
       stand: { floor: (t) => WATER - 12 - sunk(act, t), head: (t) => lookOf(act, t) },
     }
     return (ink, t, turn) => draw(ink, act, mood, t, turn)

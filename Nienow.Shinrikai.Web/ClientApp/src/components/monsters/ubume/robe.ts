@@ -1,15 +1,13 @@
 import { noise, type Pt } from '../../battle/art'
-import type { ArmBones } from '../nure/arm'
-import type { Side } from '../nure/clips'
-import { clamp, fix, hull, lerp, mixPt, p2, pill, ramp, smooth, type Disc, type Pen } from '../nure/kin'
-import { cut, redraw } from '../nure/torso'
+import type { ArmBones } from '../body/arm'
+import type { Side } from '../body/clips'
+import { clamp, cut, fix, hull, lerp, line, mixPt, p2, pill, ramp, redraw, smooth, type Disc, type Pen } from '../body/kin'
 
 /*
  * Roupa da ubume, no espaço do tronco: o corpete segue a deformação dos ombros, a saia não balança com o tronco (os pés
  * estão firmes no leito) e a correnteza a puxa rio abaixo, e as mangas pendem dos ossos do braço pelo próprio peso.
  */
 const HEM = 306
-const line = (points: Pt[]) => `M${p2(points[0])}${smooth(points)}`
 const ring = (points: Pt[]) => `${line(points)}Z`
 
 // Corpete aberto em V na gola. As duas golas trocam de ordem: a viva fecha a da esquerda dela por cima (a que vem do

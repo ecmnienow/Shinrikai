@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { useDef } from '../../battle/art'
-import type { Side } from '../nure/clips'
+import type { Side } from './clips'
 
 /*
- * Peças vazias da manga de sleeve.ts, na ordem de pintar, para o quimono de qualquer personagem: a cor e a largura vêm do look, e a
+ * Peças vazias da manga de osode.ts, na ordem de pintar, para o quimono de qualquer personagem: a cor e a largura vêm do look, e a
  * estampa, a bainha e o que sai da boca, dos filhos.
  */
-export type Part = 'upper' | 'fore' | 'bag' | 'drape'
+type Part = 'upper' | 'fore' | 'bag' | 'drape'
 const FRONT: Part[] = ['drape', 'fore', 'bag']
 /** O braço inteiro ou só do cotovelo em diante, quando o ombro foi pintado antes, por baixo do cabelo (SleeveTop). */
 const WHOLE: Part[] = ['upper', ...FRONT]

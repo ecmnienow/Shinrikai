@@ -1,20 +1,19 @@
 import type { Pt } from '../../battle/art'
-import { clip, type ArmKey, type Clip, type Side } from '../nure/clips'
-import { blend, read, type Beat, type Marks, type Pose } from '../nure/gestures'
-import type { Grip } from '../nure/hand'
-import { plateau } from '../nure/kin'
+import { at, clip, type ArmKey, type Clip, type Side } from '../body/clips'
+import type { Grip } from '../body/hand'
+import { plateau } from '../body/kin'
+import { reacting, read, type Band, type Beat, type Fight, type Pose } from '../body/pose'
 import { lerpTable } from '../parts/proportions'
 
 /*
- * Coreografia dos braços da moça da estrada, no espaço do tronco da Nure-onna (ArmKey, em nure/clips.ts). O ciclo é o de 24 s do
+ * Coreografia dos braços da moça da estrada, no espaço do tronco comum (ArmKey, em body/clips.ts). O ciclo é o de 24 s do
  * Kitsune.css, com que ele tem de casar: a borla da máscara (2 a 4,2 s), a cabeça que pende (4,8 a 9,6), a rajada (13,4 a 20),
  * as pregas da gola (15,7 a 19,1) e o sorriso com a piscadela (de 21 em diante).
  */
 export const CYCLE = 24
 /** cycle leva o relógio do svg ao das animações do CSS, que começam em outro instante. */
-export type Act = { lure: boolean; real: boolean; marks: Marks; cycle: (t: number) => number }
+export type Act = Fight<Band & { real: boolean }> & { cycle: (t: number) => number }
 
-const at = (time: number, [, ...rest]: ArmKey): ArmKey => [time, ...rest] as ArmKey
 /** Lanterna caída na mão, com o cotovelo solto; a mão de lá, no quadril. */
 const HELD: ArmKey = [0, 268, 151, 32, 0, 1, -0.2, -10, 0, -30]
 const HIP: ArmKey = [0, 413, 205, 18, 1, 0.05, -0.5, 31, 36, 0]
@@ -121,13 +120,8 @@ const NUDGE_Y: Pt[] = [[60, 0], [108, -2.4], [151, -1], [201, -3]]
 const IDLE: Record<Side, Clip> = { near: LANTERN, far: FAR }
 /** Pose de um braço no instante t do svg: o ciclo e, por cima, o que estiver acontecendo. */
 export function gestureOf(side: Side, { lure, real, marks, cycle }: Act, t: number): Pose {
-  let pose = read(side, IDLE[side], cycle(t))
   // A volta vem por último: o erro que a traz também é um ataque.
-  const beats: [Beat, number, boolean][] = [[HIT, marks.hit, lure], [LAUGH, marks.attack, lure], [REVEAL, marks.reveal, !lure], [RETURN, marks.hide, lure]]
-  beats.forEach(([beat, from, on]) => {
-    const u = t - from
-    if (on && u >= 0 && u < beat.near.length) pose = blend(side, pose, read(side, beat[side], u), beat.weight(u))
-  })
+  const pose = reacting(side, read(side, IDLE[side], cycle(t)), t, [[HIT, marks.hit, lure], [LAUGH, marks.attack, lure], [REVEAL, marks.reveal, !lure], [RETURN, marks.hide, lure]])
   if (side === 'near') return { ...pose, grip: POLE }
   const [x, y, z] = pose.wrist
   return real ? { ...pose, wrist: [x + lerpTable(NUDGE_X, y, false), y + lerpTable(NUDGE_Y, y, false), z] } : pose

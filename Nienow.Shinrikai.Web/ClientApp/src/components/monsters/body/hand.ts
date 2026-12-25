@@ -1,7 +1,7 @@
 import type { Pt } from '../../battle/art'
 import type { ArmBones } from './arm'
 import type { Side } from './clips'
-import { clamp, cos, cross, disc, dot, drift, hull, inFrame, minus, mix3, p2, pill, plus, sin, smooth, times, track, unit, type Disc, type Pen, type V3 } from './kin'
+import { clamp, cos, cross, disc, dot, drift, flat, hull, inFrame, minus, mix3, p2, pill, plus, sin, smooth, times, track, unit, type Disc, type Pen, type V3 } from './kin'
 
 /*
  * Mão articulada em 3D. O esqueleto fica no espaço da mão (x do pulso para os dedos, y para o lado do polegar e z para
@@ -79,6 +79,8 @@ export function gripTrack(keys: [number, GripName][], cycle?: number) {
   const rows = DELAY.map((_, i) => track(keys.map(([t, name]) => [t, ...GRIPS[name][i]]), cycle))
   return (t: number) => rows.map((row, i) => row(t - DELAY[i])) as Grip
 }
+/** Mão largada, sem ninguém nela. */
+export const LIMP = gripTrack([[0, 'limp'], [1, 'limp']])(0)
 export const mixGrip = (a: Grip, b: Grip, u: number) => a.map((row, i) => row.map((v, k) => v + (b[i][k] - v) * u)) as Grip
 /**
  * O que a mão faz sozinha por cima da pose: respira dedo a dedo, tamborila (drum) e treme de esforço (shake), sempre na
@@ -183,7 +185,6 @@ export function handPose(wrist: V3, fore: V3, axes: [V3, V3, V3], grip: Grip): H
 export const palmOf = ({ wrist, axes }: HandPose, x = 6.5, y = 0, z = 2.4): V3 => inFrame(wrist, [x, y, z], axes)
 export const tipOf = ({ fingers }: HandPose, i: number) => fingers[i].joints[3]
 
-const flat = (v: V3): Pt => [v[0], v[1]]
 /** Lado (±1) da normal do segmento a→b que fica na sombra da luz light. */
 const shadeSide = (a: Pt | V3, b: Pt | V3, light: Pt) => ((b[1] - a[1]) * light[0] - (b[0] - a[0]) * light[1] > 0 ? -1 : 1)
 const beside = (p: Pt | V3, a: Pt | V3, b: Pt | V3, d: number): Pt => {
@@ -335,6 +336,9 @@ function wristFold({ wrist, axes: [x, y, z], from }: HandPose) {
   const line = (s: number, w: number) => `M${p2(plus(plus(c, times(from, s)), times(y, w)))}Q${p2(plus(c, times(x, s + 0.8)))} ${p2(plus(plus(c, times(from, s)), times(y, -w)))}`
   return line(-0.4, 2.3) + line(-1.7, 1.9)
 }
+
+/** Achatamento do pulso: mais fino de perfil, como a mão que o segue. */
+export const slim = ({ axes }: HandPose) => 0.86 + 0.18 * Math.abs(axes[2][2])
 
 /** Pinta a mão nas vagas key.0 a key.5, da mais funda para a mais próxima, e devolve a da palma. */
 export function drawHand(ink: Pen, key: string, hand: HandPose, light: Pt, claw: number) {

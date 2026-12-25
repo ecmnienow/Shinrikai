@@ -1,18 +1,16 @@
-import { useMemo, useRef, type RefObject } from 'react'
+import { useMemo, type RefObject } from 'react'
 import { angleOf, polar, type Pt } from '../../battle/art'
 import type { DragonEvent } from '../Dragon'
-import { drawArm, type ArmBones } from '../nure/arm'
-import type { Side } from '../nure/clips'
-import { drawHand, drawSplitHand, palmOf, tipOf, type HandPose } from '../nure/hand'
-import { clamp, disc, fix, minus, mix3, p2, plateau, plus, ramp, size, type Pen, type V3 } from '../nure/kin'
-import type { Limb } from '../nure/life'
-import { LIGHTS, limbOf, useClock } from '../nure/rig'
-import { cut, redraw } from '../nure/torso'
+import { drawArm, type ArmBones } from '../body/arm'
+import type { Side } from '../body/clips'
+import { drawHand, drawSplitHand, palmOf, slim, tipOf, type HandPose } from '../body/hand'
+import { clamp, cut, disc, fix, minus, mix3, p2, plateau, plus, ramp, redraw, size, type Pen, type V3 } from '../body/kin'
+import { LIGHTS, limbOf, pinCycles, useClock, type Limb } from '../body/rig'
 import { combed, combIn, veil } from './comb'
 import { COMB_SHEDS, drumming, fallen, gestureOf, LAP, lockAt, pearlHeld, swayOf, trembling, type Act } from './gestures'
 
 /*
- * Rig dos braços da ningyo: ossos, mãos em 3D e movimento são os da Nure-onna (nure/), com a coreografia dela
+ * Rig dos braços da ningyo: ossos, mãos em 3D e movimento são os comuns (body/), com a coreografia dela
  * (gestures.ts), o pente e a mecha (comb.ts), as pintas luminosas, as escamas e a água que cai dos dedos. O tronco balança
  * por CSS, com os braços dentro dele.
  */
@@ -105,7 +103,7 @@ function draw(ink: Pen, act: Act, t: number, past: Past, shapes: Cuts) {
     ink.move(`joint.${side}`, `translate(${p2(shrugs[side])})`)
     // A nadadeira do antebraço brota depois dos chifres, bate de leve e se eriça no bote.
     const open = lure ? 0 : ramp(t - reveal, 0.9, 1.9) * (FIN[s] * (0.8 + 0.2 * Math.sin(t * 1.9 + bones.axis[0])) + 0.35 * plateau(t - attack, 0, 0.2, 0.5, 1))
-    drawArm(ink, side, bones, { light: LIGHTS[side], wrist: 0.86 + 0.18 * Math.abs(hand.axes[2][2]), scales: lure ? 0 : SCALES[s], fin: open })
+    drawArm(ink, side, bones, { light: LIGHTS[side], wrist: slim(hand), scales: lure ? 0 : SCALES[s], fin: open })
     if (!lure) {
       drawHand(ink, `${side}.hand`, hand, LIGHTS[side], CLAW[s])
       marks(ink, side, bones)
@@ -155,18 +153,10 @@ function draw(ink: Pen, act: Act, t: number, past: Past, shapes: Cuts) {
 
 /** shapes são os traços do tronco que os ombros levam, pelo nome do data-r. */
 export const useNingyo = (svg: RefObject<SVGSVGElement | null>, { s, lure, event, shapes }: { s: number; lure: boolean; event: DragonEvent | null; shapes: Record<string, string> }) => {
-  const stage = useRef({ now: { s, lure }, from: { s, lure } })
   const cuts = useMemo(() => Object.entries(shapes).map(([key, d]): Cuts[number] => [key, cut(d)]), [shapes])
-  useClock(svg, { s, lure, event, end: 2.1 }, (marks, strike) => {
-    const { now } = stage.current
-    if (now.s !== s || now.lure !== lure) stage.current = { now: { s, lure }, from: now }
-    const act: Act = { s, lure, marks, strike, from: stage.current.from }
-    // O canto, a piscadela e a inclinação da cabeça são CSS de 18 s: presos ao relógio do svg, não se desencontram da passada
-    // do pente quando um golpe remonta o grupo.
-    const start = svg.current?.getCurrentTime() ?? 0
-    if (lure) svg.current?.getAnimations({ subtree: true }).forEach((anim) => {
-      if (anim.effect?.getTiming().duration === LAP * 1000) anim.currentTime = start * 1000
-    })
+  useClock(svg, { s, lure }, { event, end: 2.1 }, (act) => {
+    // O canto, a piscadela e a inclinação da cabeça, que têm de bater com a passada do pente.
+    if (lure) pinCycles(svg.current!, LAP)
     const seen = new Map<string, Limb>()
     const past: Past = (side, time) => {
       const key = side + time.toFixed(3)
@@ -176,7 +166,7 @@ export const useNingyo = (svg: RefObject<SVGSVGElement | null>, { s, lure, event
     }
     // Só existem durante a metamorfose (Ningyo.tsx): os degradês da pele, no tronco e no espaço da cabeça.
     const waves = [...(svg.current?.querySelectorAll('[data-wave]') ?? [])]
-    const slash = palmOf(past('near', marks.attack + 0.43).hand)
+    const slash = palmOf(past('near', act.marks.attack + 0.43).hand)
     return (ink, t) => {
       ink.move('slash', `translate(${p2(slash)})`)
       draw(ink, act, t, past, cuts)

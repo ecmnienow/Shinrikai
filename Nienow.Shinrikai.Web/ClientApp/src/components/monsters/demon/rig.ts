@@ -1,5 +1,5 @@
 import type { Pt } from '../../battle/art'
-import { lerp, p2, plateau, ramp, times, type V3 } from '../nure/kin'
+import { lerp, p2, plateau, ramp, times, type V3 } from '../body/kin'
 import { DORSAL, LASH, SEAMED } from './detail/lash'
 import { MEMBRANE, MEMBRANE_PAINT } from './detail/membrane'
 import { drawMouth } from './detail/mouth'

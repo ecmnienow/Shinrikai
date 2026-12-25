@@ -1,6 +1,6 @@
 import { useDef, type Pt } from '../../battle/art'
 import { ruff } from './fur'
-import { pleat } from '../parts/sleeve'
+import { pleat } from '../body/sleeve'
 import { FOLD, GOLD } from './silk'
 
 const SASH = 'M334 182C348 188 376 188 390 180L391 194C376 200 349 200 335 196Z'

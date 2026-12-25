@@ -1,5 +1,5 @@
 import { add, noise, num, polar, pt, type Pt } from '../../battle/art'
-import { lerp, p2, smooth } from '../nure/kin'
+import { lerp, p2, smooth } from '../body/kin'
 
 // Formas da carne: a linha macia, o rasgo irregular e o leque de sangue.
 export const trace = (points: Pt[]) => `M${p2(points[0])}${smooth(points)}`

@@ -1,5 +1,5 @@
 import type { Pt } from '../../battle/art'
-import { clamp, lerp, mixPt, type V3 } from '../nure/kin'
+import { clamp, lerp, mixPt, type V3 } from '../body/kin'
 import type { Skin } from './skin'
 import { lift, type Mat } from './space'
 

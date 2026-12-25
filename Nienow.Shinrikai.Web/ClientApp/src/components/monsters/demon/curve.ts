@@ -1,5 +1,5 @@
 import type { Pt } from '../../battle/art'
-import type { V3 } from '../nure/kin'
+import type { V3 } from '../body/kin'
 import { lift } from './space'
 
 /** Pontos igualmente espaçados numa curva suave pelos nós (na tela, com profundidade), já no espaço 3D: n trechos. */

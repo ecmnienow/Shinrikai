@@ -1,7 +1,7 @@
 import type { Pt } from '../../battle/art'
-import type { ArmBones } from '../nure/arm'
-import type { Side } from '../nure/clips'
-import { clamp, cos, fix, hull, lerp, mixPt, p2, pill, ramp, sin, smooth, type Disc, type Pen } from '../nure/kin'
+import type { ArmBones } from '../body/arm'
+import type { Side } from '../body/clips'
+import { clamp, cos, fix, hull, lerp, line, mixPt, p2, pill, ramp, sin, smooth, type Disc, type Pen } from '../body/kin'
 
 /*
  * Manga de furisode, na cena, presa aos ossos do braço: o tubo do ombro ao cotovelo, o do cotovelo à boca e a bolsa comprida,
@@ -13,7 +13,6 @@ const DROP = 82
 /** Largura do pano quando a bolsa está de quina. */
 const EDGE_ON = 25
 
-const line = (points: Pt[]) => `M${p2(points[0])}${smooth(points)}`
 const dot = ([x, y]: Pt, r: number): Disc => [[x, y, 0], r]
 /** Maior dos dois, com a troca de um para o outro arredondada em k. */
 const soft = (a: number, b: number, k = 8) => (a + b + Math.hypot(a - b, k)) / 2

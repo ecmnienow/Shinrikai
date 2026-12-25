@@ -1,4 +1,4 @@
-import { clamp, dot, minus, unit, type V3 } from '../nure/kin'
+import { clamp, dot, minus, unit, type V3 } from '../body/kin'
 import { lift, nearness, project, type Mat } from './space'
 import type { Relief } from './volume'
 import { BONES, DIGITS, DIGIT_R, type Bone, type Frame, type Side } from './skeleton'

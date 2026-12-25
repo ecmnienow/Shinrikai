@@ -4,7 +4,7 @@ import { Watari, WatariFront } from '../scenes/Watari'
 import { stageOf, type DragonEvent } from './Dragon'
 import { GLOW, NOTCH, useShift, useTurnOn } from './NureOnna'
 import { Crown, Fringe, HairMass } from './nure/Hair'
-import { ArmArt, ForearmArt, HandArt, type LimbLook } from './nure/Limbs'
+import { ArmArt, ForearmArt, HandArt, type LimbLook } from './body/Limbs'
 import { Face, FACES, type Expression, type FaceShape } from './parts/Face'
 import { LURE } from './TamamoNoMae'
 import { Bundle } from './ubume/Bundle'
@@ -151,7 +151,7 @@ function Triangle({ stained }: { stained: boolean }) {
  * a pedra que pesa (≤75%) e depois só o pano com folhas, como no Konjaku (≤25%). Derrotada, o pano do rito está branco, a água
  * leva o sangue e ela fica inteira, com o filho no colo.
  *
- * O corpo é o rig da Nure-onna (nure/) com a coreografia e a roupa dela (ubume/). Censurada (censored), ela briga de mortalha
+ * O corpo é o da Nure-onna (body/ e nure/) com a coreografia e a roupa dela (ubume/). Censurada (censored), ela briga de mortalha
  * limpa e molhada, inteira, com os mesmos gestos, e o rio só escurece.
  */
 export function Ubume({ hp, max, event, censored = false }: { hp: number; max: number; event: DragonEvent | null; censored?: boolean }) {

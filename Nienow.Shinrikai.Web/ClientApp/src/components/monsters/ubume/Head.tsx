@@ -1,5 +1,5 @@
 import { blob, noise, num, pt, STILL, useDef, type Pt } from '../../battle/art'
-import { mixPt } from '../nure/kin'
+import { mixPt } from '../body/kin'
 import { Fibres, Run } from './flesh'
 import { BLOOD, BONE, FLESH, VEIN } from './look'
 import { trace } from './shapes'

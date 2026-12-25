@@ -1,11 +1,11 @@
 import { useContext } from 'react'
 import { Censored, noise, num, pt, STILL, useDef, type Pt } from '../../battle/art'
-import { clip } from '../nure/clips'
-import { drawArm } from '../nure/arm'
-import { read } from '../nure/gestures'
-import { drawHand, type GripName } from '../nure/hand'
-import { mixPt, type Pen } from '../nure/kin'
-import { limbOf } from '../nure/rig'
+import { clip } from '../body/clips'
+import { drawArm } from '../body/arm'
+import { drawHand, type GripName } from '../body/hand'
+import { mixPt, type Pen } from '../body/kin'
+import { read } from '../body/pose'
+import { limbOf } from '../body/rig'
 import { BLOOD, BONE, FLESH } from './look'
 import { rip } from './shapes'
 
@@ -23,7 +23,7 @@ function bake([x, y]: Pt, pole: number, turn: number, flex: number, grip: GripNa
   const ink: Pen = { has: () => true, d: (key, d) => { out[key] = d }, fade: none, move: none, turn: none }
   const still = clip(1, [[0, x, y, 8, pole, 0.3, -0.3, turn, flex, 0], [1, x, y, 8, pole, 0.3, -0.3, turn, flex, 0]], [[0, grip], [1, grip]])
   const { bones, hand } = limbOf('near', () => read('near', still, 0), 0, { calm: 0 })
-  drawArm(ink, 'arm', bones, { light: LIGHT, wrist: 0.9, scales: 0, fin: 0 })
+  drawArm(ink, 'arm', bones, { light: LIGHT, wrist: 0.9 })
   drawHand(ink, 'hand', hand, LIGHT, 0.5)
   return out
 }

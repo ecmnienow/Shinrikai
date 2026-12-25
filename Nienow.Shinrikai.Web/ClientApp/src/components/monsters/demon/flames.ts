@@ -1,5 +1,5 @@
 import type { Pt } from '../../battle/art'
-import { lerp, p2, ramp, smooth } from '../nure/kin'
+import { lerp, p2, ramp, smooth } from '../body/kin'
 import type { Ink } from './ink'
 import { HUES, lit } from './look'
 import { bareNape, type Neck } from './neck'

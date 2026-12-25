@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
 import { useDef } from '../../battle/art'
-import type { Side } from '../nure/clips'
-import { ArmArt, ForearmArt, HandArt, type LimbLook } from '../nure/Limbs'
+import type { Side } from '../body/clips'
+import { ArmArt, ForearmArt, HandArt, type LimbLook } from '../body/Limbs'
 import { Lantern, Moths, Pole } from './Charms'
 import { EDGE } from './coat'
 import { Hem, SleevePaint } from './Kimono'
 import { FOLD, SILK } from './silk'
 
 /*
- * Braços da moça da estrada: os da Nure-onna (nure/Limbs.tsx), que o rig (rig.ts) preenche a cada quadro, com a manga de
+ * Braços da moça da estrada: os comuns (body/Limbs.tsx), que o rig (rig.ts) preenche a cada quadro, com a manga de
  * furisode por cima. Tudo aqui está no espaço do tronco dela lá; InArms o leva ao ombro deste corpo.
  */
 export const WOMAN_SKIN = '#F8E2D4'

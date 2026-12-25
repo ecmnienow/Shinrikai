@@ -1,7 +1,7 @@
 import { type CSSProperties } from 'react'
 import { shade, type Pt } from '../../battle/art'
-import type { HandPose } from '../nure/hand'
-import { fix, hull, pill, plus, times, type Disc } from '../nure/kin'
+import type { HandPose } from '../body/hand'
+import { fix, hull, pill, plus, times, type Disc } from '../body/kin'
 import { handBones, type Bone } from './bones'
 import { placeHand, type HandPlace } from './place'
 

@@ -1,12 +1,12 @@
 import type { Pt } from '../../battle/art'
-import { clip, type ArmKey, type Clip, type Side } from '../nure/clips'
-import { read, type Beat, type Pose } from '../nure/gestures'
-import type { Grip, GripName } from '../nure/hand'
-import { cos, plateau, sin, track } from '../nure/kin'
-import { layered, LURE_CYCLE, passing, running, type Act, type Beats, type Stage } from './stage'
+import { clip, type ArmKey, type Clip, type Side } from '../body/clips'
+import type { Grip, GripName } from '../body/hand'
+import { cos, plateau, sin, track } from '../body/kin'
+import { read, type Beat, type Pose } from '../body/pose'
+import { layered, LURE_CYCLE, passing, running, type Act, type Beats, type Stage } from '../body/stage'
 
 /*
- * Coreografia da Tamamo-no-Mae em coordenadas da cena, com as trilhas de braço da Nure-onna (ArmKey). A mão de cá nunca larga o
+ * Coreografia da Tamamo-no-Mae em coordenadas da cena, com as trilhas de braço comuns (ArmKey). A mão de cá nunca larga o
  * hiōgi: abana, esconde o sorriso atrás dele, aponta com ele fechado e o abre como arma. A de lá é a da dama (o colo, o
  * cabelo, a gola) e a da raposa, que acende o fogo na palma.
  */

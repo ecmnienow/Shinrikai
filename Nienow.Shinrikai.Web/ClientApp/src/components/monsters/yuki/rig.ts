@@ -1,16 +1,16 @@
-import { useRef, type RefObject } from 'react'
+import type { RefObject } from 'react'
 import { angleOf, noise, polar, type Pt } from '../../battle/art'
 import type { DragonEvent } from '../Dragon'
-import { drawArm, type ArmBones } from '../nure/arm'
-import type { Side } from '../nure/clips'
-import { drawHand, palmOf, tipOf, type HandPose } from '../nure/hand'
-import { clamp, disc, fix, lerp, mixPt, p2, ramp, type Pen, type V3 } from '../nure/kin'
-import { limbOf, useClock } from '../nure/rig'
-import { drawSleeve, pendulum } from '../parts/sleeve'
-import { fallenAt, gestureOf, palmSnow, pleaOf, SHATTER, trembling, type Act, type Stage } from './gestures'
+import { drawArm, type ArmBones } from '../body/arm'
+import type { Side } from '../body/clips'
+import { drawHand, palmOf, slim, tipOf, type HandPose } from '../body/hand'
+import { clamp, disc, fix, flat, lerp, mixPt, p2, ramp, type Pen, type V3 } from '../body/kin'
+import { limbOf, useClock } from '../body/rig'
+import { drawSleeve, pendulum } from '../body/sleeve'
+import { fallenAt, gestureOf, palmSnow, pleaOf, SHATTER, trembling, type Act } from './gestures'
 
 /*
- * Rig da mulher das neves: os dois braços da Nure-onna (nure/) com a coreografia dela (gestures.ts), as mangas, o bebê que eles
+ * Rig da mulher das neves: os dois braços comuns (body/) com a coreografia dela (gestures.ts), as mangas, o bebê que eles
  * carregam, o que se parte dele e o degelo que pinga deles. O resto do corpo segue no YukiOnna.css e no SMIL.
  */
 // A lua fica no alto, à esquerda.
@@ -24,7 +24,6 @@ const GROUND = 298
 /** Na volta à isca, quando a lufada cobre o colo inteiro. */
 const GATHERED = 0.5
 
-const flat = ([x, y]: V3): Pt => [x, y]
 /** Gira um ponto do tronco em volta de PIVOT, para o prumo do mundo voltar a ser o y. */
 const upright = ([x, y, z]: V3, deg: number): V3 => {
   const [c, s] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)]
@@ -113,8 +112,7 @@ function draw(ink: Pen, act: Act, t: number) {
   const wrapped = lure ? ramp(t - act.marks.hide, 0, 0.6) : 1 - ramp(t - act.marks.reveal, 0.3, 1.1)
   for (const side of ['near', 'far'] as const) {
     const { bones, hand } = limbs[side]
-    // Pele de gelo, seca: as gotas do braço da Nure-onna ficam de fora.
-    drawArm({ ...ink, d: (key, d) => { if (!/beads|glints/.test(key)) ink.d(key, d) } }, side, bones, { light: LIGHTS[side], wrist: 0.86 + 0.18 * Math.abs(hand.axes[2][2]), scales: 0, fin: 0 })
+    drawArm(ink, side, bones, { light: LIGHTS[side], wrist: slim(hand), wet: false })
     drawHand(ink, `${side}.hand`, hand, LIGHTS[side], lure ? 0 : NAILS[s])
     const standing: ArmBones = { ...bones, shoulder: upright(bones.shoulder, lean), elbow: upright(bones.elbow, lean), wrist: upright(bones.wrist, lean) }
     const rise = bones.wrist[1] - bones.elbow[1]
@@ -143,12 +141,5 @@ function draw(ink: Pen, act: Act, t: number) {
   ink.d('drip.hand', s === 3 ? drip((at) => flat(tipOf(limb('near', act, at).hand, 2)), t + 1, 1.9) : '')
 }
 
-export function useYuki(svg: RefObject<SVGSVGElement | null>, { s, lure, event }: Stage & { event: DragonEvent | null }) {
-  const stage = useRef<{ now: Stage; from: Stage }>({ now: { s, lure }, from: { s, lure } })
-  useClock(svg, { s, lure, event, end: 2.2 }, (marks) => {
-    const { now } = stage.current
-    if (now.s !== s || now.lure !== lure) stage.current = { now: { s, lure }, from: now }
-    const act: Act = { s, lure, marks, from: stage.current.from }
-    return (ink, t) => draw(ink, act, t)
-  })
-}
+export const useYuki = (svg: RefObject<SVGSVGElement | null>, { event, ...now }: { s: number; lure: boolean; event: DragonEvent | null }) =>
+  useClock(svg, now, { event, end: 2.2 }, (act) => (ink, t) => draw(ink, act, t))

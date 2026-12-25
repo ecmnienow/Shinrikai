@@ -1,5 +1,5 @@
 import { noise, type Pt } from '../../battle/art'
-import { fix, lerp, mixPt, p2, ramp, smooth, type Pen } from '../nure/kin'
+import { fix, lerp, line, mixPt, p2, ramp, type Pen } from '../body/kin'
 
 /*
  * Vísceras que saem do ventre aberto, no espaço da saia (que é o do cenário: ela não gira com o tronco). Cada alça é um laço
@@ -16,7 +16,6 @@ const LOOPS: Loop[] = [
 export const LOOP_AT = [3, 4, 5, 9]
 export const TRAIL_AT = 6
 
-const line = (points: Pt[]) => `M${p2(points[0])}${smooth(points)}`
 const along = (p: Pt[], u: number): Pt => {
   const k = Math.min(p.length - 1.001, Math.max(0, u) * (p.length - 1))
   return mixPt(p[Math.floor(k)], p[Math.floor(k) + 1], k - Math.floor(k))

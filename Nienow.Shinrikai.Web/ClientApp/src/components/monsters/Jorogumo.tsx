@@ -123,7 +123,7 @@ function useTurnOn(on: boolean, ms: number) {
 /**
  * Jorōgumo da batalha, alternativa ao dragão com o mesmo contrato: mulher de beleza sedutora cujo quadril vira o corpo de
  * uma aranha-jorō, diante da teia dourada, na cachoeira de Jōren (`JorenFalls`). As partes ficam em joro/: patas (Legs),
- * carapaça, abdome, kimono (Robe), obi, penteado (Coiffure), o que a aranha faz no rosto (Mask), os braços da Nure-onna com a seda e a
+ * carapaça, abdome, kimono (Robe), obi, penteado (Coiffure), o que a aranha faz no rosto (Mask), os braços comuns (body/) com a seda e a
  * coreografia dela (Arms, rig, gestures), a teia (Web) com quem mora nela (Guests), a sombra (Shadow) e os golpes (Strikes).
  *
  * Acima de 87,5% da vida ela é a isca: humana, de kimono até o chão, sem aranha nem teia (só a sombra tem patas), chamando

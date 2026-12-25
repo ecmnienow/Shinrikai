@@ -1,8 +1,8 @@
 import { angleOf, dist, polar, type Pt } from '../../battle/art'
-import { shoulderAt } from './arm'
-import type { Side } from './clips'
+import { shoulderAt } from '../body/arm'
+import type { Side } from '../body/clips'
 import type { Mood } from './gestures'
-import { clamp, disc, fix, p2, ramp, smooth, type Pen, type V3 } from './kin'
+import { clamp, cut, disc, fix, p2, ramp, redraw, smooth, type Pen, type V3 } from '../body/kin'
 import type { Frame } from './strands'
 
 /*
@@ -10,21 +10,6 @@ import type { Frame } from './strands'
  * deformado a cada quadro por um campo suave: o ombro sobe e entra quando o braço se ergue e avança quando ele se estica,
  * levando a clavícula e o trapézio; o peito enche com a respiração; e o alto do pescoço acompanha a cabeça.
  */
-
-/** Um path de coordenadas absolutas partido em comandos e pontos, pronto para ser redesenhado noutra forma. */
-type Cut = { cmd: string; points: Pt[] }[]
-export function cut(d: string): Cut {
-  let y = 0
-  return [...d.matchAll(/([MLCQHZ])([^MLCQHZ]*)/g)].map(([, cmd, rest]) => {
-    const n = (rest.match(/-?\d*\.?\d+/g) ?? []).map(Number)
-    // Traço horizontal vira reta comum: deformado, ele pode deixar de ser horizontal.
-    if (cmd === 'H') return { cmd: 'L', points: [[n[0], y] as Pt] }
-    const points = Array.from({ length: n.length / 2 }, (_, i): Pt => [n[i * 2], n[i * 2 + 1]])
-    if (points.length > 0) y = points[points.length - 1][1]
-    return { cmd, points }
-  })
-}
-export const redraw = (parts: Cut, warp: (p: Pt) => Pt) => parts.map(({ cmd, points }) => cmd + points.map((p) => p2(warp(p))).join(' ')).join('')
 
 /** Tronco nu em três quartos, virado para a esquerda: ombro de cá baixo, cintura fina e o quadril virando serpente. */
 const BODY = 'M353.2 110.6C352.8 116.8 345.6 119.6 339.4 123.8C336.6 125.8 334.4 128.4 333 131C331 135 331 139 332 143C333 150 334 157 335 164C336 172 338 179 338 186C337 194 335.5 200 335 206H390.5C389.5 200 387 194 386 186C386 179 388 172 389 164C390 157 391 150 392 143C393 139 393 135 391 131C389.6 128.4 387.4 125.8 384.6 123.8C378 119.6 370.2 116.8 369.2 110.6Z'

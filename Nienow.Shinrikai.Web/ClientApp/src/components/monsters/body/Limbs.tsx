@@ -1,8 +1,8 @@
 import { shade } from '../../battle/art'
 
 /*
- * Peças vazias dos braços e das mãos: cada data-r é um traço que o rig (rig.ts) preenche a cada quadro. A cor, a largura e
- * a ordem ficam aqui; a forma e o movimento, lá.
+ * Peças vazias dos braços e das mãos: cada data-r é um traço que drawArm e drawHand preenchem a cada quadro. A cor, a
+ * largura e a ordem ficam aqui; a forma e o movimento, lá.
  */
 export type LimbLook = {
   skin: string

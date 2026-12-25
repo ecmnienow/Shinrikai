@@ -1,22 +1,21 @@
-import { clip, type ArmKey, type Clip, type Side } from '../nure/clips'
-import { blend, read, type Beat, type Marks, type Pose } from '../nure/gestures'
-import { gripTrack, type Grip, type GripName } from '../nure/hand'
-import { clamp, lerp, mix3, plateau, ramp, type V3 } from '../nure/kin'
+import { at, clip, type ArmKey, type Clip, type Side } from '../body/clips'
+import { LIMP, type Grip, type GripName } from '../body/hand'
+import { clamp, lerp, mix3, plateau, ramp, type V3 } from '../body/kin'
+import { blend, reacting, read, resting, type Band, type Beat, type Fight, type Pose } from '../body/pose'
 import { toRig } from './space'
 
 /*
- * Coreografia dos braços da Hone-onna, medida na cena (as trilhas são as ArmKey da Nure-onna). near é o braço que se estende
+ * Coreografia dos braços da Hone-onna, medida na cena (as trilhas são as ArmKey comuns). near é o braço que se estende
  * para o aluno e far, o da lanterna de peônias, que nunca a larga. A isca corre nos 18 s do rosto e da gola: mãos na frente do
  * quadril, a gola puxada do ombro, os dedos nos lábios, o chamado de mão (temaneki) duas vezes e a gola de volta, com a lanterna
  * erguida para mostrar e baixada na hora da vergonha.
  */
 /** flare é o ataque da lanterna, o outro é o abraço; sutra é o golpe das letras, o outro é o clarão do Kaion Nyorai. */
-export type Act = { s: number; lure: boolean; bared: boolean; marks: Marks; flare: boolean; sutra: boolean; from: { s: number; lure: boolean; bared: boolean } }
+export type Act = Fight<Band & { bared: boolean }> & { flare: boolean; sutra: boolean }
 export const LAP = 18
 
 const gesture = (side: Side, length: number, keys: ArmKey[], grips: [number, GripName][] = [[0, 'hold'], [length, 'hold']], loop = true): Clip =>
   clip(length, keys.map(([t, x, y, z, ...rest]): ArmKey => [t, ...toRig(side, [x, y, z]), ...rest]), grips, loop)
-const at = (time: number, [, ...rest]: ArmKey): ArmKey => [time, ...rest] as ArmKey
 
 /** Quanto a gola escorregou do ombro da lanterna: nada até a mão chegar a ela, tudo depois de puxá-la, e de volta no fim. */
 const smooth = (u: number) => (1 - Math.cos(Math.PI * clamp(u))) / 2
@@ -200,33 +199,27 @@ const BETTER: Beat = {
   weight: (t) => plateau(t, 0, 0.4, 1.1, 1.7),
 }
 
-const LIMP = gripTrack([[0, 'limp'], [1, 'limp']])(0)
 const pose = (side: Side, wrist: V3, pole: V3, turn: number, flex: number, grip = LIMP): Pose => ({ wrist: toRig(side, wrist), pole, turn, flex, tilt: 0, grip })
 /** Morta, os braços pendem: dali os ossos se soltam da manga (DROP, em Arms.tsx). */
 const HANGING: Record<Side, Pose> = { near: pose('near', [340, 178, 12], [-1, 0, -0.4], -10, 14), far: pose('far', [420, 168, 18], [0, 1, -0.5], 40, 0, POLE) }
 /** Segundos da morte até os ossos se soltarem do corpo que desaba. */
 export const LOOSE = 0.75
 
-const idleOf = (side: Side, { s, lure }: { s: number; lure: boolean }, t: number) => read(side, lure ? (side === 'near' ? COY : LIGHTING) : IDLE[side][s], t)
+function idleOf(side: Side, { s, lure }: Band, t: number) {
+  if (!lure) return read(side, IDLE[side][s], t)
+  if (side === 'far') return read(side, LIGHTING, t)
+  const pose = read(side, COY, t)
+  // O pulso que põe a pinça na gola.
+  const p = slipAt(t % LAP)
+  return { ...pose, wrist: mix3(pose.wrist, toRig('near', [lerp(388.6, 387.9, p), lerp(110.5, 127, p), 30]), pinching(t)) }
+}
 export function gestureOf(side: Side, act: Act, t: number): Pose {
   const { lure, marks, flare, sutra } = act
-  const passed = ramp(t - Math.max(marks.reveal, marks.hide, marks.worse, marks.better, marks.dead), 0, 0.6)
-  let now = idleOf(side, act, t)
-  if (lure && side === 'near') {
-    // O pulso que põe a pinça na gola.
-    const p = slipAt(t % LAP)
-    now = { ...now, wrist: mix3(now.wrist, toRig('near', [lerp(388.6, 387.9, p), lerp(110.5, 127, p), 30]), pinching(t)) }
-  }
-  if (passed < 1) now = blend(side, idleOf(side, act.from, t), now, passed)
-  const beats: [Beat, number, boolean][] = [
+  const up = reacting(side, resting(side, act, t, 0.6, (band) => idleOf(side, band, t)), t, [
     [REVEAL, marks.reveal, !lure], [HIDE, marks.hide, lure], [WORSE, marks.worse, !lure], [BETTER, marks.better, !lure],
     [sutra ? SUTRA : KAION, marks.hit, !lure], [flare ? FLARE : EMBRACE, marks.attack, !lure],
-  ]
-  beats.forEach(([beat, from, on]) => {
-    const u = t - from
-    if (on && u >= 0 && u < beat[side].length) now = blend(side, now, read(side, beat[side], u), beat.weight(u))
-  })
-  now = blend(side, now, HANGING[side], ramp(t - marks.dead, 0.1, LOOSE + 0.1) * Number(act.s === 4))
+  ])
+  const now = blend(side, up, HANGING[side], ramp(t - marks.dead, 0.1, LOOSE + 0.1) * Number(act.s === 4))
   return side === 'far' ? { ...now, grip: POLE } : now
 }
 export const trembling = ({ s, lure }: Act) => (lure ? 0 : [0, 0.3, 0.9, 1.8, 0][s])
@@ -234,7 +227,7 @@ export const trembling = ({ s, lure }: Act) => (lure ? 0 : [0, 0.3, 0.9, 1.8, 0]
 /** Até onde a carne ainda cobre cada braço, por faixa: 0 no ombro, 1 no cotovelo, 2 no pulso; 3 é o braço inteiro, com a mão. */
 const FLESH: Record<Side, number[]> = { near: [1.74, 1.34, 0.86, 0.3, 0.3], far: [3, 1.8, 1.14, 0.5, 0.5] }
 export function fleshOf(side: Side, { s, lure, marks, from }: Act, t: number) {
-  const of = (act: { s: number; lure: boolean }) => (act.lure ? 3 : FLESH[side][act.s])
+  const of = (act: Band) => (act.lure ? 3 : FLESH[side][act.s])
   return lerp(of(from), of({ s, lure }), ramp(t - Math.max(marks.reveal, marks.worse, marks.better, marks.dead), 0.3, 1.5))
 }
 /** Quanto a manga da lanterna desceu do ombro: com a gola, na isca; e, sem censura, caída desde que ela se revela. */

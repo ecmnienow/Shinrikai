@@ -1,5 +1,5 @@
 import type { Pt } from '../../battle/art'
-import { clamp, cross, lerp, minus, p2, plus, ramp, times, track, unit, type V3 } from '../nure/kin'
+import { clamp, cross, lerp, minus, p2, plus, ramp, times, track, unit, type V3 } from '../body/kin'
 import { sampled } from './curve'
 import { facing, outline, parse, type Outline } from './skin'
 import { turnBy, type Frame } from './skeleton'

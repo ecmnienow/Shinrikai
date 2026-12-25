@@ -1,6 +1,6 @@
-import { chain, clip, type ArmKey, type Clip, type Side } from './clips'
-import { GRIPS, gripTrack, mixGrip } from './hand'
-import { clamp, cos, lerp, plateau, ramp, track } from './kin'
+import { chain, clip, type ArmKey, type Clip, type Side } from '../body/clips'
+import { GRIPS, gripTrack, mixGrip } from '../body/hand'
+import { clamp, cos, lerp, plateau, ramp, track } from '../body/kin'
 
 /*
  * O banho da isca. São dois ciclos de 18 s que se revezam, cada um com os braços, a cabeça, o rosto, a água e o cabelo no

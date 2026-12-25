@@ -1,4 +1,4 @@
-import { clamp, dot, lerp, unit, type V3 } from '../nure/kin'
+import { clamp, dot, lerp, unit, type V3 } from '../body/kin'
 import type { Tone } from './detail/pen'
 
 /*

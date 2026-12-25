@@ -1,6 +1,6 @@
 import type { Pt } from '../../battle/art'
 import type { Side } from './clips'
-import { clamp, cross, disc, dot, fix, lerp, minus, mixPt, p2, plus, ramp, size, smooth, times, unit, type Pen, type V3 } from './kin'
+import { clamp, cross, disc, dot, fix, lerp, line, minus, mixPt, p2, plus, ramp, size, smooth, times, unit, type Pen, type V3 } from './kin'
 
 /*
  * Braço de mulher em volta de dois ossos em 3D: o ombro e o pulso são dados, e o cotovelo sai da distância entre eles e
@@ -75,7 +75,6 @@ const closed = (e: Edge, side: number) => {
   const [r0, r1] = [e.r[0], e.r[e.r.length - 1]]
   return `M${p2(first[0])}${smooth(first)}A${fix(r1)} ${fix(r1)} 0 0 1 ${p2(back[0])}${smooth(back)}A${fix(r0)} ${fix(r0)} 0 0 1 ${p2(first[0])}Z`
 }
-const line = (points: Pt[]) => `M${p2(points[0])}${smooth(points)}`
 /** Faixa entre a borda e uma linha para dentro dela (k é a fração do raio): a sombra em crescente que dá volume. */
 const crescent = (rim: Pt[], axis: Pt[], k: number) => {
   const inner = rim.map((p, i) => mixPt(p, axis[i], k * Math.sin((Math.PI * (i + 0.7)) / (rim.length + 0.4)))).reverse()
@@ -141,20 +140,22 @@ type ArmLook = {
   /** Luz (direção de onde vem, na tela), achatamento do pulso (mais fino de perfil) e o quanto as escamas subiram. */
   light: Pt
   wrist: number
-  scales: number
-  fin: number
+  scales?: number
+  fin?: number
+  /** Gotas paradas na pele. */
+  wet?: boolean
 }
 /**
  * Pinta o braço: key.upper e key.fore são a pele (o antebraço também sozinho, em key.front, para passar na frente do
  * tronco), e o resto é volume e anatomia por cima dela.
  */
-export function drawArm(ink: Pen, key: string, { shoulder, elbow, wrist }: ArmBones, look: ArmLook) {
+export function drawArm(ink: Pen, key: string, { shoulder, elbow, wrist }: ArmBones, { light, wrist: slim, scales = 0, fin: open = 0, wet = true }: ArmLook) {
   const [u, f] = [unit(minus(elbow, shoulder)), unit(minus(wrist, elbow))]
   const turn = cross(u, f)[2]
   // Positivo quando o antebraço dobra para o lado direito de quem desce do ombro; perto de zero, braço reto na tela.
   const side = -clamp(turn * 3.2, -1, 1)
   const flex = clamp((1 - dot(u, f)) / 1.5)
-  const [up, low] = [edges(shoulder, elbow, UPPER, side, flex), edges(elbow, wrist, LOWER, side, flex, look.wrist)]
+  const [up, low] = [edges(shoulder, elbow, UPPER, side, flex), edges(elbow, wrist, LOWER, side, flex, slim)]
   const [skinUp, skinLow] = [closed(up, side), closed(low, side)]
   // Olécrano: o osso do cotovelo, que salta do lado de fora quando o braço dobra.
   const bump = plus(elbow, times(unit(minus(u, f)), 0.9 + 1.5 * flex))
@@ -165,7 +166,7 @@ export function drawArm(ink: Pen, key: string, { shoulder, elbow, wrist }: ArmBo
 
   const dark = (e: Edge, a: V3, b: V3) => {
     const [i0, o0] = [e.in[3], e.out[3]]
-    const lit = (i0[0] - o0[0]) * look.light[0] + (i0[1] - o0[1]) * look.light[1] > 0
+    const lit = (i0[0] - o0[0]) * light[0] + (i0[1] - o0[1]) * light[1] > 0
     return { shade: lit ? e.out : e.in, lit: lit ? e.in : e.out, short: Math.hypot(b[0] - a[0], b[1] - a[1]) }
   }
   const [du, dl] = [dark(up, shoulder, elbow), dark(low, elbow, wrist)]
@@ -191,12 +192,12 @@ export function drawArm(ink: Pen, key: string, { shoulder, elbow, wrist }: ArmBo
   ].join(''))
   ink.d(`${key}.dimple`, `M${p2(plus(bump, times(u, -1.4)))}Q${p2(plus(bump, times(unit(minus(u, f)), 1.1)))} ${p2(plus(bump, times(f, 1.4)))}`)
   ink.d(`${key}.veins`, veins(low))
-  ink.d(`${key}.scales`, armScales(low, look.scales))
-  const crest = look.fin > 0 ? fin(low, look.fin) : { skin: '', rays: '' }
+  ink.d(`${key}.scales`, armScales(low, scales))
+  const crest = open > 0 ? fin(low, open) : { skin: '', rays: '' }
   ink.d(`${key}.fin`, crest.skin)
   ink.d(`${key}.rays`, crest.rays)
 
-  // Gotas paradas na pele, que seguem o membro.
+  if (!wet) return
   const bead = (e: Edge, i: number, k: number, r: number) => {
     const [x, y] = mixPt(e.axis[i], k > 0 ? e.in[i] : e.out[i], Math.abs(k))
     return [disc(x, y, r), disc(x - r * 0.3, y - r * 0.4, r * 0.34)]

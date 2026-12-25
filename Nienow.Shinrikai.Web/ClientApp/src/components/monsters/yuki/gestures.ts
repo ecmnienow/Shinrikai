@@ -1,16 +1,12 @@
-import { clip, type ArmKey, type Clip, type Side } from '../nure/clips'
-import { blend, read, type Beat, type Marks, type Pose } from '../nure/gestures'
-import { clamp, plateau, ramp } from '../nure/kin'
+import { at, clip, type ArmKey, type Clip, type Side } from '../body/clips'
+import { clamp, plateau, ramp } from '../body/kin'
+import { blend, reacting, read, resting, type Band, type Beat, type Fight, type Pose } from '../body/pose'
 
 /*
- * Coreografia da mulher das neves, no espaço do tronco em pé, com as trilhas de braço da Nure-onna (ArmKey). Na isca os dois braços
+ * Coreografia da mulher das neves, no espaço do tronco em pé, com as trilhas de braço comuns (ArmKey). Na isca os dois braços
  * só têm um assunto, o bebê; livres dele, o de cá chama para o frio e sopra a neve da palma, e o de lá conduz a nevasca.
  */
-/** from é a faixa de que ela veio, de onde a pose passa para a de agora. */
-export type Stage = { s: number; lure: boolean }
-export type Act = Stage & { marks: Marks; from: Stage }
-
-const at = (time: number, [, ...rest]: ArmKey): ArmKey => [time, ...rest] as ArmKey
+export type Act = Fight
 
 /** Ciclo da isca: nina, ajeita a manta, nina de novo, estende o bebê ao viajante e o recolhe. */
 export const LURE_CYCLE = 18
@@ -179,22 +175,17 @@ const OFFER: Beat = {
   weight: (t) => plateau(t, 0, 0.5, 1.6, 2.4),
 }
 
-const idleOf = (side: Side, { s, lure }: Stage, t: number) => read(side, lure ? (side === 'near' ? HOLD_NEAR : HOLD_FAR) : IDLE[side][s], t)
+const idleOf = (side: Side, { s, lure }: Band, t: number) => read(side, lure ? (side === 'near' ? HOLD_NEAR : HOLD_FAR) : IDLE[side][s], t)
 
 /** Pose de um braço no instante t: o ciclo da faixa e, por cima, o que estiver acontecendo. */
 export function gestureOf(side: Side, act: Act, t: number): Pose {
-  const { s, lure, marks, from } = act
-  const { worse, better, reveal, hide, dead } = marks
+  const { s, lure, marks } = act
+  const { attack, hit, better, reveal } = marks
   // O bebê de gelo ainda está nos braços: a troca de pose só começa quando ele se parte.
-  const passed = ramp(t - Math.max(worse, better, reveal + SHATTER, hide, dead), 0, 0.6)
-  let pose = passed < 1 ? blend(side, idleOf(side, from, t), idleOf(side, act, t), passed) : idleOf(side, act, t)
-  const beats: [Beat, number, boolean][] = lure
-    ? [[SHIELD, marks.hit, true], [OFFER, marks.attack, true]]
-    : [[REVEAL, reveal, true], [BETTER, better, s < 4], [HIT, marks.hit, s < 4 && marks.hit !== reveal], [ATTACK, marks.attack, s < 4]]
-  beats.forEach(([beat, start, on]) => {
-    const u = t - start
-    if (on && u >= 0 && u < beat.near.length) pose = blend(side, pose, read(side, beat[side], u), beat.weight(u))
-  })
+  const rest = resting(side, { ...act, marks: { ...marks, reveal: reveal + SHATTER } }, t, 0.6, (band) => idleOf(side, band, t))
+  const pose = reacting(side, rest, t, lure
+    ? [[SHIELD, hit, true], [OFFER, attack, true]]
+    : [[REVEAL, reveal, true], [BETTER, better, s < 4], [HIT, hit, s < 4 && hit !== reveal], [ATTACK, attack, s < 4]])
   return s === 4 ? blend(side, pose, MELTED[side], fallenAt(act, t)) : pose
 }
 /** Tremor de frio na isca; depois, de fraqueza. */

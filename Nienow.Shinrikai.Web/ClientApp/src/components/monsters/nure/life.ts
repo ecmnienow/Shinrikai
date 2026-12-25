@@ -1,17 +1,15 @@
 import { noise, type Pt } from '../../battle/art'
-import type { ArmBones } from './arm'
 import { caressAt } from './bath'
-import type { Side } from './clips'
+import type { Side } from '../body/clips'
 import type { Mood } from './gestures'
-import { tipOf, type HandPose } from './hand'
-import { clamp, disc, fix, mixPt, p2, plateau, ramp, smooth, type Pen } from './kin'
+import { tipOf } from '../body/hand'
+import { clamp, disc, fix, mixPt, p2, plateau, ramp, smooth, type Pen } from '../body/kin'
+import type { Limb } from '../body/rig'
 
 /*
  * O que liga o corpo ao resto: a gota que escolhe para que lado do antebraço correr, o rastro das garras no ar, a sombra
  * da mão onde ela encosta, o cabelo que boia na poça e as cracas que abrem na volta de trás.
  */
-export type Limb = { bones: ArmBones; hand: HandPose; speed: number }
-
 /**
  * Gotas do antebraço: correm sempre para a ponta mais baixa, o pulso com o braço caído ou o cotovelo com a mão erguida, e
  * dali despencam. O lado é decidido quando a gota nasce, para ela não dar meia-volta no caminho.

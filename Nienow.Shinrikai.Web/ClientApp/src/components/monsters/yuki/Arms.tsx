@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react'
 import { useDef, type Pt } from '../../battle/art'
-import type { Side } from '../nure/clips'
-import { ForearmArt, HandArt, type LimbLook } from '../nure/Limbs'
+import type { Side } from '../body/clips'
+import { ForearmArt, HandArt, type LimbLook } from '../body/Limbs'
 import { EDGE, ICE } from './look'
 
 /*
- * Braços da mulher das neves: os da Nure-onna (nure/Limbs.tsx), que o rig (rig.ts) preenche a cada quadro, com a manga branca por
+ * Braços da mulher das neves: os comuns (body/Limbs.tsx), que o rig (rig.ts) preenche a cada quadro, com a manga branca por
  * cima. O tubo do ombro (UpperSleeve) fica no tronco, sob o cabelo; o antebraço e o que pende dele (LowerArm) passam na frente.
  */
 const FOLD = '#6E86A3'
-/** Barra rasgada, na caixa da pintura da manga (parts/sleeve.ts): dois rasgos que sobem, os farrapos entre eles e o retalho que falta. */
+/** Barra rasgada, na caixa da pintura da manga (body/sleeve.ts): dois rasgos que sobem, os farrapos entre eles e o retalho que falta. */
 const RAGS: Pt[] = [[322, 218], [314, 221], [309, 208], [305, 190], [302, 209], [297, 223], [292, 214], [288, 219], [283, 203], [277, 200], [272, 207], [268, 196], [265, 178], [262, 199], [257, 214], [252, 209], [246, 213]]
 const RAG_LINE = RAGS.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join('')
 const RAG_CLIP = `M130 -900H440V232H330${RAG_LINE.replace('M', 'L')}L240 232H130Z`

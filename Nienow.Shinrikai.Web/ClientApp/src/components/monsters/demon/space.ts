@@ -1,4 +1,4 @@
-import { cos, cross, dot, minus, sin, size, times, unit, type V3 } from '../nure/kin'
+import { cos, cross, dot, minus, sin, size, times, unit, type V3 } from '../body/kin'
 import type { Pt } from '../../battle/art'
 
 /*

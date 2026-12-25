@@ -30,7 +30,7 @@ const wave = (at: number, pan: number, size: number, gain: number) => {
   silk(at, pan, gain * 0.5)
 }
 
-// Isca: o ciclo de 24 s do rosto (tamamo-shy), que os braços e o leque seguem (LURE_CYCLE, em tamamo/stage.ts).
+// Isca: o ciclo de 24 s do rosto (tamamo-shy), que os braços e o leque seguem (LURE_CYCLE, em body/stage.ts).
 const lady = (second: number, play: Play): Cue => ['tamamo-shy', second / 24, play]
 let fanning = false
 // Gestos dela fora da isca, no relógio do svg (PROUD, FURY e SPENT, em tamamo/gestures.ts).

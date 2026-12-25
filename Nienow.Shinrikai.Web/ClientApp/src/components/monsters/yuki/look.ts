@@ -1,4 +1,4 @@
-import type { LimbLook } from '../nure/Limbs'
+import type { LimbLook } from '../body/Limbs'
 
 // Kimono e pele perdem o brilho gelado a cada faixa, puxando para um cinza-azulado de neve suja.
 export const KIMONO = ['#F8FBFE', '#EEF3F9', '#E2EAF3', '#D4DEE9', '#C7D2DE']

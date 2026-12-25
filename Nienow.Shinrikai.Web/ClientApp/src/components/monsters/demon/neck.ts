@@ -1,5 +1,5 @@
 import type { Pt } from '../../battle/art'
-import { clamp, lerp, minus, p2, plus, ramp, size, smooth, times, unit, type V3 } from '../nure/kin'
+import { clamp, lerp, minus, p2, plus, ramp, size, smooth, times, unit, type V3 } from '../body/kin'
 import type { Ink } from './ink'
 import { HUES, lit } from './look'
 import type { Frame } from './skeleton'

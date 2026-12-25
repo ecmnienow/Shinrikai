@@ -1,9 +1,9 @@
 import { num, type Pt } from '../../battle/art'
-import type { ArmBones } from '../nure/arm'
-import { clamp, fix, hull, lerp, mixPt, p2, pill, ramp, smooth, type Disc, type Pen } from '../nure/kin'
+import type { ArmBones } from './arm'
+import { at3, clamp, fix, flat, hull, lerp, line, mixPt, p2, pill, ramp, smooth, type Pen } from './kin'
 
 /*
- * Manga comprida de quimono presa aos ossos do braço (nure/arm.ts): um tubo largo do ombro ao cotovelo e a bolsa que pende do
+ * Manga comprida de quimono presa aos ossos do braço (arm.ts): um tubo largo do ombro ao cotovelo e a bolsa que pende do
  * antebraço e do cotovelo pelo próprio peso. O antebraço sai pela boca, no alto da borda do lado da mão, e a boca passa de um lado
  * ao outro da bolsa sem salto quando ele cruza a vertical. O prumo é sempre o y: com o corpo deitado, quem chama gira os ossos e
  * desfaz o giro no grupo do pano. O tecido, a pintura e as barras são de cada personagem.
@@ -12,9 +12,6 @@ const R = 9
 /** Caixa em que se pinta a manga, levada para cima do pano por key.paint: o meio, a barra, a largura e a altura. */
 const ART = { mid: 284, floor: 224, width: 58, drop: 70 }
 
-const flat = ([x, y]: ArmBones['wrist']): Pt => [x, y]
-const line = (points: Pt[]) => `M${p2(points[0])}${smooth(points)}`
-const at3 = ([x, y]: Pt, r: number): Disc => [[x, y, 0], r]
 /** Maior dos dois, com a troca de um para o outro arredondada em k. */
 const soft = (a: number, b: number, k = 6) => (a + b + Math.hypot(a - b, k)) / 2
 
@@ -42,7 +39,7 @@ export function pendulum(at: (t: number) => Pt, t: number, hz: number, decay: nu
   return [fix(dx / total), fix(dy / total)]
 }
 
-export type Drape = {
+type Drape = {
   /** 1 no braço de cá e -1 no de lá: de que lado do braço fica a axila. */
   inner: 1 | -1
   /** Fração do antebraço coberta e comprimento da bolsa. */

@@ -1,4 +1,4 @@
-import { clamp, lerp, ramp } from '../nure/kin'
+import { clamp, lerp, ramp } from '../body/kin'
 import type { Ink } from './ink'
 import { flex, grip, limb, outline, parse, skinned, type Skin } from './skin'
 import type { Bone, Frame } from './skeleton'

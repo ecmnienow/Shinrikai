@@ -1,5 +1,5 @@
 import type { Pt } from '../../battle/art'
-import { clamp, cross, dot, lerp, minus, mix3, plus, ramp, size, unit, type V3 } from '../nure/kin'
+import { clamp, cross, dot, lerp, minus, mix3, plus, ramp, size, unit, type V3 } from '../body/kin'
 import { carve, dense, sampled } from './curve'
 import { holesIn, turning } from './detail/wounds'
 import { parse, type Outline } from './skin'

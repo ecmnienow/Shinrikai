@@ -1,6 +1,6 @@
 import type { Pt } from '../../battle/art'
-import { GRIPS, handAxes, handPose, type Grip, type GripName, type HandPose } from '../nure/hand'
-import { cos, cross, plus, sin, times, unit, type V3 } from '../nure/kin'
+import { GRIPS, handAxes, handPose, type Grip, type GripName, type HandPose } from '../body/hand'
+import { cos, cross, plus, sin, times, unit, type V3 } from '../body/kin'
 
 /** Mão parada fora do rig, dita pelo pulso e pelos giros na tela. */
 export type HandPlace = {

@@ -1,9 +1,9 @@
 import { noise, type Pt } from '../../battle/art'
 import { waterAt } from './bath'
-import type { Side } from './clips'
+import type { Side } from '../body/clips'
 import type { Mood } from './gestures'
-import { cupped, fistEnds, palmOf, rivulets, tipOf, type HandPose } from './hand'
-import { clamp, disc, fix, lerp, mixPt, p2, ramp, type Pen } from './kin'
+import { cupped, fistEnds, palmOf, rivulets, tipOf, type HandPose } from '../body/hand'
+import { clamp, disc, fix, lerp, mixPt, p2, ramp, type Pen } from '../body/kin'
 
 /*
  * A água (e, no fim, o sangue) que as mãos levam: a concha cheia, o jorro que cai no ombro, o que escorre do punho que

@@ -1,7 +1,7 @@
 import { useDef } from '../../battle/art'
-import type { Side } from '../nure/clips'
-import { ForearmArt, HandArt, type LimbLook } from '../nure/Limbs'
-import { Sleeve, SleeveCast, type SleeveLook } from '../tamamo/SleeveArt'
+import type { Side } from '../body/clips'
+import { ForearmArt, HandArt, type LimbLook } from '../body/Limbs'
+import { Sleeve, SleeveCast, type SleeveLook } from '../body/OsodeArt'
 import { spiderlet } from './cloth'
 import { PLACE } from './gestures'
 import { CHITIN, EDGE, GOLD, KIMONO, MOONLIGHT, RED, SKIN } from './look'
@@ -9,7 +9,7 @@ import { COATS } from './rig'
 import { SleeveScene, SleeveWeb } from './Robe'
 
 /*
- * Braços da Jorōgumo, que o rig (rig.ts) preenche: a pele e a mão da Nure-onna, o furisode bordado e a seda dos dedos. As mãos entregam o
+ * Braços da Jorōgumo, que o rig (rig.ts) preenche: a pele e a mão comuns (body/), o furisode bordado e a seda dos dedos. As mãos entregam o
  * disfarce antes do rosto: a cada faixa a pele escurece dos dedos para cima, as unhas viram garras e escudos de quitina, com cerdas e o
  * amarelo da pata, tomam o antebraço.
  */

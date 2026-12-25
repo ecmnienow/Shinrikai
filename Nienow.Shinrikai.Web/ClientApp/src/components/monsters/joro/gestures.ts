@@ -1,17 +1,17 @@
 import type { Pt } from '../../battle/art'
-import { clip, type ArmKey, type Clip, type Side } from '../nure/clips'
-import { read, type Beat, type Pose } from '../nure/gestures'
-import type { GripName } from '../nure/hand'
-import { clamp, cos, plateau, ramp, sin, track } from '../nure/kin'
-import { layered, LURE_CYCLE, passing, type Act as Fight, type Beats, type Stage } from '../tamamo/stage'
+import { clip, type ArmKey, type Clip, type Side } from '../body/clips'
+import type { GripName } from '../body/hand'
+import { clamp, cos, plateau, ramp, sin, track } from '../body/kin'
+import { read, type Beat, type Pose } from '../body/pose'
+import { layered, LURE_CYCLE, passing, type Act as StageAct, type Beats, type Stage } from '../body/stage'
 
 /*
- * Coreografia da Jorōgumo em coordenadas da cena, com as trilhas de braço da Nure-onna (ArmKey). A mão de cá tem a seda: chama, de
+ * Coreografia da Jorōgumo em coordenadas da cena, com as trilhas de braço comuns (ArmKey). A mão de cá tem a seda: chama, de
  * palma para baixo, dedilha os fios que pendem das pontas e atira a rede. A de lá é a da moça (o grampo, o obi, a gola), que puxa um
  * fio da outra e, com a aranha à mostra, se arma em garra.
  */
 /** move é o golpe do evento (Strikes.tsx): 0 a rede, 1 a ninhada e 2 o laço no chão. */
-export type Act = Fight & { move: number }
+export type Act = StageAct & { move: number }
 
 /** Onde os ombros do rig, em (332, 136) e (389, 137), ficam no corpo dela. */
 export const PLACE: Record<Side, Pt> = { near: [-2, 0], far: [2, 0] }

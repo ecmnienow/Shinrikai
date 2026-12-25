@@ -1,7 +1,7 @@
 import { add, angleOf, dist, noise, polar, type Pt } from '../../battle/art'
-import type { Side } from './clips'
+import type { Side } from '../body/clips'
 import { fallen, headTurn, holdOf, lastToss, released, type Mood } from './gestures'
-import { clamp, disc, fix, lerp, mixPt, p2, plateau, ramp, ring, smooth, type Pen } from './kin'
+import { clamp, disc, fix, lerp, mixPt, p2, plateau, ramp, ring, smooth, type Pen } from '../body/kin'
 
 /*
  * Cabelo sempre encharcado da Nure-onna. Não há desenho pronto: cada mecha é um fio de comprimento fixo que nasce no

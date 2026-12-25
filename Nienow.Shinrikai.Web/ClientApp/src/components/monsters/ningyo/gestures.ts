@@ -1,17 +1,16 @@
-import { clip, type ArmKey, type Clip, type Side } from '../nure/clips'
-import { blend, read, type Beat, type Marks, type Pose } from '../nure/gestures'
-import { gripTrack, mixGrip, type Grip } from '../nure/hand'
-import { clamp, plateau, ramp, ring, track } from '../nure/kin'
+import { at, clip, type ArmKey, type Clip, type Side } from '../body/clips'
+import { LIMP, mixGrip, type Grip } from '../body/hand'
+import { clamp, plateau, ring, track } from '../body/kin'
+import { blend, reacting, read, resting, type Band, type Beat, type Fight, type Pose } from '../body/pose'
 
 /*
- * Coreografia dos braços da ningyo, no espaço do tronco das mulheres (o da Nure-onna), com as trilhas de braço de lá
+ * Coreografia dos braços da ningyo, no espaço do tronco comum, com as trilhas de braço de body/clips.ts
  * (ArmKey). Na isca a mão de cá penteia a mecha em três passadas de 6 s, no ciclo de 18 s do canto e da piscadela, e a de
  * lá se apoia na laje e sobe uma vez para brincar com a pérola do colar e chamar o aluno. Revelada, os braços ondulam como
  * dentro d'água; a partir de 50% são garras, e no fim ela se arrasta na pedra.
  */
-export type Act = { s: number; lure: boolean; marks: Marks; strike: number; from: { s: number; lure: boolean } }
+export type Act = Fight
 
-const at = (time: number, [, ...rest]: ArmKey): ArmKey => [time, ...rest] as ArmKey
 export const LAP = 18
 
 // Uma passada, do alto da mecha à ponta: a palma virada para ela, os dedos para cima e o pente atravessado no cabelo.
@@ -96,7 +95,7 @@ const PEARLING = clip(LAP, [
 ])
 /** Quanto a pérola vai com os dedos de lá. */
 export const pearlHeld = (t: number) => plateau(t % LAP, 9.5, 9.9, 11.9, 12.3)
-export const drumming = ({ s, lure }: { s: number; lure: boolean }, t: number) => (lure ? plateau(t % LAP, 1.6, 2.2, 5.4, 6) : s < 2 ? plateau(t % PRESSING_CYCLE, 0.8, 1.4, 3, 3.6) : 0)
+export const drumming = ({ s, lure }: Band, t: number) => (lure ? plateau(t % LAP, 1.6, 2.2, 5.4, 6) : s < 2 ? plateau(t % PRESSING_CYCLE, 0.8, 1.4, 3, 3.6) : 0)
 
 /*
  * Revelada, até 50%: o braço de cá ondula na direção do aluno, o pulso puxando os dedos como a cauda puxa a nadadeira,
@@ -197,7 +196,7 @@ const STANCH = clip(9, [
 ], [[0, 'clutch'], [1.8, 'press'], [3.4, 'clutch'], [4.8, 'rest'], [6, 'limp'], [7.2, 'press'], [7.8, 'clutch'], [9, 'clutch']])
 
 const IDLE: Record<Side, Clip[]> = { near: [FLOW, FLOW, TALON, CRAWL, CRAWL], far: [PRESSING, PRESSING, BRANDISH, STANCH, STANCH] }
-const idleOf = (side: Side, { s, lure }: { s: number; lure: boolean }, t: number) => read(side, lure ? (side === 'near' ? KUSHI : PEARLING) : IDLE[side][s], t)
+const idleOf = (side: Side, { s, lure }: Band, t: number) => read(side, lure ? (side === 'near' ? KUSHI : PEARLING) : IDLE[side][s], t)
 
 // Gestos de uma vez só, contados do evento.
 /** Bote: arma a garra atrás da cabeça, atira o braço com o tronco e rasga de cima para baixo. */
@@ -320,7 +319,6 @@ const BETTER: Beat = {
   weight: (t) => plateau(t, 0, 0.42, 1.2, 1.9),
 }
 
-const LIMP = gripTrack([[0, 'limp'], [1, 'limp']])(0)
 /** Derrotada, de bruços: no espaço do tronco em pé, que o tombo do CSS gira. O braço de cá pende pela borda da laje. */
 export const FALLEN: Record<Side, Pose> = {
   near: { wrist: [304, 85, 10], pole: [-0.4, -1.6, 3.6], turn: 20, flex: -40, tilt: 0, grip: LIMP },
@@ -332,17 +330,10 @@ export const fallen = ({ s, lure, marks }: Act, t: number, late = 0) => (s === 4
 /** Pose de um braço no instante t: o gesto da faixa e, por cima, os que estiverem correndo. */
 export function gestureOf(side: Side, act: Act, t: number): Pose {
   const { lure, marks, strike } = act
-  const passed = ramp(t - Math.max(marks.reveal, marks.hide, marks.worse, marks.better, marks.dead), 0, 0.6)
-  let pose = idleOf(side, act, t)
-  if (passed < 1) pose = blend(side, idleOf(side, act.from, t), pose, passed)
-  const beats: [Beat, number, boolean][] = [
+  let pose = reacting(side, resting(side, act, t, 0.6, (band) => idleOf(side, band, t)), t, [
     [REVEAL, marks.reveal, !lure], [HIDE, marks.hide, lure], [WORSE, marks.worse, !lure], [BETTER, marks.better, !lure], [GUARD, marks.hit, !lure],
     [strike % 2 ? LUNGE : SWEEP, marks.attack, !lure],
-  ]
-  beats.forEach(([beat, from, on]) => {
-    const u = t - from
-    if (on && u >= 0 && u < beat[side].length) pose = blend(side, pose, read(side, beat[side], u), beat.weight(u))
-  })
+  ])
   // O pente não cai enquanto ela alcança a mecha.
   if (lure && side === 'near') pose = { ...pose, grip: KUSHI.grip(t) }
   return blend(side, pose, FALLEN[side], fallen(act, t, side === 'near' ? 0.05 : 0.18))

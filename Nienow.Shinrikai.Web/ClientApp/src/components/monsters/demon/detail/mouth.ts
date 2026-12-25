@@ -1,5 +1,5 @@
 import type { Pt } from '../../../battle/art'
-import { clamp, lerp, mixPt, p2, plateau, ramp, smooth } from '../../nure/kin'
+import { clamp, lerp, mixPt, p2, plateau, ramp, smooth } from '../../body/kin'
 import type { Ink } from '../ink'
 import { molten } from '../look'
 import type { Bone, Frame } from '../skeleton'

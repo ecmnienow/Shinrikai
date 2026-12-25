@@ -1,8 +1,8 @@
 import { BATH, bathDrum, bathHead, bathHold, bathReleases, bathToss, CARESSING, type Hold } from './bath'
-import { posture } from './arm'
-import { chain, clip, type ArmKey, type Clip, type Side } from './clips'
-import { gripTrack, mixGrip, turnOnScreen, type Grip } from './hand'
-import { clamp, lerp, mix3, plateau, ramp, track, type V3 } from './kin'
+import { chain, clip, type ArmKey, type Clip, type Side } from '../body/clips'
+import { LIMP } from '../body/hand'
+import { clamp, lerp, plateau, ramp, track } from '../body/kin'
+import { blend, reacting, read, type Band, type Beat, type Marks, type Pose } from '../body/pose'
 
 /*
  * Coreografia dos braços da Nure-onna, no espaço do tronco em pé. Cada gesto é uma trilha do pulso (posição, para onde
@@ -10,11 +10,8 @@ import { clamp, lerp, mix3, plateau, ramp, track, type V3 } from './kin'
  * antes de o braço chegar e assentam depois. O da isca mora em bath.ts. O idle de cada faixa repete sem fim; ataque, golpe, revelação e troca de faixa
  * entram por cima dele e devolvem o braço de onde ele estiver.
  */
-export type Pose = { wrist: V3; pole: V3; turn: number; flex: number; tilt: number; grip: Grip }
-/** Marcos do relógio do svg em que cada coisa começou; -Infinity quando já estava assim desde a montagem. */
-export type Marks = { attack: number; hit: number; reveal: number; hide: number; worse: number; better: number; dead: number }
 /** strike conta os ataques, que se revezam entre três botes diferentes; caress é a isca sem censura, em que a mão de lá acaricia o seio. */
-export type Mood = { s: number; lure: boolean; caress: boolean; marks: Marks; strike: number; stand?: Stand }
+export type Mood = Band & { caress: boolean; marks: Marks; strike: number; stand?: Stand }
 /** Outra mulher com este corpo, de pé na água (a ubume): onde ela apara o cabelo e para onde a cabeça se vira. */
 export type Stand = { floor: (t: number) => number; head: (t: number) => number }
 
@@ -192,8 +189,6 @@ const IDLE: Record<Side, Clip[]> = {
 /** Ciclo da mão de lá na cobra ainda inteira: joga o cabelo na primeira parte e enrola um cacho no dedo na segunda. */
 const FAR_CYCLE = PROUD_FAR.length + TWIRLING.length
 
-// Gestos de uma vez só, contados do evento. weight diz quanto eles mandam no braço a cada instante.
-export type Beat = Record<Side, Clip> & { weight: (t: number) => number }
 /** Bote: recolhe as garras junto da cabeça, atira os braços com o tronco e fecha os dedos no aluno. */
 const ATTACK: Beat = {
   near: clip(1.1, [
@@ -359,42 +354,16 @@ const BETTER: Beat = {
 // Derrotada: deitada na rocha, o braço de cá dobrado à frente do rosto e o de lá largado ao longo do corpo, com a mão no
 // quadril. Os dois já vêm no espaço do tronco em pé, que o tombo gira.
 const FALLEN: Record<Side, Pose> = {
-  near: { wrist: [341, 82, 14], pole: [-0.6, 0.1, 0.6], turn: 100, flex: 14, tilt: 0, grip: gripTrack([[0, 'limp'], [1, 'limp']])(0) },
-  far: { wrist: [392, 208, 20], pole: [1, 0, 0.3], turn: 78, flex: 28, tilt: 0, grip: gripTrack([[0, 'limp'], [1, 'limp']])(0) },
-}
-
-export const read = (side: Side, { arm, grip, anatomic }: Clip, t: number): Pose => {
-  const [x, y, z, px, py, pz, spin, flex, tilt] = arm(t)
-  const [wrist, pole]: [V3, V3] = [[x, y, z], [px, py, pz]]
-  return { wrist, pole, turn: anatomic ? spin : turnOnScreen(posture(side, wrist, pole), side, spin), flex, tilt, grip: grip(t) }
-}
-export const blend = (side: Side, a: Pose, b: Pose, u: number): Pose => {
-  if (u <= 0) return a
-  const [x, y, z] = mix3(a.wrist, b.wrist, u)
-  // De uma pose a outra, a mão que passaria rente ao ombro faz a volta por fora: ali o cotovelo não teria para onde ir.
-  const near = 1 - ramp(Math.hypot(x - (side === 'near' ? 332 : 389), y - 136, z), 20, 56)
-  const round = (side === 'near' ? -1 : 1) * 52 * near * 4 * u * (1 - u)
-  return {
-    wrist: [x + round, y, z],
-    pole: mix3(a.pole, b.pole, u),
-    turn: lerp(a.turn, b.turn, u),
-    flex: lerp(a.flex, b.flex, u),
-    tilt: lerp(a.tilt, b.tilt, u),
-    grip: mixGrip(a.grip, b.grip, u),
-  }
+  near: { wrist: [341, 82, 14], pole: [-0.6, 0.1, 0.6], turn: 100, flex: 14, tilt: 0, grip: LIMP },
+  far: { wrist: [392, 208, 20], pole: [1, 0, 0.3], turn: 78, flex: 28, tilt: 0, grip: LIMP },
 }
 
 /** Pose de um braço no instante t: o idle da faixa e, por cima, os gestos que estiverem correndo. */
 export function gesture(side: Side, { s, lure, caress, marks, strike }: Mood, t: number): Pose {
   const idle = lure ? (caress ? CARESSING : BATH)[side] : IDLE[side][s]
-  let pose = read(side, idle, t)
-  const beats: [Beat, number, boolean][] = [
+  const pose = reacting(side, read(side, idle, t), t, [
     [REVEAL, marks.reveal, !lure], [HIDE, marks.hide, lure], [WORSE, marks.worse, !lure], [BETTER, marks.better, !lure], [s < 2 ? STONED : HIT, marks.hit, !lure], [[ATTACK, RAKE, LASH][strike % 3], marks.attack, !lure],
-  ]
-  beats.forEach(([beat, from, on]) => {
-    const u = t - from
-    if (on && u >= 0 && u < beat.near.length) pose = blend(side, pose, read(side, beat[side], u), beat.weight(u))
-  })
+  ])
   return s === 4 ? blend(side, pose, FALLEN[side], fallen(t, marks, side === 'near' ? 0.05 : 0.18)) : pose
 }
 /** Quanto o corpo já tombou: parado até 0,18 s e depois acelerando até o chão, em 1,2 s; late atrasa o que vem mole. */

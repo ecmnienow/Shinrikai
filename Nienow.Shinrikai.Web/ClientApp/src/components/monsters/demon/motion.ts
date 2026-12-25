@@ -1,4 +1,4 @@
-import { clamp, drift, lerp, mix3, plateau, plus, ramp, ring, track, type V3 } from '../nure/kin'
+import { clamp, drift, lerp, mix3, plateau, plus, ramp, ring, track, type V3 } from '../body/kin'
 import { POLE, WRIST, type Bone, type Pose, type Reach, type Side } from './skeleton'
 import type { Whip } from './tail'
 import type { Stroke } from './wing'

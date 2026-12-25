@@ -1,19 +1,18 @@
 import type { RefObject } from 'react'
 import { noise, type Pt } from '../../battle/art'
 import type { DragonEvent } from '../Dragon'
-import { drawArm, type ArmBones } from '../nure/arm'
-import type { Side } from '../nure/clips'
-import { drawSplitHand, palmOf, tipOf, type HandPose } from '../nure/hand'
-import { clamp, fix, lerp, mix3, mixPt, p2, pill, ramp, smooth, track, type Pen, type V3 } from '../nure/kin'
-import { LIGHTS, limbOf } from '../nure/rig'
-import { lagOf } from '../parts/sleeve'
-import { beforeSleeve } from '../tamamo/rig'
-import { drawOsode } from '../tamamo/sleeve'
-import { useAct, type Stage } from '../tamamo/stage'
+import { drawArm, type ArmBones } from '../body/arm'
+import type { Side } from '../body/clips'
+import { drawSplitHand, palmOf, slim, tipOf, type HandPose } from '../body/hand'
+import { clamp, fix, flat, lerp, mix3, mixPt, p2, pill, ramp, smooth, track, type Pen, type V3 } from '../body/kin'
+import { beforeSleeve, drawOsode } from '../body/osode'
+import { LIGHTS, limbOf } from '../body/rig'
+import { lagOf } from '../body/sleeve'
+import { useAct, type Stage } from '../body/stage'
 import { fallenOf, flapAt, gestureOf, PLACE, pullOf, trembling, type Act } from './gestures'
 
 /*
- * Rig dos braços da Jorōgumo: os ossos, o músculo e a mão em 3D são os da Nure-onna (nure/), dentro do furisode (tamamo/sleeve.ts), com
+ * Rig dos braços da Jorōgumo: os ossos, o músculo e a mão em 3D são os comuns (body/), dentro do furisode (body/osode.ts), com
  * a seda que pende dos dedos e a aranha que sobe deles pelo antebraço.
  */
 const HIDDEN = 'scale(0)'
@@ -25,7 +24,6 @@ export const COATS = [0.4, 0.62, 0.82, 1]
 /** Onde nasce cada escudo, do meio do antebraço para o cotovelo: no pulso, sozinho, ele parecia um relógio. */
 const PLATES = [0.24, 0.42, 0.6, 0.78]
 
-const flat = ([x, y]: V3): Pt => [x, y]
 /**
  * A aranha que sobe do pulso: side.coat.k (o escuro), side.creep (as veias que vão na frente dele), e do lado de fora do antebraço
  * side.plates, escudos soltos que diminuem para cima, com side.flecks (o amarelo da pata) e side.setae.
@@ -129,7 +127,7 @@ function draw(ink: Pen, act: Act, t: number, torn: boolean) {
   for (const side of ['near', 'far'] as const) {
     const { bones, hand } = limb(side, t)
     hands[side] = hand
-    drawArm(ink, side, bones, { light: LIGHTS[side], wrist: 0.86 + 0.18 * Math.abs(hand.axes[2][2]), scales: 0, fin: 0 })
+    drawArm(ink, side, bones, { light: LIGHTS[side], wrist: slim(hand) })
     // A teia bordada no ombro acompanha o braço.
     const lean = (Math.atan2(bones.elbow[1] - bones.shoulder[1], Math.abs(bones.elbow[0] - bones.shoulder[0])) * 180) / Math.PI
     const [hx, hy] = HOOK[side]

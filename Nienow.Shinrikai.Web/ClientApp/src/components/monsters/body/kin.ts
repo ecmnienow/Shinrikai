@@ -1,7 +1,7 @@
 import type { Pt } from '../../battle/art'
 
 /*
- * Base do movimento da Nure-onna: vetores em 3D, trilhas de quadros-chave e a ponte entre a pose calculada e o desenho.
+ * Base dos rigs das personagens femininas e do dragão demoníaco: vetores em 3D, trilhas de quadros-chave e a ponte entre a pose calculada e o desenho.
  * Tudo é função pura do tempo do svg (getCurrentTime): congelar o relógio congela a pose, e a miniatura sai sempre igual.
  * x vai para a direita, y para baixo e z para fora da tela, na direção do aluno.
  */
@@ -41,7 +41,23 @@ export const drift = (t: number, seed: number) => (Math.sin(t * 0.83 + seed * 2.
 
 // Duas casas: num dedo de três unidades de largura, uma casa só faria a junta tremer de quadro em quadro.
 export const fix = (n: number) => Math.round(n * 100) / 100
+export const flat = ([x, y]: Pt | V3): Pt => [x, y]
 export const p2 = (p: Pt | V3) => `${fix(p[0])} ${fix(p[1])}`
+
+/** Um path de coordenadas absolutas partido em comandos e pontos, pronto para ser redesenhado noutra forma. */
+type Cut = { cmd: string; points: Pt[] }[]
+export function cut(d: string): Cut {
+  let y = 0
+  return [...d.matchAll(/([MLCQHZ])([^MLCQHZ]*)/g)].map(([, cmd, rest]) => {
+    const n = (rest.match(/-?\d*\.?\d+/g) ?? []).map(Number)
+    // Traço horizontal vira reta comum: deformado, ele pode deixar de ser horizontal.
+    if (cmd === 'H') return { cmd: 'L', points: [[n[0], y] as Pt] }
+    const points = Array.from({ length: n.length / 2 }, (_, i): Pt => [n[i * 2], n[i * 2 + 1]])
+    if (points.length > 0) y = points[points.length - 1][1]
+    return { cmd, points }
+  })
+}
+export const redraw = (parts: Cut, warp: (p: Pt) => Pt) => parts.map(({ cmd, points }) => cmd + points.map((p) => p2(warp(p))).join(' ')).join('')
 
 /**
  * Trilha de quadros-chave [tempo, ...canais], cúbica e sem ultrapassar os valores (PCHIP): dois quadros iguais seguram a
@@ -78,8 +94,12 @@ export const smooth = (p: Pt[]) => {
   }
   return d
 }
+/** Traço suave por todos os pontos. */
+export const line = (points: Pt[]) => `M${p2(points[0])}${smooth(points)}`
 /** Volume redondo de um trecho do corpo: o centro e o raio. */
 export type Disc = [center: V3, r: number]
+/** Disco num ponto da tela. */
+export const at3 = ([x, y]: Pt, r: number): Disc => [[x, y, 0], r]
 /** Cápsula de a a b, com raio ra na raiz e rb na ponta; o sentido do contorno é sempre o mesmo, então várias num path só se unem. */
 export const pill = (a: Pt | V3, b: Pt | V3, ra: number, rb: number) => {
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]]

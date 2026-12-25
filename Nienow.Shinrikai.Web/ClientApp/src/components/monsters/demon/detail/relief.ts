@@ -1,5 +1,5 @@
 import type { Pt } from '../../../battle/art'
-import { lerp, mixPt } from '../../nure/kin'
+import { lerp, mixPt } from '../../body/kin'
 import type { Part } from '../rig'
 import { CLAWS } from './claws'
 import { HORN_L, HORN_R, type Horn } from '../volume'

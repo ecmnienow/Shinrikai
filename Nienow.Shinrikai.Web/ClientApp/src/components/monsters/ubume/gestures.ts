@@ -1,14 +1,13 @@
-import { clip, type Clip, type Side } from '../nure/clips'
-import { blend, read, type Beat, type Marks, type Pose } from '../nure/gestures'
-import { lerp, plateau, ramp, track } from '../nure/kin'
+import { clip, type Clip, type Side } from '../body/clips'
+import { plateau, ramp, track } from '../body/kin'
+import { between, blend, reacting, read, resting, type Band, type Beat, type Fight, type Pose } from '../body/pose'
 
 /*
- * Coreografia da ubume, no espaço do tronco em pé, com as trilhas de braço da Nure-onna (ArmKey). O braço de cá carrega o
+ * Coreografia da ubume, no espaço do tronco em pé, com as trilhas de braço comuns (ArmKey). O braço de cá carrega o
  * bebê do começo ao fim, e é o peso dele que conta a história: aninhado no peito na isca e na morta, arrastado para baixo
  * quando vira pedra e, por fim, só a roupa vazia. O de lá pede, chama, segura as vísceras e volta ao bebê.
  */
-/** from é a faixa de que ela veio, de onde a pose passa para a de agora. */
-export type Act = { s: number; lure: boolean; n: number; marks: Marks; from: { s: number; lure: boolean } }
+export type Act = Fight<Band & { n: number }>
 
 /*
  * Aninhado: a cabeça do bebê na dobra do cotovelo, o antebraço atravessado na frente do corpo dela e a mão, de palma para cima,
@@ -184,26 +183,21 @@ export const nursing = ({ s, lure, marks }: Act, t: number) => lure || s === 0 |
 /** Quanto ela já foi libertada: a passagem do último estágio à paz leva três segundos. */
 export const freedAt = ({ s, marks }: Act, t: number) => (s === 4 ? ramp(t - marks.dead, 0.4, 3) : 0)
 
-/** Quanto ela já passou da faixa anterior para a de agora. */
-const settled = ({ marks: { worse, better, reveal, hide, dead } }: Act, t: number) => ramp(t - Math.max(worse, better, reveal, hide, dead), 0, 0.55)
-const idleOf = (side: Side, { s, lure }: { s: number; lure: boolean }, t: number) => read(side, lure ? (side === 'near' ? CRADLE : ASKING) : IDLE[side][s], t)
+/** Segundos para passar de uma faixa a outra. */
+const OVER = 0.55
+const idleOf = (side: Side, { s, lure }: Band, t: number) => read(side, lure ? (side === 'near' ? CRADLE : ASKING) : IDLE[side][s], t)
 
 /** Pose de um braço no instante t: o gesto da faixa e, por cima, os que estiverem correndo. */
 export function gestureOf(side: Side, act: Act, t: number): Pose {
   const { s, lure, marks } = act
-  let pose = idleOf(side, act, t)
-  const passed = settled(act, t)
-  if (s < 4 && passed < 1) pose = blend(side, idleOf(side, act.from, t), pose, passed)
-  if (s === 4) pose = blend(side, read(side, IDLE[side][3], marks.dead > 0 ? marks.dead : t), pose, ramp(t - marks.dead, 0.2, FLASH))
-  const beats: [Beat, number, boolean][] = [
-    [REVEAL, marks.reveal, !lure], [HIDE, marks.hide, lure], [WORSE, marks.worse, !lure], [BETTER, marks.better, !lure], [HIT, marks.hit, s < 4], [ATTACK, marks.attack, s < 4],
-  ]
+  const rest = s === 4
+    ? blend(side, read(side, IDLE[side][3], marks.dead > 0 ? marks.dead : t), idleOf(side, act, t), ramp(t - marks.dead, 0.2, FLASH))
+    : resting(side, act, t, OVER, (band) => idleOf(side, band, t))
   // Com o bebê no colo o braço que o segura não larga dele: quem reage é o de lá.
-  if (side === 'near' && nursing(act, t)) return pose
-  beats.forEach(([beat, from, on]) => {
-    const u = t - from
-    if (on && u >= 0 && u < beat.near.length) pose = blend(side, pose, read(side, beat[side], u), beat.weight(u))
-  })
+  if (side === 'near' && nursing(act, t)) return rest
+  const pose = reacting(side, rest, t, [
+    [REVEAL, marks.reveal, !lure], [HIDE, marks.hide, lure], [WORSE, marks.worse, !lure], [BETTER, marks.better, !lure], [HIT, marks.hit, s < 4], [ATTACK, marks.attack, s < 4],
+  ])
   // O pano vazio ela não solta, nem no golpe nem no ataque.
   return side === 'near' && s === 3 ? { ...pose, grip: EMPTY.grip(t) } : pose
 }
@@ -224,8 +218,8 @@ export const lookOf = (act: Act, t: number) => {
   const { marks } = act
   const hit = t - marks.hit - 0.3
   const attack = t - marks.attack
-  const look = (at: { s: number; lure: boolean }) => (at.lure ? LURE_LOOK : LOOKS[at.s])(t)[0]
-  return lerp(look(act.from), look(act), settled(act, t))
+  const look = (at: Band) => (at.lure ? LURE_LOOK : LOOKS[at.s])(t)[0]
+  return between(act, t, OVER, look)
     + (hit > 0 && hit < 2 ? 8 * Math.exp(-3 * hit) * Math.cos(hit * 9) : 0)
     - (attack > 0 && attack < 1.4 ? 7 * plateau(attack, 0.2, 0.5, 0.9, 1.4) : 0)
 }

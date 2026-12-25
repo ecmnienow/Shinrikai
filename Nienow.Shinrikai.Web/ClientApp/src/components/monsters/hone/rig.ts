@@ -1,12 +1,13 @@
-import { useRef, type RefObject } from 'react'
+import type { RefObject } from 'react'
 import { angleOf, dist, polar, type Pt } from '../../battle/art'
 import type { DragonEvent } from '../Dragon'
-import { pendulum } from '../parts/sleeve'
-import { drawArm, type ArmBones } from '../nure/arm'
-import type { Side } from '../nure/clips'
-import { drawHand, drawSplitHand, palmOf, tipOf, type HandPose } from '../nure/hand'
-import { clamp, fix, lerp, p2, plateau, ramp, type Pen } from '../nure/kin'
-import { limbOf, useClock } from '../nure/rig'
+import { drawArm, type ArmBones } from '../body/arm'
+import type { Side } from '../body/clips'
+import { drawHand, drawSplitHand, palmOf, slim, tipOf, type HandPose } from '../body/hand'
+import { clamp, fix, flat, lerp, p2, plateau, ramp, type Pen } from '../body/kin'
+import { sinceLast } from '../body/pose'
+import { limbOf, pinCycles, useClock } from '../body/rig'
+import { pendulum } from '../body/sleeve'
 import { armBones, drawBones, handBones } from './bones'
 import { drawFlesh } from './flesh'
 import { fleshOf, gestureOf, LAP, LOOSE, slipOf, trembling, type Act } from './gestures'
@@ -15,7 +16,7 @@ import { drawSleeve } from './sleeve'
 import { inScene, toScene } from './space'
 
 /*
- * Rig dos braços da Hone-onna: juntas, mãos e movimento são os da Nure-onna (nure/), com a coreografia dela (gestures.ts), o
+ * Rig dos braços da Hone-onna: juntas, mãos e movimento são os comuns (body/), com a coreografia dela (gestures.ts), o
  * furisode (sleeve.ts), a carne que cai (flesh.ts) até o osso (bones.ts) e a lanterna de peônias, de que parte tudo o que a luz toca.
  */
 /** De onde vem a luz nas mãos: a lanterna, à direita e um pouco acima delas. */
@@ -26,7 +27,6 @@ export const TIP: Pt = [451, 112]
 const REACH = dist(GRIP, TIP)
 const TILT = angleOf(GRIP, TIP)
 
-const flat = ([x, y]: readonly number[]): Pt => [x, y]
 /** Leva um desenho feito com o pulso em (0, 0) e o antebraço vindo da direita (180°) para o pulso de agora. */
 const onWrist = ({ elbow, wrist }: ArmBones) => `translate(${p2(wrist)}) rotate(${fix(angleOf(flat(elbow), flat(wrist)) - 180)})`
 
@@ -74,7 +74,7 @@ function draw(ink: Pen, act: Act, t: number, turn: number) {
   // quadro em que a peça ainda está aparecendo.
   const loose = s === 4 && t - marks.dead > LOOSE + 0.04
   // De osso são 30 peças em cada braço: fora dos golpes, os dois se revezam nos quadros, cada um inteiro, para nada se soltar nele.
-  const calm = turn > 0 && ink.has('near.bone.upper.0.body') && t - Math.max(marks.attack, marks.hit, marks.reveal, marks.hide, marks.worse, marks.better, marks.dead) > 3
+  const calm = turn > 0 && ink.has('near.bone.upper.0.body') && sinceLast(marks, t) > 3
   for (const side of ['near', 'far'] as const) {
     if (calm && turn % 2 === Number(side === 'far')) continue
     const poseAt = (at: number) => gestureOf(side, act, at)
@@ -92,7 +92,7 @@ function draw(ink: Pen, act: Act, t: number, turn: number) {
     }
     const flesh = loose ? 0 : Math.min(2, fleshOf(side, act, t))
     if (ink.has(`${side}.front`)) {
-      drawArm({ ...ink, d: (key, d) => { if (!/beads|glints/.test(key)) ink.d(key, d) } }, side, bones, { light: LANTERN_SIDE, wrist: 0.86 + 0.18 * Math.abs(hand.axes[2][2]), scales: 0, fin: 0 })
+      drawArm(ink, side, bones, { light: LANTERN_SIDE, wrist: slim(hand), wet: false })
       if (side === 'far') drawSplitHand(ink, 'far', hand, LANTERN_SIDE, 0, (slot, palm, tips) => tips || slot > palm)
       else drawHand(ink, 'near.hand', hand, LANTERN_SIDE, 0)
     }
@@ -154,18 +154,11 @@ function shed(root: SVGSVGElement, act: Act) {
 }
 
 export const useHone = (svg: RefObject<SVGSVGElement | null>, { s, lure, bared, event }: { s: number; lure: boolean; bared: boolean; event: DragonEvent | null }) => {
-  const stage = useRef({ now: { s, lure, bared }, from: { s, lure, bared } })
-  useClock(svg, { s, lure, event }, (marks) => {
-    const { now } = stage.current
-    if (now.s !== s || now.lure !== lure) stage.current = { now: { s, lure, bared }, from: now }
-    const even = (event?.id ?? 0) % 2 === 0
-    const act: Act = { s, lure, bared, marks, flare: !even, sutra: even, from: stage.current.from }
-    // O rosto, a cabeça e o rubor da isca são CSS de 18 s: presos ao relógio do svg, não se desencontram da mão quando um golpe
-    // remonta o grupo.
-    const start = svg.current?.getCurrentTime() ?? 0
-    if (lure) svg.current?.getAnimations({ subtree: true }).forEach((anim) => {
-      if (anim.effect?.getTiming().duration === LAP * 1000) anim.currentTime = start * 1000
-    })
+  const even = (event?.id ?? 0) % 2 === 0
+  useClock(svg, { s, lure, bared }, { event }, (fight) => {
+    const act: Act = { ...fight, flare: !even, sutra: even }
+    // O rosto, a cabeça e o rubor da isca, que têm de bater com a mão na gola.
+    if (lure) pinCycles(svg.current!, LAP)
     if (s === 4) shed(svg.current!, act)
     return (ink, t, turn) => {
       if (ink.has('near.sleeve.bag')) draw(ink, act, t, turn)

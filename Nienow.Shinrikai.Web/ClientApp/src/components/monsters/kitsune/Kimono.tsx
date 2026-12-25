@@ -1,7 +1,7 @@
 import { useDef, type Pt } from '../../battle/art'
-import type { Side } from '../nure/clips'
+import type { Side } from '../body/clips'
 import { join } from './fur'
-import { pleat } from '../parts/sleeve'
+import { pleat } from '../body/sleeve'
 import { crest, flakes, FOLD, foxfire, GOLD, INDIGO, mist, RUNNER, SILK, susuki, VERMILION } from './silk'
 
 type Painting = {
@@ -138,7 +138,7 @@ export function SilkArt({ piece, shape, clip = `nogi-silk-${piece}` }: { piece: 
 }
 
 const SLEEVE_CREST = crest([298, 158], 4.6)
-/** Pintura de uma manga, sem recorte: quem a leva para cima do pano é o rig (parts/sleeve.ts). */
+/** Pintura de uma manga, sem recorte: quem a leva para cima do pano é o rig (body/sleeve.ts). */
 export function SleevePaint({ side }: { side: Side }) {
   const def = useDef()
   return (

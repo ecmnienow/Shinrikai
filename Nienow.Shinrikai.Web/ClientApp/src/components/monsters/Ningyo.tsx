@@ -7,7 +7,7 @@ import { Face, FACES, type Expression, type FacePalette } from './parts/Face'
 import { Wakasa } from '../scenes/Wakasa'
 import { Arm, CombedLock, CombingHand, Fore, Kushi } from './ningyo/Arms'
 import { useNingyo } from './ningyo/rig'
-import type { LimbLook } from './nure/Limbs'
+import type { LimbLook } from './body/Limbs'
 import { CAP, LURE } from './TamamoNoMae'
 import { flow, framesOf, Hair, lock, wave } from './YukiOnna'
 

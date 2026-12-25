@@ -1,9 +1,9 @@
-import type { ArmBones } from '../nure/arm'
-import type { Side } from '../nure/clips'
-import { fix, type V3 } from '../nure/kin'
+import type { ArmBones } from '../body/arm'
+import type { Side } from '../body/clips'
+import { fix, type V3 } from '../body/kin'
 
 /*
- * O braço da Nure-onna (46 + 38,5 + mão de 27, ombros em (332, 136) e (389, 137)) no corpo da Hone-onna, que é menor e está de
+ * O braço comum (body/arm.ts: 46 + 38,5 + mão de 27, ombros em (332, 136) e (389, 137)) no corpo da Hone-onna, que é menor e está de
  * três quartos: cada braço vai para o ombro dela com o mesmo encolhimento. near é o que se estende para o aluno e far, o da
  * lanterna. Os gestos e o pano são medidos na cena; a mão e os ossos, no espaço do rig.
  */

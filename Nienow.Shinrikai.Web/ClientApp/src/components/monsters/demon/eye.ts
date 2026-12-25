@@ -1,5 +1,5 @@
 import type { Pt } from '../../battle/art'
-import { fix, lerp, mixPt, p2, smooth } from '../nure/kin'
+import { fix, lerp, mixPt, p2, smooth } from '../body/kin'
 import type { Ink } from './ink'
 import type { Frame } from './skeleton'
 import { grip, limb, skinned } from './skin'

@@ -1,6 +1,6 @@
 import { noise, shade } from '../../battle/art'
 import { BARNACLES } from './life'
-import { fix } from './kin'
+import { fix } from '../body/kin'
 import { DORSAL } from './look'
 
 /** Cracas cravadas nas escamas: o cone de placas calcárias, a boca escura e os cirros que o rig abre e recolhe. */

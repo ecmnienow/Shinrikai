@@ -1,6 +1,6 @@
 import { useContext, type CSSProperties, type ReactNode } from 'react'
 import { add, at, DefsScope, num, polar, pt, samples, scoped, useDef, type Pt } from '../../battle/art'
-import type { Side } from '../nure/clips'
+import type { Side } from '../body/clips'
 import { COLLAR, TORSO, UNDER_COLLAR } from '../YukiOnna'
 import { drape, fold, frays, gather, licoris, maple, ribbon, spiderlet, stream, veins, webFan, type Folds } from './cloth'
 import { EDGE, GOLD, KIMONO, line, mix, MOONLIGHT, pick, poly, RED } from './look'
@@ -379,7 +379,7 @@ export function Collars({ s }: { s: number }) {
   )
 }
 
-// Meio de cada cena bordada das mangas, que fica no meio do pano (o motif de tamamo/sleeve.ts).
+// Meio de cada cena bordada das mangas, que fica no meio do pano (o motif de body/osode.ts).
 const CENTER: Record<Side, Pt> = { near: [289, 148], far: [405, 160] }
 /** Cena bordada de uma manga: a tintura de baixo, o adamascado, a água, as folhas e as higanbanas, a luz e os rasgos. */
 export function SleeveScene({ side, s, hits }: { side: Side; s: number; hits: number }) {
