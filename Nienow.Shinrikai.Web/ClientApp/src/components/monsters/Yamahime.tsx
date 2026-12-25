@@ -4,17 +4,18 @@ import { Shiratani, ShirataniFront } from '../scenes/Shiratani'
 import { stageOf, type DragonEvent } from './Dragon'
 import { GLOW, useShift, useTurnOn } from './NureOnna'
 import { ArmArt, ForearmArt, HandArt, type LimbLook } from './body/Limbs'
+import { FACE_FIT, tonesOf } from './face/features'
+import { JawShade } from './face/Neck'
 import { LURE } from './TamamoNoMae'
 import { Bust, BustBehind, BustDefs, COLD_TEAT, Trunk, WAIST_SHADE, WARM_TEAT } from './yama/Bust'
 import { Head } from './yama/Head'
 import { Leg, LegCast, Pelvis, Thighs, Wake } from './yama/Legs'
 import { CombArt, Fan, Lashes, Mass } from './yama/Mane'
-import { DUSK, FERN, HAIR, HAIR_GROOVE, LURE_SKIN, MIST, SKIN } from './yama/look'
+import { COLD_FACE, DUSK, FERN, HAIR, HAIR_GROOVE, HEAD, LURE_FACE, LURE_SKIN, MIST, SKIN, YAMA_FACE } from './yama/look'
+import { NeckRelief } from './yama/Neck'
 import { useYamahime } from './yama/rig'
 import { Shed, Skirt } from './yama/Skirt'
 import { Better, Laugh, Reveal, Sakaki, Silence, Worse } from './yama/Strikes'
-
-const HEAD = 'translate(350 109) scale(1.14) translate(-350 -104)'
 
 /**
  * Yamahime (山姫), a princesa da montanha, no vale de Shiratani Unsuikyō, em Yakushima, num entardecer de outono
@@ -46,6 +47,7 @@ export function Yamahime({ hp, max, event, censored = false }: { hp: number; max
   const skin = lure ? LURE_SKIN : SKIN[s]
   const tone = shade(skin, 0.62)
   const flesh = lure ? '#D09088' : shade(skin, 0.74)
+  const palette = lure ? LURE_FACE : { ...COLD_FACE, skin }
   const near: LimbLook = { skin, tone, flesh, glow: DUSK, nail: lure ? '#F4DEDA' : '#BCAEBE', vein: lure ? undefined : '#8C94B8', blush: lure ? '#F29A9E' : undefined }
   const far: LimbLook = { ...near, glow: MIST }
   const legs = { skin, tone, flesh, glow: DUSK, nail: near.nail, blush: near.blush }
@@ -70,11 +72,7 @@ export function Yamahime({ hp, max, event, censored = false }: { hp: number; max
               <stop offset=".8" stopColor={tone} stopOpacity={0.08} />
               <stop offset="1" stopColor={shade(tone, 0.7)} stopOpacity={0.34} />
             </linearGradient>
-            <linearGradient id={def.id('yama-neck')} gradientUnits="userSpaceOnUse" x1="0" y1="98" x2="0" y2="134">
-              <stop offset="0" stopColor={tone} stopOpacity={0.3} />
-              <stop offset="1" stopColor={tone} stopOpacity={0} />
-            </linearGradient>
-            <clipPath id={def.id('yama-body-clip')}><path data-r="body.skin" /><path data-r="neck" /></clipPath>
+            <clipPath id={def.id('yama-body-clip')}><path data-r="body.skin" /><path data-r="throat.skin" /></clipPath>
             {/* As coxas nascem sob o cordão da saia (o de yama/Skirt.tsx): acima dele é a barriga. */}
             <clipPath id={def.id('yama-below-cord')}><path d="M0 330V202H336.8C337.4 209.4 387.6 209.4 388.2 202H680V330Z" /></clipPath>
           </defs>
@@ -93,13 +91,16 @@ export function Yamahime({ hp, max, event, censored = false }: { hp: number; max
               <Mass id="hair.far" />
               <ArmArt id="near" look={near} />
               <path data-r="shoulder.near" fill={skin} />
-              <path data-r="neck" fill={skin} stroke={tone} strokeWidth={0.6} strokeOpacity={0.5} />
               <BustBehind skin={skin} tone={tone} />
               <path data-r="body.skin" fill={skin} />
               <path data-r="body.edge" fill="none" stroke={tone} strokeWidth={0.7} strokeOpacity={0.6} />
-              <path data-r="body.skin" fill={def.url('yama-skin')} />
+              {/* A pele do pescoço cobre a boca estreita do contorno do tronco. */}
+              <path data-r="throat.skin" fill={skin} />
+              <path data-r="throat.edge" fill="none" stroke={tone} strokeWidth={0.7} strokeOpacity={0.6} />
               <g clipPath={def.url('yama-body-clip')}>
-                <rect x="310" y="90" width="100" height="46" fill={def.url('yama-neck')} />
+                <rect x="310" y="80" width="100" height="130" fill={def.url('yama-skin')} />
+                <NeckRelief palette={palette} />
+                <g className="yama-head" data-r="head"><g transform={`${HEAD} ${FACE_FIT}`}><JawShade look={YAMA_FACE} color={tonesOf(palette).shadow} id={def.id('yama-jaw')} /></g></g>
                 <path d={WAIST_SHADE} fill={shade(tone, 0.8)} opacity={0.12} />
                 <Trunk tone={tone} flesh={flesh} lure={lure} />
                 {censored && (
@@ -112,7 +113,7 @@ export function Yamahime({ hp, max, event, censored = false }: { hp: number; max
               </g>
               <Bust tone={tone} flesh={flesh} teat={teat} cold={!lure} />
               <g className="yama-head" data-r="head">
-                <g transform={HEAD}><Head s={s} lure={lure} censored={censored} flesh={flesh} /></g>
+                <g transform={HEAD}><Head s={s} lure={lure} censored={censored} flesh={flesh} palette={palette} /></g>
               </g>
             </g>
 

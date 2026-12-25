@@ -1,3 +1,12 @@
+import { features } from '../face/features'
+
+/** Longo e frio: olhos rasgados, raiz do nariz funda, narinas em fenda e boca larga de lábios finos. */
+export const NURE_FACE = features({
+  eyeH: 0.66, eyeW: 1.12, tilt: 4.8, arch: 0.98, wing: 1.3, lashes: 1, brow: 0.8, browArch: 1.2, lipW: 1.12, lipH: 0.76, smile: 0.6, blush: 0.6,
+  cheek: -1, temple: -0.6, jaw: -4, angle: 3, chin: 2.4, chinW: -2,
+  nose: { len: 4, root: -3.2, bridge: -1.2, out: -0.6, hook: 0.8, ball: -0.4, wing: -1.4, wingH: -1, slit: true, open: 1.45 },
+})
+
 // Cores da Nure-onna por faixa de vida. Pele de afogada, branca e esverdeada, que acinzenta a cada faixa; na isca ela tem
 // a cor de uma moça viva.
 export const SKIN = ['#EEF0EA', '#E8EBE4', '#DFE3DB', '#D3D9CF', '#C7CEC4']

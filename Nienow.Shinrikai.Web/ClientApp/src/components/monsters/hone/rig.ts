@@ -5,12 +5,15 @@ import { drawArm, type ArmBones } from '../body/arm'
 import type { Side } from '../body/clips'
 import { drawHand, drawSplitHand, palmOf, slim, tipOf, type HandPose } from '../body/hand'
 import { clamp, fix, flat, lerp, p2, plateau, ramp, type Pen } from '../body/kin'
-import { sinceLast } from '../body/pose'
+import { between, sinceLast } from '../body/pose'
 import { limbOf, pinCycles, useClock } from '../body/rig'
 import { pendulum } from '../body/sleeve'
+import { brushesOf } from '../hair/brushes'
 import { armBones, drawBones, handBones } from './bones'
 import { drawFlesh } from './flesh'
 import { fleshOf, gestureOf, LAP, LOOSE, slipOf, trembling, type Act } from './gestures'
+import { HONE_HAIR } from './hair'
+import { HEAD_TILT } from './look'
 import { drawRot, HOLES } from './rot'
 import { drawSleeve } from './sleeve'
 import { inScene, toScene } from './space'
@@ -153,6 +156,8 @@ function shed(root: SVGSVGElement, act: Act) {
   })
 }
 
+/** Sopro que levanta o cabelo solto, mais fraco a cada faixa. */
+const BREATH = [1, 0.95, 0.85, 0.6, 0]
 export const useHone = (svg: RefObject<SVGSVGElement | null>, { s, lure, bared, event }: { s: number; lure: boolean; bared: boolean; event: DragonEvent | null }) => {
   const even = (event?.id ?? 0) % 2 === 0
   useClock(svg, { s, lure, bared }, { event }, (fight) => {
@@ -160,8 +165,13 @@ export const useHone = (svg: RefObject<SVGSVGElement | null>, { s, lure, bared, 
     // O rosto, a cabeça e o rubor da isca, que têm de bater com a mão na gola.
     if (lure) pinCycles(svg.current!, LAP)
     if (s === 4) shed(svg.current!, act)
+    const comb = brushesOf(svg.current!, HONE_HAIR)
     return (ink, t, turn) => {
       if (ink.has('near.sleeve.bag')) draw(ink, act, t, turn)
+      // No balanço lento, o cabelo se repinta um quadro sim, outro não.
+      if (turn % 2 && sinceLast(act.marks, t) > 2) return
+      const [wind, tilt] = [BREATH, HEAD_TILT].map((bands) => between(act, t, 0.6, (band) => bands[band.s]))
+      comb({ time: t, wind: wind + 0.6 * plateau(t - act.marks.attack, 0.2, 0.5, 0.9, 2), lean: (tilt * Math.PI) / 180, fallen: 0 })
     }
   })
 }

@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 import type { Pt } from '../../battle/art'
 import type { DragonEvent } from '../Dragon'
 import { drawArm } from '../body/arm'
+import { toSkull } from '../face/skull'
 import { combNudge, lureFace } from './bath'
 import type { Side } from '../body/clips'
 import { drumming, fallen, gesture, shaking, type Mood } from './gestures'
@@ -39,8 +40,8 @@ function limbAt(side: Side, mood: Mood, t: number) {
   return then
 }
 
-/** Boca no espaço da cabeça, de onde sai a língua. */
-export const MOUTH: Pt = [351.4, 100.8]
+/** Meio da boca aberta no espaço da cabeça, de onde sai a língua. */
+export const MOUTH: Pt = [350.4, 97.3]
 const CLAW = [0, 0, 0.8, 1, 0.8]
 const SCALES = [0, 0.3, 0.7, 1, 1]
 const FIN = [0, 0, 1, 0.55, 0.15]
@@ -67,7 +68,7 @@ function draw(ink: Pen, mood: Mood, t: number, turn: number) {
   }
   // Fora dos trancos, a cabeleira e a cauda andam menos de um décimo de unidade por quadro: vão em quadros alternados.
   const busy = turn === 0 || sinceLast(mood.marks, t) < 2.6
-  const { frame } = drawHair(ink, mood, t, grips, busy || turn % 2 === 0)
+  const { frame } = drawHair(ink, mood, t, grips, busy || turn % 2 === 0, toSkull)
   ink.turn('torso', frame.sway, frame.drop)
   ink.turn('head', frame.head)
   // A língua sai da boca onde a cabeça estiver.

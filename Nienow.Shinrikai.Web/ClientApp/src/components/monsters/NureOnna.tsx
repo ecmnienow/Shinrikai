@@ -1,12 +1,15 @@
 import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { add, blob, Censored, DefsScope, noise, num, polar, pt, scoped, shade, STILL, useDef, useScope, steadyLoops, type Pt } from '../battle/art'
 import { stageOf, type DragonEvent } from './Dragon'
-import { Face, FACES, type Expression, type FacePalette } from './parts/Face'
+import { Face } from './face/Face'
+import { FACE_FIT } from './face/features'
+import { JawShade } from './face/Neck'
+import type { Expression, FacePalette } from './parts/Face'
 import { IwamiShore } from '../scenes/IwamiShore'
 import { Crown, Fringe, HairMass } from './nure/Hair'
 import { HEAD_TILT, headToBody } from './nure/strands'
 import { ArmArt, ForearmArt, HandArt, type LimbLook } from './body/Limbs'
-import { BLOOD, DORSAL, HAIR, HAIR_SHEEN, LANTERN, LURE_SKIN, MOON, SKIN, VENTRAL, WATER_TINT } from './nure/look'
+import { BLOOD, DORSAL, HAIR, HAIR_SHEEN, LANTERN, LURE_SKIN, MOON, NURE_FACE, SKIN, VENTRAL, WATER_TINT } from './nure/look'
 import { Barnacles, FaceScales } from './nure/Marks'
 import { caressAt } from './nure/bath'
 import { MOUTH, useRig } from './nure/rig'
@@ -26,7 +29,6 @@ const CYCLE = [3.2, 3.6, 4.2, 5, 5]
 // Expressão por faixa fora da isca: desdém, raiva, raiva, exaustão e olhos fechados.
 const MOOD: Expression[] = ['smirk', 'fierce', 'fierce', 'weary', 'closed']
 // Beleza fria, de olhos de serpente (pupila em fenda) fora da isca.
-const NURE_FACE = FACES[9]
 const COLD_FACE: FacePalette = { skin: SKIN[0], lid: '#3E7A6A', iris: ['#D6DE78', '#5E7E24'], lips: '#7A5A78', blush: '#D0A8B8', brow: '#1E2422' }
 const LURE_FACE: FacePalette = { skin: LURE_SKIN, lid: '#B87A7A', iris: ['#C89A78', '#5A3424'], lips: '#C24A5E', blush: '#F09AA6', brow: '#2A1E1A' }
 // Isca (acima de 87,5% da vida, como as outras mulheres): ela está na poça da maré com a água pela cintura, lavando o
@@ -232,15 +234,14 @@ export function Droplet({ at: [x, y], r = 1 }: { at: Pt; r?: number }) {
   )
 }
 
-// Rosto molhado, no espaço de HEAD (o rosto vem de FACE_FIT, a 0,29 da escala dele): a água da lavagem escorrendo, o
-// brilho no lábio de baixo (na moça), gotas nas maçãs e no queixo e, na cobra, o bafo que condensa no frio da noite, em baforadas que saem da boca
+// Rosto molhado, no espaço de HEAD (o rosto vem de FACE_FIT, a 0,29 da escala dele): a água da lavagem escorrendo,
+// gotas nas maçãs e no queixo e, na cobra, o bafo que condensa no frio da noite, em baforadas que saem da boca
 // para o lado do aluno.
-const LIP_GLOSS: Pt = [351.6, 101.2]
-const FACE_BEADS: [number, number, number][] = [[344.4, 94, 0.55], [364.2, 92.4, 0.6], [353.6, 105.6, 0.55]]
+const FACE_BEADS: [number, number, number][] = [[344.4, 90.2, 0.55], [364.2, 88.8, 0.6], [352.4, 100.2, 0.55]]
 const BREATHS = [0, 1.4, 2.8]
 // Enquanto lava o cabelo de olhos fechados (até 7,6 s dos 36 s dos dois ciclos do banho, como lureFace em nure/bath.ts), a água desce da franja pelas
 // têmporas e pelas faces até o queixo.
-const WASH_RUNS = ['M345.4 64C344.6 72 344 80 344.6 88C345 92 346.6 96 348.6 100', 'M366 63C367 71 367.6 79 366.6 87C365.8 93 362 99 357.6 104', 'M356.6 66C357 70 357.2 74 357 77']
+const WASH_RUNS = ['M345.4 64.2C344.6 70 344 77.1 344.6 84.7C345 88.4 346.6 92.3 348.6 96.6', 'M366 63.5C367.1 69.3 367.7 76.1 366.6 83.8C365.8 89.3 362 95.4 357.6 101.5', 'M356.6 66.3C357 68.7 357.2 71.5 357 74.1']
 function FaceWet({ lure, cold }: { lure: boolean; cold: boolean }) {
   return (
     <g>
@@ -254,7 +255,6 @@ function FaceWet({ lure, cold }: { lure: boolean; cold: boolean }) {
           ))}
         </g>
       )}
-      {lure && <ellipse cx={LIP_GLOSS[0]} cy={LIP_GLOSS[1]} rx="0.8" ry="0.28" fill="#FFFFFF" opacity={0.7} />}
       {FACE_BEADS.map(([x, y, r]) => (
         <Droplet key={x} at={[x, y]} r={r} />
       ))}
@@ -263,9 +263,9 @@ function FaceWet({ lure, cold }: { lure: boolean; cold: boolean }) {
         BREATHS.map((delay) => {
           const timing = { dur: '4.2s', begin: `${delay}s`, repeatCount: 'indefinite' }
           return (
-            <ellipse key={delay} cx="348.6" cy="100.4" rx="1" ry="0.7" fill="#DCE8EE" opacity={0}>
-              <animate attributeName="cx" values="348.6;336" {...timing} />
-              <animate attributeName="cy" values="100.4;96" {...timing} />
+            <ellipse key={delay} cx="347" cy="95.6" rx="1" ry="0.7" fill="#DCE8EE" opacity={0}>
+              <animate attributeName="cx" values="347;335" {...timing} />
+              <animate attributeName="cy" values="95.6;91.6" {...timing} />
               <animate attributeName="rx" values="1;5" {...timing} />
               <animate attributeName="ry" values="0.7;3" {...timing} />
               <animate attributeName="opacity" values="0;0.3;0" keyTimes="0;0.2;1" {...timing} />
@@ -885,6 +885,13 @@ export function NureOnna({ hp, max, event, censored = false }: { hp: number; max
               <stop offset=".8" stopColor={tone} stopOpacity={0.06} />
               <stop offset="1" stopColor={dark} stopOpacity={0.3} />
             </linearGradient>
+            {/* A raiz da língua some no escuro da boca. */}
+            {[['nure-tongue', '#1E070D', '#B83048'], ['nure-tongue-light', '#1E070D', '#E8788A']].map(([id, root, tip]) => (
+              <linearGradient key={id} id={def.id(id)} gradientUnits="userSpaceOnUse" x1="351" y1="0" x2="344" y2="0">
+                <stop offset="0" stopColor={root} />
+                <stop offset="1" stopColor={tip} />
+              </linearGradient>
+            ))}
             <linearGradient id={def.id('nure-neck')} gradientUnits="userSpaceOnUse" x1="0" y1="98" x2="0" y2="134">
               <stop offset="0" stopColor={tone} stopOpacity={0.28} />
               <stop offset="1" stopColor={tone} stopOpacity={0} />
@@ -973,6 +980,7 @@ export function NureOnna({ hp, max, event, censored = false }: { hp: number; max
                   <g clipPath={def.url('nure-body-clip')}>
                     {/* A sombra do rosto desce pelo pescoço até o colo, sem emenda entre os dois. */}
                     <rect x="310" y="90" width="100" height="46" fill={def.url('nure-neck')} />
+                    <g className="nure-head" data-r="head"><g transform={`${HEAD} ${FACE_FIT}`} opacity={0.5}><JawShade look={NURE_FACE} color={flesh} id={def.id('nure-jaw')} /></g></g>
                     <path d={WAIST_SHADE} fill={dark} opacity={0.12} />
                     <Anatomy tone={tone} flesh={flesh} lure={lure} lantern={lantern} />
                     {lure && <Trickle flesh={flesh} />}
@@ -1008,19 +1016,19 @@ export function NureOnna({ hp, max, event, censored = false }: { hp: number; max
                   )}
                   <g className="nure-head" data-r="head">
                     <g transform={HEAD}>
-                      <Face shape={NURE_FACE} palette={face} expression={lure ? 'sultry' : MOOD[s]} slit={!lure} id="nure-face" />
+                      <Face look={NURE_FACE} palette={face} expression={lure ? 'sultry' : MOOD[s]} slit={!lure} id="nure-face" />
                       {lure && (
                         <g>
-                          <g data-r="face.wash"><Face shape={NURE_FACE} palette={face} expression="closed" id="nure-wash" /></g>
-                          <g data-r="face.sly"><Face shape={NURE_FACE} palette={face} expression="bite" id="nure-sly" /></g>
+                          <g data-r="face.wash"><Face look={NURE_FACE} palette={face} expression="closed" id="nure-wash" /></g>
+                          <g data-r="face.sly"><Face look={NURE_FACE} palette={face} expression="bite" id="nure-sly" /></g>
                           {/* O pedido é do gesto das duas mãos abertas, que sem censura a de lá não faz. */}
-                          {censored && <g data-r="face.plea"><Face shape={NURE_FACE} palette={face} expression="plea" id="nure-plea" /></g>}
+                          {censored && <g data-r="face.plea"><Face look={NURE_FACE} palette={face} expression="plea" id="nure-plea" /></g>}
                         </g>
                       )}
                       {!lure && s < 4 && (
                         <g>
-                          <g className="face-react face-hurt"><Face shape={NURE_FACE} palette={face} expression="pain" slit id="nure-hurt" /></g>
-                          <g className="face-react face-shout"><Face shape={NURE_FACE} palette={face} expression="shout" slit id="nure-shout" /></g>
+                          <g className="face-react face-hurt"><Face look={NURE_FACE} palette={face} expression="pain" slit id="nure-hurt" /></g>
+                          <g className="face-react face-shout"><Face look={NURE_FACE} palette={face} expression="shout" slit id="nure-shout" /></g>
                         </g>
                       )}
                       <FaceWet lure={lure} cold={!lure && s < 4} />
@@ -1028,7 +1036,7 @@ export function NureOnna({ hp, max, event, censored = false }: { hp: number; max
                       <Crown flesh={flesh} />
                       <Fringe spent={!lure && s >= 3} />
                       {(lure || s < 2) && (
-                        <g data-r="comb"><g transform="rotate(38 372 50) translate(2 4)">
+                        <g data-r="comb"><g transform="translate(1.4 3.5) rotate(38 372 50) translate(2 4)">
                           <path d={KUSHI} fill="#8A4A1E" stroke="#4A240A" strokeWidth={0.5} />
                           <path d={KUSHI_TEETH} stroke="#6A3412" strokeWidth={0.7} strokeLinecap="round" />
                           <path d="M362 50C368 46 374 46 379 48" fill="none" stroke="#E0A060" strokeWidth={0.6} opacity={0.6} />
@@ -1069,8 +1077,8 @@ export function NureOnna({ hp, max, event, censored = false }: { hp: number; max
 
                   {!lure && s < 4 && (
                     <g data-r="tongue" fill="none" strokeLinecap="round">
-                      <path className="nure-tongue" d={tongue(s)} stroke="#B83048" strokeWidth={5} pathLength={100} />
-                      <path className="nure-tongue" d={tongue(s)} stroke="#E8788A" strokeWidth={1.4} pathLength={100} />
+                      <path className="nure-tongue" d={tongue(s)} stroke={def.url('nure-tongue')} strokeWidth={3.6} pathLength={100} />
+                      <path className="nure-tongue" d={tongue(s)} stroke={def.url('nure-tongue-light')} strokeWidth={1} pathLength={100} />
                     </g>
                   )}
 

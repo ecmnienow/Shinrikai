@@ -1,5 +1,6 @@
 import { at, frame, noise, num, pt, slice, type Pt } from '../../battle/art'
-import { CAP } from '../TamamoNoMae'
+import { ontoSkull, toSkull } from '../face/skull'
+import { CAP } from '../tamamo/Hair'
 import { HAIR, HAIR_GLEAM, HAIR_GROOVE, HAIR_SHEEN } from './look'
 
 /** Uma massa de cabelo solta (a de trás ou uma mecha lateral): as tintas; os fios vêm do rig (drawHair). */
@@ -53,33 +54,37 @@ const RING_CORE = HALVES.map((h) => strands(h, h.ring[0] + 0.06, h.ring[1] - 0.0
 const PART = 'M353.6 62C354 58 354.8 53.8 356 49.6'
 const PART_FALL = 'M354 60C355.8 59 357.8 59.6 359.4 61.4M354.6 56.4C356.6 55.4 358.8 55.8 360.6 57.8M354 58.4C352.2 58.8 350.4 60 349 62.2M355 53.6C357.2 52.8 359.4 53 361.4 54.4M354.8 55C352.6 55 350.4 56 348.6 57.6'
 // Penugem molhada da linha do cabelo e a sombra dele na testa.
-const HAIRLINE: Guide[] = [[[341.6, 72], [344.6, 66.4], [349, 63], [353.4, 62]], [[360, 64.6], [365, 67.6], [370, 75], [372, 92]]]
-const DOWN = HAIRLINE.flatMap((c, side) => [0.1, 0.24, 0.38, 0.52, 0.66, 0.8, 0.93].map((t, i) => {
-  const [x, y] = at(c, t)
-  const { nx, ny, tx, ty } = frame(c, t)
-  const len = 1.6 + 2 * noise(side * 20 + i + 7)
-  const k = side ? 1 : -1
-  return `M${num(x)} ${num(y)}q${num((tx * 0.5 + nx * 0.3 * k) * len)} ${num((ty * 0.5 + ny * 0.3 * k) * len)} ${num((tx * 0.9 + nx * k * 0.8) * len)} ${num((ty * 0.9 + ny * k * 0.8) * len)}`
-})).join('')
-const BROW_SHADE = 'M342 73C345 66.6 349.4 63.4 353.6 62.6L360 65.4C366 69 370 77 371.6 91L369.4 90C367.8 79 364.6 72 359.4 69L353.2 66.4C349.4 67 346 69.8 343.4 75Z'
+const HAIRLINE: Guide = [[341.6, 72], [344.6, 66.4], [349, 63], [353.4, 62]]
+const DOWN = [0.1, 0.24, 0.38, 0.52, 0.66, 0.8, 0.93].map((t, i) => {
+  const [x, y] = at(HAIRLINE, t)
+  const { nx, ny, tx, ty } = frame(HAIRLINE, t)
+  const len = 1.6 + 2 * noise(i + 7)
+  return `M${num(x)} ${num(y)}q${num((tx * 0.5 - nx * 0.3) * len)} ${num((ty * 0.5 - ny * 0.3) * len)} ${num((tx * 0.9 - nx * 0.8) * len)} ${num((ty * 0.9 - ny * 0.8) * len)}`
+}).join('')
 // Contas de água presas no cabelo (x, y, raio).
 const PEARLS: [number, number, number][] = [[346, 57, 0.7], [351, 52.6, 0.55], [363, 51.4, 0.75], [370, 55.6, 0.6], [376, 63, 0.75], [378.6, 72, 0.6], [340, 66.6, 0.55], [374.6, 84, 0.65], [366.6, 60.4, 0.5]]
+
+/** A calota no crânio de face/Face.tsx: estes traços foram desenhados para o antigo, o de CAP. */
+const SCALP = {
+  down: ontoSkull(DOWN), cap: ontoSkull(CAP), dark: ontoSkull(LOCKS_DARK), light: ontoSkull(LOCKS_LIGHT), grooves: ontoSkull(GROOVES), sheen: ontoSkull(SHEEN),
+  ring: ontoSkull(RING), core: ontoSkull(RING_CORE), part: ontoSkull(PART), fall: ontoSkull(PART_FALL),
+}
+const BEADS = PEARLS.map(([x, y, r]) => [...toSkull([x, y]), r])
 
 export function Crown({ flesh }: { flesh: string }) {
   return (
     <g strokeLinecap="round" strokeLinejoin="round">
-      <path d={BROW_SHADE} fill={flesh} opacity={0.26} />
-      <path d={DOWN} fill="none" stroke={HAIR[1]} strokeWidth={0.4} opacity={0.7} />
-      <path d={CAP} fill={HAIR[1]} />
-      <path d={LOCKS_DARK} fill={HAIR[0]} />
-      <path d={LOCKS_LIGHT} fill={HAIR[2]} />
-      <path d={GROOVES} fill="none" stroke={HAIR_GROOVE} strokeWidth={0.5} opacity={0.8} />
-      <path d={SHEEN} fill="none" stroke={HAIR_SHEEN} strokeWidth={0.42} opacity={0.55} />
-      <path d={RING} fill="none" stroke={HAIR_GLEAM} strokeWidth={0.8} opacity={0.42} />
-      <path d={RING_CORE} fill="none" stroke="#E4EEF6" strokeWidth={0.6} opacity={0.6} />
-      <path d={PART} fill="none" stroke={flesh} strokeWidth={0.7} opacity={0.6} />
-      <path d={PART_FALL} fill="none" stroke={HAIR[1]} strokeWidth={0.5} />
-      {PEARLS.map(([x, y, r]) => (
+      <path d={SCALP.down} fill="none" stroke={HAIR[1]} strokeWidth={0.4} opacity={0.7} />
+      <path d={SCALP.cap} fill={HAIR[1]} />
+      <path d={SCALP.dark} fill={HAIR[0]} />
+      <path d={SCALP.light} fill={HAIR[2]} />
+      <path d={SCALP.grooves} fill="none" stroke={HAIR_GROOVE} strokeWidth={0.5} opacity={0.8} />
+      <path d={SCALP.sheen} fill="none" stroke={HAIR_SHEEN} strokeWidth={0.42} opacity={0.55} />
+      <path d={SCALP.ring} fill="none" stroke={HAIR_GLEAM} strokeWidth={0.8} opacity={0.42} />
+      <path d={SCALP.core} fill="none" stroke="#E4EEF6" strokeWidth={0.6} opacity={0.6} />
+      <path d={SCALP.part} fill="none" stroke={flesh} strokeWidth={0.7} opacity={0.6} />
+      <path d={SCALP.fall} fill="none" stroke={HAIR[1]} strokeWidth={0.5} />
+      {BEADS.map(([x, y, r]) => (
         <g key={x}>
           <circle cx={x} cy={y} r={r} fill="#BCD4E2" opacity={0.45} />
           <circle cx={x - r * 0.3} cy={y - r * 0.35} r={r * 0.35} fill="#FFFFFF" opacity={0.9} />

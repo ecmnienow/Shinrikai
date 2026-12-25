@@ -278,7 +278,7 @@ const PATCHES: { at: Pt; r: [number, number]; from: number }[] = [
   { at: [388.6, 146], r: [3.6, 11], from: 1 },
   { at: [335.4, 150], r: [3.4, 10], from: 2 },
   { at: [381, 126], r: [9, 3.4], from: 2 },
-  { at: [349.6, 108], r: [2.6, 8], from: 3 },
+  { at: [357.6, 109], r: [2.6, 7], from: 3 },
   { at: [342, 127], r: [8, 3], from: 3 },
 ]
 export const skinScales = (s: number) => PATCHES.filter((p) => s >= p.from).flatMap(({ at: [cx, cy], r: [rx, ry] }) =>

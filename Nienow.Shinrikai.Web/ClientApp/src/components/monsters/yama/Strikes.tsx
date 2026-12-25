@@ -161,7 +161,7 @@ export function Laugh({ lure }: { lure: boolean }) {
   if (STILL) return null
   const [halo, core] = lure ? ['#FFE2C4', '#FFF6EA'] : ['#E2ECF0', '#FFFFFF']
   return (
-    <g transform="translate(351 106)" className={lure ? 'yama-coy' : undefined}>
+    <g transform="translate(340.4 102.4)" className={lure ? 'yama-coy' : undefined}>
       {!lure && (
         <g>
           <radialGradient id={def.id('yama-breath')}>

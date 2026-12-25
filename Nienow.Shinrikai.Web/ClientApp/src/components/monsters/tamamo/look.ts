@@ -1,3 +1,11 @@
+import { features } from '../face/features'
+
+/** Oval clássico: maçã cheia, queixo macio e nariz curto de ponta leve. */
+export const TAMAMO_FACE = features({
+  eyeH: 0.88, tilt: 2.4, lipH: 1.1, lipW: 0.96, cheek: 1.4, jaw: -1, chinW: 0.8,
+  nose: { bridge: 0.3, up: 0.4, wing: -1.4, wingH: -0.3, open: 0.8, line: 0.9 },
+})
+
 // Cores da Tamamo-no-Mae, compartilhadas pelas partes do desenho.
 export const HAIR = '#141117'
 export const EDGE = '#5E4A52'

@@ -3,19 +3,19 @@ import { add, DefsScope, glide, noise, num, polar, pt, scoped, STILL, useDef, us
 import { stageOf, type DragonEvent, type StudyCard } from './Dragon'
 import { ImperialGarden } from '../scenes/ImperialGarden'
 import type { LimbLook } from './body/Limbs'
-import { Face, FACES, type Expression, type FacePalette } from './parts/Face'
+import { Face } from './face/Face'
+import { Neck } from './face/Neck'
+import type { Expression, FacePalette } from './parts/Face'
 import { BareArm, FarArm, FarShoulder, NearArm } from './tamamo/Arms'
 import { useFaded } from './tamamo/fade'
 import { FanDefs } from './tamamo/Fan'
 import { BackHair, FaceDamage, FarEar, FrontLocks, HeadHair, LILY, LooseStrands, NearEar } from './tamamo/Hair'
-import { EDGE, GOLD } from './tamamo/look'
+import { EDGE, GOLD, TAMAMO_FACE } from './tamamo/look'
 import { useTamamo } from './tamamo/rig'
 import { Hakama, Karaginu, Kasane, Train, Uchiki } from './tamamo/Robes'
 import { Sesshoseki } from './tamamo/Sesshoseki'
 import { Attack, FLAMES, FoxShadow, Gloss, Hagoromo, Kitsunebi, NightSky, Ofuda, Strike } from './tamamo/Spirits'
 import { TAIL_ROOT, TAIL_SHAPES, TailArt } from './tamamo/Tails'
-
-export { CAP } from './tamamo/Hair'
 
 // Fora da isca ela perde as caudas e as chamas uma a uma, em proporção à vida que resta.
 const TAILS = 9
@@ -53,27 +53,22 @@ const LABELS: (StudyCard & { at: Pt })[] = [
   { text: '石', reading: 'いし', meaning: 'pedra', at: [520, 214] },
 ]
 
-// Desce até o fundo do decote em V da gola, que a cobre dos lados.
-export const NECK = 'M347 98C348.4 108 347.8 114 344 120L352 134L364 120C359 114 358 108 360.6 96Z'
 // Isca: com a vida quase cheia ela se mostra humana, sem orelhas, caudas nem chamas, com o kimono caído dos ombros.
 // No primeiro golpe que a tira dessa faixa, ela se cobre.
 export const LURE = 0.875
 // A pele desce 14 abaixo da borda do kimono, escondida pela gola, para aparecer quando ela escorrega.
-const DECOLLETE = 'M348.2 108C347.6 113 344 117 336 120C330 122 324 123 320 125C314 129 312.6 135 312.6 142L314 164C330 168 346 171 364 169C378 167 390 163 400 160L400 146C401.4 134 396 123 386 120C376 117 366 116 362 113C360 111 359 109 358.8 107Z'
+const DECOLLETE = 'M358 107C357.9 112 353.8 117 343.3 120.2C336 121.8 327 123.2 320 125C314 129 312.6 135 312.6 142L314 164C330 168 346 171 364 169C378 167 390 163 400 160L400 146C401.4 134 396 123 386 120C381 117.6 378.4 114 377.5 109Z'
 // Só do pescoço ao alto do ombro: dali o contorno é o do braço.
-const SHOULDERS = 'M348.2 108C347.6 113 344 117 336 120C330 122 324 123 320 125M358.8 107C359 109 360 111 362 113C366 116 376 117 386 120'
+const SHOULDERS = 'M343.3 120.2C336 121.8 327 123.2 320 125M379 113.6C380.6 116.4 383 118.6 386 120'
 const NECKLINE = 'M313 150C330 154 346 157 364 155C378 153 390 149 401 146'
 // Tudo abaixo da borda do decote: a gola girando não sobe sobre a pele do outro lado.
 const BELOW_NECKLINE = `M290 144L${NECKLINE.slice(1)}L420 140V210H290Z`
 const SPARKS: Pt[] = [[-28, -20], [-36, 4], [-14, 28], [16, -30], [30, 12], [4, -38]]
 
-// Anatomia do colo da isca, à maneira da Nure-onna no tronco da Tamamo (esterno em 353,6): os músculos do pescoço que
-// descem até a fúrcula, a garganta, o trapézio caindo para os ombros, o acrômio na ponta de cada ombro, o rubor do colo
-// e o vale do esterno até os seios; a fogueira do jardim, à esquerda, doura a borda do ombro de cá e tremula com ela.
-const NECK_MUSCLES = 'M347.6 100C348.6 107 350.2 113.4 352.4 120.4M359.8 98.6C359 105 357.8 112 355.4 120.2'
-const NECK_LIGHT = 'M347.2 102C348 108 349.4 114 351 119.6'
-const THROAT = 'M348.6 99.4C351 103 355 104 359.4 102.4'
-const TRAPEZIUS = 'M347.8 112C342 117 334 120 324 123.4M359.4 111.6C365 115.6 374 118 386 120.6'
+// Anatomia do colo da isca, à maneira da Nure-onna no tronco da Tamamo (esterno em 353,6): o trapézio caindo para os
+// ombros, o acrômio na ponta de cada um, o rubor do colo e o vale do esterno até os seios; a fogueira do jardim, à
+// esquerda, doura a borda do ombro de cá e tremula com ela.
+const TRAPEZIUS = 'M345 121.2C339 122.4 332 123.2 324 124.4M376 112C378 116.4 381 119 386 120.6'
 const ACROMION = 'M318.4 127.8Q320.4 125.6 323 126.4M386.6 122.4Q389.4 121.6 391.4 123.6'
 const STERNUM = 'M353.6 125C353.2 132 352.6 138 351.4 144.6'
 const FIRELIT = 'M336 120C330 122 324 123 320 125'
@@ -81,9 +76,6 @@ function Throat() {
   const def = useDef()
   return (
     <g fill="none" stroke="#C99A8E" strokeLinecap="round">
-      <path d={THROAT} strokeWidth={2.4} opacity={0.14} />
-      <path d={NECK_MUSCLES} strokeWidth={0.7} opacity={0.4} />
-      <path d={NECK_LIGHT} stroke="#FFFFFF" strokeWidth={0.6} opacity={0.35} />
       <path d={TRAPEZIUS} strokeWidth={0.7} opacity={0.3} />
       <path d={ACROMION} strokeWidth={0.6} opacity={0.5} />
       <ellipse cx="353" cy="138" rx="22" ry="11" fill={def.url('tamamo-blush')} stroke="none" />
@@ -222,6 +214,7 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
   const look: LimbLook = { skin, tone: '#B08A80', flesh: '#C98A80', glow: '#FFE2C0', nail: s === 3 ? '#2A1E1A' : '#F2DEDA', blush: '#F29A9E', vein: '#9FB0D2' }
   const fox = s >= 2
   const face: FacePalette = { ...TAMAMO_PALETTE, skin, iris: fox ? FOX_IRIS : TAMAMO_PALETTE.iris }
+  const neck = <Neck look={TAMAMO_FACE} palette={face} id="tamamo-neck" />
   const count = lure || s === 4 ? 0 : Math.max(1, Math.ceil((TAILS * f) / LURE))
   const tails = Array.from({ length: count }, (_, i) => (count === 1 ? 30 : -18 + (i * 96) / (count - 1) + (noise(i + 3) - 0.5) * 14))
   const svg = useRef<SVGSVGElement>(null)
@@ -415,8 +408,7 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
 
               <Hakama s={s} />
 
-              <path d={NECK} fill={skin} stroke="#9C6B62" strokeWidth={0.5} strokeOpacity={0.45} />
-              <path d="M347.6 101C351 105 356 105 360 100L359.6 106C355 108.4 351 108.4 347.8 106Z" fill="#7A5248" opacity={0.18} />
+              {!bare && neck}
               <Uchiki s={s} />
 
               <Karaginu bare={bare} s={s} />
@@ -427,6 +419,7 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
                   {/* Ombros e colo à mostra, com as camadas da gola caídas em faixas logo abaixo. */}
                   <path d={DECOLLETE} fill={skin} />
                   <path d={SHOULDERS} fill="none" stroke={EDGE} strokeWidth={0.5} strokeOpacity={0.35} />
+                  {neck}
                   <Throat />
                   <ellipse cx="322" cy="133" rx="6" ry="3" fill={def.url('tamamo-highlight')} opacity={0.6} />
                   <ellipse cx="390" cy="130" rx="6" ry="3" fill={def.url('tamamo-highlight')} opacity={0.5} />
@@ -481,23 +474,23 @@ export function TamamoNoMae({ hp, max, event, censored = false }: { hp: number; 
               <g className={lure ? 'tamamo-head tamamo-shy' : 'tamamo-head'} style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
                 {!lure && <FarEar tilt={s >= 3} reveal={reveal} />}
 
-                {/* Rosto moe padrão: na isca o ciclo de 24 s passa por susto, vergonha, sorriso de canto e piscadela; fora
+                {/* Na isca o ciclo de 24 s passa por susto, vergonha, sorriso de canto e piscadela; fora
                     dela a expressão segue a faixa, e golpe e ataque mostram dor e grito. A partir de 50% os olhos viram os da
                     raposa, dourados e de pupila em fenda. */}
-                <Face shape={FACES[0]} palette={face} expression={lure ? 'sultry' : MOOD[s]} slit={fox} id="tamamo-face" />
+                <Face look={TAMAMO_FACE} palette={face} expression={lure ? 'sultry' : MOOD[s]} slit={fox} fangs={s === 3} id="tamamo-face" />
                 {/* Censurada, sem a gola escorregando, não há susto nem sorriso de canto: só a vergonha e a piscadela. */}
                 {lure && (
                   <g>
-                    {bare && <g className="face-gasp"><Face shape={FACES[0]} palette={face} expression="gasp" slit={fox} id="tamamo-gasp" /></g>}
-                    <g className="face-shy"><Face shape={FACES[0]} palette={face} expression="shy" slit={fox} id="tamamo-shy" /></g>
-                    {bare && <g className="face-smirk"><Face shape={FACES[0]} palette={face} expression="smirk" slit={fox} id="tamamo-smirk" /></g>}
-                    <g className="face-wink"><Face shape={FACES[0]} palette={face} expression="wink" slit={fox} id="tamamo-wink" /></g>
+                    {bare && <g className="face-gasp"><Face look={TAMAMO_FACE} palette={face} expression="gasp" slit={fox} id="tamamo-gasp" /></g>}
+                    <g className="face-shy"><Face look={TAMAMO_FACE} palette={face} expression="shy" slit={fox} id="tamamo-shy" /></g>
+                    {bare && <g className="face-smirk"><Face look={TAMAMO_FACE} palette={face} expression="smirk" slit={fox} id="tamamo-smirk" /></g>}
+                    <g className="face-wink"><Face look={TAMAMO_FACE} palette={face} expression="wink" slit={fox} id="tamamo-wink" /></g>
                   </g>
                 )}
                 {s < 4 && (
                   <g>
-                    <g className="face-react face-hurt"><Face shape={FACES[0]} palette={face} expression="pain" slit={fox} id="tamamo-hurt" /></g>
-                    <g className="face-react face-shout"><Face shape={FACES[0]} palette={face} expression="shout" slit={fox} id="tamamo-shout" /></g>
+                    <g className="face-react face-hurt"><Face look={TAMAMO_FACE} palette={face} expression="pain" slit={fox} fangs={s === 3} id="tamamo-hurt" /></g>
+                    <g className="face-react face-shout"><Face look={TAMAMO_FACE} palette={face} expression="shout" slit={fox} fangs={s === 3} id="tamamo-shout" /></g>
                   </g>
                 )}
                 <FaceDamage s={s} f={f} lure={lure} />

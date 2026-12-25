@@ -1,3 +1,4 @@
+import { features } from '../face/features'
 import type { FacePalette } from '../parts/Face'
 import { LURE_SKIN } from '../nure/look'
 
@@ -17,6 +18,15 @@ export const BONE = { edge: '#4E3A2C', shade: '#8E7656', skin: '#D9CBAA', light:
 
 export const LIVE_FACE: FacePalette = { skin: LURE_SKIN, lid: '#B87A72', iris: ['#B98A66', '#4A2C1E'], lips: '#B8505A', blush: '#EE9C98', brow: '#2A1E1A' }
 export const DEAD_FACE: FacePalette = { skin: SKIN[0], lid: '#6A4A62', iris: ['#B8C4C8', '#46525C'], lips: '#6E5468', blush: '#9A86A6', brow: '#1E1C20' }
+
+/** Cansado, de quem chorou muito: bochecha funda, osso aparente, pálpebra pesada e nariz avermelhado. */
+export const UBUME_FACE = features({
+  eyeH: 0.84, tilt: -2, lid: 0.06, crease: 1.7, lashes: 0, lash: 0.72, wing: 0.5, brow: 1.1, browArch: 0.3, browTail: 2.8, browTilt: 3.6,
+  lipW: 1.04, lipTone: 0.55, smile: -1, blush: 0.5, relief: 1.3, cheek: 0.4, jaw: -1.5, chin: 2, chinW: 0.4,
+  nose: { len: 1, root: -0.4, bridge: 0.2, hump: 0.5, ball: 0.9, wing: 0.9, wingH: 0.3, red: 0.62 },
+})
+/** Morta, o mesmo rosto: a pupila miúda, sem brilho, e a boca reta. */
+export const CORPSE_FACE = { ...UBUME_FACE, hollow: true, rest: 'flat' as const }
 
 /** Pano: a cor, a sombra, a luz, o contorno, o avesso, a gola e a faixa da cintura. */
 export type Cloth = { skin: string; shade: string; light: string; edge: string; inside: string; collar: string; sash: string; sashShade: string }

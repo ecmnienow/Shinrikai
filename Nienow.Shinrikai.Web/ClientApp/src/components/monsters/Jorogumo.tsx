@@ -3,12 +3,14 @@ import { add, DefsScope, noise, num, polar, pt, scoped, useDef, useScope, steady
 import { stageOf, type DragonEvent } from './Dragon'
 import { Settle } from '../scenes/joren/Settle'
 import { JorenFalls, JorenFront } from '../scenes/JorenFalls'
+import { Face } from './face/Face'
+import { Neck } from './face/Neck'
 import { Abdomen, Drops, HemoPools } from './joro/Abdomen'
 import { Arm } from './joro/Arms'
 import { Carapace } from './joro/Carapace'
 import { Legs, LostLegs } from './joro/Legs'
 import { Bun, FallenPins, Fringe, LooseStrands, Nape } from './joro/Coiffure'
-import { AMPLITUDE, CHITIN, CYCLE, EDGE, GOLD, RED, SKIN, YELLOW } from './joro/look'
+import { AMPLITUDE, CHITIN, CYCLE, EDGE, GOLD, JORO_FACE, RED, SKIN, YELLOW } from './joro/look'
 import { Farewell, Guests } from './joro/Guests'
 import { Mask } from './joro/Mask'
 import { FallenObi, Obi } from './joro/Obi'
@@ -18,17 +20,15 @@ import { Shadow } from './joro/Shadow'
 import { moveOf, Strike } from './joro/Strikes'
 import { LowerCut, UpperCut } from './joro/Sunder'
 import { Web } from './joro/Web'
-import { Throat } from './Kitsune'
 import { GLOW, NOTCH } from './NureOnna'
-import { Face, FACES, type Expression, type FacePalette } from './parts/Face'
-import { LURE, NECK } from './TamamoNoMae'
+import type { Expression, FacePalette } from './parts/Face'
+import { LURE } from './TamamoNoMae'
 import { framesOf, Hair, lock, TORSO, wave } from './YukiOnna'
 
 const AURA = [0.6, 0.45, 0.3, 0.15, 0]
 const HEAD_TILT = [0, 0, -3, -10, -8]
 // Expressão por faixa fora da isca: desdém, raiva, raiva, exaustão e olhos fechados.
 const MOOD: Expression[] = ['smirk', 'fierce', 'fierce', 'weary', 'closed']
-const JORO_FACE = { ...FACES[0], mole: true }
 const JORO_PALETTE: FacePalette = { skin: '#F7E9E1', lid: '#C42C4A', iris: ['#F2C14E', '#A8641A'], lips: '#C0203C', blush: '#F07F92', brow: '#2A1A1E' }
 
 // A partir da faixa LOOSE o obi se desata e cai e o kimono se abre da gola à barra, como quem afrouxou sem querer:
@@ -36,7 +36,7 @@ const JORO_PALETTE: FacePalette = { skin: '#F7E9E1', lid: '#C42C4A', iris: ['#F2
 // uma fresta na barriga e, na saia, a emenda, onde a pele escurece em pintas e termina numa borda serrilhada de placas
 // de quitina que crescem sobre ela, em fileiras, até o cefalotórax.
 const LOOSE = 3
-const BELLY = 'M346 116C345.5 132 346.8 146 346.8 158C346.8 172 346.8 184 348.2 194H383.3C380.6 184 376.5 172 375.2 158C375.2 146 369.8 132 361.5 116Z'
+const BELLY = 'M356.6 112.6C355.6 119 351.6 124.2 346 126.2C345.9 134 346.8 147 346.8 158C346.8 172 346.8 184 348.2 194H383.3C380.6 184 376.5 172 375.2 158C375.2 146 369.8 132 361.5 116Z'
 const BELLY_EDGES = 'M346 116C345.5 132 346.8 146 346.8 158C346.8 172 346.8 184 348.2 194M361.5 116C369.8 132 375.2 146 375.2 158C376.5 172 380.6 184 383.3 194'
 const JOIN = 'M348.2 192C345.5 210 344.1 228 345.5 250H394.1C395.4 228 390 210 383.3 192Z'
 const JOIN_EDGES = 'M348.2 192C345.5 210 344.1 228 345.5 250M383.3 192C390 210 395.4 228 394.1 250'
@@ -47,14 +47,18 @@ const PORES: Pt[] = [[348, 200], [356, 198], [364, 197], [372, 198], [380, 200],
 const BLOOD = '#7A0A14'
 const SPLATTER: Pt[] = [[286, 298], [300, 302], [392, 300], [408, 297], [322, 304], [376, 304]]
 
-// A cabeça da Tamamo-no-Mae é desenhada menor que o tronco da Yuki-onna: crescida 14% a partir do queixo e baixada até a
+// A cabeça é desenhada menor que o tronco da Yuki-onna: crescida 14% a partir do queixo e baixada até a
 // gola, sem pescoço comprido.
 const HEAD = 'translate(350 109) scale(1.14) translate(-350 -104)'
+// Do pescoço ao ombro, até sumir sob o kimono, e o que se vê do pescoço: da borda da gola de cá a essa linha, sem passar do cabelo
+// quando a cabeça se inclina.
+const TRAPEZIUS = 'M381 114C383 120.4 386.4 124.8 391 129L384 124L376 121V114Z'
+const NECK_CLIP = 'M330 60H373L378 100L381 114C383 120.4 386.4 124.8 391 129L383 160H364C358 144 352 132 344 118Z'
 // Isca: com a vida quase cheia (acima de 87,5%, como a Tamamo-no-Mae) ela se mostra humana, sem patas, abdome nem
 // teia, com o kimono descendo até o chão; só a sombra no chão tem patas. A mão direita segue estendida e a esquerda
 // abre o lado esquerdo da gola, cuja borda puxada corta o seio pela metade.
 // Pele por baixo da aba puxada, que a cobre até a borda e a revela ao girar.
-const OPEN = 'M344 118C352 132 358 144 364 152L363 166C376 168 390 164 398 158L396 138C394 132 388 126 381 124C376 121 371 119 366 118Z'
+const OPEN = 'M347.6 124.8C353.4 135.2 358.6 144.8 364 152L363 166C376 168 390 164 398 158L396 138C394 132 388 126 381 124C376 121 371 119 366 118L356.6 112.6C355.6 119 352.6 122.8 347.6 124.8Z'
 // Os dois seios, simétricos ao esterno, para posição e proporção: o do lado de cá fica sob o kimono (só o volume no
 // tecido aparece) e o outro, onde a gola se abre.
 const BUST: Pt[] = [[343, 152], [380, 152]]
@@ -158,11 +162,22 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
   const amp = AMPLITUDE[s]
   const skin = SKIN[s]
   const face = { ...JORO_PALETTE, skin }
+  // O pescoço acompanha metade da inclinação da cabeça, a partir da base.
+  const neck = (id: string) => (
+    <g>
+      <path d={TRAPEZIUS} fill={skin} stroke="#9C8176" strokeWidth={0.4} strokeOpacity={0.6} />
+      <g clipPath={def.url('joro-neck-clip')}>
+        <g className="joro-head" style={{ transform: `rotate(${HEAD_TILT[s] / 2}deg)`, transformOrigin: '366px 124px' }}>
+          <g transform={HEAD}><Neck look={JORO_FACE} palette={face} id={id} /></g>
+        </g>
+      </g>
+    </g>
+  )
   const yellow = YELLOW[s]
   const dur = `${CYCLE[s] * 2}s`
   const art = useMemo(() => ({
     near: framesOf(amp, (i) => sideLock(i, amp, [374, 80], [370, 128], 3)),
-    far: framesOf(amp, (i) => sideLock(i, amp, [340, 74], [335, 116], 5)),
+    far: framesOf(amp, (i) => sideLock(i, amp, [343, 66], [335, 116], 5)),
   }), [amp])
   const svg = useRef<SVGSVGElement>(null)
   useJorogumo(svg, { s, lure, bare, event, move: moveOf(event, lure), torn })
@@ -210,11 +225,6 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
           </linearGradient>
           <clipPath id={def.id('joro-join-clip')}><path d={JOIN} /></clipPath>
           <clipPath id={def.id('joro-belly-clip')}><path d={BELLY} /></clipPath>
-          {/* Continua a sombra da base do pescoço na pele da abertura, para não marcar uma emenda. */}
-          <linearGradient id={def.id('joro-neck-fade')} gradientUnits="userSpaceOnUse" x1="0" y1="112" x2="0" y2="134">
-            <stop offset="0" stopColor="#8A5E62" stopOpacity={0.2} />
-            <stop offset="1" stopColor="#8A5E62" stopOpacity={0} />
-          </linearGradient>
           <linearGradient id={def.id('joro-belly')} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor="#8A5E62" stopOpacity={0.22} />
             <stop offset=".45" stopColor="#8A5E62" stopOpacity={0} />
@@ -283,6 +293,7 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
             <stop offset="1" stopColor="#F3D27A" stopOpacity={0} />
           </linearGradient>
           <clipPath id={def.id('joro-open-clip')}><path d={OPEN} /></clipPath>
+          <clipPath id={def.id('joro-neck-clip')}><path d={NECK_CLIP} /></clipPath>
           <clipPath id={def.id('joro-torso-clip')}><path d={TORSO} /></clipPath>
           {/* Derrotada, ela desaba: o que passa do chão não aparece. */}
           <clipPath id={def.id('joro-ground')}><rect width="680" height="302" /></clipPath>
@@ -362,15 +373,13 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
                       <Nape />
                     </g>
                   </g>
-                  <path d={NECK} fill={skin} stroke="#9C8176" strokeWidth={0.6} strokeOpacity={0.5} />
-                  <path d="M344 112C350 116 358 117 364 112L364 124H343Z" fill="#8A5E62" opacity={0.2} />
-                  <Throat />
+                  {!bare && neck('joro-throat')}
                   <Bodice s={s} hits={hits} closed={!bare && !loose} />
                   {loose && (
                     <g className="joro-open">
                       <path d={BELLY} fill={skin} />
+                      <g clipPath={def.url('joro-belly-clip')}>{neck('joro-throat-open')}</g>
                       <path d={BELLY} fill={def.url('joro-belly')} />
-                      <path d={BELLY} fill={def.url('joro-neck-fade')} />
                       <g clipPath={def.url('joro-belly-clip')}>
                         {BUST.map(([x, y]) => (
                           <g key={x}>
@@ -407,6 +416,7 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
                         </g>
                       </g>
                       <path d={OPEN} fill={skin} />
+                      {neck('joro-throat')}
                       <g clipPath={def.url('joro-open-clip')}>
                         <g className="joro-jiggle">
                           {BUST.map(([x, y]) => (
@@ -460,22 +470,22 @@ export function Jorogumo({ hp, max, event, censored = false }: { hp: number; max
                     <g transform={HEAD}>
                       <Bun s={s} hits={hits} />
                       <Hair frames={art.near} dur={dur} />
-                      {/* Rosto moe padrão, com a pinta da sedutora: na isca, de olhar pesado e de canto, o ciclo de 24 s
+                      {/* Rosto com a pinta da sedutora: na isca, de olhar pesado e de canto, o ciclo de 24 s
                           passa por susto, vergonha, lábio mordido e piscadela; fora dela a expressão segue a faixa, e golpe
                           e ataque mostram dor e grito. */}
-                      <Face shape={JORO_FACE} palette={face} expression={lure ? 'sultry' : MOOD[s]} id="joro-face" />
+                      <Face look={JORO_FACE} palette={face} expression={lure ? 'sultry' : MOOD[s]} id="joro-face" />
                       {lure && (
                         <g>
-                          {bare && <g className="face-gasp"><Face shape={JORO_FACE} palette={face} expression="gasp" id="joro-gasp" /></g>}
-                          <g className="face-shy"><Face shape={JORO_FACE} palette={face} expression="shy" id="joro-shy" /></g>
-                          {bare && <g className="face-smirk"><Face shape={JORO_FACE} palette={face} expression="bite" id="joro-smirk" /></g>}
-                          <g className="face-wink"><Face shape={JORO_FACE} palette={face} expression="wink" id="joro-wink" /></g>
+                          {bare && <g className="face-gasp"><Face look={JORO_FACE} palette={face} expression="gasp" id="joro-gasp" /></g>}
+                          <g className="face-shy"><Face look={JORO_FACE} palette={face} expression="shy" id="joro-shy" /></g>
+                          {bare && <g className="face-smirk"><Face look={JORO_FACE} palette={face} expression="bite" id="joro-smirk" /></g>}
+                          <g className="face-wink"><Face look={JORO_FACE} palette={face} expression="wink" id="joro-wink" /></g>
                         </g>
                       )}
                       {s < 4 && (
                         <g>
-                          <g className="face-react face-hurt"><Face shape={JORO_FACE} palette={face} expression="pain" id="joro-hurt" /></g>
-                          <g className="face-react face-shout"><Face shape={JORO_FACE} palette={face} expression="shout" id="joro-shout" /></g>
+                          <g className="face-react face-hurt"><Face look={JORO_FACE} palette={face} expression="pain" id="joro-hurt" /></g>
+                          <g className="face-react face-shout"><Face look={JORO_FACE} palette={face} expression="shout" id="joro-shout" /></g>
                         </g>
                       )}
                       {!lure && <Mask s={s} hits={hits} />}

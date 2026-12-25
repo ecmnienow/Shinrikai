@@ -1,20 +1,27 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { add, angleOf, blob, capsule, Censored, DefsScope, dist, noise, num, polar, pt, scoped, shade, STILL, taper, useDef, useScope, steadyLoops, type Pt } from '../battle/art'
 import { useTurnOn } from './BakeDanuki'
 import { stageOf, type DragonEvent } from './Dragon'
+import { Face } from './face/Face'
+import { FACE_FIT } from './face/features'
+import { Neck } from './face/Neck'
 import { SleevedArm, type ArmLook } from './hone/Arms'
 import { slipAt } from './hone/gestures'
 import { FingerFire, StillHand } from './hone/Hands'
-import { LANTERN_SIDE, TIP, useHone } from './hone/rig'
+import { HEAD_TILT, HONE_FACE, PEONY, PEONY_PIN } from './hone/look'
+import { Peony } from './hone/Peony'
 import type { HandPlace } from './hone/place'
-import { Face, FACES, type Expression, type FacePalette } from './parts/Face'
+import { LANTERN_SIDE, TIP, useHone } from './hone/rig'
+import { HairBehind, Shimada } from './hone/Shimada'
+import { seat } from './hone/skull'
+import type { Expression, FacePalette } from './parts/Face'
 import { Daybreak, Nezu } from '../scenes/Nezu'
-import { CAP, LURE } from './TamamoNoMae'
-import { flow, framesOf, Hair, lock, wave } from './YukiOnna'
+import { LURE } from './TamamoNoMae'
+import { flow, framesOf, lock, wave } from './YukiOnna'
 
 // Hone-onna (lenda em lore.ts): a Otsuyu do Botan-dōrō, de pé no jardim de Nezu, em corpo realista de quase sete cabeças,
 // virada em três quartos para a esquerda (para o aluno). Tudo aqui está no espaço do cenário (680×330); a cabeça usa o
-// rosto das mulheres (Face) encolhido por HEAD, e o crânio é desenhado no espaço do rosto (FACE_SPACE) para casar com os
+// rosto das mulheres (Face) encolhido por HEAD, e o crânio é desenhado no espaço do rosto (FACE_FIT) para casar com os
 // olhos, o nariz e a boca dele.
 
 // Pele: na isca, a moça de rosto empoado de oshiroi; fora dela, a de morta, que amarela e acinzenta a cada faixa.
@@ -47,8 +54,6 @@ const SOIL = '#5A4632'
 // Movimento parado (balanço do corpo, cabelo e mangas) por faixa; derrotada, não se mexe.
 const AMPLITUDE = [1, 0.8, 0.6, 0.35, 0]
 const CYCLE = [3.4, 3.8, 4.4, 5.2, 5.2]
-// A cabeça pende para o ombro de cá a cada faixa.
-const HEAD_TILT = [0, -2, -5, -10, 0]
 const MOOD: Expression[] = ['smirk', 'fierce', 'fierce', 'weary', 'closed']
 // Fogo da lanterna fora da isca: o fogo-fátuo azul-esverdeado (onibi), mais fraco e mais frio a cada faixa.
 const ONIBI = ['#86E6F2', '#74D2E4', '#64B8D0', '#5698B0', '#4A7A8A']
@@ -56,16 +61,14 @@ const GLOW = [0.85, 0.7, 0.55, 0.35, 0]
 // A isca e a lanterna acesa de verdade, com a chama de vela.
 const CANDLE = ['#FFF4C8', '#FFC860', '#F08A2A']
 
-// Rosto: a hime, de olhos de pálpebra dupla e boca miúda; viva na isca (beni vermelho nos lábios e no canto dos olhos),
+// Rosto (HONE_FACE): viva na isca (beni vermelho nos lábios e no canto dos olhos),
 // morta fora dela (íris turvas, lábios roxos).
-const HONE_FACE = FACES[7]
 const LURE_FACE: FacePalette = { skin: LURE_SKIN, lid: '#D88A90', iris: ['#9A7460', '#2E1C16'], lips: '#C21E34', blush: '#F4A6B2', brow: '#2A1E1A' }
 const DEAD_FACE: FacePalette = { skin: SKIN[0], lid: '#7A8C98', iris: ['#D4DCD8', '#7C8C90'], lips: '#5E4C62', blush: '#B4BEC8', brow: '#1E1E24' }
+const FREED_FACE: FacePalette = { ...LURE_FACE, skin: '#E8F6FA' }
 
-// Cabeça da Tamamo-no-Mae (o espaço de CAP e do rosto) encolhida para o corpo realista, com o queixo em 374, 82.
+// Cabeça das outras mulheres (o espaço em que o rosto se encaixa) encolhida para o corpo realista, com o queixo em 374, 82.
 const HEAD = 'translate(374 82) scale(.62) translate(-350 -104)'
-// O FACE_FIT do Face: o espaço de 200×240 do rosto dentro do espaço da cabeça. O crânio se desenha nele.
-const FACE_SPACE = 'translate(325.34 46.51) scale(.29)'
 // Pivô da inclinação da cabeça: o alto do pescoço.
 const NECK_TOP: Pt = [380, 86]
 
@@ -98,13 +101,13 @@ const strands = (edge: Pt[], count: number, seed: number) => Array.from({ length
   return `M${pt(a)}Q${pt(sag)} ${pt(b)}`
 }).join('')
 
-// Rasgos do rosto por faixa, no espaço do rosto (FACE_SPACE): a bochecha de cá com os dentes do fundo (≤87,5%), o olho e a
+// Rasgos do rosto por faixa, no espaço do rosto (FACE_FIT): a bochecha de cá com os dentes do fundo (≤87,5%), o olho e a
 // têmpora (≤75%), a testa e o nariz, sobrando o olho de lá (≤50%), e só um farrapo da bochecha de lá (≤25%).
 const FACE_TEAR_CORNERS: Pt[][] = [
-  [[118, 150], [148, 141], [156, 148], [149, 170], [137, 184], [116, 188], [106, 176]],
-  [[96, 108], [124, 96], [156, 100], [168, 124], [158, 149], [144, 178], [124, 188], [100, 188], [94, 170], [100, 146]],
-  [[72, 64], [104, 44], [146, 47], [168, 70], [174, 112], [155, 147], [142, 180], [110, 192], [90, 194], [82, 176], [88, 154], [86, 112], [72, 102], [67, 84]],
-  [[72, 64], [102, 44], [146, 47], [169, 72], [174, 118], [157, 148], [142, 180], [110, 192], [86, 195], [78, 184], [77, 164], [68, 150], [66, 100]],
+  [[118, 142], [148, 130], [156, 134], [149, 151], [137, 166], [116, 178], [105, 171]],
+  [[96, 99], [124, 88], [156, 90], [170, 112], [159, 135], [146, 160], [126, 174], [103, 183], [91, 178], [95, 166], [100, 142]],
+  [[72, 62], [104, 47], [146, 48], [174, 66], [180, 102], [158, 134], [146, 160], [124, 175], [107, 183], [95, 186], [85, 182], [81, 174], [90, 166], [88, 150], [84, 106], [73, 94], [67, 79]],
+  [[66, 58], [90, 40], [118, 34], [150, 38], [180, 58], [186, 104], [160, 136], [147, 160], [124, 176], [107, 184], [95, 188], [84, 185], [77, 175], [73, 162], [68, 146], [70, 128], [68, 96]],
 ]
 const FACE_TEARS = FACE_TEAR_CORNERS.map((c, k) => torn(c, 900 + k * 50, 4.5))
 
@@ -114,22 +117,19 @@ const CHEST_TEAR_CORNERS: Pt[][] = [
   [[384, 121], [396, 118], [401, 124], [399, 130], [388, 131], [382, 127]],
   [[378, 104], [392, 100], [402, 104], [403, 118], [400, 130], [380, 131], [376, 120]],
   [[372, 95], [386, 93], [402, 100], [404, 120], [400, 131], [372, 131], [369, 112]],
-  [[370, 83], [388, 83], [392, 92], [404, 100], [405, 122], [400, 131], [368, 131], [365, 104]],
+  [[376, 83], [391, 82], [393, 91], [404, 100], [405, 122], [400, 131], [368, 131], [365, 104]],
 ]
 const CHEST_TEARS = CHEST_TEAR_CORNERS.map((c, k) => torn(c, 1300 + k * 50, 1.1))
 
-const TORSO = 'M372 89C369 94 362 97 357 99C353 101 351.4 106 351.6 111C352 118 353.6 124 356.6 131H399C399.6 124 400.8 117 401.4 110C401.8 105 401.4 101.4 399.4 99.6C394.6 97.2 390.4 95 387.6 89Z'
-// Pescoço fino e comprido, de moça de ukiyo-e: estreito sob o queixo (pouco mais da metade da largura do rosto) e abrindo
-// só na base, para o trapézio e a fúrcula.
-const NECK = 'M374.4 78C375 83 374.6 87.4 371.4 91.6C375.6 94 383 94.4 388.4 91.2C385.6 88 384.4 83 384.8 76Z'
-// Esternocleidomastóideo (de trás da orelha até a fúrcula), a sombra do queixo, a cova da garganta e a fúrcula.
-const NECK_MUSCLES = 'M383.8 79C382.2 83 380 87.6 377.6 92.6M375.6 80.4C376 84 376.2 88 376.8 92.4'
+// O trapézio continua a borda da nuca; o pescoço (face/Neck) se pinta por cima e se funde ao colo na cova da garganta.
+const TORSO = 'M370 92C366 95.2 361 97.4 357 99C353 101 351.4 106 351.6 111C352 118 353.6 124 356.6 131H399C399.6 124 400.8 117 401.4 110C401.8 105 401.4 101.4 399.4 99.6C395.2 96.2 391.9 90.6 391.2 86.4L377.4 88C375 90 372.6 91.4 370 92Z'
+// Cova da garganta.
 const NOTCH = 'M375.4 93C376.4 95.4 378.4 95.6 379.6 93.2C378.4 94.2 376.6 94.2 375.4 93Z'
 // Clavículas (o osso sob a pele, a luz em cima e a cova embaixo) e o trapézio caindo do pescoço para os ombros.
 const CLAVICLES = 'M358 99.4C364 100.6 370 99 375.6 95.6M380 95.4C386 98.6 393 100.2 399.4 99.4'
 const CLAVICLE_LIGHT = 'M358.4 98.6C364 99.6 370 98 375 95M380.6 94.8C386.4 97.8 393 99.2 399 98.6'
 const CLAVICLE_HOLLOW = 'M360 102.2C365.6 103.2 371 101.8 375.4 98.8M381 98.6C386.6 101.4 392.6 102.8 397.8 102.4'
-const TRAPEZIUS = 'M371 90.6C366 94 361.6 96.6 357.6 98.4M388.2 90.6C392 94.4 396 97.2 400 99'
+const TRAPEZIUS = 'M370 92C366 95.2 361.6 97 357.6 98.8M391.2 86.6C391.9 90.6 395.2 96.2 399.6 99.4'
 // Colo e esterno: o peitoral subindo para o seio, a linha do esterno até a boca do estômago e as costelas de baixo.
 const PECTORAL = 'M381.4 102.6C385 103.6 389 104.4 393.2 106.4'
 const STERNUM_LINE = 'M376.6 98C376.4 106 376 114 375.4 122'
@@ -148,175 +148,19 @@ const AREOLA = breastPt(2, 4)
 const GLANDS = [16, 62, 110, 160, 204, 250, 296, 338]
 const PLEATS = Array.from({ length: 12 }, (_, i) => i * 30 + 7)
 // Pintas: uma no colo, acima do seio, e outra na base do pescoço (o detalhe que Shinzaburō conhece de perto).
-const MOLES: Pt[] = [[384.2, 104.2], [383, 90.6]]
+const MOLES: Pt[] = [[384.2, 104.2], [386, 90.6]]
 
 // A gola escorrega no relógio da mão que a puxa (slipAt).
 const LURE_FRAMES = 72
 const LURE_SLIP = Array.from({ length: LURE_FRAMES + 1 }, (_, i) => slipAt((18 * i) / LURE_FRAMES))
 
-// Taka-shimada, o penteado da moça solteira de família de samurai, no espaço da cabeça (o de CAP): o topete da frente
-// (maegami), as asas dos lados (bin), o coque em laço no alto (mage) amarrado na base com o tegara de crepe vermelho de
-// pontinhos brancos (kanoko) e o volume da nuca (tabo). Na isca está inteiro e lustroso de óleo de camélia; desfaz-se a
-// cada faixa.
-const MAEGAMI = 'M336 74C332 64 336 54 345 49C351 46 358 46 363 49C357 51 350 55 345.6 61C342 65 339 70 336 74Z'
-const MAEGAMI_SHEEN = 'M338.6 66C340 58 345 52 352 49.4M341.6 68C343.6 61 348 56 354 52.6'
-const BIN_NEAR = 'M366 70C374 66 384 70 388 80C391 88 389 97 383 100C378 102 373 99 371 94C369 88 368 80 366 70Z'
-const BIN_NEAR_SHEEN = 'M370 74C377 72 383 76 385.4 83M372 80C377 79 381.4 82 383 88'
-const BIN_FAR = 'M339 70C334 74 332 82 334 90C335 94 337 95 339 93C338 86 338 78 339 70Z'
-const TABO = 'M374 98C382 98 390 103 391 110C392 116 387 119 381 118C377 116 375 110 374 98Z'
-const TABO_SHEEN = 'M378 102C383 103 387 106 388.4 111'
-const MAGE = 'M350 46C352 38 362 33 374 33C386 33 396 38 397 45C398 51 391 55 382 55C374 55 366 52 360 51C356 50 352 49 350 46Z'
-const MAGE_FOLD = 'M356 46C364 42 378 41 390 44M358 49.4C368 47.4 380 47.4 392 50'
-const MAGE_HOLE = 'M372 44C376 42 382 42 386 44C384 47 378 48 372 47Z'
-const TEGARA = 'M370.6 36.4C373 35.8 375.6 35.8 377.4 36.6L378 54.4C375.6 55 373 55 371 54.4Z'
-const KANOKO: Pt[] = Array.from({ length: 10 }, (_, i): Pt => [372.4 + (i % 2) * 3 + (Math.floor(i / 2) % 2) * 0.8, 38.6 + Math.floor(i / 2) * 3.4])
-// Pente de casco de tartaruga na frente do coque, com os dentes e as manchas do casco; o grampo comprido (kōgai)
-// atravessado no coque; o kanzashi de peônia de seda com as tiras de prata (bira) que balançam.
-const KUSHI = 'M344 52C346 45 352 41 359 41C362 41 364 42 364.6 44L362 50C356 49.6 350 50.4 344 52Z'
-const KUSHI_TEETH = 'M347 50.6l-.6 2.6M350 50l-.4 2.6M353 49.6l-.2 2.6M356 49.4v2.6M359 49.4l.2 2.6'
-const KUSHI_SPOTS: [number, number, number][] = [[350, 46, 1.4], [355, 44, 1], [359.6, 44.6, 1.2], [347, 49, 0.8]]
-const KOGAI: [Pt, Pt] = [[344, 40], [402, 47]]
-const PEONY_PIN: Pt = [388, 58]
-const BIRA = Array.from({ length: 7 }, (_, k) => ({ x: PEONY_PIN[0] - 3 + k, len: 10 + 4 * noise(k + 61) }))
-
-// Cabelo solto fora da isca (o coque se desfaz): a cabeleira de trás que desce pelas costas até o quadril, a mecha que cai
-// pela frente do ombro de cá e, de 50% para baixo, a franja que tomba sobre o rosto como a de uma yūrei. Espaço da cabeça.
-const backLock = (i: number, amp: number) => lock([
-  [378, 60],
-  [398 + 3 * amp * wave(i, 1, 0.1), 112],
-  [404 + 6 * amp * wave(i, 1, 0.35), 172 + 2 * amp * wave(i, 2, 0)],
-  [416 + 10 * amp * wave(i, 1, 0.6), 232 + 3 * amp * wave(i, 1, 0.85)],
-], 16, 26, 8, 71)
-const frontLock = (i: number, amp: number) => lock([
-  [372, 74],
-  [380 + amp * wave(i, 1, 0.2), 104],
-  [378 + 3 * amp * wave(i, 1, 0.45), 142],
-  [382 + 5 * amp * wave(i, 1, 0.7), 182],
-], 3.4, 5.4, 4, 73)
-const faceLock = (i: number, amp: number) => lock([
-  [348, 54],
-  [340 + amp * wave(i, 1, 0.3), 84],
-  [342 + 2 * amp * wave(i, 1, 0.55), 116],
-  [346 + 3 * amp * wave(i, 1, 0.8), 150],
-], 4.2, 6.4, 5, 77)
-const strayLock = (i: number, amp: number) => lock([
-  [362, 60],
-  [357 + amp * wave(i, 1, 0.15), 72],
-  [369 + 2 * amp * wave(i, 1, 0.4), 84],
-  [361 + 3 * amp * wave(i, 1, 0.65), 98],
-], 0.7, 1.1, 3, 79)
-// Falhas do couro cabeludo a 25%, por onde aparece o crânio (no espaço da cabeça).
-const BALD = [blob([360, 56], 6, 4, 81, 0.4), blob([374, 62], 5, 3.4, 83, 0.4), blob([350, 64], 3.6, 3, 85, 0.5)].join('')
-// Fio solto da têmpora (okure-ge) na isca, o sinal de beleza um pouco desfeita.
-const OKURE = 'M368 72C370 78 369 84 371.6 90C373 94 372 98 373.6 101'
-
-function Shimada({ s, lure, censored }: { s: number; lure: boolean; censored: boolean }) {
-  const def = useDef()
-  // A 75% o coque cai de lado; a 50% o pente e o kōgai já caíram; o kanzashi vai antes, a 87,5%.
-  const bun = lure || s < 1
-  return (
-    <g>
-      <path d={TABO} fill={HAIR_INK} />
-      {bun && <path d={TABO_SHEEN} fill="none" stroke={HAIR_SHEEN} strokeWidth={0.8} strokeLinecap="round" opacity={0.6} />}
-      <path d={BIN_FAR} fill={HAIR_INK} />
-      <g mask={s >= 3 && !lure ? def.url('hone-bald') : undefined}>
-        <path d={CAP} fill={HAIR_INK} />
-        <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke={HAIR_SHEEN} strokeWidth={0.7} opacity={0.5} />
-      </g>
-      <path d={BIN_NEAR} fill={HAIR_INK} />
-      <path d={BIN_NEAR_SHEEN} fill="none" stroke={HAIR_SHEEN} strokeWidth={0.9} strokeLinecap="round" opacity={lure ? 0.7 : 0.35} />
-      {bun ? (
-        <g>
-          <path d={MAGE} fill={HAIR_INK} />
-          <path d={MAGE_FOLD} fill="none" stroke={HAIR_SHEEN} strokeWidth={0.9} strokeLinecap="round" opacity={0.6} />
-          <path d={MAGE_HOLE} fill="#05060A" />
-          <path d={TEGARA} fill={OBI_RED} stroke={JUBAN_DARK} strokeWidth={0.4} />
-          {KANOKO.map(([x, y]) => <circle key={`${x} ${y}`} cx={x} cy={y} r="0.55" fill="#F6E8E0" opacity={0.85} />)}
-        </g>
-      ) : s < 2 && (
-        // O coque desmanchado (a 75%): o laço caído de lado sobre a nuca, o tegara frouxo pendendo dele; depois ele se perde no
-        // cabelo solto.
-        <g transform="rotate(34 380 54) translate(4 6)">
-          <path d={MAGE} fill={HAIR_INK} />
-          <path d={MAGE_FOLD} fill="none" stroke={HAIR_SHEEN} strokeWidth={0.7} strokeLinecap="round" opacity={0.3} />
-          <path d="M369 38L366 56L370 58L373 40Z" fill={OBI_RED} opacity={0.85} />
-        </g>
-      )}
-      <path d={MAEGAMI} fill={HAIR_INK} />
-      <path d={MAEGAMI_SHEEN} fill="none" stroke={HAIR_SHEEN} strokeWidth={0.8} strokeLinecap="round" opacity={lure ? 0.75 : 0.35} />
-      {(lure || s < 2) && (
-        <g className="hone-kushi">
-          <path d={KUSHI} fill="#8A4A1E" stroke="#3A1C08" strokeWidth={0.5} />
-          {KUSHI_SPOTS.map(([x, y, r]) => <ellipse key={x} cx={x} cy={y} rx={r} ry={r * 0.6} fill="#3E1C08" opacity={0.7} />)}
-          <path d={KUSHI_TEETH} stroke="#4A2410" strokeWidth={0.6} strokeLinecap="round" />
-          <path d="M346 49.4C350 46 355 44 360 43.6" fill="none" stroke="#F0B070" strokeWidth={0.6} opacity={0.6} />
-        </g>
-      )}
-      {(lure || s < 2) && (
-        <g>
-          <path d={`M${pt(KOGAI[0])}L${pt(KOGAI[1])}`} stroke="#6A3A18" strokeWidth={1.6} strokeLinecap="round" />
-          <path d={`M${pt(KOGAI[0])}L${pt(KOGAI[1])}`} stroke="#E0A860" strokeWidth={0.4} strokeLinecap="round" opacity={0.6} transform="translate(0 -.5)" />
-          {KOGAI.map(([x, y]) => <ellipse key={x} cx={x} cy={y} rx="1.8" ry="1.3" fill="#6A3A18" stroke="#3A1C08" strokeWidth={0.3} />)}
-        </g>
-      )}
-      {bun && <Tama />}
-      {lure && <Peony at={PEONY_PIN} r={4.2} tint={0} />}
-      {lure && (
-        <g className="hone-bira">
-          {BIRA.map(({ x, len }) => (
-            <g key={x}>
-              <path d={`M${x} ${PEONY_PIN[1] + 2}V${num(PEONY_PIN[1] + 2 + len)}`} stroke="#C8CCD4" strokeWidth={0.5} />
-              <path d={`M${num(x - 0.8)} ${num(PEONY_PIN[1] + 2 + len)}h1.6l-.8 1.6Z`} fill="#E8ECF2" />
-            </g>
-          ))}
-        </g>
-      )}
-      {lure && <path d={OKURE} fill="none" stroke={HAIR_INK} strokeWidth={0.5} strokeLinecap="round" opacity={0.8} />}
-      {/* Terra da cova presa no cabelo desfeito. */}
-      {!lure && s >= 1 && <path d={blob([384, 48], 5, 2.4, 87, 0.5)} fill={SOIL} opacity={censored ? 0.25 : 0.45} />}
-    </g>
-  )
-}
-
-/**
- * Peônia (botan) de seda: as pétalas em três voltas, de fora para dentro, franzidas na borda, com o miolo de estames
- * dourados. Enfeita o kanzashi e a lanterna. tint 0 é o carmim vivo, até 1 o murcho escurecido.
- */
-const PEONY_COLORS = [['#F7B8C4', '#E07A90', '#B83A58', '#7A1A34'], ['#C8A0A8', '#9A7078', '#6E4450', '#3E2028']]
-const peonyRing = (r: number, n: number, seed: number) => Array.from({ length: n }, (_, k) => {
-  const a = (360 / n) * k + noise(seed + k) * 20
-  const [p0, p1] = [polar(r * 0.3, a - 18), polar(r * 0.3, a + 18)]
-  const tip = polar(r * (0.9 + noise(seed + k + 5) * 0.2), a)
-  const [c0, c1] = [polar(r * 1.05, a - 34), polar(r * 1.05, a + 34)]
-  return `M${pt(p0)}C${pt(c0)} ${pt(add(tip, polar(r * 0.3, a - 90)))} ${pt(tip)}C${pt(add(tip, polar(r * 0.3, a + 90)))} ${pt(c1)} ${pt(p1)}Z`
-}).join('')
-const PEONY_RINGS = [peonyRing(1, 7, 101), peonyRing(0.74, 6, 111), peonyRing(0.48, 5, 121)]
-const PEONY_FRILL = Array.from({ length: 14 }, (_, k) => {
-  const a = k * 25.7
-  return `M${pt(polar(0.72, a))}l${pt(polar(0.14, a + 70))}`
-}).join('')
-function Peony({ at: [x, y], r, tint }: { at: Pt; r: number; tint: number }) {
-  const c = PEONY_COLORS[tint > 0.5 ? 1 : 0]
-  return (
-    <g transform={`translate(${x} ${y}) scale(${r})`}>
-      <path d={PEONY_RINGS[0]} fill={c[0]} stroke={c[2]} strokeWidth={0.04} />
-      <path d={PEONY_RINGS[1]} fill={c[1]} stroke={c[2]} strokeWidth={0.04} transform="rotate(20)" />
-      <path d={PEONY_RINGS[2]} fill={c[2]} stroke={c[3]} strokeWidth={0.04} transform="rotate(-14)" />
-      <path d={PEONY_FRILL} fill="none" stroke={c[3]} strokeWidth={0.04} opacity={0.6} />
-      <circle r="0.2" fill="#F2C650" />
-      {[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={num(Math.cos((a * Math.PI) / 180) * 0.16)} cy={num(Math.sin((a * Math.PI) / 180) * 0.16)} r="0.05" fill="#8A5A10" />)}
-      <ellipse cx="-0.3" cy="-0.36" rx="0.3" ry="0.12" fill="#FFFFFF" opacity={0.35} />
-    </g>
-  )
-}
-
 // Crânio de mulher em três quartos, montado com medidas de crânio de verdade: cada ponto é anatômico, em centímetros (x
 // para o lado de cá, y para baixo, z para a frente, a origem entre os centros das órbitas), e at() o projeta no espaço do
-// rosto (FACE_SPACE) com o giro de 25° do Face, para as órbitas caírem nos olhos dele (118 e 67, na altura 128), a abertura
-// do nariz sob o nariz e os incisivos na boca (y 178). A mandíbula fica entreaberta, girada no eixo dos côndilos.
+// rosto (FACE_FIT) com o giro de 25° do Face, e seat() o assenta sob a pele do rosto dela.
+// A mandíbula fica entreaberta, girada no eixo dos côndilos.
 type P3 = [number, number, number]
 const YAW = (25 * Math.PI) / 180
-const at = ([x, y, z]: P3): Pt => [92.5 + 8.5 * (x * Math.cos(YAW) - z * Math.sin(YAW)), 127 + 8.5 * y]
+const at = ([x, y, z]: P3): Pt => seat([92.5 + 8.5 * (x * Math.cos(YAW) - z * Math.sin(YAW)), 127 + 8.5 * y])
 const JAW = 0.03
 const jaw = ([x, y, z]: P3): Pt => at([x, 2.3 + (y - 2.3) * Math.cos(JAW) + (z + 7.3) * Math.sin(JAW), -7.3 + (z + 7.3) * Math.cos(JAW) - (y - 2.3) * Math.sin(JAW)])
 // Quanto uma face de normal (nx, nz) vira para quem olha: 1 de frente, 0 de lado, negativo de costas.
@@ -687,15 +531,15 @@ function Maxilla() {
 }
 
 // Rachaduras da calota que abrem a cada golpe forte (≥50%), cada uma com os galhos que solta para os lados.
-const SKULL_CRACKS = ['M126 42L131 54L126 61L134 74L131 82', 'M172 62L163 72L167 82L158 92', 'M78 58L86 68L82 76L90 86']
-const CRACK_BRANCHES = ['M131 54l4.4 0.8l2 1.6M126 61l-3.4 1.4', 'M163 72l-4 -2l-1.6 -2.4M167 82l3.6 0.6', 'M82 76l-4.2 0.6l-1.4 1.6M86 68l3.4 -1']
+const SKULL_CRACKS = ['M126 47.3L131 56.3L126 61.6L134 71.7L131 78', 'M181.1 62.4L168.5 70.2L174.1 78L161.6 85.8', 'M78.4 59.3L86 67.1L82.1 73.3L90 81.1']
+const CRACK_BRANCHES = ['M131 56.3L135.4 56.9L137.4 58.1M126 61.6L122.6 62.7', 'M168.5 70.2L163 68.6L160.8 66.8M174.1 78L179.1 78.4', 'M82.1 73.3L78.2 73.8L76.9 75M86 67.1L89.4 66.3']
 // Manchas de terra e de bolor no osso.
-const SKULL_STAINS: [number, number, number, number][] = [[156, 104, 10, 7], [110, 44, 9, 5], [174, 96, 5, 9], [72, 84, 5, 7]]
+const SKULL_STAINS: [number, number, number, number][] = [[158.8, 95.7, 10, 7], [110, 48.8, 9, 5], [183.7, 88.9, 5, 9], [72.7, 79.5, 5, 7]]
 
 function Skull({ s, bone, censored, flame }: { s: number; bone: string; censored: boolean; flame?: string }) {
   const def = useDef()
   return (
-    <g transform={FACE_SPACE}>
+    <g transform={FACE_FIT}>
       <path d={SKULL} fill={bone} />
       <path d={SKULL} fill={def.url('hone-skull-shade')} />
       <Cranium />
@@ -716,8 +560,8 @@ function Skull({ s, bone, censored, flame }: { s: number; bone: string; censored
       <Cheek bone={bone} />
       {s >= 3 && (
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M157.6 139.6l-1.4 3.2l1 2l-1.2 3" stroke={BONE_DARK} strokeWidth={0.9} />
-          <path d="M157.6 139.6l-1.4 3.2l1 2l-1.2 3" stroke="#FFFFFF" strokeWidth={0.5} opacity={0.4} transform="translate(-.6 0)" />
+          <path d="M159 127.4l-1.4 3.2l1 2l-1.2 3" stroke={BONE_DARK} strokeWidth={0.9} />
+          <path d="M159 127.4l-1.4 3.2l1 2l-1.2 3" stroke="#FFFFFF" strokeWidth={0.5} opacity={0.4} transform="translate(-.6 0)" />
         </g>
       )}
       <Orbits />
@@ -741,16 +585,16 @@ const PITS = Array.from({ length: 48 }, (_, k): [Pt, number] => {
   const [dx, dy] = polar(Math.sqrt(noise(k + 3211)), noise(k + 3201) * 360)
   return [[120 + dx * 52, 66 + dy * 26], 0.5 + noise(k + 3221) * 0.8]
 })
-const CRAZE_STARTS: [Pt, number][] = [[[100, 50], 20], [[140, 44], 160], [[166, 70], 110], [[124, 80], -30], [[84, 70], 60], [[176, 100], 250]]
+const CRAZE_STARTS: [Pt, number][] = [[[100, 53.3], 20], [[140, 48.8], 160], [[172.7, 68.6], 110], [[124, 76.4], -30], [[84, 68.6], 60], [[186.3, 92], 250]]
 const CRAZE = CRAZE_STARTS.map(([p, a], k) => wander(p, a, 6, 4.4, 70, 3301 + k * 13))
 // As raízes que correram pelo osso deixam sulcos ramificados (o tronco e dois galhos de cada uma).
-const ROOT_STARTS: [Pt, number][] = [[[150, 40], 120], [[90, 46], 80], [[176, 110], 200], [[66, 100], 70]]
+const ROOT_STARTS: [Pt, number][] = [[[151.3, 45.8], 120], [[90, 50.3], 80], [[185.3, 101.3], 200], [[67.6, 92], 70]]
 const ETCH = ROOT_STARTS.flatMap(([p, a], k) => [
   wander(p, a, 9, 3.6, 90, 3401 + k * 17),
   wander(add(p, polar(8, a)), a - 50, 4, 3, 90, 3451 + k * 7),
   wander(add(p, polar(16, a)), a + 50, 4, 3, 90, 3471 + k * 7),
 ])
-const FLAKE: Pt = [164, 84]
+const FLAKE: Pt = [169.9, 79.5]
 const DIPLOE = Array.from({ length: 14 }, (_, k): [Pt, number] => [add(FLAKE, [(noise(k + 3501) - 0.5) * 12, (noise(k + 3511) - 0.5) * 8]), 0.4 + noise(k + 3521) * 0.5])
 
 /**
@@ -772,8 +616,8 @@ function Weathering({ s, censored }: { s: number; censored: boolean }) {
       {s >= 2 && CRAZE.map((d) => <path key={d} d={d} stroke={BONE_DARK} strokeWidth={0.45} opacity={0.3} />)}
       {s >= 2 && (
         <g>
-          <path d={blob([108, 42], 11, 4.4, 3601, 0.5)} fill="#5E9A7E" opacity={0.2} />
-          <path d={blob([106, 41], 5, 2.2, 3611, 0.5)} fill="#3E7A60" opacity={0.25} />
+          <path d={blob([108, 47], 11, 4.4, 3601, 0.5)} fill="#5E9A7E" opacity={0.2} />
+          <path d={blob([106, 46], 5, 2.2, 3611, 0.5)} fill="#3E7A60" opacity={0.25} />
         </g>
       )}
       {s >= 3 && ETCH.map((d) => <path key={d} d={d} stroke="#6A5236" strokeWidth={0.6} opacity={0.4} />)}
@@ -795,12 +639,12 @@ function Weathering({ s, censored }: { s: number; censored: boolean }) {
 function SkullTissue() {
   return (
     <g fill="none" strokeLinecap="round">
-      <path d="M140 102C148 104 154 116 156 130C156.4 136 154.6 140 153 138C151 126 146 114 138.6 108Z" fill="#4A2418" opacity={0.45} />
-      <path d="M146 101C150.4 110 152.8 122 153.2 133" stroke="#7A3A2E" strokeWidth={0.8} opacity={0.5} />
-      {[108, 117, 126].map((y) => <path key={y} d={`M${num(146 + (y - 100) * 0.28)} ${y}l3.4 1.4`} stroke="#2E1410" strokeWidth={0.5} opacity={0.5} />)}
-      <path d="M154 149C156.6 150.4 159 152 160.6 154.4" stroke="#6A3A2A" strokeWidth={1.5} opacity={0.6} />
-      <path d="M138 155C139.6 161 138.4 166 140.4 171C141.4 173 140 175 139.4 177" stroke="#4A2418" strokeWidth={1.8} opacity={0.6} />
-      <path d="M138.6 156C140 161 138.8 166 140.8 171" stroke={RAW[1]} strokeWidth={0.5} opacity={0.4} />
+      <path d="M140 93.9C148.8 95.7 155.9 106.8 157.7 119.5C157.9 124.4 155.7 127.7 153.9 126.1C152 116.1 146.4 105 138.6 99.5Z" fill="#4A2418" opacity={0.45} />
+      <path d="M146.5 92.9C151.6 101.3 154.2 112.4 154.3 122" stroke="#7A3A2E" strokeWidth={0.8} opacity={0.5} />
+      {[99, 107.5, 116].map((y) => <path key={y} d={`M${num(149 + (y - 99) * 0.3)} ${y}l3.4 1.4`} stroke="#2E1410" strokeWidth={0.5} opacity={0.5} />)}
+      <path d="M154.6 135C157.4 136 159.9 137.3 161.5 139.2" stroke="#6A3A2A" strokeWidth={1.5} opacity={0.6} />
+      <path d="M138 141.5C139.6 146 138.4 150.5 140.4 153.9C141.4 155.2 140 157.3 139.4 159.1" stroke="#4A2418" strokeWidth={1.8} opacity={0.6} />
+      <path d="M138.6 142.2C140 145.9 138.8 150.3 140.8 153.8" stroke={RAW[1]} strokeWidth={0.5} opacity={0.4} />
     </g>
   )
 }
@@ -810,19 +654,19 @@ function SkullTissue() {
  * derrotada (sem chama), é o rosa da manhã que bate no alto da calota. E os pontos de brilho do osso liso: a testa, a
  * glabela, a maçã do rosto e o queixo.
  */
-const SKULL_GLINTS = [[104, 60, 1.4], [86, 104, 1], [126, 145, 1], [90, 204, 0.9]]
+const SKULL_GLINTS = [[104, 60.8, 1.4], [86, 95.9, 1], [126, 134.7, 1], [90, 194.5, 0.9]]
 
 function SkullLight({ flame }: { flame?: string }) {
   return (
     <g fill="none" strokeLinecap="round">
       {flame ? (
         <g className="hone-skull-rim" stroke={flame}>
-          <path d="M166 52C175 62 181 80 182 100C182.6 116 180 130 174 142" strokeWidth={2} opacity={0.4} />
-          <path d="M168 157C167 161 165 165 162 167" strokeWidth={1.2} opacity={0.3} />
-          <path d="M150 139.4C156 139 161 139.4 165 138.4" strokeWidth={0.9} opacity={0.35} />
+          <path d="M172.7 54.8C185.3 62.4 193.3 76.4 194.2 92C192.8 106.8 187 119.5 177.8 129.3" strokeWidth={2} opacity={0.4} />
+          <path d="M169.2 141.2C167.8 144.3 165.5 147.4 162.3 149" strokeWidth={1.2} opacity={0.3} />
+          <path d="M150.5 127.2C157.3 126.9 163 127.2 167.8 126.4" strokeWidth={0.9} opacity={0.35} />
         </g>
       ) : (
-        <path d="M70 52C82 40 98 34 114 33C132 33 150 38 166 50" stroke="#F8D8C0" strokeWidth={2.2} opacity={0.35} />
+        <path d="M75 58C85 50 99 46 114 45C132 45 153 48 173 57" stroke="#F8D8C0" strokeWidth={2.2} opacity={0.35} />
       )}
       {SKULL_GLINTS.map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="#FFFFFF" opacity={0.45} />)}
     </g>
@@ -835,11 +679,11 @@ function SkullLight({ flame }: { flame?: string }) {
  * lacraia meio para fora do nariz, de cabeça vermelha e patas amarelas, que avança e recua. Derrotada, ao amanhecer, uma
  * teia atravessa a órbita de lá com o orvalho.
  */
-const SKULL_CLODS: [number, number, number][] = [[66, 137, 2.6], [70.4, 140, 1.6], [87, 153.4, 2], [100, 177.4, 1.2], [67.4, 156, 1.4]]
+const SKULL_CLODS: [number, number, number][] = [[69.6, 128.3, 2.6], [73.1, 131.4, 1.6], [86.8, 148.5, 2], [97.8, 172.8, 1.2], [70.6, 152.1, 1.4]]
 // A lacraia sai do nariz (o rabo ainda lá dentro) e se curva por cima do maxilar de lá: nove segmentos ao longo da curva.
 const CENTIPEDE = Array.from({ length: 9 }, (_, k): [Pt, number] => {
-  const p = quad([88, 150], [76, 154], [70, 166], k / 8)
-  return [p, angleOf(p, quad([88, 150], [76, 154], [70, 166], k / 8 + 0.05))]
+  const p = quad([88, 144], [77.5, 149.4], [71.2, 162.5], k / 8)
+  return [p, angleOf(p, quad([88, 144], [77.5, 149.4], [71.2, 162.5], k / 8 + 0.05))]
 })
 const ORBIT_WEB = Array.from({ length: 8 }, (_, k) => add(FAR_C, [Math.cos((k * Math.PI) / 4) * 9.6, Math.sin((k * Math.PI) / 4) * 13.6]))
 
@@ -853,10 +697,10 @@ function SkullLife({ s, censored }: { s: number; censored: boolean }) {
           <circle cx={x - r * 0.3} cy={y - r * 0.3} r={r * 0.25} fill="#8A7458" opacity={0.6} />
         </g>
       ))}
-      {s >= 2 && !censored && <path d="M87.4 155C87.8 158 87 160 87.6 163" fill="none" stroke="#8A7458" strokeWidth={0.4} />}
+      {s >= 2 && !censored && <path d="M87 150.6C87.4 153.4 86.6 155.6 86.2 158.8" fill="none" stroke="#8A7458" strokeWidth={0.4} />}
       {s === 3 && (
         <g className="hone-orbit-beetle">
-          <g transform="translate(61.6 116) rotate(90)">
+          <g transform="translate(65.6 107.4) rotate(90)">
             <path d="M-1.6 -1.2l-1.2 -1M0 -1.4l0 -1.4M1.4 -1.2l1.2 -1M-1.6 1.2l-1.2 1M0 1.4l0 1.4M1.4 1.2l1.2 1M2.6 -0.4l1.6 -1M2.6 0.4l1.6 1" fill="none" stroke="#1A120C" strokeWidth={0.35} />
             <ellipse rx="2.4" ry="1.6" fill="#2A1E14" />
             <ellipse cx="2" rx="0.9" ry="1" fill="#3A2A1C" />
@@ -897,12 +741,12 @@ function SkullLife({ s, censored }: { s: number; censored: boolean }) {
  * se apaga; em qualquer golpe, lascas de osso saltam dali.
  */
 const BONJI_HRIH = 'M0 -8C4 -8 6 -6 5 -3C4 0 0 0 -2 2C-4 4 -2 7 2 7M3 -3C6 0 7 4 5 8M-4 -6C-6 -2 -6 2 -5 5M6 -9l2 -2'
-const SKULL_CHIPS = Array.from({ length: 6 }, (_, k) => ({ x: 128 + (noise(k + 3711) - 0.5) * 8, y: 148 + (noise(k + 3721) - 0.5) * 6, to: `${num(-12 - noise(k + 3731) * 26)}px ${num(-24 + noise(k + 3741) * 40)}px`, r: 0.8 + noise(k + 3751) }))
+const SKULL_CHIPS = Array.from({ length: 6 }, (_, k) => ({ x: 128 + (noise(k + 3711) - 0.5) * 8, y: 137.6 + (noise(k + 3721) - 0.5) * 6, to: `${num(-12 - noise(k + 3731) * 26)}px ${num(-24 + noise(k + 3741) * 40)}px`, r: 0.8 + noise(k + 3751) }))
 
 function SkullHit() {
   return (
     <g>
-      <g className="hone-skull-bonji" transform="translate(127 147) scale(1.1)">
+      <g className="hone-skull-bonji" transform="translate(127 136.6) scale(1.1)">
         <path d={BONJI_HRIH} fill="none" stroke="#F8D890" strokeWidth={3} opacity={0.35} strokeLinecap="round" />
         <path d={BONJI_HRIH} fill="none" stroke="#5A2A10" strokeWidth={1.2} strokeLinecap="round" />
         <circle cx="9" cy="5.6" r="1" fill="#5A2A10" />
@@ -920,7 +764,7 @@ function SkullHit() {
  * pela bochecha até a gengiva, mais escuras na borda; uma gota ainda pendurada no fim da maior. Censurada, só a mancha
  * cinza da água.
  */
-const TEARS = ['M114 144C113 149 115 153.6 113.4 158.4C112.8 161 113.4 163 114 164.5', 'M121 143.6C122 148 120 151.6 121 155.4', 'M108 142.6C106 146.4 107 150 105.4 153.6']
+const TEARS = ['M114 135.3C113 141.8 114.9 147.3 113.1 153.4C112.3 156.1 112.8 157.9 113.4 159.3', 'M121 133.9C122 138.8 120 143.6 121 147.8', 'M108 134C106 139.1 107 143.9 105.2 148.8']
 
 function TearTrack({ s, censored }: { s: number; censored: boolean }) {
   const tint = censored ? BONE_SHADE : '#5A3A2A'
@@ -934,8 +778,8 @@ function TearTrack({ s, censored }: { s: number; censored: boolean }) {
       ))}
       {!censored && s >= 1 && (
         <g className="hone-skull-drop">
-          <path d="M114 164.5C112.6 167.1 112.6 169.1 114 169.9C115.4 169.1 115.4 167.1 114 164.5Z" fill="#6A4A34" opacity={0.7} />
-          <circle cx="113.6" cy="168.1" r="0.5" fill="#FFFFFF" opacity={0.6} />
+          <path d="M113.4 159.3C112 161.9 112 163.9 113.4 164.7C114.8 163.9 114.8 161.9 113.4 159.3Z" fill="#6A4A34" opacity={0.7} />
+          <circle cx="113" cy="162.9" r="0.5" fill="#FFFFFF" opacity={0.6} />
         </g>
       )}
     </g>
@@ -947,14 +791,14 @@ function TearTrack({ s, censored }: { s: number; censored: boolean }) {
  * embaixo; uns fios do cabelo dela ainda grudados no alto da cabeça e caindo pelo lado; musgo na nuca, com as hastes
  * de esporo; e uma fila de formigas que sobe do chão e entra pelo nariz (as da frente somem lá dentro).
  */
-const DEW: [number, number, number][] = [[96, 44, 2], [114, 38, 1.6], [136, 42, 1.8], [156, 52, 1.4], [104, 56, 1.2], [126, 56, 1], [168, 66, 1.4], [72, 66, 1.2], [90, 202, 1], [104, 180, 0.9]]
+const DEW: [number, number, number][] = [[96, 48.8, 2], [114, 44.4, 1.6], [136, 47.3, 1.8], [159, 54.8, 1.4], [104, 57.8, 1.2], [126, 57.8, 1], [175.5, 65.5, 1.4], [72.7, 65.5, 1.2], [90, 192.5, 1], [102.2, 175, 0.9]]
 // Cada fio deita sobre a calota e cai pelo lado, ondulando em volta da curva-guia.
 const CROWN_HAIR = Array.from({ length: 6 }, (_, k) => {
-  const [root, bend, tip]: Pt[] = [[100 + k * 5, 36 - k * 0.2], [170 + k * 3, 40 + k * 4], [192 + k * 5, 120 + k * 16]]
+  const [root, bend, tip]: Pt[] = [[100 + k * 5, 42.8 - k * 0.15], [178 + k * 3, 44 + k * 3.4], [203 + k * 5, 110 + k * 15]]
   return `M${pt(root)}${Array.from({ length: 16 }, (_, i) => `L${pt(add(quad(root, bend, tip, (i + 1) / 16), polar(Math.sin(i * 1.1 + k * 2) * (0.6 + i * 0.12), 0)))}`).join('')}`
 })
-const MOSS: Pt[] = [[176, 84], [178.6, 102], [178, 120], [173, 134], [171, 70]]
-const ANTS = Array.from({ length: 7 }, (_, k) => ({ at: quad([96, 216], [94, 190], [88, 156], k / 7), delay: `${num(-k * 0.9)}s` }))
+const MOSS: Pt[] = [[186.6, 79.5], [189.6, 93.9], [186.4, 110.5], [177.9, 122.8], [179.7, 68.6]]
+const ANTS = Array.from({ length: 7 }, (_, k) => ({ at: quad([96, 206.5], [92.7, 183], [87.3, 152.1], k / 7), delay: `${num(-k * 0.9)}s` }))
 
 function SkullDawn() {
   return (
@@ -973,8 +817,8 @@ function SkullDawn() {
           <path d={d} stroke="#4A5468" strokeWidth={0.3} opacity={0.5} strokeLinejoin="round" transform="translate(-.4 -.3)" />
         </g>
       ))}
-      <path d="M96 37C104 32 118 31 130 33C126 37 116 40 106 40C102 40 98 39 96 37Z" fill="#121318" opacity={0.8} />
-      <path d="M100 37C108 34 118 34 126 35" fill="none" stroke="#4A5468" strokeWidth={0.4} opacity={0.6} />
+      <path d="M96 43.6C104 39.5 118 38.5 130 40.5C126 43.6 116 45.8 106 45.8C102 45.8 98 45.1 96 43.6Z" fill="#121318" opacity={0.8} />
+      <path d="M100 43.6C108 41.4 118 41.4 126 42.1" fill="none" stroke="#4A5468" strokeWidth={0.4} opacity={0.6} />
       {MOSS.map(([x, y], k) => (
         <g key={x}>
           <path d={blob([x, y], 3.4 - k * 0.3, 2.4, 3901 + k, 0.6)} fill="#4E6A2E" />
@@ -1012,22 +856,22 @@ function Socket({ s, censored, flame }: { s: number; censored: boolean; flame: s
   if (s < 1) return null
   const eye = !censored && s === 1
   return (
-    <g transform={FACE_SPACE}>
+    <g transform={FACE_FIT}>
       {eye ? (
         <g>
-          <path d="M104 117C110 112 124 112 130 119M104 136C110 141 122 142 129 137" fill="none" stroke={RAW[1]} strokeWidth={3} strokeLinecap="round" opacity={0.85} />
-          <circle cx="116.5" cy="127" r="12.4" fill="#E6E2D4" />
-          <circle cx="116.5" cy="127" r="12.4" fill={def.url('hone-eyeball')} />
-          <path d="M106 123C109 124.6 110.6 121.6 113.6 123.8M127 121C124 124 125.4 127 122.4 128M107.4 134C110.4 131.6 112.6 134 114.2 132.4M126 134C123.6 132.4 123 135.6 119.8 134.8" fill="none" stroke="#B8323A" strokeWidth={0.6} strokeLinecap="round" opacity={0.75} />
-          <circle cx="111.4" cy="127.4" r="5.4" fill="#A8B2B4" stroke="#6E7A7C" strokeWidth={0.7} />
-          <circle cx="111.4" cy="127.4" r="2.2" fill="#5E6668" opacity={0.8} />
-          <ellipse cx="109.4" cy="124.6" rx="2" ry="1.2" fill="#FFFFFF" opacity={0.5} />
+          <path d="M104 108C110 103 124 103 130 110M104 127C110 132 122 133 129 128" fill="none" stroke={RAW[1]} strokeWidth={3} strokeLinecap="round" opacity={0.85} />
+          <circle cx="116.5" cy="118" r="12.4" fill="#E6E2D4" />
+          <circle cx="116.5" cy="118" r="12.4" fill={def.url('hone-eyeball')} />
+          <path d="M106 114C109 115.6 110.6 112.6 113.6 114.8M127 112C124 115 125.4 118 122.4 119M107.4 125C110.4 122.6 112.6 125 114.2 123.4M126 125C123.6 123.4 123 126.6 119.8 125.8" fill="none" stroke="#B8323A" strokeWidth={0.6} strokeLinecap="round" opacity={0.75} />
+          <circle cx="111.4" cy="118.4" r="5.4" fill="#A8B2B4" stroke="#6E7A7C" strokeWidth={0.7} />
+          <circle cx="111.4" cy="118.4" r="2.2" fill="#5E6668" opacity={0.8} />
+          <ellipse cx="109.4" cy="115.6" rx="2" ry="1.2" fill="#FFFFFF" opacity={0.5} />
         </g>
       ) : (
         <g className="hone-wisp-eye">
-          <circle cx="117" cy="127" r="10" fill={def.url('hone-wisp')} />
-          <circle cx="117" cy="127" r="2.6" fill={flame} />
-          <circle cx="116.2" cy="126.2" r="1" fill="#FFFFFF" />
+          <circle cx="117" cy="118" r="10" fill={def.url('hone-wisp')} />
+          <circle cx="117" cy="118" r="2.6" fill={flame} />
+          <circle cx="116.2" cy="117.2" r="1" fill="#FFFFFF" />
         </g>
       )}
     </g>
@@ -1097,14 +941,16 @@ const DEAD_TEAT: Teat = { areola: ['#8A7A92', '#A090A6', '#B8AABC', '#D0C6D2'], 
  * esterno, as costelas de baixo e o seio de cá com a prega, a aréola, as glândulas, as pregas e o mamilo. Na moça a pele
  * cora quando a gola desce (rubor que segue o ciclo da isca) e a luz quente da lanterna bate no ombro; na morta, as veias
  * aparecem sob a pele fina e ela fica marmorizada, com as manchas roxas de quem ficou deitada (livor).
+ * children é o pescoço, que vai entre a pele do colo e o que se desenha nela.
  */
-function Bosom({ skin, lure, teat }: { skin: string; lure: boolean; teat: Teat }) {
+function Bosom({ skin, lure, teat, children }: { skin: string; lure: boolean; teat: Teat; children: ReactNode }) {
   const def = useDef()
   const tone = shade(skin, 0.66)
   const [ax, ay] = AREOLA
   return (
     <g>
       <path d={TORSO} fill={skin} />
+      {children}
       <path d={TORSO} fill={def.url('hone-torso-shade')} />
       <path d={BREAST} fill={skin} />
       <g fill="none" strokeLinecap="round">
@@ -1174,7 +1020,7 @@ const XIPHOID = 'M375.2 125.4L376 129.2L376.8 125.4'
 const CLAVICLE_BONE = 'M378.6 95.4C384 98.6 390 99.4 395 98.6C397.6 98.2 399.6 98.4 401.2 99.6C401.4 101 400 101.6 398.4 101.2C394 100.8 389 101.2 383.4 99.4C381.4 98.8 379.6 97.8 378.2 96.8Z'
 const ACROMION = 'M398 97.6C401 96.4 404.6 97 406 99.4C405 101.4 402 101.8 399.6 101.2Z'
 // Vértebras do pescoço (de C2 a C7, do alto para baixo): o corpo, o processo transverso com o furo e a ponta de trás.
-const CERVICAL: [number, number][] = [[381.2, 80.4], [381.6, 82.8], [382, 85.2], [382.6, 87.6], [383.2, 90], [384, 92.4]]
+const CERVICAL: [number, number][] = [[385.4, 80.4], [385.2, 82.8], [385, 85.2], [384.8, 87.6], [384.6, 90], [384.6, 92.4]]
 const LUNG = 'M380 104C388 101 398 104 402 112C404 120 402 128 396 130C388 132 382 128 380 120C379 114 379 108 380 104Z'
 
 function Ribcage({ bone, censored, s }: { bone: string; censored: boolean; s: number }) {
@@ -2107,14 +1953,10 @@ function HoneDefs({ s, lure, skin, flame, kimono, juban, teat }: { s: number; lu
         <path d={BREAST} />
       </mask>
       <clipPath id={def.id('hone-skirt-clip')}><path d={SKIRT} /></clipPath>
-      <mask id={def.id('hone-bald')} maskUnits="userSpaceOnUse" x="320" y="20" width="100" height="120">
-        <rect x="320" y="20" width="100" height="120" fill="#FFFFFF" />
-        <path d={BALD} fill="#000000" />
-      </mask>
       {torn && (
         <mask id={def.id('hone-face-mask')} maskUnits="userSpaceOnUse" x="300" y="20" width="120" height="120">
           <rect x="300" y="20" width="120" height="120" fill="#FFFFFF" />
-          <g transform={FACE_SPACE}><path d={closedPath(FACE_TEARS[s])} fill="#000000" /></g>
+          <g transform={FACE_FIT}><path d={closedPath(FACE_TEARS[s])} fill="#000000" /></g>
         </mask>
       )}
       {torn && (
@@ -2124,20 +1966,6 @@ function HoneDefs({ s, lure, skin, flame, kimono, juban, teat }: { s: number; lu
         </mask>
       )}
     </>
-  )
-}
-
-// Pescoço: a pele, os músculos, a sombra do queixo, a fúrcula; na isca o oshiroi (o pó branco) termina numa borda nítida
-// abaixo da gola, como se usava, e a pele dela por baixo é mais quente.
-function Neck({ skin, lure }: { skin: string; lure: boolean }) {
-  const tone = shade(skin, 0.66)
-  return (
-    <g>
-      <path d={NECK} fill={skin} stroke={tone} strokeWidth={0.35} strokeOpacity={0.6} />
-      <path d={NECK_MUSCLES} fill="none" stroke={tone} strokeWidth={0.5} strokeLinecap="round" opacity={0.16} />
-      <path d="M375.4 80.4C376 84.6 375.6 88.4 374.2 91.4" fill="none" stroke="#FFFFFF" strokeWidth={0.4} opacity={0.3} />
-      {lure && <path d="M371 89.6C376 91.6 382 92 388 90.2L388.4 91.6C382 93.4 376 93.2 370.8 91.4Z" fill="#F2D6C8" opacity={0.5} />}
-    </g>
   )
 }
 
@@ -2201,7 +2029,7 @@ function Petals() {
   return (
     <g className="hone-petals">
       {PETALS.map(({ from: [x, y], to: [dx, dy], turn, tint }, k) => (
-        <path key={k} d={`M${x} ${y}c1.4 -1.6 3.4 -1.2 3.6 .4c.2 1.6 -1.6 2.6 -3.6 2c-.8 -.6 -.8 -1.6 0 -2.4Z`} fill={PEONY_COLORS[0][tint]} style={{ '--dx': `${num(dx)}px`, '--dy': `${num(dy)}px`, '--turn': `${num(turn)}deg`, animationDelay: `${num(k * 0.04)}s` } as CSSProperties} />
+        <path key={k} d={`M${x} ${y}c1.4 -1.6 3.4 -1.2 3.6 .4c.2 1.6 -1.6 2.6 -3.6 2c-.8 -.6 -.8 -1.6 0 -2.4Z`} fill={PEONY[0][tint]} style={{ '--dx': `${num(dx)}px`, '--dy': `${num(dy)}px`, '--turn': `${num(turn)}deg`, animationDelay: `${num(k * 0.04)}s` } as CSSProperties} />
       ))}
     </g>
   )
@@ -2301,13 +2129,6 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
   const torn = !lure && s < 4
   // Sem censura, o peito fica à mostra no combate e se rasga; censurada, o kimono fica fechado por cima de tudo.
   const bared = torn && !censored
-  const dur = `${CYCLE[s] * 2}s`
-  const hair = useMemo(() => ({
-    back: framesOf(amp, (i) => backLock(i, amp)),
-    front: framesOf(amp, (i) => frontLock(i, amp)),
-    face: framesOf(amp, (i) => faceLock(i, amp)),
-    stray: framesOf(amp, (i) => strayLock(i, amp)),
-  }), [amp])
   const face = lure ? LURE_FACE : { ...DEAD_FACE, skin }
   // Unhas com tsuma-beni, o vermelho que as moças de Edo passavam, e pontas coradas só na isca.
   const limb = { skin, tone: shade(skin, 0.64), flesh: lure ? '#C98A80' : '#7E8488', glow: lure ? '#FFF0D6' : '#D2E6E6', nail: lure ? '#E89098' : '#D8D0D4', blush: lure ? '#F29A9E' : undefined, vein: lure ? '#A9B4CC' : '#7488A4' }
@@ -2372,12 +2193,9 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
               <g className="hone-body">
                 <g className="hone-sway">
                   <g className="hone-lunge">
-                    {/* Cabelo solto de trás, atrás do corpo, girando com a cabeça. */}
-                    {!lure && s >= 1 && (
-                      <g className="hone-head" style={tilt}>
-                        <g transform={HEAD}><Hair frames={hair.back} dur={dur} /></g>
-                      </g>
-                    )}
+                    <g className="hone-head" style={tilt}>
+                      <g transform={HEAD}><HairBehind s={s} lure={lure} /></g>
+                    </g>
                     <ObiBow s={s} lure={lure} />
                     <Emon kimono={kimono} juban={juban} />
                     <Foot spec={FAR_FOOT} skin={skin} bony={!lure && s >= 1} bone={shade(bone, 0.9)} censored={censored} />
@@ -2412,8 +2230,10 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
                     )}
                     {bared && <clipPath id={def.id('hone-chest-hole')}><path d={closedPath(CHEST_TEARS[s])} /></clipPath>}
                     <g mask={bared ? def.url('hone-chest-mask') : undefined}>
-                      <Neck skin={skin} lure={lure} />
-                      <Bosom skin={skin} lure={lure} teat={lure ? LURE_TEAT : DEAD_TEAT} />
+                      <Bosom skin={skin} lure={lure} teat={lure ? LURE_TEAT : DEAD_TEAT}>
+                        <clipPath id={def.id('hone-neck-side')}><path d="M340 60H391.4V104H340Z" /></clipPath>
+                        <g clipPath={def.url('hone-neck-side')}><g transform={HEAD}><Neck look={HONE_FACE} palette={face} id="hone-neck" /></g></g>
+                      </Bosom>
                       {!lure && s >= 1 && <DeadSkin s={s} />}
                       {torn && s >= 1 && <Crackle s={s} censored={censored} space="neck" />}
                     </g>
@@ -2462,42 +2282,39 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
                             <Socket s={s} censored={censored} flame={flame} />
                           </g>
                         )}
-                        {torn && <clipPath id={def.id('hone-face-hole')}><path transform={FACE_SPACE} d={closedPath(FACE_TEARS[s])} /></clipPath>}
+                        {torn && <clipPath id={def.id('hone-face-hole')}><path transform={FACE_FIT} d={closedPath(FACE_TEARS[s])} /></clipPath>}
                         <g mask={faceMask}>
-                          <Face shape={HONE_FACE} palette={face} expression={lure ? 'sultry' : MOOD[s]} id="hone-face" />
+                          <Face look={HONE_FACE} palette={face} expression={lure ? 'sultry' : MOOD[s]} id="hone-face" />
                           {lure && (
                             <g>
-                              <g className="hone-bite-face"><Face shape={HONE_FACE} palette={face} expression="bite" id="hone-bite" /></g>
-                              <g className="hone-shy-face"><Face shape={HONE_FACE} palette={face} expression="shy" id="hone-shy" /></g>
-                              <g className="hone-wink-face"><Face shape={HONE_FACE} palette={face} expression="wink" id="hone-wink" /></g>
+                              <g className="hone-bite-face"><Face look={HONE_FACE} palette={face} expression="bite" id="hone-bite" /></g>
+                              <g className="hone-shy-face"><Face look={HONE_FACE} palette={face} expression="shy" id="hone-shy" /></g>
+                              <g className="hone-wink-face"><Face look={HONE_FACE} palette={face} expression="wink" id="hone-wink" /></g>
                             </g>
                           )}
                           {torn && (
                             <g>
-                              <g className="face-react face-hurt"><Face shape={HONE_FACE} palette={face} expression="pain" id="hone-hurt" /></g>
-                              <g className="face-react face-shout"><Face shape={HONE_FACE} palette={face} expression="shout" id="hone-shout" /></g>
+                              <g className="face-react face-hurt"><Face look={HONE_FACE} palette={face} expression="pain" id="hone-hurt" /></g>
+                              <g className="face-react face-shout"><Face look={HONE_FACE} palette={face} expression="shout" id="hone-shout" /></g>
                             </g>
                           )}
                           {torn && (
-                            <g transform={FACE_SPACE}>
+                            <g transform={FACE_FIT}>
                               <Crackle s={s} censored={censored} space="face" />
                               {s >= 1 && <Tear censored={censored} />}
                             </g>
                           )}
                         </g>
                         {/* A pele da moça que escorrega do crânio na revelação. */}
-                        {reveal && <g className="hone-peel"><Face shape={HONE_FACE} palette={LURE_FACE} expression="sultry" id="hone-peel" /></g>}
+                        {reveal && <g className="hone-peel"><Face look={HONE_FACE} palette={LURE_FACE} expression="sultry" id="hone-peel" /></g>}
                         {torn && (
-                          <g transform={FACE_SPACE}>
+                          <g transform={FACE_FIT}>
                             <RawEdge edge={FACE_TEARS[s]} width={6} censored={censored} seed={950 + s} />
                             {!censored && s >= 2 && <Maggots edge={FACE_TEARS[s]} count={2 + s} size={7} seed={980 + s} />}
                           </g>
                         )}
-                        <Shimada s={s} lure={lure} censored={censored} />
+                        <Shimada s={s} lure={lure} skin={face} censored={censored} />
                         {!lure && s >= 1 && <HairDebris s={s} />}
-                        {!lure && <Hair frames={hair.stray} dur={dur} />}
-                        {!lure && s >= 1 && <Hair frames={hair.front} dur={dur} />}
-                        {!lure && s >= 2 && <Hair frames={hair.face} dur={dur} />}
                       </g>
                     </g>
 
@@ -2593,10 +2410,10 @@ function Moths({ s, lure }: { s: number; lure: boolean }) {
  * a carne por baixo; censurada, o craquelê seco de uma boneca de porcelana, sem nada por dentro.
  */
 const FACE_CRACKS = [
-  'M60 92L70 100L68 112L78 122L76 130', 'M150 58L142 72L147 84L140 92', 'M96 188L104 178L117 182L124 176',
-  'M172 138L162 150L166 164L158 172', 'M78 40L90 52L86 64L94 72', 'M130 206L136 194L132 186', 'M54 150L64 156L62 168',
+  'M61.4 86L70 91L68 102L74 108L71.6 113', 'M151 60L142 70L147 79L140 85', 'M98 186L104 176L115 179L122 172',
+  'M160 126L154 136L157 147L150 156', 'M80 46L91 57L87 65L95 72', 'M114 188L119 178L115 171', 'M61 140L67 145L66 155',
 ]
-const NECK_CRACKS = ['M375.6 83L377.4 86.4L376 89.6L378 92', 'M383.6 80L382.4 84L384 86.6', 'M380.6 88L382.6 90.6']
+const NECK_CRACKS = ['M379 84L380.8 87L379.4 89.6L380.6 92', 'M388 81L386.6 85L388.2 87.6', 'M384 88L386 90.6']
 
 function Crackle({ s, censored, space }: { s: number; censored: boolean; space: 'face' | 'neck' }) {
   const cracks = space === 'face' ? FACE_CRACKS.slice(0, 2 + s) : NECK_CRACKS.slice(0, s)
@@ -2615,9 +2432,9 @@ function Tear({ censored }: { censored: boolean }) {
   const ink = censored ? '#1A1A22' : RAW[0]
   return (
     <g>
-      <path d="M68 141C69 156 66 170 70 184C72 192 70 200 72 208" fill="none" stroke={ink} strokeWidth={2.6} strokeLinecap="round" opacity={0.8} />
-      <path d="M68.6 143C69.4 156 67 168 70.4 182" fill="none" stroke="#FFFFFF" strokeWidth={0.6} opacity={0.35} />
-      <circle className="hone-tear-drop" cx="72" cy="208" r="2.4" fill={ink} style={{ '--fall': '30px' } as CSSProperties} />
+      <path d="M73 125C72 133 71 141 71.4 149C71.8 157 74 164.6 77.2 171.6C79.2 176 81.6 181 83.4 186.4" fill="none" stroke={ink} strokeWidth={2.2} strokeLinecap="round" opacity={0.8} />
+      <path d="M72.4 129C71.4 136 71.4 144 72.4 151.4" fill="none" stroke="#FFFFFF" strokeWidth={0.6} opacity={0.35} />
+      <circle className="hone-tear-drop" cx="83.8" cy="187.4" r="2.4" fill={ink} style={{ '--fall': '30px' } as CSSProperties} />
     </g>
   )
 }
@@ -2696,8 +2513,8 @@ function KaranKoron() {
 function Breath() {
   return (
     <g className="hone-breath" fill="none" strokeLinecap="round">
-      <path d="M370 79C364 78 360 81 354 79C348 77 344 80 338 78" stroke="#D8E8F0" strokeWidth={2.4} opacity={0.25} />
-      <path d="M368 80.6C362 81 358 84 352 83" stroke="#D8E8F0" strokeWidth={1.4} opacity={0.2} />
+      <path d="M370 77.4C364 76.4 360 79.4 354 77.4C348 75.4 344 78.4 338 76.4" stroke="#D8E8F0" strokeWidth={2.4} opacity={0.25} />
+      <path d="M368.4 79C362.4 79.4 358 82.4 352 81.4" stroke="#D8E8F0" strokeWidth={1.4} opacity={0.2} />
     </g>
   )
 }
@@ -2830,41 +2647,24 @@ function Hakoseko() {
 }
 
 /**
- * Tama-kanzashi de coral: o grampo de casco de tartaruga com a conta vermelha na ponta, cravado na frente do coque, ao lado
- * do pente; o coral tem o veio mais claro e o brilho da lanterna.
- */
-function Tama() {
-  return (
-    <g>
-      <path d="M353 49.6L344.6 37.4" stroke="#6A3A18" strokeWidth={0.9} strokeLinecap="round" />
-      <path d="M352.6 49L345 38" stroke="#E0A860" strokeWidth={0.25} opacity={0.6} />
-      <path d="M345.6 38.8l-1.4 .6l.4 -1.4Z" fill="#D4A84A" />
-      <circle cx="343.6" cy="36.4" r="2.6" fill="#D8343E" stroke="#7A0E1A" strokeWidth={0.3} />
-      <path d="M342 35.4C342.6 34.4 343.8 34 344.8 34.4" fill="none" stroke="#F49A9A" strokeWidth={0.4} />
-      <circle cx="342.8" cy="35.4" r="0.6" fill="#FFFFFF" opacity={0.7} />
-    </g>
-  )
-}
-
-/**
  * Pele de morta a partir de 87,5%: as veias que aparecem azuladas pela pele sem sangue no pescoço e no peito, em rede
  * fina (o "marmoreio"), e a 50% as manchas arroxeadas do sangue parado (livor) no lado do pescoço e sob a clavícula.
  */
 const VEINS = [
-  'M383.4 79C383 82.6 381.8 85.4 381.6 88.6C381.4 90.4 382 92 383 93.4',
-  'M381.8 85C380.4 86.6 379.4 88.4 378.6 90.6',
+  'M388.4 80C388 83.4 386.4 86 385.4 88.8C384.8 90.4 384.6 92 385 93.6',
+  'M385.8 87C384.2 88 382.6 89.4 381.4 91.4',
   'M384 95.4C387.6 97.6 391 100.4 393 104.2C394.6 107.4 395.4 111 397.6 114',
   'M389.6 99.4C388.6 102.6 386.4 104.8 384.4 107.4C383.2 109 382.8 111 383 113',
   'M393 104.2C396.6 104.6 399.6 106.4 401.6 109.6',
   'M395.4 110.4C393.4 113.4 392.6 116.6 393.2 120',
   'M361.6 100C364 102.4 365.2 105.4 365 108.8',
-  'M373.4 88C374.6 91.4 374.2 94.6 372.6 97.6',
+  'M379.4 88C379.6 91.2 377.8 94.4 374.6 97.4',
 ]
 const VEIN_TWIGS = VEINS.map((d, k) => {
   const [x, y] = d.slice(1).split(/[C ]/).map(Number)
   return `M${num(x + 1.4)} ${num(y + 3 + k % 3)}l${k % 2 ? 1.6 : -1.6} 1.4l.4 1.2`
 })
-const LIVOR: [Pt, number, number][] = [[[384.4, 88], 2.6, 1.6], [[388, 102], 3.4, 1.4], [[370.6, 92], 1.8, 1.2]]
+const LIVOR: [Pt, number, number][] = [[[388.4, 88], 2.6, 1.6], [[388, 102], 3.4, 1.4], [[376, 92.6], 1.8, 1.2]]
 
 function DeadSkin({ s }: { s: number }) {
   return (
@@ -3132,7 +2932,7 @@ function Mold({ spots, size = 1 }: { spots: [Pt, number][]; size?: number }) {
     </g>
   )
 }
-const SKULL_MOLD: [Pt, number][] = [[[154, 64], 12], [[66, 150], 6], [[134, 190], 6]]
+const SKULL_MOLD: [Pt, number][] = [[[156.3, 64], 12], [[69.9, 144], 6], [[126, 168], 6]]
 const RIB_MOLD: [Pt, number][] = [[[390, 110], 2.4], [[400, 124], 1.8]]
 
 /**
@@ -3207,8 +3007,9 @@ function Release() {
     <g className="hone-release">
       <g transform="translate(47 176) scale(.9)" opacity={0.5}>
         <g transform={HEAD}>
-          <Face shape={HONE_FACE} palette={{ ...LURE_FACE, skin: '#E8F6FA' }} expression="shy" id="hone-release" />
-          <Shimada s={0} lure censored={false} />
+          <HairBehind s={0} lure />
+          <Face look={HONE_FACE} palette={FREED_FACE} expression="shy" id="hone-release" />
+          <Shimada s={0} lure skin={FREED_FACE} censored={false} />
         </g>
       </g>
     </g>
@@ -3385,7 +3186,7 @@ function PinPetals() {
   return (
     <g>
       {[0, 1, 2].map((k) => (
-        <g key={k} transform={`translate(${386 + k * 3} ${62 + k})`}>
+        <g key={k} transform={`translate(${398 + k * 1.4} ${56 + k})`}>
           <path className="hone-pin-petal" d="M0 0C1.4 -1.2 2.6 -0.4 2.2 1C1.6 2 0.4 1.6 0 0Z" fill="#F4A8B8" stroke="#C86A80" strokeWidth={0.15} style={{ animationDelay: `${k * 3.4}s` } as CSSProperties} />
         </g>
       ))}
@@ -3521,17 +3322,17 @@ function FloorPetals() {
 function HairDebris({ s }: { s: number }) {
   return (
     <g>
-      <g transform="translate(386 94) rotate(30)">
+      <g transform="translate(381 92) rotate(30)">
         <path d="M0 0L-2.6 -3L-1 -3.2L0 -5L1 -3.2L2.6 -3Z" fill="#8A4A24" stroke="#4A2410" strokeWidth={0.2} />
         <path d="M0 0V-4.4M0 -2l-1.6 -.8M0 -2l1.6 -.8M0 0l.4 1.6" fill="none" stroke="#4A2410" strokeWidth={0.2} />
       </g>
       {s >= 2 && (
-        <g transform="translate(372 112) rotate(-20)">
+        <g transform="translate(380 114) rotate(-20)">
           <path d="M0 0C-3 -1 -4 -4 -2.6 -5.6C-1 -4.6 1 -4.6 2.6 -5.6C4 -4 3 -1 0 0Z" fill="#B89A3A" stroke="#6A5A1A" strokeWidth={0.2} />
           <path d="M0 0v2.4M0 -.4l-1 -4M0 -.4l1 -4" fill="none" stroke="#6A5A1A" strokeWidth={0.15} />
         </g>
       )}
-      <path d="M378 100L394 106M384 102l1.6 -2M390 104.6l.6 2" fill="none" stroke="#4A3A28" strokeWidth={0.6} strokeLinecap="round" />
+      <path d="M374 101L388 106M379 102.8l1.6 -2M384.4 104.8l.6 2" fill="none" stroke="#4A3A28" strokeWidth={0.6} strokeLinecap="round" />
       {s >= 3 && <path d="M380 98L392 98M380 98L390 108M386 98L388 106M383 101H390" fill="none" stroke="#C8D0D8" strokeWidth={0.12} opacity={0.6} />}
     </g>
   )
@@ -4170,8 +3971,9 @@ function Echo({ censored }: { censored: boolean }) {
         <path d="M357 99C364 96 370 92 373 88M388 89C392 94 398 97 402 100" fill="none" stroke={ONIBI[0]} strokeWidth={0.6} opacity={0.6} />
         <path d="M358 100C352 104 350 112 351 122M401 100C403 108 403 116 402 124" fill="none" stroke={ONIBI[0]} strokeWidth={0.5} opacity={0.4} />
         <g transform={HEAD}>
-          <Shimada s={0} lure censored={censored} />
-          <Face shape={HONE_FACE} palette={LURE_FACE} expression="weary" id="hone-echo" />
+          <HairBehind s={0} lure />
+          <Face look={HONE_FACE} palette={LURE_FACE} expression="weary" id="hone-echo" />
+          <Shimada s={0} lure skin={LURE_FACE} censored={censored} />
         </g>
       </g>
     </g>
@@ -4573,10 +4375,10 @@ function Frog({ reveal }: { reveal: boolean }) {
  * uma desenhada como um traço que corre (dash) e se recolhe.
  */
 const LASH: [string, number][] = [
-  ['M388 48C370 40 350 44 330 40C316 38 304 42 292 40', 1.6],
-  ['M392 56C374 54 356 60 336 56C322 54 310 58 296 58', 1.2],
-  ['M394 64C378 66 360 74 342 72C328 70 316 76 302 78', 1.4],
-  ['M386 42C372 32 354 30 338 26C326 24 314 26 304 22', 1],
+  ['M388 54C370 42 350 44 330 40C316 38 304 42 292 40', 1.6],
+  ['M392 60C374 55 356 60 336 56C322 54 310 58 296 58', 1.2],
+  ['M393 67C378 67 360 74 342 72C328 70 316 76 302 78', 1.4],
+  ['M385 52C372 34 354 30 338 26C326 24 314 26 304 22', 1],
 ]
 
 function HairLash() {
@@ -4630,18 +4432,17 @@ function HemTrail() {
 
 /**
  * A luz quente da lanterna no rosto e no pescoço da moça (só na isca): o lado de cá do rosto, virado para a lanterna,
- * fica dourado, e a sombra da mandíbula desce para o pescoço.
+ * fica dourado.
  */
 function FaceGlow() {
   const def = useDef()
   return (
     <g>
-      <radialGradient id={def.id('hone-face-glow')} cx="388" cy="70" r="14" gradientUnits="userSpaceOnUse">
+      <radialGradient id={def.id('hone-candle-glow')} cx="388" cy="70" r="14" gradientUnits="userSpaceOnUse">
         <stop offset="0" stopColor={CANDLE[1]} stopOpacity={0.28} />
         <stop offset="1" stopColor={CANDLE[1]} stopOpacity={0} />
       </radialGradient>
-      <ellipse className="nezu-glow" cx="388" cy="70" rx="12" ry="16" fill={def.url('hone-face-glow')} />
-      <path d="M378 83C381 84.6 384 84.6 386.4 83" fill="none" stroke="#B88A7A" strokeWidth={0.8} opacity={0.2} strokeLinecap="round" />
+      <ellipse className="nezu-glow" cx="388" cy="70" rx="12" ry="16" fill={def.url('hone-candle-glow')} />
     </g>
   )
 }
@@ -4650,8 +4451,8 @@ function FaceGlow() {
 function FallingTooth({ bone }: { bone: string }) {
   return (
     <g className="hone-tooth">
-      <path d="M369 78.4C368.6 77.4 369.2 76.6 370.2 76.6C371.2 76.6 371.8 77.4 371.4 78.4L371.2 80L370.6 79L370.2 80.4L369.6 79Z" fill={bone} stroke={BONE_DARK} strokeWidth={0.15} />
-      <path d="M369.6 77.4h1.2" stroke={BONE_DARK} strokeWidth={0.1} />
+      <path d="M373 77.8C372.6 76.8 373.2 76 374.2 76C375.2 76 375.8 76.8 375.4 77.8L375.2 79.4L374.6 78.4L374.2 79.8L373.6 78.4Z" fill={bone} stroke={BONE_DARK} strokeWidth={0.15} />
+      <path d="M373.6 76.8h1.2" stroke={BONE_DARK} strokeWidth={0.1} />
     </g>
   )
 }

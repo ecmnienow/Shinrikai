@@ -4,9 +4,10 @@ import type { DragonEvent } from '../Dragon'
 import { drawArm, type ArmBones } from '../body/arm'
 import type { Side } from '../body/clips'
 import { drawHand, palmOf, slim, tipOf, type HandPose } from '../body/hand'
-import { clamp, fix, lerp, mixPt, pill, ramp, ring, type Pen, type V3 } from '../body/kin'
+import { clamp, cut, fix, lerp, mixPt, pill, ramp, redraw, ring, type Pen, type V3 } from '../body/kin'
 import { sinceLast } from '../body/pose'
 import { LIGHTS, limbOf, useClock } from '../body/rig'
+import { toSkull } from '../face/skull'
 import type { Mood } from '../nure/gestures'
 import { drawHair } from '../nure/strands'
 import { drawTorso } from '../nure/torso'
@@ -26,6 +27,16 @@ const sunk = (act: Act, t: number) => KNEEL * freedAt(act, t)
 
 /** Degrau em que a manga de lá se rasga e o antebraço fica em carne viva. */
 export const TORN_AT = 5
+
+/**
+ * Pescoço do rosto novo, no espaço do tronco: nasce atrás do queixo, vai da mandíbula à orelha e some sob a gola. Passa pela
+ * deformação do tronco, então o alto acompanha a cabeça e a base fica com os ombros.
+ */
+const NECK = Object.entries({
+  'throat.skin': 'M356 96C356.5 100.4 356 104.4 354.8 107.4C354.1 109 353.2 109.4 353.2 110.6C352.8 116.8 345.6 119.6 339.4 123.8H384.6C378 119.6 372.4 115 372.2 107.4C372.5 102.4 374 97.4 376.2 92L378 80H364Z',
+  'throat.muscles': 'M372.2 97C370.2 105.4 367 113.6 363.2 120.6C368 114.4 371.4 106 372.2 97ZM357.2 106.4C356.9 111 358.6 116 361.4 120C359.8 116 358 111.4 357.2 106.4Z',
+  'throat.light': 'M356.4 105.4C356.4 109.6 357.6 114 359.6 118.4',
+}).map(([key, d]) => [key, cut(d)] as const)
 
 /** Leva um desenho feito ao longo do eixo x para cima de um osso do braço, encurtado com ele. */
 const along = (a: V3, b: V3, length: number) => {
@@ -100,13 +111,16 @@ function draw(ink: Pen, act: Act, mood: Mood, t: number, turn: number) {
     // A mão só deita sombra no corpo quando encosta nele.
     ink.fade(`${side}.hand.cast`, side === 'far' ? 0.3 * (1 - ramp(Math.hypot(hand.wrist[0] - 394, hand.wrist[1] - 186), 5, 17)) : 0)
   }
-  const { frame } = drawHair(ink, mood, t, {}, turn === 0 || sinceLast(marks, t) < 3 || turn % 2 === 0)
+  const { frame } = drawHair(ink, mood, t, {}, turn === 0 || sinceLast(marks, t) < 3 || turn % 2 === 0, toSkull)
   ink.turn('body', 0, down)
   ink.turn('torso', frame.sway)
   ink.turn('head', frame.head)
   // Os pés estão firmes no leito: a saia e o que sai do ventre não balançam com o tronco.
   ink.turn('skirt', -frame.sway)
   const warp = drawTorso(ink, mood, t, frame, shrugs)
+  NECK.forEach(([key, parts]) => ink.d(key, redraw(parts, warp)))
+  // O tendão salta quando a cabeça gira.
+  ink.fade('throat.muscles', 0.3 + 0.03 * Math.abs(frame.head))
   // Vestida como viva na isca e quando é libertada; como defunta, no combate.
   drawBodice(ink, warp, lure ? 'far' : released(act, t) ? 'freed' : 'near')
   if (lure) drawMotif(ink, warp)

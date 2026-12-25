@@ -10,7 +10,7 @@ import { at3, clamp, fix, flat, hull, lerp, line, mixPt, p2, pill, ramp, smooth,
  */
 const R = 9
 /** Caixa em que se pinta a manga, levada para cima do pano por key.paint: o meio, a barra, a largura e a altura. */
-const ART = { mid: 284, floor: 224, width: 58, drop: 70 }
+export const ART = { mid: 284, floor: 224, width: 58, drop: 70 }
 
 /** Maior dos dois, com a troca de um para o outro arredondada em k. */
 const soft = (a: number, b: number, k = 6) => (a + b + Math.hypot(a - b, k)) / 2
@@ -39,18 +39,22 @@ export function pendulum(at: (t: number) => Pt, t: number, hz: number, decay: nu
   return [fix(dx / total), fix(dy / total)]
 }
 
+/** Desvio de cada ponto da bolsa: u da esquerda (0) à direita (1) e v do braço (0) à barra (1). */
+export type Sway = (u: number, v: number) => Pt
 type Drape = {
   /** 1 no braço de cá e -1 no de lá: de que lado do braço fica a axila. */
   inner: 1 | -1
   /** Fração do antebraço coberta e comprimento da bolsa. */
   cover: number
   drop: number
-  /** Quanto a barra se afasta do prumo: o atraso do pano em relação ao pulso mais o vento. */
-  sway: Pt
+  /** Quanto a barra se afasta do prumo, o atraso do pano em relação ao pulso mais o vento, ou o desvio ponto a ponto. */
+  sway: Pt | Sway
+  /** Lugares do estampado, na caixa da pintura: cada key.spot.* fica preso ao pano e gira com ele, sem deformar. */
+  spots?: Pt[]
 }
 
 /** Preenche as peças key.*: o tubo e a bolsa, a boca (lip, inside, juban, cast), a barra, as dobras, o relevo do braço (relief) e a pintura. */
-export function drawSleeve(ink: Pen, key: string, { shoulder, elbow, wrist }: ArmBones, t: number, { inner, cover, drop, sway: [lx, ly] }: Drape) {
+export function drawSleeve(ink: Pen, key: string, { shoulder, elbow, wrist }: ArmBones, t: number, { inner, cover, drop, sway, spots = [] }: Drape) {
   const [e, w] = [elbow, wrist].map(flat)
   const c = mixPt(e, w, cover)
   const long = Math.hypot(w[0] - e[0], w[1] - e[1]) || 1
@@ -83,11 +87,15 @@ export function drawSleeve(ink: Pen, key: string, { shoulder, elbow, wrist }: Ar
   /** Ponto da bolsa: u da esquerda (0) à direita (1) e v do braço (0) à barra (1). */
   const from = (u: number): Pt => (u < ue ? mixPt([left, yl], joint, u / ue) : mixPt(joint, [right, yr], (u - ue) / (1 - ue)))
   const floor = (u: number) => lerp(lerp(fl, fr, hand), lerp(fr, fl, hand), u) + drop
-  const bag = (u: number, v: number): Pt => {
-    const [x, y] = from(u)
+  const swing: Sway = typeof sway === 'function' ? sway : (u, v) => {
     const k = v ** 1.5
     const wave = 0.8 * Math.sin(t * 1.3 + u * 3.4) + 0.5 * Math.sin(t * 2.1 + u * 7)
-    return [lerp(x, mid + (u - 0.5) * wide, Math.min(1, v * 1.6)) + (lx + wave) * k, lerp(y, floor(u) + (ly + 0.7 * Math.sin(u * 23 + t * 0.8)) * k, v)]
+    return [(sway[0] + wave) * k, (sway[1] + 0.7 * Math.sin(u * 23 + t * 0.8)) * k * v]
+  }
+  const bag = (u: number, v: number): Pt => {
+    const [x, y] = from(u)
+    const [dx, dy] = swing(u, v)
+    return [lerp(x, mid + (u - 0.5) * wide, Math.min(1, v * 1.6)) + dx, lerp(y, floor(u), v) + dy]
   }
   // Canto redondo (tamoto) do lado da mão e quase vivo do outro.
   const [cl, cr] = [lerp(1, 0.2, hand), lerp(0.2, 1, hand)]
@@ -140,4 +148,14 @@ export function drawSleeve(ink: Pen, key: string, { shoulder, elbow, wrist }: Ar
   const over = (q: number) => `matrix(${[k, k * slope, lean * q, q, foot[0] - k * ART.mid - lean * q * ART.floor, foot[1] - k * slope * ART.mid - q * ART.floor].map((v) => Math.round(v * 1000) / 1000).join(' ')})`
   ink.move(`${key}.paint`, over(1))
   ink.move(`${key}.rags`, over(Math.min(1, drop / ART.drop)))
+  spots.forEach(([x, y], i) => {
+    const u = 0.5 + (x - ART.mid) / ART.width
+    const tall = bag(u, 1)[1] - from(u)[1]
+    const v = Math.max(0, 1 - (ART.floor - y) / tall)
+    const [o, r, d] = [bag(u, v), bag(u + 0.12, v), bag(u, v + 0.12)]
+    const spin = (Math.atan2(r[1] - o[1], r[0] - o[0]) + Math.atan2(o[0] - d[0], d[1] - o[1])) / 2
+    ink.move(`${key}.spot.${i}`, `translate(${p2(o)}) rotate(${fix((spin * 180) / Math.PI)})`)
+    // Na bolsa curta o que ficaria acima do braço não aparece.
+    ink.fade(`${key}.spot.${i}`, ramp(v, 0.1, 0.24))
+  })
 }

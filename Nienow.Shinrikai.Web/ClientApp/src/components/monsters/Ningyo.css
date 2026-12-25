@@ -4,7 +4,7 @@
 .ningyo .hit { animation: dragon-hit 0.35s; }
 .ningyo-pose, .ningyo-upper, .ningyo-head, .ningyo-breath, .ningyo-jiggle, .ningyo-ribs, .ningyo-tail { transform-box: view-box; }
 .ningyo-upper { transform-origin: 362px 204px; animation: ningyo-sway calc(var(--cycle) * 2) ease-in-out infinite; }
-.ningyo-head { transform-origin: 360px 116px; transition: rotate 0.5s; }
+.ningyo-head { transform-origin: 362px 100px; transition: rotate 0.5s; }
 .ningyo-breath { transform-origin: 362px 136px; animation: ningyo-breath var(--cycle) ease-in-out infinite; }
 .ningyo.lure .ningyo-breath { animation-duration: 3s; }
 .ningyo-ribs { transform-origin: 362px 176px; animation: ningyo-ribs var(--cycle) ease-in-out infinite; }
@@ -93,7 +93,7 @@
 .ningyo-meta-row { animation: ningyo-meta-row 0.9s ease-out backwards; }
 @keyframes ningyo-meta-row { 30% { opacity: 0.9; } }
 /* O cabelo de trás se ergue com o estouro do mar e chicoteia no bote. */
-.ningyo-hair { transform-box: view-box; transform-origin: 370px 66px; }
+.ningyo-hair { transform-box: view-box; transform-origin: 360px 66px; }
 .ningyo.reveal .ningyo-hair { animation: ningyo-hair-lift 1.4s ease-out 0.3s; }
 .ningyo:not(.lure) .attack .ningyo-hair { animation: ningyo-hair-whip 0.8s ease-out; }
 @keyframes ningyo-hair-lift { 30% { rotate: -7deg; scale: 1.05; } 65% { rotate: 2deg; } }

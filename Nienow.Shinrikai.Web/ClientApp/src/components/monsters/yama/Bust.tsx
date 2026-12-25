@@ -166,10 +166,6 @@ export function Trunk({ tone, flesh, lure }: { tone: string; flesh: string; lure
   const def = useDef()
   return (
     <g fill="none" strokeLinecap="round">
-      <path data-r="neck.throat" stroke={flesh} strokeWidth={2.4} opacity={0.16} />
-      <path data-r="neck.fold" stroke={flesh} strokeWidth={0.5} opacity={0.3} />
-      <path data-r="neck.muscles" stroke={flesh} strokeWidth={0.7} />
-      <path data-r="neck.light" stroke={GLOW} strokeWidth={0.6} opacity={0.22} />
       <path data-r="trapezius" stroke={flesh} strokeWidth={0.7} opacity={0.18} />
       <path data-r="acromion" stroke={flesh} strokeWidth={0.6} opacity={0.4} />
       <path data-r="clavicle.hollow" stroke={flesh} strokeWidth={1.6} opacity={0.16} />

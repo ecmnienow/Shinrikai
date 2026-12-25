@@ -4,14 +4,19 @@ import type { DragonEvent } from '../Dragon'
 import { drawArm, type ArmBones } from '../body/arm'
 import type { Side } from '../body/clips'
 import { drawHand, palmOf, slim, tipOf, type HandPose } from '../body/hand'
-import { clamp, disc, fix, flat, lerp, mixPt, p2, ramp, type Pen, type V3 } from '../body/kin'
+import { clamp, disc, fix, flat, lerp, mixPt, p2, plateau, ramp, type Pen, type V3 } from '../body/kin'
+import { between } from '../body/pose'
 import { limbOf, useClock } from '../body/rig'
-import { drawSleeve, pendulum } from '../body/sleeve'
+import { drawSleeve, pendulum, type Sway } from '../body/sleeve'
+import { brushesOf } from '../hair/brushes'
 import { fallenAt, gestureOf, palmSnow, pleaOf, SHATTER, trembling, type Act } from './gestures'
+import { YUKI_HAIR } from './hair'
+import { SLEEVE_SPOTS } from './look'
+import { drawSkirt, sleeveSway } from './robe'
 
 /*
  * Rig da mulher das neves: os dois braços comuns (body/) com a coreografia dela (gestures.ts), as mangas, o bebê que eles
- * carregam, o que se parte dele e o degelo que pinga deles. O resto do corpo segue no YukiOnna.css e no SMIL.
+ * carregam, o que se parte dele, o degelo que pinga deles, a saia da isca e o cabelo. O resto do corpo segue no YukiOnna.css e no SMIL.
  */
 // A lua fica no alto, à esquerda.
 const LIGHTS: Record<Side, Pt> = { near: [-0.7, -0.72], far: [-0.5, -0.86] }
@@ -20,6 +25,8 @@ const NAILS = [0.35, 0.4, 0.35, 0.2, 0]
 /** Giro e descida do tronco na derrota, em volta de PIVOT (YukiOnna.css, .yuki-upper), e o chão no espaço dele. */
 const TOPPLE = { turn: -80, drop: 70 }
 const PIVOT: Pt = [362, 188]
+/** Inclinação da cabeça em cada faixa. */
+export const HEAD_TILT = [0, 0, -4, -12, -8]
 const GROUND = 298
 /** Na volta à isca, quando a lufada cobre o colo inteiro. */
 const GATHERED = 0.5
@@ -99,6 +106,15 @@ function placeCracks(ink: Pen, { elbow, wrist }: ArmBones, { axes: [along, acros
   ink.move('ice.hand', `matrix(${[along[0], along[1], across[0], across[1], w[0], w[1]].map(fix).join(' ')})`)
 }
 
+/** Força do vento em cada faixa: brisa na isca, ventania quando ela se revela, cedendo com a vida; o golpe dela é uma rajada a mais. */
+const windOf = (act: Act, t: number) => between(act, t, 1.2, ({ s, lure }) => (lure ? 1 : [1.45, 1.25, 1, 0.7, 0][s])) + 0.6 * plateau(t - act.marks.attack, 0.2, 0.5, 0.9, 2)
+/** A manga vai com o vento e, por cima dele, atrasada em relação ao pulso; deitada, o vento não a alcança. */
+const sleeveIn = (gale: Sway, [lx, ly]: Pt, free: number): Sway => (u, v) => {
+  const [x, y] = gale(u, v)
+  const k = v ** 1.5
+  return [(x + 0.7 * lx * k) * free, (y + 0.3 * ly * k) * free]
+}
+
 function draw(ink: Pen, act: Act, t: number) {
   const { s, lure } = act
   const fallen = fallenAt(act, t)
@@ -107,7 +123,7 @@ function draw(ink: Pen, act: Act, t: number) {
   ink.turn('plea', pleaOf(act, t))
   ink.move('hang', `rotate(${fix(-lean)} ${PIVOT[0]} ${PIVOT[1]})`)
   const limbs = { near: limb('near', act, t), far: limb('far', act, t) }
-  const blizzard = lure ? 0.35 : [1, 0.8, 0.5, 0.2, 0][s]
+  const wind = windOf(act, t)
   // A manga de inverno, curta e fechada, se solta na comprida enquanto ela se revela, e o contrário na volta.
   const wrapped = lure ? ramp(t - act.marks.hide, 0, 0.6) : 1 - ramp(t - act.marks.reveal, 0.3, 1.1)
   for (const side of ['near', 'far'] as const) {
@@ -118,11 +134,13 @@ function draw(ink: Pen, act: Act, t: number) {
     const rise = bones.wrist[1] - bones.elbow[1]
     // Na isca a manga vai quase ao punho; no combate ela escorrega para o cotovelo conforme o antebraço sobe.
     const cover = lerp(lerp(lerp(side === 'near' ? 0.34 : 0.46, 0.7, ramp(rise, -20, 26)), 0.84, wrapped), 0.66, fallen)
-    const [lx, ly] = pendulum((at) => flat(gestureOf(side, act, at).wrist as V3), t, 0.8, 2.4)
-    const wind = blizzard * (3 + 2.4 * Math.sin(t * 0.9) + 1.4 * Math.sin(t * 2.3 + 1))
+    const lag = pendulum((at) => flat(gestureOf(side, act, at).wrist as V3), t, 0.8, 2.4)
+    const drop = lerp(lerp(side === 'near' ? 72 : 64, 44, wrapped), side === 'near' ? 10 : 34, fallen)
     // Deitada, o pano que sobra se junta na neve em vez de afundar nela.
-    drawSleeve(ink, `${side}.sleeve`, standing, t, { inner: side === 'near' ? 1 : -1, cover, drop: lerp(lerp(side === 'near' ? 72 : 64, 44, wrapped), side === 'near' ? 10 : 34, fallen), sway: [(0.7 * lx + wind) * (1 - fallen), 0.3 * ly * (1 - fallen)] })
+    drawSleeve(ink, `${side}.sleeve`, standing, t, { inner: side === 'near' ? 1 : -1, cover, drop, spots: SLEEVE_SPOTS[side], sway: sleeveIn(sleeveSway(t, wind, drop + 18, side === 'near' ? 0 : 0.2), lag, 1 - fallen) })
   }
+  // A saia da isca ainda se desfaz por um instante depois da revelação (YukiOnna.css, yuki-shed).
+  if (lure || t - act.marks.reveal < 2) drawSkirt(ink, t, wind)
   const { near, far } = limbs
   // Depois de se partir, o gelo some onde estava, e não nas mãos que se abrem.
   const held = lure ? t : Math.min(t, act.marks.reveal + SHATTER)
@@ -142,4 +160,12 @@ function draw(ink: Pen, act: Act, t: number) {
 }
 
 export const useYuki = (svg: RefObject<SVGSVGElement | null>, { event, ...now }: { s: number; lure: boolean; event: DragonEvent | null }) =>
-  useClock(svg, now, { event, end: 2.2 }, (act) => (ink, t) => draw(ink, act, t))
+  useClock(svg, now, { event, end: 2.2 }, (act) => {
+    const comb = brushesOf(svg.current!, YUKI_HAIR)
+    return (ink, t) => {
+      draw(ink, act, t)
+      const fallen = fallenAt(act, t)
+      const lean = between(act, t, 0.4, ({ s }) => HEAD_TILT[s]) + TOPPLE.turn * fallen + pleaOf(act, t)
+      comb({ time: t, wind: windOf(act, t), lean: (lean * Math.PI) / 180, fallen })
+    }
+  })

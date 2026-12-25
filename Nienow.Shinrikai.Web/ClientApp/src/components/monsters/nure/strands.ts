@@ -106,6 +106,8 @@ type Field = {
   trail: Pt[]
   amp: number
   writhe: number
+  /** Leva as raízes para o crânio de quem usa o cabelo. */
+  seat: (p: Pt) => Pt
 }
 /** Superfície onde o cabelo se deita: a pedra na queda, a água da poça na isca e as voltas da serpente na cobra. */
 const floorOf = ({ t, mood: { s, lure, marks, stand } }: Field, seed: number) => {
@@ -117,7 +119,7 @@ const floorOf = ({ t, mood: { s, lure, marks, stand } }: Field, seed: number) =>
 /** Quanto o corpo está descido na poça (o CSS o leva): a superfície sobe em relação a ele. */
 const sunk = ({ hide, reveal }: Mood['marks'], lure: boolean, t: number) => 64 * (lure ? ramp(t - hide, 0.3, 1.7) : 1 - ramp(t - reveal, 0, 1.3))
 
-function field(mood: Mood, t: number): Field {
+function field(mood: Mood, t: number, seat: Field['seat']): Field {
   const frame = bodyAt(mood, t)
   const crown: Pt = [366, 70]
   const rootAt = (time: number) => {
@@ -142,7 +144,7 @@ function field(mood: Mood, t: number): Field {
   jolt(marks.worse, 40, 1, 1.9, 0.5)
   jolt(marks.better, -14, 0.6, 1.4)
   jolt(lastToss(mood, t), 20, 0.9, 1.5)
-  return { mood, t, frame, trail, amp: lure ? 0.7 : AMPLITUDE[s], writhe: lure || mood.stand ? 0 : [0, 3, 13, 7, 0][s] }
+  return { mood, t, frame, seat, trail, amp: lure ? 0.7 : AMPLITUDE[s], writhe: lure || mood.stand ? 0 : [0, 3, 13, 7, 0][s] }
 }
 
 /** Fio que cai de root: devolve os nós no cenário. */
@@ -151,7 +153,7 @@ function strand(f: Field, { root, len: whole, from, to, seed, lie }: Omit<Clump,
   // Na poça, as pontas param antes da borda de pedra.
   const len = f.mood.s === 4 && lie < 0 ? whole * 0.45 : f.mood.lure && floor !== undefined ? whole * 0.84 : whole
   const { t, frame, trail, amp, writhe } = f
-  let [x, y] = toScene(frame, headToBody(root, frame.head))
+  let [x, y] = toScene(frame, headToBody(f.seat(root), frame.head))
   const step = len / (NODES - 1)
   // Na queda a cabeça leva a raiz junto, mas o fio procura o prumo do cenário.
   const start = from + (frame.head + frame.sway) * (f.mood.s === 4 ? 0.5 : 1)
@@ -322,13 +324,13 @@ function drawFringe(ink: Pen, f: Field) {
     let [fill, sheen] = ['', '']
     list.forEach(([x0, y0, len, from, width], i) => {
       let [x, y] = [x0, y0]
-      const p: Pt[] = [[x, y]]
+      const p = [f.seat([x, y])]
       for (let k = 1; k < 6; k++) {
         const u = k / 5
         const a = lerp(from, 90 - clamp(tilt, -30, 30), u * 0.75) + sway * u * Math.sin(f.t * 1.4 - 2 * u + i * 1.9)
         x += (Math.cos((a * Math.PI) / 180) * len) / 5
         y += (Math.sin((a * Math.PI) / 180) * len) / 5
-        p.push([x, y])
+        p.push(f.seat([x, y]))
       }
       const w = p.map((_, k) => width * (0.75 + 0.35 * Math.sin((k / 5) * 2.4)) * (1 - (k / 5) ** 3))
       fill += ribbon(p, w)
@@ -361,10 +363,10 @@ function drawKelp(ink: Pen, f: Field) {
 
 /**
  * Desenha o cabelo inteiro; grips são os pontos das mãos que podem estar segurando cada mecha, no
- * espaço do tronco, e whole diz se é a vez da cabeleira de trás.
+ * espaço do tronco, whole diz se é a vez da cabeleira de trás e seat, para que crânio vão as raízes.
  */
-export function drawHair(ink: Pen, mood: Mood, t: number, grips: Partial<Record<Side, Pt>>, whole: boolean) {
-  const f = field(mood, t)
+export function drawHair(ink: Pen, mood: Mood, t: number, grips: Partial<Record<Side, Pt>>, whole: boolean, seat: Field['seat']) {
+  const f = field(mood, t, seat)
   if (whole) drawBack(ink, f)
   drawFringe(ink, f)
   drawLock(ink, 'near', f, grips.near)

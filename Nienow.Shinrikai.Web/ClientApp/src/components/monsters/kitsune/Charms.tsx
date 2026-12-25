@@ -217,8 +217,8 @@ export function FoxMask({ broken = 0 }: { broken?: number }) {
 /** Cordão de seda que prende a máscara no cabelo, com o nó e a borla. */
 export const MaskCord = () => (
   <g fill="none" strokeLinecap="round">
-    <path d="M-13 2C-20 5 -26 4 -32 -1M13 2C15 6 16 10 14.6 15" stroke="#7A2214" strokeWidth={1.3} />
-    <path d="M-13 2C-20 5 -26 4 -32 -1M13 2C15 6 16 10 14.6 15" stroke="#F08A6E" strokeWidth={0.7} strokeDasharray="1 0.9" />
+    <path d="M-13 2C-20 6.5 -26 6.5 -30.9 2.5M13 2C15 6 16 10 14.6 15" stroke="#7A2214" strokeWidth={1.3} />
+    <path d="M-13 2C-20 6.5 -26 6.5 -30.9 2.5M13 2C15 6 16 10 14.6 15" stroke="#F08A6E" strokeWidth={0.7} strokeDasharray="1 0.9" />
     <g className="nogitsune-tassel">
       <path d="M14.6 15C12.6 16.6 13.2 19 15 18.6C16.8 18 16.6 15.8 14.6 15Z" fill={VERMILION} stroke="#7A2214" strokeWidth={0.3} />
       <path d="M14 18.8L12.8 25.4M14.6 19L14.2 26.2M15.2 19L15.6 26.2M15.8 18.6L17 25.2" stroke={VERMILION} strokeWidth={0.7} />

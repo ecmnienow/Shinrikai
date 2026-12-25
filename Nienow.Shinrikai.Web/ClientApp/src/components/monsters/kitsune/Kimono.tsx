@@ -184,7 +184,7 @@ export function TorsoFolds() {
  * Frente do quimono fechado: um pano só, preso em cima pela gola e embaixo pela faixa. As dobras saem do ombro e da axila e
  * morrem no meio, e a sobra (ohashori) faz a prega logo acima do obi.
  */
-const FRONT = 'M336 126C329 134 325 145 324.4 156C324 166 327.4 175 335 185C352 190 374 190 389 182C396.6 174 400 165 399.4 155C398.6 144 395 133 389.4 125.6C382 121.4 374 118.6 366 117.4L356 132L345 117.8C341.6 119.6 338.6 122.4 336 126Z'
+const FRONT = 'M336 126C329 134 325 145 324.4 156C324 166 327.4 175 335 185C352 190 374 190 389 182C396.6 174 400 165 399.4 155C398.6 144 395 133 389.4 125.6C387.4 121.6 384.4 117.6 380.6 114.4C376 122 369.6 128.6 361.4 134.6L354 115.2C347.6 116.8 341 120 336 126Z'
 const FRONT_FOLDS = join(
   pleat([337, 128], [350, 184], 0.8, 4, -7), pleat([332, 138], [341, 184], 0.8, 3, -5), pleat([328, 150], [337, 182], 0.6, 2.4, -3),
   pleat([388, 127], [374, 185], 0.8, 4, 7), pleat([394, 138], [383, 183], 0.8, 3, 5), pleat([398, 150], [389, 179], 0.6, 2.4, 3),
@@ -210,23 +210,23 @@ export function ClosedFront() {
 }
 
 // Golas em camadas, da pele para fora: a do juban bordada (han-eri), o vivo vermelho e a gola larga da seda, por cima.
-const COLLAR_NEAR = 'M346 118C352 128 360 140 370 156C376 166 381 174 384 182'
-const COLLAR_FAR = 'M362 117C361 123 358.6 128 356 132'
-const COLLAR_BAND = 'M341.4 119.6C348 130 356 142 366 158C372 168 377 176 380 183.4L388.6 181C385 173 380 165 373.4 154.6C364 140 355.6 127.6 349.4 117.4Z'
+const COLLAR_NEAR = 'M353.4 114.4C355.6 126.6 362 141 370.6 156C376 166 381 174 384 182'
+const COLLAR_FAR = 'M382.4 114.8C378 122.4 370.4 129.2 361 134.4'
+const COLLAR_BAND = 'M348 115.4C351.4 129 358 143 366.8 158C372 168 377 176 380 183.4L388.6 181C385 173 380 165 374 154.6C366 140 359.6 127.6 356.6 114Z'
 
 export function ClosedCollar() {
   return (
-    <g fill="none" strokeLinecap="round">
+    <g fill="none">
       <path d={COLLAR_FAR} stroke="#8A5E62" strokeWidth={4} opacity={0.16} transform="translate(-1.4 .6)" />
       <path d={COLLAR_FAR} stroke="#FFFFFF" strokeWidth={2.6} transform="translate(-1 0)" />
       <path d={COLLAR_FAR} stroke={VERMILION} strokeWidth={1.3} transform="translate(1 0)" />
-      <path d={COLLAR_FAR} stroke={SILK} strokeWidth={3.4} transform="translate(3.4 .4)" />
+      <path d={COLLAR_FAR} stroke={SILK} strokeWidth={3.4} transform="translate(3 2)" />
       <path d={COLLAR_BAND} fill="#F2F4FA" stroke={FOLD} strokeWidth={0.5} strokeOpacity={0.6} />
-      <path d="M345 118.8C351.6 129 359.8 141 369.6 156.6C375.4 166 380.4 174.6 383.8 182.4" stroke={FOLD} strokeWidth={0.5} opacity={0.35} />
-      <path d={COLLAR_NEAR} stroke="#8A5E62" strokeWidth={3.6} opacity={0.12} transform="translate(5 -1)" />
-      <path d={COLLAR_NEAR} stroke="#FFFFFF" strokeWidth={2.2} transform="translate(3.6 -1.2)" />
-      <path d={COLLAR_NEAR} stroke={GOLD} strokeWidth={0.6} strokeDasharray="0.6 2.2" transform="translate(3.6 -1.2)" opacity={0.9} />
-      <path d={COLLAR_NEAR} stroke={VERMILION} strokeWidth={1.6} transform="translate(1.6 -.4)" />
+      <path d="M351.6 115.2C354.4 128 361 142 370.2 156.6C375.4 166 380.4 174.6 383.8 182.4" stroke={FOLD} strokeWidth={0.5} opacity={0.35} />
+      <path d={COLLAR_NEAR} stroke="#8A5E62" strokeWidth={3.6} strokeLinecap="round" opacity={0.12} transform="translate(4.6 1.4)" />
+      <path d={COLLAR_NEAR} stroke="#FFFFFF" strokeWidth={2.2} transform="translate(3.4 -.4)" />
+      <path d={COLLAR_NEAR} stroke={GOLD} strokeWidth={0.6} strokeLinecap="round" strokeDasharray="0.6 2.2" transform="translate(3.4 -.4)" opacity={0.9} />
+      <path d={COLLAR_NEAR} stroke={VERMILION} strokeWidth={1.6} transform="translate(1.5 -.2)" />
     </g>
   )
 }

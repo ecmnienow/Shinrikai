@@ -1,5 +1,8 @@
 import { at, frame, noise, num, polar, pt, samples, slice, useDef, type Pt } from '../../battle/art'
-import { EDGE, FUR, GOLD, HAIR } from './look'
+import { contourOf } from '../face/bone'
+import { FACE_FIT } from '../face/features'
+import { brush } from '../face/pen'
+import { EDGE, FUR, GOLD, HAIR, TAMAMO_FACE } from './look'
 
 /*
  * Cabelo, orelhas e dano no rosto da Tamamo. O cabelo negro (degradê tamamo-hair-grad) ganha volume em camadas: mechas
@@ -11,25 +14,26 @@ import { EDGE, FUR, GOLD, HAIR } from './look'
  * interpoladas entre as duas e recortadas em trechos (slice), e cada camada de cada massa vira um path só.
  */
 
-// Rosto oval em três quartos: a maçã de lá marca o contorno na altura dos olhos, as duas linhas do maxilar descem
-// em curva e se encontram num queixo pequeno e arredondado, sob a boca.
-const FACE = 'M353 60C363 60 370 67 370.6 77C371.2 84 370 89 367.4 93C363.6 98.6 356.4 103 350.4 104.6C348.6 105.1 347 105 346 104.2C344.4 103 343 100.6 342 97.6C341 94.6 339.8 91.6 339 89C338.6 87.4 338 85.8 337.6 84C337 79 338 72 340.8 67C343.6 62.4 348 60 353 60Z'
-// Cabelo repartido ao meio, com a testa à mostra.
+/** Cabelo repartido ao meio no crânio antigo, o de parts/Face.tsx: é a forma que a calota da Nure-onna leva para o novo. */
 export const CAP = 'M335 80C334 63 343 50 356 49C370 48 381 58 382 74C383 88 380 100 376 110L372 92C371 80 368 70 360 64.6L353.4 62C349 63 344.6 66.4 341.6 72C339.4 75.6 337 78 335 80Z'
+// O mesmo repartido no crânio novo, com a testa à mostra.
+const SCALP = 'M335 77.1C334 63.4 343 53.5 356 52.7C370 51.8 379.6 59.4 380.6 71C381.4 84 379.6 96.7 376 109.3L372 88.4C371 77.1 368 68.6 360 64.9L353.4 63.4C349 63.6 344.6 66 341.6 70C339.4 72.7 337 75.1 335 77.1Z'
 // Cortinas que emolduram o rosto dos dois lados, ondulam de leve e se abrem em pontas finas sobre o ombro.
-const SIDE_LOCK = 'M371 68C375 82 373 98 368 110C365 120 364.6 130 367 140C364.6 137.6 363 135 362.4 132C362 136 362.6 140 364 144C360.6 140.6 359 136 359 130C359 120 361 112 364 104C367 95 368 84 366 72Z'
-const FAR_LOCK = 'M343 62C336.6 70 333.6 82 333.8 96C334 106 334.6 116 332.4 126C331 132 328.6 137 326 141C330 139.6 333 136.6 335 133C334.8 137 333.4 141 331.6 144C335.6 141 338.4 136 339.4 130C339.8 120 338.8 108 338.8 98C338.8 86 340 74 345 64Z'
+const SIDE_LOCK = 'M374 62C378.6 79 375.4 94.3 376 109.3C373 120 369 130 367.5 140C365.8 137.6 365.2 135 365.9 132C363.8 136 363.1 140 364 144C361 140.6 360.8 136 363.4 130C366.6 120 370.4 112 370 101.5C368.8 92 367.2 88 367.8 80C368 74 365 68.4 360.4 65Z'
+// Fio que se solta da cortina de cá e volta para ela, sumindo na ponta.
+const TEMPLE_STRAY = brush([[366.8, 73], [367.4, 80], [366.6, 87], [367.6, 95], [370.6, 103]], (t) => 0.5 * (1 - t))
+const FAR_LOCK = 'M343 62.7C336.6 68.6 333.6 79.1 333.8 92.3C334 104.1 334.6 116 332.4 126C331 132 328.6 137 326 141C330 139.6 333 136.6 335 133C334.8 137 333.4 141 331.6 144C335.6 141 338.4 136 339.4 130C339.8 120 338.8 106.7 338.8 94.3C338.8 82.9 340 71.5 345 64.2Z'
 // Mechas da frente: descem por trás do rosto e caem sobre o ombro de cá, por fora do colo, em duas pontas desiguais.
-const FRONT_LOCKS = 'M368 100C374 114 382 124 388 138C392 150 392 166 390 182C389 192 386 200 382 208C384 198 385 190 384 180C383.6 168 382 156 378 146C374 136 368 126 364 114Z M372 104C380 118 390 128 395 142C398 154 398 168 396 182C395 172 393 162 390 152C386 140 378 126 372 116Z'
-const FRONT_SHEEN = 'M370 110C377 122 383 134 386 148C388 162 387 176 385 192M376 114C384 126 390 138 393 152'
+const FRONT_LOCKS = 'M374 96.6C378 114 384 124 388 138C392 150 392 166 390 182C389 192 386 200 382 208C384 198 385 190 384 180C383.6 168 382 156 379 146C376 136 373 126 372 114Z M377 102C383 118 391 128 395 142C398 154 398 168 396 182C395 172 393 162 390 152C387 140 380 126 376 116Z'
+const FRONT_SHEEN = 'M374.4 109.3C379 122 383 134 386 148C388 162 387 176 385 192M379 114C385 126 390 138 393 152'
 // Fios soltos que escapam das mechas e da cortina de lá.
 const STRAYS = 'M384 180C386 192 388 200 392 206M336 130C334 136 330 142 324 146M364 132C362.6 138 363 144 366 150'
 // Taregami: o cabelo desce solto pelas costas até o chão.
-const BACK_HAIR = 'M352 50C370 46 386 56 390 74C394 94 396 120 402 152C408 186 414 220 424 254C430 274 438 290 446 300H414C408 278 400 252 392 224C386 198 380 168 376 140C372 124 368 114 362 108Z'
-const HAIR_SHEEN = 'M384 80C388 110 392 140 398 170C404 200 412 232 422 262M378 96C380 124 386 156 392 186C398 214 404 244 414 276M390 120C396 150 402 182 410 214'
-const NEAR_EAR = 'M360 56C362 44 366 32 372 22C378 34 382 46 382 60C375 57 367 56 360 56Z'
-const NEAR_EAR_INNER = 'M364.5 55C366.5 46 369 37 372 30C375 38 377.6 47 378 55.6C373.6 54.8 369 54.6 364.5 55Z'
-const FAR_EAR = 'M344 58C345 45 348 34 353 24C358 35 361 46 361 58Z'
+const BACK_HAIR = 'M352 53.5C367 50 381 57 384.6 70C387 86 391 118 400.6 152C407.4 186 414 220 424 254C430 274 438 290 446 300L414 300C408 278 400 252 392 224C386 198 380 168 376 140C373.6 126 374 116 374 106Z'
+const HAIR_SHEEN = 'M381.6 77.1C386 109.5 391 140 398 170C404 200 412 232 422 262M378 92.3C380 124 386 156 392 186C398 214 404 244 414 276M390 120C396 150 402 182 410 214'
+const NEAR_EAR = 'M360 58.1C362 47.8 366 36 372 26.1C378 38 382 49.8 382 61.1C375 58.9 367 58.1 360 58.1Z'
+const NEAR_EAR_INNER = 'M364.5 57.3C366.5 49.8 369 40.9 372 34C375 41.9 377.6 50.8 378 57.8C373.6 57.2 369 57 364.5 57.3Z'
+const FAR_EAR = 'M344 59.6C345 48.8 348 38 353 28.1C358 39 361 49.8 361 59.7Z'
 
 // Tons do cabelo: o fundo das dobras, o corpo das mechas, o fio claro, o anel do luar e o reflexo quente do fogo.
 const DEPTH = '#050408'
@@ -92,19 +96,19 @@ const tips = ({ a, b, seed }: Mass, count: number, reach: number) => Array.from(
 }).join('')
 
 // Taregami: a borda de dentro (junto do corpo) e a de fora (as costas), abaixo da nuca; o anel bate no terço de cima.
-const BACK: Mass = { a: [[364, 110], [378, 150], [392, 226], [416, 298]], b: [[391, 82], [398, 132], [410, 212], [444, 299]], n: 34, seed: 11, ring: [0.12, 0.3], lit: 0 }
+const BACK: Mass = { a: [[374, 106], [381, 150], [392, 226], [416, 298]], b: [[383.6, 76], [392, 130], [409, 212], [444, 299]], n: 34, seed: 11, ring: [0.12, 0.3], lit: 0 }
 // A parte de cima do taregami, da coroa até a nuca, por trás da orelha.
-const NAPE: Mass = { a: [[372, 64], [376, 76], [374, 92], [368, 108]], b: [[384, 60], [390, 72], [392, 86], [392, 104]], n: 10, seed: 23, ring: [0.1, 0.4], lit: 0 }
+const NAPE: Mass = { a: [[371, 64.2], [375, 73.1], [376, 88.4], [375, 106.7]], b: [[379.6, 60], [384, 69], [386, 82.9], [388, 102.4]], n: 10, seed: 23, ring: [0.1, 0.4], lit: 0 }
 // Calota: as duas metades a partir da risca (a: junto da risca e da testa, b: o alto da cabeça).
-const CAP_NEAR: Mass = { a: [[354.4, 62], [362, 64], [369, 74], [372, 92]], b: [[357, 49.6], [372, 49], [381, 61], [381.6, 78]], n: 18, seed: 37, ring: [0.12, 0.42], lit: 1 }
-const CAP_FAR: Mass = { a: [[352.6, 62.2], [347, 63], [340, 69], [335.4, 80]], b: [[355.4, 49.6], [345, 51], [337, 62], [335, 78]], n: 14, seed: 41, ring: [0.08, 0.36], lit: 1 }
+const CAP_NEAR: Mass = { a: [[354.4, 63.4], [362, 64.3], [369, 71.5], [372, 88.4]], b: [[357, 53.2], [371, 52.6], [379.8, 61.4], [380.4, 74.6]], n: 18, seed: 37, ring: [0.12, 0.42], lit: 1 }
+const CAP_FAR: Mass = { a: [[352.6, 63.4], [347, 63.5], [340, 67.8], [335.4, 77.1]], b: [[355.4, 53.2], [345, 54.3], [337, 62.7], [335, 75.1]], n: 14, seed: 41, ring: [0.08, 0.36], lit: 1 }
 // Cortinas: a de cá em dois trechos (até a altura do queixo e depois até a ponta) e a de lá.
-const SIDE_UPPER: Mass = { a: [[366.4, 72], [368, 84], [367, 95], [364, 104]], b: [[371, 68], [375, 82], [373, 98], [368, 110]], n: 8, seed: 53, ring: [0.05, 0.3], lit: 1 }
-const SIDE_LOWER: Mass = { a: [[364, 104], [361, 112], [359, 120], [359.4, 132]], b: [[368, 110], [365, 120], [364.6, 130], [366.6, 140]], n: 7, seed: 59, ring: [0.2, 0.5], lit: 1 }
-const FAR_SIDE: Mass = { a: [[343, 63], [336.6, 71], [333.8, 94], [332.6, 124]], b: [[345, 64.4], [340.6, 75], [338.8, 98], [339.2, 128]], n: 7, seed: 61, ring: [0.08, 0.3], lit: 0 }
+const SIDE_UPPER: Mass = { a: [[364, 67], [369.6, 74], [368.9, 90], [371.2, 101.5]], b: [[373.5, 64], [378, 79], [375, 94], [376, 109.3]], n: 8, seed: 53, ring: [0.05, 0.3], lit: 1 }
+const SIDE_LOWER: Mass = { a: [[371.2, 101.5], [371.6, 112], [368, 120], [364.2, 132]], b: [[376, 109.3], [372.6, 120], [369.4, 130], [367.1, 140]], n: 7, seed: 59, ring: [0.2, 0.5], lit: 1 }
+const FAR_SIDE: Mass = { a: [[343, 63.5], [336.6, 69.3], [333.8, 90.3], [332.6, 124]], b: [[345, 64.5], [340.6, 72.2], [338.8, 94.3], [339.2, 128]], n: 7, seed: 61, ring: [0.08, 0.3], lit: 0 }
 // Mechas da frente: a larga e a fina, por cima do ombro.
-const FRONT_WIDE: Mass = { a: [[365.4, 110], [375, 134], [384, 160], [383, 204]], b: [[369, 102], [386, 130], [392, 160], [389.6, 186]], n: 10, seed: 71, ring: [0.3, 0.52], lit: 0 }
-const FRONT_THIN: Mass = { a: [[372, 112], [382, 130], [390, 150], [395, 180]], b: [[373.4, 106], [388, 124], [397, 148], [396.4, 180]], n: 5, seed: 79, ring: [0.34, 0.56], lit: 0 }
+const FRONT_WIDE: Mass = { a: [[373, 109.3], [378, 134], [384, 160], [383, 204]], b: [[375, 99.1], [386, 130], [392, 160], [389.6, 186]], n: 10, seed: 71, ring: [0.3, 0.52], lit: 0 }
+const FRONT_THIN: Mass = { a: [[376, 112], [383, 130], [390, 150], [395, 180]], b: [[377.5, 104.1], [388, 124], [397, 148], [396.4, 180]], n: 5, seed: 79, ring: [0.34, 0.56], lit: 0 }
 
 // Fios finos que escapam do contorno contra o céu: saem da borda de fora em arco curto e pegam o luar (side escolhe
 // para que lado da guia fica o lado de fora).
@@ -123,35 +127,32 @@ const FLOOR_WARM = strands({ ...BACK, n: 12, seed: 1760 }, 0.84, 1)
 // A cortina de lá olha para os kitsunebi da esquerda: a borda de fora dela pega o laranja do meio para baixo.
 const FAR_WARM = strands({ ...FAR_SIDE, b: mix(FAR_SIDE.a, FAR_SIDE.b, 0.3), n: 4, seed: 1800 }, 0.35, 1)
 // Sombra que a higanbana joga no cabelo (a do saishi reusa o traço dele), deslocada para longe da lua.
-const LILY_SHADOW = 'M379 73.4l4.6 3.4M381.6 72.6l5.4 -0.6M380.8 75l1.6 5M378 74.6l-3 3.6'
+const LILY_SHADOW = 'M379 71.1L383.6 73.9M381.6 70.5L387 70M380.8 72.2L382.4 77.1M378 71.9L375 75.3'
 const FRONT_WARM = [FRONT_WIDE, FRONT_THIN].map((m, k) => strands({ ...m, n: 4, seed: 1780 + k }, 0.78, 1)).join('')
 // Matéria do papel do takenaga: fibras de kōzo, a borda rasgada à mão nas duas pontas e a sombra da dobra de cima.
 const PAPER_FIBERS = 'M388.4 186.6q2 -.6 3.6 .2M393.6 190.6q2.4 -.8 4 -.2M398.2 185q1.8 -.6 3.4 0M402.6 189.4q2 -.6 3.8 -.2M389.6 193.4q1.6 -.4 3 .2M404.8 184.2q1.6 -.4 2.8 .2'
 const PAPER_DECKLE = 'M386 184l-.3 1.4l.6 1.2l-.2 1.6l.7 1.4l-.1 1.6l.6 1.4l0 1.2l.5 1.2l.3 1.6M409 180l.6 1.2l-.2 1.6l.7 1.4l-.1 1.4l.6 1.4l-.2 1.6l.6 1.2l.4 1.2l.1 1.4'
 const PAPER_FOLD = 'M386.8 187.4L409.8 183.4'
 
-// Sombra que a cortina e a franja jogam na pele: junto da borda de dentro da cortina de cá e sob a linha do cabelo.
-const LOCK_SHADOW = 'M366.4 72C368.4 84 367.6 95 364.6 104L362.6 103C364.4 95 365 85 363.6 74Z'
-const HAIRLINE = 'M341.6 72C344.6 66.4 349 63 353.4 62L360 64.6C368 70 371 80 372 92'
-// Penugem da linha do cabelo, sobre a testa e as têmporas.
-const BABY_HAIRS = [0.08, 0.2, 0.3, 0.44, 0.58, 0.7, 0.82, 0.92].map((t, i) => {
-  const c: Guide = t < 0.5 ? [[341.6, 72], [344.6, 66.4], [349, 63], [353.4, 62]] : [[360, 64.6], [365, 67.6], [370, 75], [372, 92]]
-  const u = t < 0.5 ? t * 2 : (t - 0.5) * 2
-  const [x, y] = at(c, u)
-  const { tx, ty, nx, ny } = frame(c, u)
+// Sombra que a franja joga na pele, sob a linha do cabelo; a da cortina já vem no plano lateral do rosto.
+const HAIRLINE = 'M341.6 70C344.6 66 349 63.6 353.4 63.4L360 64.9C368 68.6 371 77.1 372 88.4'
+// Penugem da linha do cabelo, sobre a testa.
+const BABY_HAIRS = [0.16, 0.4, 0.6, 0.88].map((t, i) => {
+  const c: Guide = [[341.6, 70], [344.6, 66], [349, 63.6], [353.4, 63.4]]
+  const [x, y] = at(c, t)
+  const { tx, ty, nx, ny } = frame(c, t)
   const len = 1.4 + noise(i + 900) * 1.2
-  const side = t < 0.5 ? -1 : 1
-  return `M${num(x)} ${num(y)}q${num(nx * side * 0.6 + tx * 0.4)} ${num(ny * side * 0.6 + ty * 0.4)} ${num(nx * side * len + tx * len * 0.5)} ${num(ny * side * len + ty * len * 0.5)}`
+  return `M${num(x)} ${num(y)}q${num(tx * 0.4 - nx * 0.6)} ${num(ty * 0.4 - ny * 0.6)} ${num((tx * 0.5 - nx) * len)} ${num((ty * 0.5 - ny) * len)}`
 }).join('')
 // Risca do meio: o couro claro entre as duas metades e os fios que tombam sobre ela.
-const PART = 'M353.4 62C353.8 58 354.8 53.6 356.4 49.4'
-const PART_FALL = 'M353.8 60C355.6 59 357.6 59.4 359.2 61M354.6 56C356.4 55.2 358.6 55.6 360.4 57.6M354 58.4C352.4 58.6 350.4 60 349 62'
+const PART = 'M353.4 63.4C353.8 59.8 354.8 56.3 356.4 53'
+const PART_FALL = 'M353.8 61.6C355.6 60.8 357.6 61 359.2 62.2M354.6 58.1C356.4 57.5 358.6 57.8 360.4 59.4M354 60.2C352.4 60.3 350.4 61.4 349 62.9'
 
 // Pelo da orelha: tufos ao longo da borda, para fora (side), com o comprimento crescendo para a ponta.
-const EAR_LEFT: Guide = [[360, 56], [362, 44], [366, 32], [372, 22]]
-const EAR_RIGHT: Guide = [[372, 22], [378, 34], [382, 46], [382, 60]]
-const FAR_LEFT: Guide = [[344, 58], [345, 45], [348, 34], [353, 24]]
-const FAR_RIGHT: Guide = [[353, 24], [358, 35], [361, 46], [361, 58]]
+const EAR_LEFT: Guide = [[360, 58.1], [362, 47.8], [366, 36], [372, 26.1]]
+const EAR_RIGHT: Guide = [[372, 26.1], [378, 38], [382, 49.8], [382, 61.1]]
+const FAR_LEFT: Guide = [[344, 59.6], [345, 48.8], [348, 38], [353, 28.1]]
+const FAR_RIGHT: Guide = [[353, 28.1], [358, 39], [361, 49.8], [361, 59.7]]
 const tufts = (c: Guide, count: number, side: number, size: number, seed: number) => Array.from({ length: count }, (_, i) => {
   const t = (i + 0.3 + noise(seed + i) * 0.4) / count
   const [x, y] = at(c, t)
@@ -166,28 +167,28 @@ const tufts = (c: Guide, count: number, side: number, size: number, seed: number
 // Tufo branco de dentro da orelha: fios longos que sobem da base e se abrem, passando da borda do miolo.
 const EAR_TUFT = Array.from({ length: 16 }, (_, i) => {
   const u = (i + 0.5) / 16
-  const base: Pt = [364.8 + u * 13, 55.6 - Math.sin(u * Math.PI) * 0.6]
-  const top: Pt = [369 + u * 5 + (noise(i + 940) - 0.5) * 2, 33 + Math.abs(u - 0.5) * 18 + noise(i + 950) * 6]
+  const base: Pt = [364.8 + u * 13, 57.8 - Math.sin(u * Math.PI) * 0.6]
+  const top: Pt = [369 + u * 5 + (noise(i + 940) - 0.5) * 2, 37 + Math.abs(u - 0.5) * 16 + noise(i + 950) * 5]
   return `M${pt(base)}Q${num((base[0] + top[0]) / 2 + (u - 0.5) * 4)} ${num((base[1] + top[1]) / 2)} ${pt(top)}`
 }).join('')
 // Veias finas do miolo, rosadas, que se ramificam para a ponta.
-const EAR_VEINS = 'M371.4 54.6C371 48 371.2 42 372 36M371.2 47C369.6 44 368.6 41 368.4 38M371.6 43C373.4 40.6 374.4 38 374.6 35.6M369.6 52.8C368.2 50 367.4 47.6 367.2 45M373.2 52.6C374.8 50 375.6 47.6 375.8 45'
+const EAR_VEINS = 'M371.4 57C371 51.8 371.2 45.9 372 40M371.2 50.8C369.6 47.8 368.6 44.9 368.4 41.9M371.6 46.9C373.4 44.5 374.4 41.9 374.6 39.6M369.6 55.6C368.2 53.5 367.4 51.4 367.2 48.8M373.2 55.5C374.8 53.5 375.6 51.4 375.8 48.8'
 // Base da orelha: o cabelo negro sobe sobre ela em fios finos e esconde a emenda.
-const EAR_BASE_LOCKS = 'M361 58C362.6 56.4 364.4 55.4 366.2 55M363.6 58.2C365.6 56.2 367.8 55.2 370 55M367 58.4C369.4 56.6 371.8 55.8 374.2 56M370.4 58.8C372.8 57.2 375.4 56.8 377.6 57.2M374.4 59.6C376.4 58.4 378.6 58.2 380.6 58.8'
-const FAR_BASE_LOCKS = 'M345 59C346.6 57.4 348.4 56.6 350.2 56.4M348.4 59.2C350.4 57.6 352.6 56.8 354.6 56.8M352.4 59.4C354.4 58 356.6 57.6 358.6 58M356 59.8C357.6 58.8 359.2 58.6 360.6 59'
+const EAR_BASE_LOCKS = 'M361 59.7C362.6 58.4 364.4 57.6 366.2 57.3M363.6 59.8C365.6 58.2 367.8 57.5 370 57.3M367 59.9C369.4 58.5 371.8 57.9 374.2 58.1M370.4 60.2C372.8 59 375.4 58.7 377.6 59M374.4 60.8C376.4 59.9 378.6 59.8 380.6 60.2'
+const FAR_BASE_LOCKS = 'M345 60.4C346.6 59.2 348.4 58.6 350.2 58.4M348.4 60.6C350.4 59.4 352.6 58.8 354.6 58.8M352.4 61C354.4 59.9 356.6 59.5 358.6 59.8M356 61.5C357.6 60.5 359.2 60.2 360.6 60.5'
 // Ponta negra da orelha: o pelo escuro desce em fios curtos sobre o dourado.
-const NEAR_TIP_FRINGE = 'M369.6 28.4l-.5 2.6M370.8 27.8l-.2 3M372 27.6l.1 3.4M373.2 27.8l.3 3M374.4 28.4l.5 2.4'
-const FAR_TIP_FRINGE = 'M351.2 29.2l-.4 2.2M352.4 28.6l-.1 2.8M353.6 28.6l.2 2.8M354.8 29.2l.4 2.2'
+const NEAR_TIP_FRINGE = 'M369.6 32.5L369.1 35M370.8 31.9L370.6 34.8M372 31.7L372.1 35M373.2 31.9L373.5 34.8M374.4 32.5L374.9 34.8'
+const FAR_TIP_FRINGE = 'M351.2 33.3L350.8 35.4M352.4 32.7L352.3 35.4M353.6 32.7L353.8 35.4M354.8 33.3L355.2 35.4'
 
 // Saishi: a faixa de ouro gravada com arabescos e as pedras engastadas, com o brilho do luar no alto.
-const SAISHI = 'M341 63Q350 52.6 364 52'
-const SAISHI_TOP = 'M341.6 61.8Q350.4 51.8 363.8 51'
-const SAISHI_UNDER = 'M341.8 64Q350.4 54.4 364 53.2'
+const SAISHI = 'M341 63.4Q350 55.5 364 55'
+const SAISHI_TOP = 'M341.6 62.5Q350.4 54.9 363.8 54.3'
+const SAISHI_UNDER = 'M341.8 64.2Q350.4 56.9 364 55.9'
 const SAISHI_ENGRAVING = samples(12).slice(1, -1).map((t, i) => {
-  const p: Pt = [(1 - t) * (1 - t) * 341 + 2 * t * (1 - t) * 350 + t * t * 364, (1 - t) * (1 - t) * 63 + 2 * t * (1 - t) * 52.6 + t * t * 52]
+  const p: Pt = [(1 - t) * (1 - t) * 341 + 2 * t * (1 - t) * 350 + t * t * 364, (1 - t) * (1 - t) * 63.4 + 2 * t * (1 - t) * 55.5 + t * t * 55]
   return i % 3 === 1 ? '' : `M${num(p[0] - 0.5)} ${num(p[1] + 0.7)}q.5 -1.2 1.2 -1.2`
 }).join('')
-const GEMS: [number, number, number, string][] = [[347, 57.6, 1.6, '#F3D27A'], [355, 53.6, 1.8, '#C8243A'], [362, 52.4, 1.4, '#F3D27A']]
+const GEMS: [number, number, number, string][] = [[347, 59.3, 1.6, '#F3D27A'], [355, 56.3, 1.8, '#C8243A'], [362, 55.3, 1.4, '#F3D27A']]
 
 /**
  * Higanbana (lírio-aranha vermelho): seis pétalas finas recurvadas e estames longos que passam delas, curvados para
@@ -211,50 +212,47 @@ const LILY_CENTER = 'M-1.6 -.6Q0 -2.2 1.6 -.6Q.6 1.8 -1.6 -.6Z'
 // lascas). A lasca mostra a espessura da porcelana: a borda clara de um lado e o fundo cinzento por dentro.
 type Crack = { below: number; d: string; twigs: string; chips: string }
 const CRACKS: Crack[] = [
-  { below: 0.7, d: 'M366 66L362 71L365 75', twigs: 'M362 71L359.6 70.2L358.4 71.6M365 75L367.2 76.4M363.6 73.4L361.8 74.6', chips: 'M362 71L363.4 70.2L363.6 72Z' },
-  { below: 0.6, d: 'M343 74L346.6 78L345 82', twigs: 'M346.6 78L349 77.4L350.6 78.6M345 82L343.4 84M345.4 80.2L347.4 81.2', chips: 'M346.6 78L345.4 77.2L345.2 78.8Z' },
-  { below: 0.45, d: 'M361 87L358 92L360.6 96L358.4 101M358 92L353 94', twigs: 'M353 94L351.2 93.2L350 94.2M360.6 96L362.8 96.6M358.4 101L357.2 102.8M355.4 93L355 91.2', chips: 'M358 92L359.8 92.4L359 93.8ZM360.6 96L359.4 97.6L359.6 95.8Z' },
-  { below: 0.36, d: 'M356 60.4L354.6 64.4L356.8 67.6L355.4 71', twigs: 'M354.6 64.4L352.4 65M356.8 67.6L358.8 67.2L359.8 68.4M355.4 71L353.8 72.4', chips: 'M356.8 67.6L355.6 66.6L355.4 68.2Z' },
-  { below: 0.28, d: 'M339.8 90L342.6 92.6L341.8 96L344.4 99', twigs: 'M342.6 92.6L344.8 92M341.8 96L340 96.8M344.4 99L346.4 99.2', chips: 'M342.6 92.6L341.4 93.4L342 91.8Z' },
-  { below: 0.16, d: 'M369.6 80L366.6 81.4L366 84.6', twigs: 'M366.6 81.4L365 80.4M366 84.6L364.4 85.6', chips: 'M366.6 81.4L367.6 82.6L366.2 82.8Z' },
+  { below: 0.7, d: 'M366 65.7L362 69.3L365 72.2', twigs: 'M362 69.3L359.6 68.8L358.4 69.8M365 72.2L367.2 73.5M363.6 71.1L361.8 71.9', chips: 'M362 69.3L363.4 68.7L363.6 70Z' },
+  { below: 0.6, d: 'M343 69.5L346.6 73.1L345 77.1', twigs: 'M346.6 73.1L349 72.5L350.6 73.7M345 77.1L343.4 79.1M345.4 75.3L347.4 76.3', chips: 'M346.6 73.1L345.4 72.3L345.2 73.9Z' },
+  { below: 0.45, d: 'M361 83.8L358 88.4L360.6 92.3L358.4 97.8M358 88.4L353 90.2', twigs: 'M353 90.2L351.2 89.5L350 90.4M360.6 92.3L362.8 92.9M358.4 97.8L357.2 100M355.4 89.3L355 87.7', chips: 'M358 88.4L359.8 88.8L359 90ZM360.6 92.3L359.4 93.9L359.6 92.1Z' },
+  { below: 0.36, d: 'M356 62L354.6 65.2L356.8 67.3L355.4 69.4', twigs: 'M354.6 65.2L352.4 65.5M356.8 67.3L358.8 66.9L359.8 67.6M355.4 69.4L353.8 70.3', chips: 'M356.8 67.3L355.6 66.8L355.4 67.7Z' },
+  { below: 0.28, d: 'M343.2 86.5L346 88.9L345.2 92.3L347.8 95.4', twigs: 'M346 88.9L348.2 88.4M345.2 92.3L343.4 93.1M347.8 95.4L349.8 95.7', chips: 'M346 88.9L344.8 89.7L345.4 88.2Z' },
+  { below: 0.16, d: 'M369.6 77.1L366.6 78.5L366 81.6', twigs: 'M366.6 78.5L365 77.5M366 81.6L364.4 82.5', chips: 'M366.6 78.5L367.6 79.7L366.2 79.9Z' },
 ]
 
 // Kumadori da raposa, em vermelho: a chama da testa (s ≥ 2) e as linhas que crescem a cada faixa sob os olhos, no canto
 // deles e nas bochechas; as listras do focinho aparecem na última.
-const BROW_FLAME = 'M352 66Q353.6 68.6 352 71.4Q350.4 68.6 352 66Z'
-const BROW_FLAME_SIDES = 'M351.4 71C349.4 69.6 349 67.2 349.8 64.8C350 67 350.6 68.8 351.8 70.2ZM352.6 71C354.6 69.6 355 67.2 354.2 64.8C354 67 353.4 68.8 352.2 70.2Z'
-const BROW_FLAME_CORE = 'M352 67.2V70.4'
-const CHEEK_MARKS = 'M354 88.6Q360 86.4 366 88Q360 88.8 355 90.4Z M355 92.4Q359.6 91.2 364 92Q360 92.8 356 94Z'
-const EYE_FLICKS = 'M365.6 82.4Q368 81.4 369.8 78.6Q368.6 82 366 83.4ZM340.6 84.2Q339 83.2 338.2 80.8Q338.4 83.6 340 85Z'
-const FAR_CHEEK = 'M340.4 89.6Q342.6 89 344.4 89.8Q342.4 90 340.8 90.8Z'
-const MUZZLE_MARKS = 'M356.2 96Q360.4 95.2 363.8 96Q360.4 96.4 356.8 97.4ZM344.2 95.4Q342 95 340.8 95.8Q342.2 96 344 96.6Z'
+const BROW_FLAME = 'M352 66.2Q353.6 67.9 352 69.6Q350.4 67.7 352 66.2Z'
+const BROW_FLAME_SIDES = 'M351.4 69.3C349.4 68.3 349 66.7 349.8 65C350 66.6 350.6 67.9 351.8 68.8ZM352.6 69.3C354.6 68.5 355 67.2 354.2 65.5C354 67 353.4 68 352.2 68.8Z'
+const BROW_FLAME_CORE = 'M352 67L352 69'
+const CHEEK_MARKS = 'M354 85.3Q360 83.3 366 84.7Q360 85.5 355 86.9ZM355 88.8Q359.6 87.7 364 88.4Q360 89.1 356 90.2Z'
+const EYE_FLICKS = 'M365.6 79.5Q368.1 78.5 370.3 75.7Q368.8 79.1 366 80.5ZM344.2 81.3Q342.6 80.3 341.8 77.9Q342 80.7 343.6 82Z'
+const FAR_CHEEK = 'M343.4 86.2Q345.6 85.6 347.4 86.4Q345.4 86.5 343.8 87.3Z'
+const MUZZLE_MARKS = 'M356.2 92.3Q360.4 91.5 363.8 92.3Q360.4 92.7 356.8 93.7ZM347.6 91.7Q345.4 91.3 344.2 92.1Q345.6 92.3 347.4 92.9Z'
 // Brilho úmido da tinta vermelha, no alto de cada marca.
-const MARK_GLOSS = 'M356.6 88.4Q359.6 87.4 362.4 87.6M357.2 92.2Q359.6 91.6 361.6 91.8M351.4 67.4Q351.6 68.6 351.6 69.6'
+const MARK_GLOSS = 'M356.6 85.1Q359.6 84.2 362.4 84.4M357.2 88.6Q359.6 88 361.6 88.2M351.4 67Q351.6 67.8 351.6 68.4'
 
 // Caco do rosto caído (≤25%) com o pelo dourado por baixo, e um segundo caco na têmpora quando a vida acaba.
-const SHARD = 'M362 85L369 86.6L367.6 95L361.6 98L358.6 92Z'
-const SHARD_RIM = 'M362 85L369 86.6M358.6 92L362 85'
-const SHARD_DEPTH = 'M362.4 85.8L368.2 87.2L367.6 88.4L362.8 87.4L359.8 92.2L359.2 91.8Z'
-const SHARD_FUR = 'M361 90l4 2M360.6 94l5 1.4M362 98l5 .6M366 89.4l3 2.6'
-const SHARD_FUR_FINE = 'M360 91.4l3 1.6M362.4 88.2l3.4 2M364.2 93.6l3.6 1M363 96l3.6 .8M361.6 95.6l2.4 .6M365.6 87.4l2.6 2.2M359.6 93l2 1.4M367 91.6l1.6 1.4'
-const SHARD_FUR_LIGHT = 'M362.6 89l3 1.8M361.4 92.8l3.6 1.2M364 95.6l3 .6M366.4 92.8l1.6 1.2'
-const TEMPLE_SHARD = 'M364.4 64.6L369.2 68.6L367.4 73.4L363.4 71.6Z'
-const TEMPLE_FUR = 'M364.6 67l2.6 2M364.2 69.6l2.8 1.6M365.8 66l2.4 2.4M366.4 71.4l1.4 1'
-// A presa no canto da boca e a outra, menor, do lado de lá.
-const FANG = 'M349.6 99.2l.8 2.8l1 -2.6Z'
-const FANG_FAR = 'M346.4 99.4l.5 1.8l.7 -1.7Z'
+const SHARD = 'M362 82L369 83.5L367.6 91.3L361.6 94.3L358.6 88.4Z'
+const SHARD_RIM = 'M362 82L369 83.5M358.6 88.4L362 82'
+const SHARD_DEPTH = 'M362.4 82.7L368.2 84L367.6 85.1L362.8 84.2L359.8 88.6L359.2 88.2Z'
+const SHARD_FUR = 'M361 86.5L365 88.4M360.6 90.2L365.6 91.7M362 94.3L367 94.9M366 86L369 88.4'
+const SHARD_FUR_FINE = 'M360 87.8L363 89.3M362.4 84.9L365.8 86.7M364.2 89.8L367.8 90.8M363 92.3L366.6 93.1M361.6 91.9L364 92.5M365.6 84.2L368.2 86.2M359.6 89.3L361.6 90.6M367 88L368.6 89.3'
+const SHARD_FUR_LIGHT = 'M362.6 85.6L365.6 87.3M361.4 89.1L365 90.2M364 91.9L367 92.5M366.4 89.1L368 90.2'
+const TEMPLE_SHARD = 'M364.4 64.6L369.2 67.5L367.4 71.1L363.4 69.8Z'
+const TEMPLE_FUR = 'M364.6 66.4L367.2 67.8M364.2 68.3L367 69.5M365.8 65.7L368.2 67.4M366.4 69.6L367.8 70.3'
 
 // Cabelo desgrenhado a partir de 50%: fios arrepiados saindo da calota (os da última faixa só nela).
-const FLYAWAYS_HALF = 'M358 49.6C356 44 357.6 40 361 37.6M366 50.4C368.4 45.4 372 43.6 375.6 43.4M347 52C344 48.6 343.2 45 344 41.4M377.2 58.4C381.4 56 385 56 388 57.4M337.8 66C334 64.2 331.6 61 331 57.4'
-const FLYAWAYS_LAST = 'M352.4 50C348.6 45.4 348.6 40.6 351.4 36.8M362 49.4C364 44 367.6 41.2 371.6 40.6M372.6 53C377 49.6 381.4 49.2 384.6 50.6M335.8 73C331.2 72.4 328 70 326.4 66.2M381.6 66C386.4 65.4 390 67 392.4 69.8'
+const FLYAWAYS_HALF = 'M358 53.2C356 47.8 357.6 43.9 361 41.5M366 53.8C368.4 49.2 372 47.5 375.6 47.3M347 55C344 52.4 343.2 48.8 344 45.3M377.2 59.9C381.4 58.1 385 58.1 388 59.2M337.8 65.6C334 64.3 331.6 61.8 331 58.9'
+const FLYAWAYS_LAST = 'M352.4 53.5C348.6 49.2 348.6 44.5 351.4 40.8M362 53C364 47.8 367.6 45.1 371.6 44.5M372.6 55.8C377 53.2 381.4 52.9 384.6 54M335.8 70.8C331.2 70.6 328 69.3 326.4 66.1M381.6 65.6C386.4 65.2 390 66.4 392.4 68.4'
 // Fios de cabelo atravessando o rosto e o peito quando ela se descabela.
-const LOOSE = 'M368 108C362 124 352 136 348 152C346 162 348 172 344 184M372 110C368 128 362 142 360 158'
-const LOOSE_FINE = 'M369.4 108.6C364.4 122 357 133 352.6 146C350.4 153 350.6 160 348.4 168M370.6 110.4C366.6 125 361.2 137 358.4 150M366.8 107.4C360.6 120 353.6 128 349.4 140C347.6 146 346.8 152 345.4 158'
-const LOOSE_LAST = 'M366 106C356 114 344 122 338 136C334 146 333 156 330 166M371 112C372 126 370 140 366 152C364 160 364 168 366 176M367.4 109C360 117 352 126 346.6 134'
+const LOOSE = 'M368 106.7C362 124 352 136 348 152C346 162 348 172 344 184M372 109.3C368 128 362 142 360 158'
+const LOOSE_FINE = 'M369.4 107.5C364.4 122 357 133 352.6 146C350.4 153 350.6 160 348.4 168M370.6 109.9C366.6 125 361.2 137 358.4 150M366.8 105.9C360.6 120 353.6 128 349.4 140C347.6 146 346.8 152 345.4 158'
+const LOOSE_LAST = 'M366 104.1C356 114 344 122 338 136C334 146 333 156 330 166M371 112C372 126 370 140 366 152C364 160 364 168 366 176M367.4 108C360 117 352 126 346.6 134'
 
 // Fios dourados de raposa que surgem no cabelo negro a cada faixa a partir de 50%, das raízes para baixo.
 const GOLD_STRANDS: [Mass, number, number][] = [[SIDE_UPPER, 3, 6], [SIDE_LOWER, 2, 4], [CAP_NEAR, 3, 7], [FAR_SIDE, 1, 3], [CAP_FAR, 1, 4]]
-const GOLD_LOOSE = 'M369 108.4C364 121 356 132 351.4 145M371 110C367.4 124 363 136 360.6 148'
+const GOLD_LOOSE = 'M369 107.3C364 121 356 132 351.4 145M371 109.3C367.4 124 363 136 360.6 148'
 
 // Fios longos que se soltam da borda do taregami e flutuam para trás (do ponto t da borda de fora, até onde vão).
 const PEELS: [number, number, number][] = [[0.2, 10, -4], [0.34, 14, 2], [0.46, 11, -2], [0.58, 16, 4], [0.7, 12, 1], [0.82, 9, -3]]
@@ -265,14 +263,14 @@ const PEEL = PEELS.map(([t, len, bend]) => {
 }).join('')
 
 // Bolsa marginal: a dobrinha de pele na borda de fora da orelha, perto da base, que toda orelha de canídeo tem.
-const POUCH = 'M380.6 49.4C382.6 49.8 383.4 51.4 382.6 53C381.8 52 381 51.2 380.2 51Z'
-const POUCH_FOLD = 'M380.4 50.4C381.4 50.8 382 51.6 382.2 52.4'
+const POUCH = 'M380.6 53C382.6 53.3 383.4 54.6 382.6 55.8C381.8 55 381 54.4 380.2 54.3Z'
+const POUCH_FOLD = 'M380.4 53.8C381.4 54.1 382 54.7 382.2 55.3'
 // Orelhas deitadas de raiva (≤25%): o pelo eriça em tufos mais longos e o miolo fica vermelho.
-const RUFFLE_NEAR = 'M361.6 50.6l-2.6 -1.2M362.6 46l-2.8 -.6M364 41l-2.6 -.2M366 36.4l-2.2 .2M380.4 44l2.8 -.6M381.4 49l2.8 -.2M382 54l2.6 .4M378.6 38.6l2.4 -1'
-const RUFFLE_FAR = 'M345 52l-2.4 -.8M345.8 46.6l-2.6 -.4M347.2 41l-2.4 0M359.6 44l2.4 -.6M360.6 50l2.4 -.2'
+const RUFFLE_NEAR = 'M361.6 54L359 53M362.6 49.8L359.8 49.2M364 44.9L361.4 44.7M366 40.4L363.8 40.5M380.4 47.8L383.2 47.3M381.4 52.7L384.2 52.6M382 56.6L384.6 56.9M378.6 42.5L381 41.5'
+const RUFFLE_FAR = 'M345 55L342.6 54.4M345.8 50.4L343.2 50M347.2 44.9L344.8 44.9M359.6 47.8L362 47.3M360.6 53.5L363 53.3'
 
 // Craquelê (kan'nyū): a rede fina de fissuras do vidrado em volta das rachaduras abertas (centro, limite da vida).
-const CRAZE_AT: [number, number, number][] = [[362.4, 71.6, 0.6], [345.6, 79, 0.5], [358.6, 94, 0.4], [355.6, 66.4, 0.3], [342.4, 94.6, 0.24], [366.4, 82.6, 0.14]]
+const CRAZE_AT: [number, number, number][] = [[362.4, 69.8, 0.6], [345.6, 74.1, 0.5], [358.6, 90.2, 0.4], [355.6, 66.7, 0.3], [345.8, 90.8, 0.24], [366.4, 79.7, 0.14]]
 const craze = ([cx, cy]: [number, number, number], k: number) => Array.from({ length: 7 }, (_, i) => {
   let p: Pt = [cx + (noise(k * 20 + i) - 0.5) * 7, cy + (noise(k * 20 + i + 7) - 0.5) * 6]
   return `M${pt(p)}${[0, 1, 2].map((j) => {
@@ -282,7 +280,7 @@ const craze = ([cx, cy]: [number, number, number], k: number) => Array.from({ le
   }).join('')}`
 }).join('')
 // Pelo dourado aparecendo no fundo das rachaduras abertas da última faixa.
-const CRACK_FUR = 'M362.4 71.2l1.6 2.2M346 78.4l.6 2.2M358.6 92.4l1.2 2.4M359.6 96.6l-.6 2.2'
+const CRACK_FUR = 'M362.4 69.5L364 71.1M346 75.5L346.6 77.7M358.6 88.8L359.8 91M359.6 92.9L359 95.2'
 
 /*
  * Desalinho e dano por faixa. A partir do primeiro golpe (s ≥ 1) o vento que apaga a fogueira despenteia a risca, solta
@@ -291,13 +289,13 @@ const CRACK_FUR = 'M362.4 71.2l1.6 2.2M346 78.4l.6 2.2M358.6 92.4l1.2 2.4M359.6 
  * coroa, as pontas chamuscam e o papel do takenaga rasga e pende.
  */
 // Fios que atravessam a risca e o vinco que o saishi deixou no cabelo ao cair, com o luar na borda de cima.
-const PART_MESS = 'M351.8 61.4C353.6 58.4 356.6 56.6 360.2 56.8M350.6 59.6C353 56.2 356.4 54.4 360.8 54.6M355.8 50.4C353.6 53.6 352.6 57.4 353.2 61.6M357.6 50C356.8 53.4 357.4 56.6 359.6 59.6'
-const SAISHI_DENT = 'M341.4 63.6Q350.2 53.6 364 52.8'
-const SAISHI_DENT_LIT = 'M341.2 62.4Q350 52.4 363.8 51.6'
+const PART_MESS = 'M351.8 62.7C353.6 60.2 356.6 58.6 360.2 58.7M350.6 61.1C353 58.3 356.4 56.9 360.8 57M355.8 53.8C353.6 56.3 352.6 59.3 353.2 63M357.6 53.5C356.8 56.1 357.4 58.6 359.6 61'
+const SAISHI_DENT = 'M341.4 63.9Q350.2 56.3 364 55.6'
+const SAISHI_DENT_LIT = 'M341.2 63Q350 55.3 363.8 54.7'
 // Kōgai: o grampo de ouro do saishi, que ficou escorregado e torto no cabelo (só s = 1; depois cai também).
-const PIN = 'M357.6 47.6L373.4 60.2'
-const PIN_LIT = 'M357.8 47.2L373.6 59.8'
-const PIN_ENDS: Pt[] = [[357.6, 47.6], [373.4, 60.2]]
+const PIN = 'M357.6 51.4L373.4 61.3'
+const PIN_LIT = 'M357.8 51L373.6 61'
+const PIN_ENDS: Pt[] = [[357.6, 51.4], [373.4, 61.3]]
 // Folha de bordo (momiji) de cinco pontas presa no cabelo, com a nervura.
 const momiji = (r: number) => Array.from({ length: 5 }, (_, k) => {
   const a = ((-90 + k * 72) * Math.PI) / 180
@@ -307,7 +305,7 @@ const momiji = (r: number) => Array.from({ length: 5 }, (_, k) => {
 const MOMIJI = momiji(3.4)
 const MOMIJI_VEINS = [0, 1, 2, 3, 4].map((k) => `M0 0L${pt(polar(2.6, -90 + k * 72))}`).join('') + 'M0 0L0 3.6'
 // Onde as folhas ficaram presas (x, y, giro, cor): no alto da cabeça, do lado de cá, e no taregami.
-const CAUGHT: [number, number, number, string][] = [[377.4, 67.4, 24, '#C8402A'], [340.6, 70.4, -40, '#E28A2A']]
+const CAUGHT: [number, number, number, string][] = [[377.4, 66.7, 24, '#C8402A'], [340.6, 68.9, -40, '#E28A2A']]
 const CAUGHT_BACK: [number, number, number, string][] = [[399, 150, 60, '#B8381E'], [414, 236, -20, '#D8762A']]
 // Cinza da rajada de kitsunebi assentada no cabelo: grãos espalhados pelas massas de cima.
 const ashOn = (m: Mass, count: number, seed: number) => Array.from({ length: count }, (_, i) => {
@@ -318,9 +316,9 @@ const ASH = [ashOn(CAP_NEAR, 14, 3000), ashOn(CAP_FAR, 9, 3100), ashOn(SIDE_UPPE
 const ASH_LIT = [ashOn(CAP_NEAR, 6, 3300), ashOn(CAP_FAR, 4, 3400)].join('')
 const ASH_BACK = [ashOn(BACK, 16, 3500), ashOn(NAPE, 5, 3600)].join('')
 // Fios arrepiados pela energia na última faixa: saem da coroa para fora, em leque, com a ponta dourada da raposa.
-const CROWN: Pt = [358, 76]
+const CROWN: Pt = [358, 77.5]
 const STATIC = [-168, -150, -132, -112, -96, -80, -62, -44, -26].map((a, i) => {
-  const r = 26 + noise(i + 3700) * 2
+  const r = 23 + noise(i + 3700) * 2
   const len = 7 + noise(i + 3710) * 6
   const bend = (noise(i + 3720) - 0.5) * 18
   const from = polar(r, a)
@@ -351,25 +349,25 @@ const MIZUHIKI_LOOSE = 'M410.8 187.6C414 192 413.6 198 410.6 204C408.6 208 409.6
 const MIZUHIKI_LOOSE_WHITE = 'M411.4 188.4C414.8 192.6 414.4 198.4 411.4 204.2C409.6 208 410.6 211.6 413.4 214.4'
 
 // Na última faixa a orelha de cá tem um corte em V na borda de fora e a ponta chamuscada; a de lá, um pique.
-const EAR_NOTCH = 'M379.4 37.6L376.6 40.4L379.8 42.6Z'
-const EAR_NOTCH_RIM = 'M379.4 37.6L376.6 40.4L379.8 42.6'
-const EAR_SCORCH = 'M368.6 30.6C369.6 29 370.4 27.4 371 25.6M375.8 30.4C374.8 28.8 374 27 373.6 25.2M367.4 33.6q1.2-1.6 2.6-1.2M376.8 33.4q-1.4-1.4-2.8-.8'
-const EAR_SCORCH_CURLS = 'M368.4 29.4q-1.2-.4-1 .8q.4.8 1.2.2M376 29.2q1.2-.4 1 .8q-.4.8-1.2.2M370.4 26.6q-1-.6-1.2.4M374 26.4q1-.6 1.2.4'
-const FAR_NICK = 'M346.6 44.6L348.6 46L346.4 47.2Z'
+const EAR_NOTCH = 'M379.4 41.5L376.6 44.3L379.8 46.5Z'
+const EAR_NOTCH_RIM = 'M379.4 41.5L376.6 44.3L379.8 46.5'
+const EAR_SCORCH = 'M368.6 34.6C369.6 33.1 370.4 31.5 371 29.7M375.8 34.4C374.8 32.9 374 31.1 373.6 29.3M367.4 37.6Q368.6 36 370 36.4M376.8 37.4Q375.4 36 374 36.6'
+const EAR_SCORCH_CURLS = 'M368.4 33.5Q367.2 33.1 367.4 34.2Q367.8 35 368.6 34.4M376 33.3Q377.2 32.9 377 34Q376.6 34.8 375.8 34.2M370.4 30.7Q369.4 30.1 369.2 31.1M374 30.5Q375 29.9 375.2 30.9'
+const FAR_NICK = 'M346.6 48.4L348.6 49.8L346.4 51Z'
 
 // O rosto sob a porcelana: as marcas da raposa já aparecem, apagadas, através do pó branco no primeiro golpe (s = 1).
 // Depois o oshiroi lasca em escamas junto das rachaduras (limite da vida); na última faixa a tinta vermelha escorre e
 // migalhas de porcelana caem do caco, ainda no ar sob o queixo.
 const FLAKES: [number, string][] = [
-  [0.7, 'M363.4 72.4L365.6 72L366 74L364 74.6Z'],
-  [0.6, 'M347.8 76.6L349.6 77.2L349 79L347.4 78.4Z'],
-  [0.45, 'M355.2 95.4L357 95L357.4 96.8L355.8 97.4ZM361.8 98.6L363.4 98.4L363.2 100L361.8 100.2Z'],
-  [0.36, 'M357.4 63.4L359 63.2L359.2 64.8L357.6 65Z'],
-  [0.28, 'M340.2 93.6L341.8 93.2L342 94.8L340.6 95.2Z'],
+  [0.7, 'M363.4 70.3L365.6 70L366 71.5L364 71.9Z'],
+  [0.6, 'M347.8 71.7L349.6 72.3L349 74.1L347.4 73.5Z'],
+  [0.45, 'M355.2 91.7L357 91.3L357.4 93.1L355.8 93.7ZM361.8 94.9L363.4 94.7L363.2 96.6L361.8 96.9Z'],
+  [0.36, 'M357.4 64.3L359 64L359.2 65.1L357.6 65.5Z'],
+  [0.28, 'M343.6 89.8L345.2 89.5L345.4 91L344 91.5Z'],
 ]
-const DRIPS = 'M358.6 90.6C358.4 92.8 358.8 94.6 358.4 96.4M362.6 89C362.8 91 362.4 92.6 362.8 94M360.6 93.8C360.4 95.6 360.8 97 360.4 98.4M352 71.4C352.2 73 351.8 74.2 352 75.4'
-const DRIP_BEADS: Pt[] = [[358.4, 96.8], [362.8, 94.4], [360.4, 98.8], [352, 75.8]]
-const CRUMBS = 'M361.4 104.6l1.4-.6l.2 1.4ZM364 108.8l1.2.2l-.6 1.1ZM359.2 112.4l1.2-.4l-.1 1.2ZM366.6 113.6l.9.5l-.9.6ZM362.4 117.6l.8-.2l-.2.8Z'
+const DRIPS = 'M358.6 87.1C358.4 89.1 358.8 90.8 358.4 92.7M362.6 85.6C362.8 87.5 362.4 88.9 362.8 90.2M360.6 90C360.4 91.9 360.8 93.3 360.4 94.7M352 69.6C352.2 70.8 351.8 71.7 352 72.5'
+const DRIP_BEADS: Pt[] = [[358.4, 93.1], [362.8, 90.6], [360.4, 95.2], [352, 72.9]]
+const CRUMBS = 'M361.4 102.3L362.8 101.5L363 103.3ZM364 107.8L365.2 108L364.6 109.5ZM359.2 112.4L360.4 112L360.3 113.2ZM366.6 113.6L367.5 114.1L366.6 114.7ZM362.4 117.6L363.2 117.4L363 118.2Z'
 
 // Orelha de raposa: tilt a deita para trás (≤25%) e reveal a faz saltar na revelação.
 type Ear = { tilt: boolean; reveal: boolean }
@@ -519,19 +517,19 @@ export function BackHair({ s = 0 }: { s?: number }) {
 
 export function FarEar(ear: Ear) {
   return (
-    <g {...earProps(ear, [352, 57])}>
+    <g {...earProps(ear, [352, 58.9])}>
       <path d={tufts(FAR_LEFT, 9, -1, 1.8, 960)} fill="none" stroke="#9A6216" strokeWidth={0.5} strokeLinecap="round" />
       {ear.tilt && <path d={RUFFLE_FAR} fill="none" stroke="#9A6216" strokeWidth={0.5} strokeLinecap="round" />}
       <path d={FAR_EAR} fill="#B9781F" stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.5} />
       {/* A orelha de lá mostra o dorso: luar na borda de cima, sombra no meio, pelo curto penteado para a ponta. */}
-      <path d="M345 56C346 45 349 35 353 26C351 36 349.4 46 349 56Z" fill="#D69A3A" opacity={0.55} />
-      <path d="M355 30C357.6 38 359.6 47 360 57H355.4C355.6 47 355.6 38 355 30Z" fill="#7A4A10" opacity={0.35} />
-      <path d="M344.6 56C345.6 45 348.6 35 353 25.6" fill="none" stroke="#F0C47A" strokeWidth={0.6} strokeLinecap="round" opacity={0.65} />
+      <path d="M345 58.1C346 48.8 349 39 353 30.1C351 40 349.4 49.8 349 58.1Z" fill="#D69A3A" opacity={0.55} />
+      <path d="M355 34C357.6 41.9 359.6 50.8 360 58.9L355.4 59C355.6 50.8 355.6 41.9 355 34Z" fill="#7A4A10" opacity={0.35} />
+      <path d="M344.6 58.1C345.6 48.8 348.6 39 353 29.7" fill="none" stroke="#F0C47A" strokeWidth={0.6} strokeLinecap="round" opacity={0.65} />
       <path d={tufts(FAR_RIGHT, 8, 1, 1.5, 990)} fill="none" stroke="#8A5212" strokeWidth={0.45} strokeLinecap="round" opacity={0.8} />
-      <path d="M350.5 30L353 24L356 30.4Q353 29 350.5 30Z" fill={HAIR} />
+      <path d="M350.5 34L353 28.1L356 34.4Q353 33.1 350.5 34Z" fill={HAIR} />
       <path d={FAR_TIP_FRINGE} fill="none" stroke={HAIR} strokeWidth={0.45} strokeLinecap="round" />
       <path d={FAR_BASE_LOCKS} fill="none" stroke={HAIR} strokeWidth={0.5} strokeLinecap="round" />
-      <path d="M345.6 57.6C347.4 56 349.2 55.2 351 55M351.6 57.6C353.6 56 355.6 55.6 357.4 55.8" fill="none" stroke={STRAND} strokeWidth={0.35} strokeLinecap="round" opacity={0.8} />
+      <path d="M345.6 59.3C347.4 58.1 349.2 57.5 351 57.3M351.6 59.4C353.6 58.1 355.6 57.8 357.4 57.9" fill="none" stroke={STRAND} strokeWidth={0.35} strokeLinecap="round" opacity={0.8} />
       {ear.tilt && <path d={FAR_NICK} fill="#3A1E10" stroke="#9A2A20" strokeWidth={0.3} />}
     </g>
   )
@@ -540,7 +538,7 @@ export function FarEar(ear: Ear) {
 export function NearEar(ear: Ear) {
   const def = useDef()
   return (
-    <g {...earProps(ear, [370, 58])}>
+    <g {...earProps(ear, [370, 59.6])}>
       {/* Franja de pelo além do contorno, mais longa para a ponta. */}
       <path d={tufts(EAR_LEFT, 12, -1, 2.2, 1000)} fill="none" stroke="#E2A848" strokeWidth={0.55} strokeLinecap="round" />
       <path d={tufts(EAR_RIGHT, 12, -1, 2, 1020)} fill="none" stroke="#A8661A" strokeWidth={0.55} strokeLinecap="round" />
@@ -549,25 +547,25 @@ export function NearEar(ear: Ear) {
       <path d={POUCH} fill="#B87420" stroke={EDGE} strokeWidth={0.3} strokeOpacity={0.5} />
       <path d={POUCH_FOLD} fill="none" stroke="#6A3A0A" strokeWidth={0.3} strokeLinecap="round" />
       {/* Volume: a aba de fora acesa pelo luar à esquerda e a borda de lá, que dobra para trás, na sombra. */}
-      <path d="M360.6 55.6C362.6 44 366 33 371.4 23.6C368.6 34 366.6 45 366 55.8Z" fill="#F2BE68" opacity={0.6} />
-      <path d="M376.6 34C379.6 42 381.6 50 382 59.4L378.4 57.6C378.4 50 377.8 42 376.6 34Z" fill="#8A4C10" opacity={0.45} />
-      <path d="M360.4 55.4C362.4 44 366 32.6 371.6 22.8" fill="none" stroke="#FFE2A8" strokeWidth={0.7} strokeLinecap="round" opacity={0.7} />
+      <path d="M360.6 57.8C362.6 47.8 366 37 371.4 27.7C368.6 38 366.6 48.8 366 57.9Z" fill="#F2BE68" opacity={0.6} />
+      <path d="M376.6 38C379.6 45.9 381.6 53.5 382 60.7L378.4 59.3C378.4 53.5 377.8 45.9 376.6 38Z" fill="#8A4C10" opacity={0.45} />
+      <path d="M360.4 57.6C362.4 47.8 366 36.6 371.6 26.9" fill="none" stroke="#FFE2A8" strokeWidth={0.7} strokeLinecap="round" opacity={0.7} />
       <path d={NEAR_EAR_INNER} fill={def.url('tamamo-ear-inner')} />
       {/* Sombra do miolo junto da aba de lá e a dobra da cartilagem na base. */}
-      <path d="M375 38C376.8 44 377.8 50 378 55.6C376.4 55.2 375.4 55 374.4 55C375 49 375.4 43 375 38Z" fill="#C8867A" opacity={0.35} />
-      <path d="M366 54.4C368.8 52.8 372 52.4 375.6 53.2" fill="none" stroke="#C8867A" strokeWidth={0.8} strokeLinecap="round" opacity={0.5} />
+      <path d="M375 41.9C376.8 47.8 377.8 53.5 378 57.8C376.4 57.5 375.4 57.3 374.4 57.3C375 52.7 375.4 46.9 375 41.9Z" fill="#C8867A" opacity={0.35} />
+      <path d="M366 56.9C368.8 55.6 372 55.3 375.6 55.9" fill="none" stroke="#C8867A" strokeWidth={0.8} strokeLinecap="round" opacity={0.5} />
       {ear.tilt && <path d={NEAR_EAR_INNER} fill="#D8505A" opacity={0.22} />}
       <path d={EAR_VEINS} fill="none" stroke={ear.tilt ? '#C8404A' : '#E29A94'} strokeWidth={0.3} strokeLinecap="round" opacity={ear.tilt ? 0.8 : 0.6} />
-      <path d="M366 52q2-8 5-16M370 53q1-9 3-15M374 54q0-7 1.4-12" fill="none" stroke="#E2C9A0" strokeWidth={0.6} />
+      <path d="M366 55Q368 47.8 371 40M370 55.8Q371 47.8 373 41.9M374 56.6Q374 50.8 375.4 45.9" fill="none" stroke="#E2C9A0" strokeWidth={0.6} />
       {/* O tufo branco que enche a orelha por dentro e passa da borda do miolo. */}
       <path d={EAR_TUFT} fill="none" stroke="#FFFAF0" strokeWidth={0.4} strokeLinecap="round" opacity={0.7} />
       <path d={EAR_TUFT} fill="none" stroke="#D8C8B0" strokeWidth={0.25} strokeLinecap="round" opacity={0.6} transform="translate(.4 .6)" />
-      <path d="M369.4 28L372 22L375 28.6Q372 27 369.4 28Z" fill={HAIR} />
+      <path d="M369.4 32.1L372 26.1L375 32.7Q372 31.1 369.4 32.1Z" fill={HAIR} />
       <path d={NEAR_TIP_FRINGE} fill="none" stroke={HAIR} strokeWidth={0.45} strokeLinecap="round" />
-      <path d="M370.4 25.6L371.8 22.6" fill="none" stroke="#5A5068" strokeWidth={0.4} strokeLinecap="round" />
+      <path d="M370.4 29.7L371.8 26.7" fill="none" stroke="#5A5068" strokeWidth={0.4} strokeLinecap="round" />
       {/* O cabelo cobre a base da orelha. */}
       <path d={EAR_BASE_LOCKS} fill="none" stroke={HAIR} strokeWidth={0.55} strokeLinecap="round" />
-      <path d="M361.4 57C363.4 55 365.4 54 367 53.6M367.2 57.2C369.6 55.4 371.8 54.6 373.4 54.6M373.6 58.6C375.8 57 377.8 56.6 379.4 57" fill="none" stroke={MOONLIT} strokeWidth={0.35} strokeLinecap="round" opacity={0.5} />
+      <path d="M361.4 58.9C363.4 57.3 365.4 56.6 367 56.3M367.2 59C369.6 57.6 371.8 57 373.4 57M373.6 60.1C375.8 58.9 377.8 58.5 379.4 58.9" fill="none" stroke={MOONLIT} strokeWidth={0.35} strokeLinecap="round" opacity={0.5} />
       {ear.tilt && (
         <g fill="none" strokeLinecap="round">
           {/* Corte em V na borda de fora, com a carne viva na borda, e a ponta chamuscada pelo próprio fogo. */}
@@ -575,20 +573,20 @@ export function NearEar(ear: Ear) {
           <path d={EAR_NOTCH_RIM} stroke="#B83A2A" strokeWidth={0.4} strokeLinejoin="round" />
           <path d={EAR_SCORCH} stroke="#4A2A14" strokeWidth={0.6} opacity={0.8} />
           <path d={EAR_SCORCH_CURLS} stroke="#2A1A10" strokeWidth={0.4} />
-          <path d="M370.2 26.4h.01M374.4 27h.01" stroke="#FF9A3A" strokeWidth={0.7} />
+          <path d="M370.2 30.5L370.2 30.5M374.4 31.1L374.4 31.1" stroke="#FF9A3A" strokeWidth={0.7} />
         </g>
       )}
     </g>
   )
 }
 
-/** A raposa aparecendo no rosto: marcas vermelhas (≥ 50%), o caco caído com o pelo e a presa (≤25%) e as rachaduras. */
+/** A raposa aparecendo no rosto: marcas vermelhas (≥ 50%), o caco caído com o pelo (≤25%) e as rachaduras. */
 export function FaceDamage({ s, f, lure }: { s: number; f: number; lure: boolean }) {
   const def = useDef()
   const cracks = CRACKS.filter(({ below }) => !lure && f <= below)
   return (
     <g>
-      <defs><clipPath id={def.id('tamamo-face-clip')}><path d={FACE} /></clipPath></defs>
+      <defs><clipPath id={def.id('tamamo-face-clip')}><path d={contourOf(TAMAMO_FACE)} transform={FACE_FIT} /></clipPath></defs>
       <g clipPath={def.url('tamamo-face-clip')}>
         {/* No primeiro golpe as marcas da raposa já transparecem, apagadas, através do pó branco. */}
         {s === 1 && <path d={`${BROW_FLAME} ${CHEEK_MARKS} ${EYE_FLICKS}`} fill="#E06A7A" opacity={0.16} />}
@@ -605,7 +603,7 @@ export function FaceDamage({ s, f, lure }: { s: number; f: number; lure: boolean
         )}
         {s === 3 && (
           <g>
-            {/* Um caco do rosto caiu e mostra o pelo dourado por baixo; no canto da boca aparecem as presas. */}
+            {/* Um caco do rosto caiu e mostra o pelo dourado por baixo. */}
             <path d={SHARD} fill={FUR} />
             <path d={SHARD_DEPTH} fill="#9C9088" opacity={0.7} />
             <path d={SHARD_FUR} fill="none" stroke="#8A5212" strokeWidth={0.5} />
@@ -618,12 +616,9 @@ export function FaceDamage({ s, f, lure }: { s: number; f: number; lure: boolean
                 <path d={TEMPLE_SHARD} fill={FUR} />
                 <path d={TEMPLE_FUR} fill="none" stroke="#8A5212" strokeWidth={0.4} strokeLinecap="round" />
                 <path d={TEMPLE_SHARD} fill="none" stroke="#4A3A3A" strokeWidth={0.6} />
-                <path d="M364.4 64.6L369.2 68.6" fill="none" stroke="#FFFFFF" strokeWidth={0.45} transform="translate(-.4 .4)" opacity={0.7} />
+                <path d="M364.4 64.6L369.2 67.5" fill="none" stroke="#FFFFFF" strokeWidth={0.45} transform="translate(-.4 .4)" opacity={0.7} />
               </g>
             )}
-            <path d={FANG} fill="#FFFFFF" stroke="#4A3A3A" strokeWidth={0.3} />
-            <path d={FANG_FAR} fill="#F4F0EA" stroke="#4A3A3A" strokeWidth={0.25} />
-            <path d="M350 99.6l.4 1.4" fill="none" stroke="#C8C0C8" strokeWidth={0.25} />
           </g>
         )}
       </g>
@@ -669,12 +664,17 @@ export function HeadHair({ s }: { s: number }) {
   const def = useDef()
   return (
     <g>
-      {/* Sombra da franja e da cortina na pele, logo antes do cabelo. */}
-      <path d={HAIRLINE} fill="none" stroke="#7A5248" strokeWidth={2.6} strokeLinecap="round" opacity={0.12} transform="translate(0 1.6)" />
-      <path d={LOCK_SHADOW} fill="#7A5248" opacity={0.16} />
+      {/* Sombra da franja na pele, logo antes do cabelo. */}
+      {[4, 2.6, 1.4].map((w) => <path key={w} d={HAIRLINE} fill="none" stroke="#7A5248" strokeWidth={w} strokeLinecap="round" opacity={0.05} transform="translate(0 1.4)" />)}
       <path d={BABY_HAIRS} fill="none" stroke={HAIR} strokeWidth={0.25} strokeLinecap="round" opacity={0.6} />
 
-      <path d={CAP} fill={def.url('tamamo-hair-grad')} />
+      {/* A cortina de cá sai de baixo da calota: por cima, a raiz dela cortaria a têmpora numa cunha. */}
+      <path d={SIDE_LOCK} fill={def.url('tamamo-hair-grad')} />
+      <Mass m={SIDE_UPPER} lockCount={3} warm={0.14} />
+      <Mass m={SIDE_LOWER} lockCount={3} warm={0.14} ringed={false} />
+      {s < 3 && <path d={TEMPLE_STRAY} fill={HAIR} />}
+      <path d={tips(SIDE_LOWER, 6, 4)} fill="none" stroke={HAIR} strokeWidth={0.4} strokeLinecap="round" />
+      <path d={SCALP} fill={def.url('tamamo-hair-grad')} />
       <Mass m={CAP_NEAR} lockCount={6} warm={0.18} />
       <Mass m={CAP_FAR} lockCount={5} warm={0} />
       <path d={CROWN_HALO} fill="none" stroke={HAIR} strokeWidth={0.25} strokeLinecap="round" opacity={0.8} />
@@ -682,19 +682,15 @@ export function HeadHair({ s }: { s: number }) {
       <path d={PART} fill="none" stroke="#3A3040" strokeWidth={0.9} strokeLinecap="round" />
       <path d={PART} fill="none" stroke="#D8C4BC" strokeWidth={0.3} strokeLinecap="round" opacity={0.5} />
       <path d={PART_FALL} fill="none" stroke={HAIR} strokeWidth={0.4} strokeLinecap="round" />
-      <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke="#6E6478" strokeWidth={0.7} opacity={0.45} />
+      <path d="M356 54.3Q350 59.7 345 65.7M360 54.3Q368 59.6 372 68.6M366 55.8Q376 62.7 380 75.1" fill="none" stroke="#6E6478" strokeWidth={0.7} opacity={0.45} />
       {/* Brilho do cabelo: faixa clara em arco no alto da cabeça. */}
-      <path d="M341 62Q351 53.4 366 54.6Q374 56 378 62" fill="none" stroke="#9A92B8" strokeWidth={1.8} strokeLinecap="round" opacity={0.45} />
-      <path d="M343 60Q351.6 54 365 55.2Q372 56.4 376 61" fill="none" stroke={MOON_CORE} strokeWidth={0.5} strokeLinecap="round" strokeDasharray="2.4 1.2 4 1.6 1.4 1.2" opacity={0.45} />
+      <path d="M341 62.7Q351 56.1 366 57Q374 58.1 378 62.7" fill="none" stroke="#9A92B8" strokeWidth={1.8} strokeLinecap="round" opacity={0.45} />
+      <path d="M343 61.1Q351.6 56.6 365 57.5Q372 58.4 376 61.9" fill="none" stroke={MOON_CORE} strokeWidth={0.5} strokeLinecap="round" strokeDasharray="2.4 1.2 4 1.6 1.4 1.2" opacity={0.45} />
       <path d={FAR_LOCK} fill={def.url('tamamo-hair-grad')} />
       <Mass m={FAR_SIDE} lockCount={3} warm={0} />
       <path d={FAR_WARM} fill="none" stroke={WARM} strokeWidth={0.4} strokeLinecap="round" opacity={0.28} />
       <path d={tips(FAR_SIDE, 6, 4)} fill="none" stroke={HAIR} strokeWidth={0.4} strokeLinecap="round" />
-      <path d={SIDE_LOCK} fill={def.url('tamamo-hair-grad')} />
-      <Mass m={SIDE_UPPER} lockCount={3} warm={0.3} />
-      <Mass m={SIDE_LOWER} lockCount={3} warm={0.3} ringed={false} />
-      <path d={tips(SIDE_LOWER, 6, 4)} fill="none" stroke={HAIR} strokeWidth={0.4} strokeLinecap="round" />
-      <path d="M342 68C337.6 80 336.6 96 337 112M370 74C372 88 369 104 364 118" fill="none" stroke="#6E6478" strokeWidth={0.6} opacity={0.5} />
+      <path d="M342 67.1C337.6 77.1 336.6 92.3 337 112M370.7 71.5C372.5 84.7 374.3 101.5 371 118" fill="none" stroke="#6E6478" strokeWidth={0.6} opacity={0.5} />
       {s >= 1 && (
         <g fill="none" strokeLinecap="round">
           {/* O vinco que o saishi deixou ao cair e os fios que atravessam a risca. */}
@@ -724,7 +720,7 @@ export function HeadHair({ s }: { s: number }) {
         </g>
       )}
       {s === 3 && <Singe d={SINGE_SIDE} />}
-      {s === 3 && <path d="M358 52C350 66 356 82 350 96C347 104 348 112 345 120" fill="none" stroke={HAIR} strokeWidth={1.2} strokeLinecap="round" />}
+      {s === 3 && <path d="M358 55C350 65.9 356 79.1 350 92.3C347 101.5 348 112 345 120" fill="none" stroke={HAIR} strokeWidth={0.8} strokeLinecap="round" />}
       {s >= 2 && <path d={FLYAWAYS_HALF} fill="none" stroke={HAIR} strokeWidth={0.35} strokeLinecap="round" />}
       {s >= 2 && <path d={GOLD_STRANDS.map(([m, half, last], k) => strands({ ...m, n: s === 3 ? last : half, seed: m.seed + 2000 + k }, 0, 0.75)).join('')} fill="none" stroke={FUR} strokeWidth={0.4} strokeLinecap="round" opacity={s === 3 ? 0.75 : 0.5} />}
       {s === 3 && <path d={GOLD_STRANDS.map(([m, , last], k) => strands({ ...m, n: Math.ceil(last / 2), seed: m.seed + 2100 + k }, 0, 0.45)).join('')} fill="none" stroke="#F6C766" strokeWidth={0.3} strokeLinecap="round" opacity={0.7} />}
@@ -746,7 +742,7 @@ export function HeadHair({ s }: { s: number }) {
               <circle cx={x - r * 0.35} cy={y - r * 0.35} r={r * 0.35} fill="#FFFFFF" opacity={0.75} />
             </g>
           ))}
-          <g transform="translate(380 70)">
+          <g transform="translate(380 68.6)">
             <path d={LILY.stamens} fill="none" stroke="#C8243A" strokeWidth={0.5} strokeLinecap="round" />
             {LILY.anthers.map((p) => <ellipse key={pt(p)} cx={p[0]} cy={p[1]} rx="0.9" ry="0.5" fill="#6E3A1A" transform={`rotate(${num(Math.atan2(p[1], p[0]) * 57.3)} ${pt(p)})`} />)}
             <path d={LILY.petals} fill="#C8243A" stroke="#7E0E1E" strokeWidth={0.3} />

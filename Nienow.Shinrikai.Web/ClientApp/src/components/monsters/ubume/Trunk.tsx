@@ -238,17 +238,17 @@ export function Throat() {
   const def = useDef()
   return (
     <g>
-      <path d="M351.6 113C355 110.6 362 110 367.6 111.4C369 113.6 367 117.4 364 119.4C359 121.6 354.6 120.4 352 117.6Z" fill={def.url('ubume-pit')} stroke={FLESH.rim} strokeWidth={0.9} />
-      <path d="M357.4 111.2C357 114.6 357.4 118 358.4 120.6L363 120.4C363.8 117 363.8 114 363 110.8Z" fill="#C89A94" />
-      <path d="M357.3 112.8Q360 114 363.3 112.6M357.3 115Q360.2 116.2 363.6 114.8M357.6 117.2Q360.4 118.4 363.5 117M358 119.4Q360.6 120.4 363.2 119.2" fill="none" stroke="#7A3A3C" strokeWidth={0.6} />
-      <path d="M354.4 112C354.6 115 355.2 118 356 120.2M366 111.6C366 114.6 365.4 117.4 364.4 119.6" fill="none" stroke={FLESH.muscle} strokeWidth={1.5} strokeLinecap="round" />
+      <path d="M353.2 113C356.6 110.6 363.6 110 369.2 111.4C370.6 113.6 368.6 117.4 365.6 119.4C360.6 121.6 356.2 120.4 353.6 117.6Z" fill={def.url('ubume-pit')} stroke={FLESH.rim} strokeWidth={0.9} />
+      <path d="M359 111.2C358.6 114.6 359 118 360 120.6L364.6 120.4C365.4 117 365.4 114 364.6 110.8Z" fill="#C89A94" />
+      <path d="M358.9 112.8Q361.6 114 364.9 112.6M358.9 115Q361.8 116.2 365.2 114.8M359.2 117.2Q362 118.4 365.1 117M359.6 119.4Q362.2 120.4 364.8 119.2" fill="none" stroke="#7A3A3C" strokeWidth={0.6} />
+      <path d="M356 112C356.2 115 356.8 118 357.6 120.2M367.6 111.6C367.6 114.6 367 117.4 366 119.6" fill="none" stroke={FLESH.muscle} strokeWidth={1.5} strokeLinecap="round" />
       {!STILL && [0, 1].map((k) => (
-        <circle key={k} cx={359 + k * 2.6} cy={112} r="0.8" fill={BLOOD.gleam} fillOpacity={0.4} stroke={BLOOD.wet} strokeWidth={0.4}>
+        <circle key={k} cx={360.6 + k * 2.6} cy={112} r="0.8" fill={BLOOD.gleam} fillOpacity={0.4} stroke={BLOOD.wet} strokeWidth={0.4}>
           <animate attributeName="r" values="0.2;1.5;0.1" keyTimes="0;0.9;1" dur={`${1.3 + k * 0.4}s`} repeatCount="indefinite" />
         </circle>
       ))}
-      <Run d="M355 119.4C355.6 126 353.6 132 356 140C357.4 146 356 152 357.4 158" w={0.9} dur={1.7} />
-      <Run d="M361.6 121C362.4 128 360.8 136 362.6 144C363.6 154 361.6 164 363 176" w={1.3} dur={1.4} delay={0.5} />
+      <Run d="M356.6 119.4C357.2 126 355.2 132 357.6 140C359 146 357.6 152 359 158" w={0.9} dur={1.7} />
+      <Run d="M363.2 121C364 128 362.4 136 364.2 144C365.2 154 363.2 164 364.6 176" w={1.3} dur={1.4} delay={0.5} />
     </g>
   )
 }

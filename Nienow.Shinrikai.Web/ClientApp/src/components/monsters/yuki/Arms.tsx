@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useDef, type Pt } from '../../battle/art'
 import type { Side } from '../body/clips'
 import { ForearmArt, HandArt, type LimbLook } from '../body/Limbs'
-import { EDGE, ICE } from './look'
+import { EDGE, ICE, SLEEVE_SPOTS } from './look'
 
 /*
  * Braços da mulher das neves: os comuns (body/Limbs.tsx), que o rig (rig.ts) preenche a cada quadro, com a manga branca por
@@ -64,8 +64,8 @@ export function UpperSleeve({ side, cloth }: { side: Side; cloth: string }) {
   )
 }
 
-/** Antebraço nu, o que está gravado nele (marks) e o pano que pende do cotovelo; torn é a manga rasgada. */
-export function LowerArm({ side, cloth, look, torn, motif, marks, children }: { side: Side; cloth: string; look: LimbLook; torn: boolean; motif: ReactNode; marks?: ReactNode; children?: ReactNode }) {
+/** Antebraço nu, o que está gravado nele (marks) e o pano que pende do cotovelo; torn é a manga rasgada e motif, o traçado do estampado. */
+export function LowerArm({ side, cloth, look, torn, motif, marks, children }: { side: Side; cloth: string; look: LimbLook; torn: boolean; motif: string; marks?: ReactNode; children?: ReactNode }) {
   const def = useDef()
   const id = `${side}.sleeve`
   const clip = `yuki-${side}-bag`
@@ -88,8 +88,8 @@ export function LowerArm({ side, cloth, look, torn, motif, marks, children }: { 
           <g clipPath={def.url(clip)}>
             <g data-r={`${id}.paint`}>
               <path d="M200 130H370V290H200Z" fill={def.url('yuki-bag')} />
-              {motif}
             </g>
+            <g fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5}>{SLEEVE_SPOTS[side].map((_, k) => <path key={k} data-r={`${id}.spot.${k}`} d={motif} />)}</g>
             <path data-r={`${id}.shade`} fill={FOLD} opacity={0.17} />
             <path data-r={`${id}.deep`} fill="#4F6A8C" opacity={0.18} />
             <path data-r={`${id}.light`} fill="#FFFFFF" opacity={0.6} />

@@ -1,12 +1,16 @@
 import { useMemo, type RefObject } from 'react'
-import { angleOf, polar, type Pt } from '../../battle/art'
+import { add, angleOf, dist, polar, STILL, type Pt } from '../../battle/art'
 import type { DragonEvent } from '../Dragon'
 import { drawArm, type ArmBones } from '../body/arm'
 import type { Side } from '../body/clips'
 import { drawHand, drawSplitHand, palmOf, slim, tipOf, type HandPose } from '../body/hand'
-import { clamp, cut, disc, fix, minus, mix3, p2, plateau, plus, ramp, redraw, size, type Pen, type V3 } from '../body/kin'
+import { clamp, cut, disc, fix, flat, minus, mix3, p2, plateau, plus, ramp, redraw, size, type Pen, type V3 } from '../body/kin'
+import { between, sinceLast } from '../body/pose'
 import { LIGHTS, limbOf, pinCycles, useClock, type Limb } from '../body/rig'
+import { brush } from '../face/pen'
+import { brushesOf } from '../hair/brushes'
 import { combed, combIn, veil } from './comb'
+import { NINGYO_HAIR } from './hair'
 import { COMB_SHEDS, drumming, fallen, gestureOf, LAP, lockAt, pearlHeld, swayOf, trembling, type Act } from './gestures'
 
 /*
@@ -34,12 +38,12 @@ const TOUCHES: Record<Side, V3[]> = { near: [[290, 206, 19], [325, 173, 38]], fa
 const pull = (side: Side, [x, y]: Pt) => (side === 'near' ? ramp(-x, -357, -335) : ramp(x, 366, 389)) * Math.exp(-(((y - 130) / 24) ** 2))
 
 /** Inclinação da cabeça enquanto ela canta, a mesma de ningyo-croon no CSS, que leva a raiz da mecha. */
-const croon = (t: number) => -5 * (1 - ramp((t % LAP) / LAP, 0.42, 0.48) + ramp((t % LAP) / LAP, 0.96, 1))
-const TEMPLE = { r: 54.2, a: angleOf([360, 116], [347, 63.4]) }
-const temple = (deg: number): Pt => {
-  const [dx, dy] = polar(TEMPLE.r, TEMPLE.a + deg)
-  return [360 + dx, 116 + dy]
-}
+const croon = (t: number) => (STILL ? 0 : -5) * (1 - ramp((t % LAP) / LAP, 0.42, 0.48) + ramp((t % LAP) / LAP, 0.96, 1))
+/** Alto do pescoço, em volta do qual a cabeça gira (.ningyo-head, no CSS), e a inclinação dela em cada faixa. */
+export const HEAD_PIVOT: Pt = [362, 100]
+export const HEAD_TILT = [0, 0, -3, -9, -8]
+const ROOT: Pt = [333, 74]
+const temple = (deg: number) => add(HEAD_PIVOT, polar(dist(HEAD_PIVOT, ROOT), angleOf(HEAD_PIVOT, ROOT) + deg))
 
 /** Pintas do antebraço, na borda de cima dele, e as escamas do alto do braço, em duas fileiras. */
 function marks(ink: Pen, side: Side, { shoulder, elbow, wrist }: ArmBones) {
@@ -115,10 +119,7 @@ function draw(ink: Pen, act: Act, t: number, past: Past, shapes: Cuts) {
       const comb = combIn(hand)
       const [along, pulled] = lockAt(t)
       const force = pulled * ramp(t - hide, 1.5, 2.2)
-      const { outline, wisps, sheen } = combed(temple(croon(t)), comb.at(21, 0), along, force, swayOf(t))
-      ink.d('lock', outline)
-      ink.d('lock.wisps', wisps)
-      ink.d('lock.sheen', sheen)
+      Object.entries(combed(temple(croon(t)), comb.at(21, 0), along, force, swayOf(t))).forEach(([layer, d]) => ink.d(`lock.${layer}`, d))
       ink.move('comb', comb.matrix)
       ink.d('comb.veil', veil(comb))
       ink.fade('comb.veil', force)
@@ -138,8 +139,11 @@ function draw(ink: Pen, act: Act, t: number, past: Past, shapes: Cuts) {
       ink.fade('armpit.fold', 0.4 * (1 - raised))
       ink.turn('bust.near', 0, lure ? 0 : -Math.round(20 * raised) / 10)
       const root = plus(bones.shoulder, [3, -12, 0])
-      const cling = (k: number, drop: number) => p2(plus(mix3(bones.shoulder, bones.elbow, k), [0, drop, 0]))
-      ink.d('near.stuck', `M${p2(root)}Q${cling(0.02, -5)} ${cling(0.3, 1)}M${p2(plus(root, [4, 0, 0]))}Q${cling(0, -2)} ${cling(0.16, 4)}`)
+      // Dois fios colados na pele: saem da mecha, contornam o ombro e morrem no braço.
+      const cling = (from: number, k: number, drop: number) => brush([flat(plus(root, [from, 0, 0])), ...[0.03, 0.12, k].map((u, i) => flat(plus(mix3(bones.shoulder, bones.elbow, u), [0, drop - 5 + 2.4 * i, 0])))], (t) => 0.9 * (1 - t))
+      const stuck = cling(0, 0.32, 0) + cling(4, 0.2, 3)
+      ink.d('near.stuck', stuck)
+      ink.d('near.stuck.lit', stuck)
     }
   }
   const warp = (p: Pt): Pt => {
@@ -166,10 +170,17 @@ export const useNingyo = (svg: RefObject<SVGSVGElement | null>, { s, lure, event
     }
     // Só existem durante a metamorfose (Ningyo.tsx): os degradês da pele, no tronco e no espaço da cabeça.
     const waves = [...(svg.current?.querySelectorAll('[data-wave]') ?? [])]
+    const comb = brushesOf(svg.current!, NINGYO_HAIR)
     const slash = palmOf(past('near', act.marks.attack + 0.43).hand)
-    return (ink, t) => {
+    return (ink, t, turn) => {
       ink.move('slash', `translate(${p2(slash)})`)
       draw(ink, act, t, past, cuts)
+      // Derrotada, de bruços, o cabelo fica deitado nas costas, como no desenho em pé.
+      const up = 1 - fallen(act, t)
+      const wind = between(act, t, 1, (band) => (band.lure ? 0.6 : 1 - 0.15 * band.s))
+      const tilt = between(act, t, 0.5, (band) => (band.lure ? croon(t) : HEAD_TILT[band.s]))
+      // No balanço lento, o cabelo se repinta um quadro sim, outro não.
+      if (turn % 2 === 0 || sinceLast(act.marks, t) < 1.5) comb({ time: t, wind: up * wind, lean: (up * tilt * Math.PI) / 180, fallen: 0 })
       if (waves.length === 0) return
       const y = waveAt(act, t)
       const inHead = 104 + (y - 109) / 1.14

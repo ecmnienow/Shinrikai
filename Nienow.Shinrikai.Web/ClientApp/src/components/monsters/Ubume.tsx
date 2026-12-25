@@ -5,12 +5,15 @@ import { stageOf, type DragonEvent } from './Dragon'
 import { GLOW, NOTCH, useShift, useTurnOn } from './NureOnna'
 import { Crown, Fringe, HairMass } from './nure/Hair'
 import { ArmArt, ForearmArt, HandArt, type LimbLook } from './body/Limbs'
-import { Face, FACES, type Expression, type FaceShape } from './parts/Face'
+import { Face } from './face/Face'
+import { FACE_FIT } from './face/features'
+import { JawShade } from './face/Neck'
+import type { Expression } from './parts/Face'
 import { LURE } from './TamamoNoMae'
 import { Bundle } from './ubume/Bundle'
 import { FleshDefs } from './ubume/flesh'
-import { FaceWounds, SCALP_AT, ScalpWound } from './ubume/Head'
-import { BLOOD, BONE, CLOUD_LIGHT, DEAD_FACE, FLESH, KIMONO, LAMP, LIVE_FACE, LURE_SKIN, SHROUD, SKIN, VEIN, type Cloth } from './ubume/look'
+import { FaceWounds, FLAYED_AT, SCALP_AT, ScalpWound } from './ubume/Head'
+import { BLOOD, BONE, CLOUD_LIGHT, CORPSE_FACE, DEAD_FACE, FLESH, KIMONO, LAMP, LIVE_FACE, LURE_SKIN, SHROUD, SKIN, UBUME_FACE, VEIN, type Cloth } from './ubume/look'
 import { PondHands, Smears, Surge } from './ubume/Pond'
 import { FLASH } from './ubume/gestures'
 import { TORN_AT, useUbume } from './ubume/rig'
@@ -18,9 +21,6 @@ import { Ladle, Mend, Release, Rupture, Splash } from './ubume/Strikes'
 import { Belly, Flank, Forearm, RIBS_AT, Spatter, Throat, THROAT_AT } from './ubume/Trunk'
 
 const HEAD = 'translate(350 109) scale(1.14) translate(-350 -104)'
-const LIVING: FaceShape = FACES[0]
-// Morta: o mesmo rosto, com a pupila em anel, sem brilho.
-const CORPSE: FaceShape = { ...FACES[0], hollow: true, mouth: 'flat', hatch: false }
 const MOOD: Expression[] = ['plea', 'weary', 'fierce', 'weary', 'closed']
 /** Degrau em que a mão de lá perde a pele. */
 const GLOVE_AT = 10
@@ -131,11 +131,11 @@ function NearHand({ look, bloody }: { look: LimbLook; bloody: boolean }) {
 function Triangle({ stained }: { stained: boolean }) {
   return (
     <g strokeLinejoin="round" strokeLinecap="round">
-      <path d="M337.4 70.4C346 67.4 362 67.4 377 73" fill="none" stroke="#4A464C" strokeWidth={2} />
-      <path d="M337.4 70.2C346 67.2 362 67.2 377 72.8" fill="none" stroke="#E6E0D4" strokeWidth={1.2} />
-      <path d="M344.4 69.4L353.8 54.6L364.4 69.6C358 72.4 350 72.4 344.4 69.4Z" fill="#EFEAE0" stroke="#4A464C" strokeWidth={0.7} />
-      <path d="M354.4 57.4L361.8 68.6C359 70 356 70.6 353.6 70.8Z" fill="#77737A" opacity={0.28} />
-      {stained && <path d="M357 70.8C356 67 359.4 65.6 359 62C361.4 65 363.6 67.6 364.2 69.6C362 70.6 359.4 71.2 357 70.8Z" fill={BLOOD.wet} opacity={0.85} />}
+      <path d="M337.4 68.9C346 66.7 362 66.8 380.3 70.8" fill="none" stroke="#4A464C" strokeWidth={2} />
+      <path d="M337.4 68.7C346 66.5 362 66.6 380.3 70.6" fill="none" stroke="#E6E0D4" strokeWidth={1.2} />
+      <path d="M344.4 68.1L353.8 57L364.4 68.3C358 70.3 350 70.3 344.4 68.1Z" fill="#EFEAE0" stroke="#4A464C" strokeWidth={0.7} />
+      <path d="M354.4 59.3L361.8 67.6C359 68.7 356 69.1 353.6 69.2Z" fill="#77737A" opacity={0.28} />
+      {stained && <path d="M357 69.2C356 67 359.4 65.7 359 63C361.4 65 363.6 66.8 364.2 68.3C362 69 359.4 69.5 357 69.2Z" fill={BLOOD.wet} opacity={0.85} />}
     </g>
   )
 }
@@ -218,7 +218,7 @@ export function Ubume({ hp, max, event, censored = false }: { hp: number; max: n
       {look === 3 && <NearHand look={near} bloody={raw} />}
     </g>
   )
-  const face = (expression: Expression, id: string) => <Face shape={alive ? LIVING : CORPSE} palette={alive ? LIVE_FACE : { ...DEAD_FACE, skin }} expression={expression} id={id} />
+  const face = (expression: Expression, id: string) => <Face look={alive ? UBUME_FACE : CORPSE_FACE} palette={alive ? LIVE_FACE : { ...DEAD_FACE, skin }} expression={expression} id={id} />
 
   return (
     <Censored.Provider value={censored}>
@@ -233,11 +233,14 @@ export function Ubume({ hp, max, event, censored = false }: { hp: number; max: n
               <stop offset=".5" stopColor={cloth.shade} stopOpacity={0} />
               <stop offset="1" stopColor={cloth.shade} stopOpacity={0.72} />
             </linearGradient>
-            <linearGradient id={def.id('ubume-chin')} gradientUnits="userSpaceOnUse" x1="0" y1="98" x2="0" y2="134">
-              <stop offset="0" stopColor={tone} stopOpacity={0.42} />
+            <linearGradient id={def.id('ubume-chin')} gradientUnits="userSpaceOnUse" x1="0" y1="82" x2="0" y2="134">
+              <stop offset="0" stopColor={tone} stopOpacity={0.12} />
+              <stop offset=".34" stopColor={tone} stopOpacity={0.4} />
               <stop offset="1" stopColor={tone} stopOpacity={0} />
             </linearGradient>
-            <clipPath id={def.id('ubume-fringe')}><path d="M320 40H362L357 56L356 70L353 110H320Z" /></clipPath>
+            <clipPath id={def.id('ubume-fringe')}><path d="M320 40L362 43.9L357 58.1L356 68.8L353 109.3H320Z" /></clipPath>
+            {/* Metade de lá, a que ainda tem pele: só ela grita quando a de cá é osso. */}
+            <clipPath id={def.id('ubume-skinned')}><path d="M320 40H359.6V72.6L355.5 76.7V90L353.8 92.9V122H320Z" /></clipPath>
             <clipPath id={def.id('ubume-near-cloth')}><path data-r="near.sleeve" /></clipPath>
             <clipPath id={def.id('ubume-far-cloth')}><path data-r="far.sleeve" /></clipPath>
             <clipPath id={def.id('ubume-lap')}><path d="M250 160H470V330H250Z" /></clipPath>
@@ -246,7 +249,7 @@ export function Ubume({ hp, max, event, censored = false }: { hp: number; max: n
             <clipPath id={def.id('ubume-trunk')}><path data-r="robe.skin" /><path data-r="skirt.skin" /></clipPath>
             <clipPath id={def.id('ubume-below-cord')}><path d="M300 172H430V330H300Z" /></clipPath>
             <clipPath id={def.id('ubume-outer')}><path d="M392 60H680V330H392Z" /></clipPath>
-            <clipPath id={def.id('ubume-skin-clip')}><path data-r="body.skin" /><path data-r="neck" /></clipPath>
+            <clipPath id={def.id('ubume-skin-clip')}><path data-r="body.skin" /><path data-r="throat.skin" /></clipPath>
           </defs>
 
           <Watari s={s} lure={lure} event={event} />
@@ -262,13 +265,13 @@ export function Ubume({ hp, max, event, censored = false }: { hp: number; max: n
                   {inArms ? <path data-r="near.sleeve" fill={cloth.edge} stroke={cloth.edge} strokeWidth={1.5} strokeLinejoin="round" /> : nearArm}
 
                   <ellipse cx="361" cy="117" rx="12.6" ry="6" fill={cloth.inside} />
-                  <path data-r="neck" fill={skin} stroke={tone} strokeWidth={0.6} strokeOpacity={0.5} />
+                  <path data-r="throat.skin" fill={skin} stroke={tone} strokeWidth={0.6} strokeOpacity={0.5} />
                   <path data-r="body.skin" fill={skin} />
                   <g clipPath={def.url('ubume-skin-clip')} fill="none" strokeLinecap="round">
-                    <rect x="310" y="90" width="100" height="46" fill={def.url('ubume-chin')} />
-                    <path data-r="neck.throat" stroke={flesh} strokeWidth={2.4} opacity={0.16} />
-                    <path data-r="neck.muscles" stroke={flesh} strokeWidth={0.7} />
-                    <path data-r="neck.light" stroke={GLOW} strokeWidth={0.6} opacity={0.25} />
+                    <rect x="310" y="78" width="100" height="58" fill={def.url('ubume-chin')} />
+                    <g className="ubume-head" data-r="head"><g transform={`${HEAD} ${FACE_FIT}`} opacity={0.6}><JawShade look={UBUME_FACE} color={flesh} id={def.id('ubume-jaw')} /></g></g>
+                    <path data-r="throat.muscles" fill={flesh} />
+                    <path data-r="throat.light" stroke={GLOW} strokeWidth={0.6} opacity={0.14} />
                     <path data-r="clavicle" stroke={tone} strokeWidth={0.8} opacity={0.45} />
                     <path data-r="clavicle.light" stroke={GLOW} strokeWidth={0.6} opacity={0.4} />
                     <path d={NOTCH} fill={flesh} opacity={0.3} transform="translate(2.2 0)" />
@@ -297,7 +300,7 @@ export function Ubume({ hp, max, event, censored = false }: { hp: number; max: n
                       {!alive && (
                         <g>
                           <g className="face-react face-hurt">{face('pain', 'ubume-hurt')}</g>
-                          <g className="face-react face-shout">{face('shout', 'ubume-shout')}</g>
+                          <g className="face-react face-shout" clipPath={raw && n >= FLAYED_AT ? def.url('ubume-skinned') : undefined}>{face('shout', 'ubume-shout')}</g>
                         </g>
                       )}
                       {gore && <g className="ubume-wash"><FaceWounds n={n} /></g>}

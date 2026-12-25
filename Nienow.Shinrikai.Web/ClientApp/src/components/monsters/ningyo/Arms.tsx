@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { num, STILL, useDef } from '../../battle/art'
 import { ArmArt, ForearmArt, HandArt, type LimbLook } from '../body/Limbs'
+import { WET } from './hair'
 import { LUMENS } from './rig'
 
 /*
@@ -24,14 +25,15 @@ export function Kushi() {
   )
 }
 
-const HAIR = '#15181F'
 /** Mecha que ela penteia, por trás do braço. */
 export function CombedLock() {
   return (
-    <g fill="none" strokeWidth={0.7} strokeLinecap="round">
-      <path data-r="lock" fill={HAIR} />
-      <path data-r="lock.wisps" stroke={HAIR} />
-      <path data-r="lock.sheen" stroke="#7D90AE" opacity={0.45} />
+    <g>
+      <path data-r="lock.deep" fill={WET.deep} />
+      <path data-r="lock.body" fill={WET.body} />
+      <path data-r="lock.strand" fill={WET.strand} opacity={0.7} />
+      <path data-r="lock.lit" fill={WET.lit} opacity={0.45} />
+      <path data-r="lock.core" fill={WET.core} opacity={0.8} />
     </g>
   )
 }
@@ -42,7 +44,7 @@ export function CombingHand({ look }: { look: LimbLook }) {
       <HandArt id="near.hand" look={look} />
       <g data-r="comb.held">
         <g data-r="comb"><Kushi /></g>
-        <path data-r="comb.veil" fill="none" stroke={HAIR} strokeWidth={0.9} strokeLinecap="round" />
+        <path data-r="comb.veil" fill={WET.body} stroke={WET.strand} strokeWidth={0.13} />
       </g>
       <HandArt id="near.grip" look={look} />
     </g>

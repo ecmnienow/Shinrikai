@@ -1,4 +1,12 @@
 import { add, noise, num, polar, pt, type Pt } from '../../battle/art'
+import { features } from '../face/features'
+
+/** Diamante: maçãs marcadas, têmpora estreita, mandíbula de ângulo nítido e nariz de dorso alto e arqueado. */
+export const JORO_FACE = features({
+  eyeH: 0.8, eyeW: 1.08, tilt: 3.6, lid: 0.16, lash: 1.2, wing: 1.3, lashes: 4, crease: 1.5, lipH: 1.3, lipW: 1.06, brow: 0.8, browArch: 2, browLift: 1.4,
+  cheek: 1.4, temple: 0.4, jaw: -1, angle: -2.6, chin: 1.4, chinW: -2.2, blush: 0.8, mole: true,
+  nose: { len: 1.5, root: 1.4, bridge: 1.6, hump: 3.2, out: 0.5, hook: 0.7, ball: -0.1, wing: -1.2, wingH: 0.8 },
+})
 
 /**
  * Cores, medidas e ritmo compartilhados pelas partes da Jorōgumo (Jorogumo.tsx). O corpo é o da aranha-jorō de verdade

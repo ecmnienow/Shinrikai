@@ -103,7 +103,7 @@ export function Unmasking() {
         </g>
       ))}
       {/* A folha da transformação, que estava na cabeça dela. */}
-      <g transform="translate(358 46) rotate(-14) scale(1.5)">
+      <g transform="translate(358 50) rotate(-14) scale(1.5)">
         <g className="nogitsune-crown-leaf">
           <path d={OAK} fill="#5E8A3A" stroke="#2E4A1C" strokeWidth={0.3} />
           <path d={OAK_VEINS} fill="none" stroke="#C8E0A0" strokeWidth={0.4} strokeLinecap="round" />
@@ -127,20 +127,20 @@ export const SproutingTails = () => (
 // Orelhas que brotam no cabelo, com o pelo da borda, a concha e as cerdas da entrada.
 const lane = (...p: Pt[]) => p
 const EARS = {
-  near: 'M360 56C362 44 366 32 372 22C378 34 382 46 382 60C375 57 367 56 360 56Z',
-  concha: 'M364.5 55C366.5 46 369 37 372 30C375 38 377.6 47 378 55.6C373.6 54.8 369 54.6 364.5 55Z',
-  far: 'M344 58C345 45 348 34 353 24C358 35 361 46 361 58Z',
-  farConcha: 'M348 56C349 47 351 39 353.4 32C356 40 357.6 48 357.8 56Z',
+  near: 'M360 58.1C362 47.8 366 36 372 26.1C378 38 382 49.8 382 61.1C375 58.9 367 58.1 360 58.1Z',
+  concha: 'M364.5 57.3C366.5 49.8 369 40.9 372 34C375 41.9 377.6 50.8 378 57.8C373.6 57.2 369 57 364.5 57.3Z',
+  far: 'M344 59.6C345 48.8 348 38 353 28.1C358 39 361 49.8 361 59.7Z',
+  farConcha: 'M348 58.1C349 50.8 351 42.9 353.4 36C356 43.9 357.6 51.8 357.8 58.1Z',
 }
 const EAR_RIM = join(
-  edgeFur([lane([360, 56], [362, 44], [366, 32], [372, 22])], 22, 2.6, -1, 6801, 0.8).fill,
-  edgeFur([lane([372, 22], [378, 34], [382, 46], [382, 60])], 22, 2.6, 1, 6831, 0.8).fill,
+  edgeFur([lane([360, 58.1], [362, 47.8], [366, 36], [372, 26.1])], 22, 2.6, -1, 6801, 0.8).fill,
+  edgeFur([lane([372, 26.1], [378, 38], [382, 49.8], [382, 61.1])], 22, 2.6, 1, 6831, 0.8).fill,
 )
-const EAR_TUFT = Array.from({ length: 15 }, (_, k) => blade(364.8 + k * 0.86, 55.6, -86 - 12 * (1 - k / 14) + 10 * noise(6860 + k), 11 + 10 * noise(6880 + k), 0.95, 0.1)).join('')
-const FAR_TUFT = Array.from({ length: 9 }, (_, k) => blade(348.6 + k, 56, -90 + 8 * noise(6900 + k), 9 + 8 * noise(6920 + k), 0.8, 0.1)).join('')
+const EAR_TUFT = Array.from({ length: 15 }, (_, k) => blade(364.8 + k * 0.86, 57.8, -86 - 12 * (1 - k / 14) + 10 * noise(6860 + k), 11 + 10 * noise(6880 + k), 0.95, 0.1)).join('')
+const FAR_TUFT = Array.from({ length: 9 }, (_, k) => blade(348.6 + k, 58.1, -90 + 8 * noise(6900 + k), 9 + 8 * noise(6920 + k), 0.8, 0.1)).join('')
 const EAR_TIPS = Array.from({ length: 16 }, (_, k) => {
-  const y = 24.6 + 8 * noise(6940 + k)
-  return blade(372 + (noise(6960 + k) - 0.5) * (y - 22) * 0.9, y, -90 + 24 * (noise(6980 + k) - 0.5), 3 + 2 * noise(7000 + k), 0.9)
+  const y = 28.7 + 8 * noise(6940 + k)
+  return blade(372 + (noise(6960 + k) - 0.5) * (y - 26.1) * 0.9, y, -90 + 24 * (noise(6980 + k) - 0.5), 3 + 2 * noise(7000 + k), 0.9)
 }).join('')
 
 export function SproutingEars() {
@@ -150,12 +150,14 @@ export function SproutingEars() {
       <path d={EARS.far} fill="#DCD6E2" stroke={EDGE} strokeWidth={0.5} />
       <path d={EARS.farConcha} fill="#8E5A54" opacity={0.7} />
       <path d={FAR_TUFT} fill="#F4F0F6" opacity={0.8} />
-      <path d={EAR_RIM} fill={FUR[0]} />
-      <path d={EARS.near} fill={FUR[0]} stroke={EDGE} strokeWidth={0.5} />
-      <path d={EARS.concha} fill={def.url('kitsune-ear')} />
-      <path d={EAR_TUFT} fill="#FFFFFF" opacity={0.9} />
-      <path d={EAR_TIPS} fill="#5A4A4C" opacity={0.6} />
-      <path d="M372 22C378 34 382 46 382 60" fill="none" stroke="#FFFFFF" strokeWidth={0.8} strokeLinecap="round" opacity={0.8} />
+      <g transform="translate(-3.8 2.6)">
+        <path d={EAR_RIM} fill={FUR[0]} />
+        <path d={EARS.near} fill={FUR[0]} stroke={EDGE} strokeWidth={0.5} />
+        <path d={EARS.concha} fill={def.url('kitsune-ear')} />
+        <path d={EAR_TUFT} fill="#FFFFFF" opacity={0.9} />
+        <path d={EAR_TIPS} fill="#5A4A4C" opacity={0.6} />
+        <path d="M372 26.1C378 38 382 49.8 382 61.1" fill="none" stroke="#FFFFFF" strokeWidth={0.8} strokeLinecap="round" opacity={0.8} />
+      </g>
     </g>
   )
 }

@@ -2,23 +2,26 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { add, at, DefsScope, frame, noise, num, polar, pt, scoped, STILL, useScope, steadyLoops, type Pt } from '../battle/art'
 import { stageOf, type DragonEvent } from './Dragon'
 import { SnowPass } from '../scenes/SnowPass'
-import { Face, FACES, type Expression, type FacePalette } from './parts/Face'
-import { CAP, NECK } from './TamamoNoMae'
+import { Face } from './face/Face'
+import { FACE_FIT } from './face/features'
+import { Neck } from './face/Neck'
+import type { Expression, FacePalette } from './parts/Face'
 import { Crack, LowerArm, SleeveEdge, UpperSleeve } from './yuki/Arms'
 import { Baby, FrozenBaby } from './yuki/Baby'
-import { EDGE, HAIR, ICE, KIMONO, limbLook, LURE_SKIN, SKIN } from './yuki/look'
-import { CHUNKS, useYuki } from './yuki/rig'
+import { BackHair, FrontHair } from './yuki/hair'
+import { EDGE, HAIR, ICE, KIMONO, limbLook, LURE_SKIN, SKIN, YUKI_FACE } from './yuki/look'
+import { CHUNKS, HEAD_TILT, useYuki } from './yuki/rig'
+import { LureSkirt } from './yuki/Skirt'
 
 const CRYSTALS = [4, 3, 2, 1, 0]
 const CRYSTAL_SPOTS: Pt[] = [[214, 58], [482, 64], [528, 176], [192, 206]]
 const SNOW = [30, 22, 14, 6, 0]
-// Movimento parado (flutuar, cabelo e barra ao vento): amplitude e duração do ciclo por faixa; derrotada, não se mexe.
+// Movimento parado (flutuar e barra ao vento): amplitude e duração do ciclo por faixa; derrotada, não se mexe.
 const AMPLITUDE = [1, 0.75, 0.5, 0.25, 0]
 const CYCLE = [3, 3.4, 4, 4.8, 4.8]
 const BREATH = [0.9, 0.7, 0.45, 0.2, 0]
 const AURA = [0.55, 0.42, 0.3, 0.16, 0]
 const FADE = [1, 1, 0.95, 0.88, 0.82]
-const HEAD_TILT = [0, 0, -4, -12, -8]
 // Expressão por faixa (a última é a da isca): desdém, raiva, raiva, exaustão, olhos fechados e o pedido aflito.
 const MOOD: Expression[] = ['smirk', 'fierce', 'fierce', 'weary', 'closed', 'plea']
 
@@ -70,44 +73,6 @@ export function lock(spine: Pt[], w0: number, w1: number, tips: number, seed: nu
 }
 
 /**
- * Cabelo de trás no quadro i: a espinha desce pelas costas e o vento leva a ponta para a direita, ondulando mais na
- * ponta do que na raiz.
- */
-const backSpine = (i: number, amp: number): Pt[] => [
-  [364, 66],
-  [392 + 3 * amp * wave(i, 1, 0.1), 122],
-  [398 + 7 * amp * wave(i, 1, 0.35), 196 + 3 * amp * wave(i, 2, 0)],
-  [462 + 12 * amp * wave(i, 1, 0.6), 248 + 6 * amp * wave(i, 1, 0.85)],
-]
-const backHair = (i: number, amp: number) => lock(backSpine(i, amp), 21, 30, 9, 7)
-// Derrotada, a cabeça gira -88° (tronco -80° em yuki/rig.ts, cabeça -8° em HEAD_TILT); LYING é o ângulo final de cada
-// ponto da espinha visto da raiz, já no cenário: deitado no chão, à direita da cabeça.
-const FALL_TURN = 88
-const LYING = [0, 5, 4, 3]
-const FALL_FRAMES = 12
-/**
- * Quadro i da queda do cabelo: pendurado, ele desce com a cabeça e vai se deitando à direita conforme toca o chão, sem
- * nunca apontar para cima; a ponta, que toca antes, deita primeiro. O ritmo é o do tombo do tronco (yuki/gestures.ts, fallenAt).
- */
-function fallingHair(i: number) {
-  const done = Math.max(0, (i / FALL_FRAMES - 0.25) / 0.75) ** 1.7
-  const spine = backSpine(0, 0)
-  const [root] = spine
-  return lock(spine.map((p, k) => {
-    const [x, y] = [p[0] - root[0], p[1] - root[1]]
-    const from = (Math.atan2(y, x) * 180) / Math.PI
-    const g = done ** (1 / (1 + 0.3 * k))
-    return add(root, polar(Math.hypot(x, y), from + (LYING[k] - from) * g + FALL_TURN * done))
-  }), 21, 30, 9, 7)
-}
-const frontLock = (i: number, amp: number, root: Pt, end: Pt, seed: number) => lock([
-  root,
-  [root[0] + 3, root[1] + 34],
-  [end[0] - 2 + 2 * amp * wave(i, 1, seed * 0.1), end[1] - 34],
-  [end[0] + 5 * amp * wave(i, 1, seed * 0.1 + 0.3), end[1]],
-], 4.5, 7, 4, seed)
-
-/**
  * Metade de baixo do kimono no quadro i: quadril estreito abrindo até a barra, que se desfaz em tiras de névoa
  * arrastadas pelo vento para a direita (o resto do apagamento é a máscara em degradê).
  */
@@ -148,23 +113,19 @@ const YUKIWA_SPOTS: Pt[] = [[350, 224], [408, 236], [322, 254], [378, 146]]
 // Forma animada pelos quadros; com um quadro só (derrotada) ou movimento reduzido, fica parada.
 export const flow = (frames: string[], dur: string) => (frames.length > 1 && !STILL ? <animate attributeName="d" values={frames.join(';')} dur={dur} repeatCount="indefinite" /> : null)
 
-// Uma vez só, disparada pelo componente: fica no último quadro, que também é o desenho antes de disparar.
-const once = (frames: string[], dur: string) => (STILL ? null : <animate className="hair-once" attributeName="d" values={frames.join(';')} dur={dur} begin="indefinite" fill="freeze" />)
-
-// Mecha com contorno, fios soltos e brilho, todos com o mesmo vento; com `fall`, os quadros tocam uma vez (a queda).
-export function Hair({ frames, dur, fall = false }: { frames: ReturnType<typeof lock>[]; dur: string; fall?: boolean }) {
-  const last = frames[fall ? frames.length - 1 : 0]
-  const play = (part: string[]) => (fall ? once(part, dur) : flow(part, dur))
+/** Mecha com contorno, fios soltos e brilho, todos com o mesmo vento, de quem ainda não tem o cabelo de hair/mass.ts. */
+export function Hair({ frames, dur }: { frames: ReturnType<typeof lock>[]; dur: string }) {
+  const [first] = frames
   return (
     <g>
-      <path d={last.outline} fill={HAIR}>{play(frames.map((f) => f.outline))}</path>
-      <path d={last.wisps} fill="none" stroke={HAIR} strokeWidth={0.7} strokeLinecap="round">{play(frames.map((f) => f.wisps))}</path>
-      <path d={last.sheen} fill="none" stroke="#7D90AE" strokeWidth={0.7} strokeLinecap="round" opacity={0.45}>{play(frames.map((f) => f.sheen))}</path>
+      <path d={first.outline} fill={HAIR}>{flow(frames.map((f) => f.outline), dur)}</path>
+      <path d={first.wisps} fill="none" stroke={HAIR} strokeWidth={0.7} strokeLinecap="round">{flow(frames.map((f) => f.wisps), dur)}</path>
+      <path d={first.sheen} fill="none" stroke="#7D90AE" strokeWidth={0.7} strokeLinecap="round" opacity={0.45}>{flow(frames.map((f) => f.sheen), dur)}</path>
     </g>
   )
 }
 
-// Rosto, olhos, franja e pescoço da Tamamo-no-Mae, como na Jorōgumo, ampliados pelo mesmo HEAD.
+// Espaço da cabeça: rosto, pescoço, cabelo e o que se prende a eles.
 const HEAD = 'translate(350 109) scale(1.14) translate(-350 -104)'
 // Kimono amarrado com o lado direito por cima.
 export const TORSO = 'M344 118C335 122 327 127 321 134C317 146 319 160 325 174L329 192H395L397 174C401 158 401 144 395 133C389 125 379 120 366 118Z'
@@ -185,8 +146,6 @@ const SHARDS: Pt[] = [[-26, -18], [-34, 6], [-12, 26], [18, -28], [28, 14], [6, 
 const LURE = 0.875
 const LURE_FACE: FacePalette = { skin: LURE_SKIN, lid: '#C98080', iris: ['#E3AC86', '#8A4A30'], lips: '#C9405A', blush: '#F08C9A', brow: '#5A3A2C' }
 const COLD_FACE: FacePalette = { skin: '#ECF1F7', lid: '#6FA6D8', iris: ['#9CD0F2', '#2F6AA6'], lips: '#9088BC', blush: '#9EC3EA', brow: '#3A4458' }
-const LURE_SKIRT = 'M330 186C326 222 316 262 302 300H450C440 270 418 228 396 186Z'
-const LURE_FOLDS = 'M342 194C338 226 330 262 320 298M360 196C360 230 358 264 356 298M382 194C392 226 408 262 424 298'
 const FOOTPRINTS: Pt[] = [[470, 297], [494, 301], [520, 296], [546, 300], [574, 295], [602, 299], [630, 294]]
 const BURST: Pt[] = [[318, 262], [346, 240], [372, 228], [400, 242], [428, 262], [336, 288], [372, 292], [410, 288], [318, 158]]
 
@@ -201,7 +160,7 @@ const WOUNDS: { part: Part; d: string; ends: Pt[] }[][] = [
   [{ part: 'sleeve', d: 'M291 160L297 170L292 178L300 188L295 198M297 170L305 168M292 178L285 182', ends: [[295, 198]] }],
   [
     { part: 'forearm', d: 'M-1.6 -1.6L-5 0.8L-8.6 -1L-12.4 1.4L-16 -0.4M-5 0.8L-6.4 2.8M-12.4 1.4L-14.4 3.2', ends: [] },
-    { part: 'head', d: 'M359.5 84L361.5 90L358.6 94.6L359.6 99M361.5 90L366 92', ends: [[359.6, 99]] },
+    { part: 'head', d: 'M360.4 84.8L362 88.6L359.2 92.2L360.2 96.2M362 88.6L366 90.2', ends: [[360.2, 96.2]] },
     { part: 'skirt', d: 'M386 214L380 226L386 234L379 246M380 226L372 230M386 234L394 240', ends: [[379, 246]] },
   ],
   [
@@ -214,19 +173,15 @@ const DRIP_FROM: Pt[] = [[276, 242], [382, 262], [276, 206]]
 
 // Enfeites e pedaços que se soltam e ficam no chão até o fim: o kanzashi de gelo (≤50%), o retalho da manga (≤50%) e o
 // caco do rosto (≤25%), que deixa à mostra o vazio gelado por baixo da beleza.
-const PIN = 'M372 62L392 44M392 44l-3 -6l6 3zM392 44l5 2l-5 3z'
-const FACE_CHIP = 'M357.5 84L365 82.5L368.4 89L363.6 96.5L357 94Z'
+const PIN = 'M373.4 62.7L393.4 46.4M393.4 46.4l-3 -6l6 3zM393.4 46.4l5 2l-5 3z'
+const FACE_CHIP = 'M357.6 85L364.8 83.6L368 89L363.4 95L357 92.8Z'
 
-// Gelo na pele, como a água na da Nure-onna (o rosto de FACE_FIT é o mesmo, no espaço de HEAD): cristais de geada nas
-// maçãs e no queixo que cintilam cada um no seu tempo, o brilho gelado no lábio de baixo, o pescoço (garganta,
-// músculos e a luz da lua) e a neve que pousa no alto do cabelo e nos ombros e não derrete na pele fria.
-const FROST: [number, number, number][] = [[344.4, 94, 0], [364.2, 92.4, 1.3], [353.6, 105.6, 2.6], [340.2, 82.6, 3.4]]
-const LIP_ICE: Pt = [351.6, 101.2]
+// Gelo na pele, como a água na da Nure-onna, no espaço de HEAD: cristais de geada nas maçãs e no queixo que cintilam cada um
+// no seu tempo, o brilho gelado no lábio de baixo e a neve que pousa no alto do cabelo e nos ombros e não derrete na pele fria.
+const FROST: [number, number, number][] = [[345.6, 90.2, 0], [364.2, 88.8, 1.3], [352.8, 100, 2.6], [345.6, 69.6, 3.4]]
+const LIP_ICE: Pt = [350.4, 96.4]
 const RIME = crystal(1.6)
-const NECK_MUSCLES = 'M348.6 99C350.6 105 353.6 111 357.4 117.6M359.6 98.4C359.2 104 359.8 110 361.8 116.8'
-const NECK_LIGHT = 'M347.8 100C349.6 106 352.4 111.6 356 117.4'
-const THROAT = 'M349.6 97.4C352 101 356 102.6 359.8 101'
-const HAIR_SNOW: [number, number, number][] = [[350, 52.6, 1], [358.6, 50.4, 0.8], [366.4, 52.4, 1.1], [374, 57.6, 0.7], [343.6, 58, 0.7]]
+const HAIR_SNOW: [number, number, number][] = [[350, 54.3, 1], [359.6, 51.8, 0.8], [368.4, 53.2, 1.1], [377.6, 59.3, 0.7], [343.2, 59.4, 0.7]]
 const SHOULDER_SNOW: [number, number, number][] = [[334, 127.4, 1.2], [340.4, 125, 0.8], [386.4, 127.6, 1], [392, 130.4, 0.7]]
 
 function Frost({ lips }: { lips: boolean }) {
@@ -260,9 +215,9 @@ function SnowRest({ flakes }: { flakes: [number, number, number][] }) {
 }
 const SCRAP = 'M-12 -3L-4 -6L6 -4L13 -1L8 3L-2 4L-10 2Z'
 const PIECES = [
-  { from: 2, rest: [304, 297] as Pt, start: [382, 53] as Pt, turn: -40, kind: 'pin' },
+  { from: 2, rest: [304, 297] as Pt, start: [384, 54] as Pt, turn: -40, kind: 'pin' },
   { from: 2, rest: [252, 298] as Pt, start: [280, 230] as Pt, turn: 80, kind: 'scrap' },
-  { from: 3, rest: [462, 298] as Pt, start: [364, 91] as Pt, turn: 150, kind: 'chip' },
+  { from: 3, rest: [462, 298] as Pt, start: [364, 90] as Pt, turn: 150, kind: 'chip' },
 ]
 
 // Agulhas de gelo do chão, que a batalha quebra: a cada faixa uma tomba e se estilhaça.
@@ -301,7 +256,7 @@ function useTurnOn(on: boolean, ms: number) {
  * água de degelo, escorrendo, pingando e empoçando no chão; o kanzashi e um retalho da manga caem (≤50%), o caco do
  * rosto se solta mostrando o vazio gelado, os olhos se fecham, a cabeça e o braço caem (≤25%); as agulhas de gelo do
  * chão tombam uma a uma. Derrotada, a saia se esparrama e ela deita de bruços, derretendo numa poça que se espalha, com
- * o vapor subindo. Cabelo, barra e patas do vento são SMIL; os braços, as mangas,
+ * o vapor subindo. A barra e as patas do vento são SMIL; o cabelo, os braços, as mangas, a saia da isca,
  * o bebê e o que cai deles são do rig (yuki/rig.ts); o resto fica no YukiOnna.css. O único desfoque é o da sombra.
  */
 export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: DragonEvent | null }) {
@@ -309,13 +264,8 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
   const def = scoped(scope)
   const s = stageOf(hp, max)
   const svg = useRef<SVGSVGElement>(null)
-  // A queda do cabelo acompanha o tombo do tronco (1,2 s) ao chegar à derrota.
-  useEffect(() => {
-    if (s === 4) svg.current?.querySelectorAll<SVGAnimationElement>('.hair-once').forEach((a) => a.beginElement())
-  }, [s])
   const lure = hp > max * LURE
   const reveal = useTurnOn(!lure, 2600)
-  const unveiling = useTurnOn(!lure, 700)
   const gather = useTurnOn(lure, 1300)
   useYuki(svg, { s, lure, event })
   const amp = AMPLITUDE[s]
@@ -323,21 +273,14 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
   const skin = lure ? LURE_SKIN : SKIN[s]
   const limb = limbLook(s, lure)
   const torn = s >= 2
-  const tucked = lure || unveiling
   const face = lure ? LURE_FACE : { ...COLD_FACE, skin }
   const dur = `${CYCLE[s] * 2}s`
-  const art = useMemo(() => ({
-    hair: s === 4 ? Array.from({ length: FALL_FRAMES + 1 }, (_, i) => fallingHair(i)) : framesOf(amp, (i) => backHair(i, amp)),
-    near: framesOf(amp, (i) => frontLock(i, amp, [376, 80], [370, 190], 3)),
-    far: framesOf(amp, (i) => frontLock(i, amp, [341, 72], [331, 168], 5)),
-    hem: framesOf(amp, (i) => hem(i, amp)),
-  }), [amp, s])
+  const hems = useMemo(() => framesOf(amp, (i) => hem(i, amp)), [amp])
   const motion = { '--amp': amp, '--cycle': `${CYCLE[s]}s`, '--breath': lure ? 0.45 : BREATH[s] } as CSSProperties
-  const motif = (spots: Pt[]) => <g fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5}>{spots.map(([x, y]) => <path key={x} d={YUKIWA} transform={`translate(${x} ${y})`} />)}</g>
   const wounds = (part: Part) => WOUNDS.slice(0, s).flat().filter((w) => w.part === part).map((w) => (
     <g key={w.d}>
       <Crack d={w.d} />
-      {w.ends.map(([x, y]) => <path key={x} className="yuki-ooze" d={`M${x} ${y}c.6 5 -.4 9 .4 14`} fill="none" stroke="#9FD2F2" strokeWidth={1.4} strokeLinecap="round" />)}
+      {w.ends.map(([x, y]) => <path key={x} className="yuki-ooze" d={`M${x} ${y}${w.part === 'head' ? 'c.2 .5 -.1 .9 .1 1.4' : 'c.6 5 -.4 9 .4 14'}`} fill="none" stroke="#9FD2F2" strokeWidth={1.4} strokeLinecap="round" />)}
     </g>
   ))
 
@@ -394,8 +337,8 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
             <stop offset="1" stopColor="#5E93C2" stopOpacity={0.6} />
           </linearGradient>
           <linearGradient id={def.id('yuki-drift')} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#FFFFFF" />
-            <stop offset="1" stopColor="#C9D9EA" />
+            <stop offset=".25" stopColor="#F6FAFD" />
+            <stop offset="1" stopColor="#C3D2E4" stopOpacity={0} />
           </linearGradient>
           <linearGradient id={def.id('yuki-ice')} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#F4FBFF" />
@@ -479,31 +422,13 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
             <g className="yuki-pose" opacity={lure ? 1 : FADE[s]}>
               <g className="yuki-float">
                 <g className="yuki-upper" data-r="upper">
-                  <g className="yuki-head" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
-                    <Hair frames={art.hair} dur={s === 4 ? '1.2s' : dur} fall={s === 4} />
-                    <Hair frames={art.far} dur={dur} />
-                  </g>
-                  {/* Com o bebê no colo a mecha de lá fica atrás do ombro; ela só cai na frente quando o clarão da revelação a cobre. */}
-                  {tucked && <g className="yuki-head" data-r="plea" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}><g transform={HEAD}><Hair frames={art.near} dur={dur} /></g></g>}
+                  <g className="yuki-head" data-r="plea" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}><g transform={`${HEAD} ${FACE_FIT}`}><BackHair /></g></g>
                 </g>
 
-                {lure ? (
-                  <g>
-                    <path d={LURE_SKIRT} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
-                    <path d={LURE_SKIRT} fill={def.url('yuki-cloth')} />
-                    <path d={LURE_FOLDS} fill="none" stroke="#6E86A3" strokeWidth={0.9} opacity={0.45} />
-                    <path d={LURE_FOLDS} fill="none" stroke="#FFFFFF" strokeWidth={1.4} opacity={0.6} transform="translate(3 0)" />
-                    <g fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5}>
-                      {YUKIWA_SPOTS.slice(0, 3).map(([x, y]) => <path key={x} d={YUKIWA} transform={`translate(${x} ${y + 20})`} />)}
-                    </g>
-                    {/* Pés calçados com waraji, afundando na neve. */}
-                    <path d="M318 296C320 292 330 291 336 294L338 300H316Z M346 297C348 293 358 292 364 295L366 300H344Z" fill="#B49A72" stroke="#6E5A3E" strokeWidth={0.5} />
-                    <path d="M300 300C330 294 420 294 452 300Z" fill={def.url('yuki-drift')} />
-                  </g>
-                ) : (
+                {lure ? <LureSkirt cloth={kimono} motif={YUKIWA} /> : (
                   <g className="yuki-skirt" mask={def.url('yuki-hem-mask')}>
-                    <path d={art.hem[0]} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5}>{flow(art.hem, dur)}</path>
-                    <path d={art.hem[0]} fill={def.url('yuki-cloth')}>{flow(art.hem, dur)}</path>
+                    <path d={hems[0]} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5}>{flow(hems, dur)}</path>
+                    <path d={hems[0]} fill={def.url('yuki-cloth')}>{flow(hems, dur)}</path>
                     <path d={FOLDS} fill="none" stroke="#6E86A3" strokeWidth={0.9} opacity={0.45} />
                     <path d={FOLDS} fill="none" stroke="#FFFFFF" strokeWidth={1.4} opacity={0.6} transform="translate(3 0)" />
                     <g fill="none" stroke="#8FB4D9" strokeWidth={0.6} opacity={0.5}>
@@ -514,7 +439,7 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
                 )}
                 {reveal && (
                   <g>
-                    <path className="yuki-shed" d={LURE_SKIRT} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
+                    <g className="yuki-shed"><LureSkirt cloth={kimono} motif={YUKIWA} /></g>
                     <circle className="yuki-flash" cx="300" cy="170" r="150" fill={def.url('yuki-glow')} />
                     {BURST.map(([cx, cy], k) => (
                       <circle key={k} className="yuki-burst" cx={cx} cy={cy} r="26" fill={def.url('yuki-puff')} style={{ animationDelay: `${k * 0.06}s` }} />
@@ -525,13 +450,7 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
                 <g className="yuki-upper" data-r="upper">
                   <SleeveEdge side="near" />
                   <SleeveEdge side="far" />
-                  <path className="yuki-skin" d={NECK} fill={skin} stroke={EDGE} strokeWidth={0.6} strokeOpacity={0.4} />
-                  <path d="M344 112C350 116 358 117 364 112L364 124H343Z" fill="#56708F" opacity={0.22} />
-                  <g fill="none" stroke="#56708F" strokeLinecap="round">
-                    <path d={THROAT} strokeWidth={2.4} opacity={0.1} />
-                    <path d={NECK_MUSCLES} strokeWidth={0.7} opacity={0.25} />
-                    <path d={NECK_LIGHT} stroke="#FFFFFF" strokeWidth={0.6} opacity={0.4} />
-                  </g>
+                  <g transform={HEAD}><Neck look={YUKI_FACE} palette={face} id="yuki-neck" /></g>
                   <path d={TORSO} fill={kimono} stroke={EDGE} strokeWidth={0.8} strokeOpacity={0.5} />
                   <path d={TORSO} fill={def.url('yuki-cloth')} />
                   <UpperSleeve side="near" cloth={kimono} />
@@ -550,17 +469,16 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
 
                   <g className="yuki-head" data-r="plea" style={{ transform: `rotate(${HEAD_TILT[s]}deg)` }}>
                     <g transform={HEAD}>
-                      {!tucked && <Hair frames={art.near} dur={dur} />}
-                      {/* Rosto moe padrão; a expressão muda com a situação e, no golpe e no ataque, a reação cobre o rosto por um instante. */}
-                      <Face shape={FACES[0]} palette={face} expression={MOOD[lure ? 5 : s]} id="yuki-face" />
+                      {/* A expressão muda com a situação e, no golpe e no ataque, a reação cobre o rosto por um instante. */}
+                      <Face look={YUKI_FACE} palette={face} expression={MOOD[lure ? 5 : s]} id="yuki-face" />
                       {s < 4 && (
                         <g>
-                          <g className="face-react face-hurt"><Face shape={FACES[0]} palette={face} expression="pain" id="yuki-hurt" /></g>
-                          <g className="face-react face-shout"><Face shape={FACES[0]} palette={face} expression="shout" id="yuki-shout" /></g>
+                          <g className="face-react face-hurt"><Face look={YUKI_FACE} palette={face} expression="pain" id="yuki-hurt" /></g>
+                          <g className="face-react face-shout"><Face look={YUKI_FACE} palette={face} expression="shout" id="yuki-shout" /></g>
                         </g>
                       )}
                       {/* Isca: de tempos em tempos ela pisca, com frio. */}
-                      {lure && <g className="yuki-blink"><Face shape={FACES[0]} palette={face} expression="plea" eyes="closed" id="yuki-blink" /></g>}
+                      {lure && <g className="yuki-blink"><Face look={YUKI_FACE} palette={face} expression="plea" blink id="yuki-blink" /></g>}
                       {s < 4 && <Frost lips={s < 3} />}
                       {wounds('head')}
                       {/* A 25% o caco do rosto se solta: por baixo da beleza, o vazio gelado com um brilho frio. */}
@@ -568,17 +486,15 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
                         <g>
                           <path d={FACE_CHIP} fill={def.url('yuki-void')} />
                           <path d={FACE_CHIP} fill="none" stroke="#E6F6FF" strokeWidth={1.2} strokeLinejoin="round" />
-                          <path d="M358.4 86.6L360.4 90M367.6 89.6L364.6 91.6" fill="none" stroke="#E6F6FF" strokeWidth={0.6} />
+                          <path d="M358.4 87L360.4 89.8M367.2 89.4L364.4 91" fill="none" stroke="#E6F6FF" strokeWidth={0.6} />
                         </g>
                       )}
 
-                      <path d={CAP} fill={HAIR} />
-                      <path d="M356 51Q350 58 345 66M360 51Q368 58 372 70M366 53Q376 62 380 78" fill="none" stroke="#7D90AE" strokeWidth={0.7} opacity={0.45} />
+                      <g transform={FACE_FIT}><FrontHair flesh={lure ? '#A88088' : '#7F93B4'} scalp={skin} loose={s >= 3} /></g>
                       {s < 4 && <SnowRest flakes={HAIR_SNOW} />}
-                      {s >= 3 && <path d="M358 62C356 74 359 86 358 98C357 104 354 108 352 112" fill="none" stroke={HAIR} strokeWidth={1.4} strokeLinecap="round" />}
                       {!lure && s < 2 && <path d={PIN} fill="#E6F6FF" stroke="#6FA6D8" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />}
                       {BREATH[s] > 0 && (
-                        <g transform="translate(351 99)">
+                        <g transform="translate(349.7 95.6)">
                           {[0, 1, 2, 3].map((k) => (
                             <circle key={k} className="yuki-breath" r="7" fill={def.url('yuki-puff')} style={{ animationDelay: `${-k * 0.6}s` }} />
                           ))}
@@ -591,7 +507,7 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
                   </g>
 
                   {/* Por cima do cabelo: os antebraços e, entre eles, o bebê; na revelação ele vira gelo ali e se parte. */}
-                  <LowerArm side="near" cloth={kimono} look={limb} torn={torn} motif={motif([[272, 200], [300, 176]])} marks={!lure && <g data-r="ice.fore">{wounds('forearm')}</g>}>{!lure && wounds('sleeve')}</LowerArm>
+                  <LowerArm side="near" cloth={kimono} look={limb} torn={torn} motif={YUKIWA} marks={!lure && <g data-r="ice.fore">{wounds('forearm')}</g>}>{!lure && wounds('sleeve')}</LowerArm>
                   {!lure && (
                     <>
                       <g data-r="ice.hand">{wounds('hand')}</g>
@@ -607,7 +523,7 @@ export function YukiOnna({ hp, max, event }: { hp: number; max: number; event: D
                       {reveal && <g className="yuki-frozen"><FrozenBaby /></g>}
                     </g>
                   )}
-                  <LowerArm side="far" cloth={kimono} look={limb} torn={torn} motif={motif([[290, 204]])} />
+                  <LowerArm side="far" cloth={kimono} look={limb} torn={torn} motif={YUKIWA} />
                   {/* De volta à isca: a lufada que ela abraça cobre o colo e, quando se desfaz, o bebê está ali. */}
                   {gather && FLURRY.map(([cx, cy, r], k) => <circle key={k} className="yuki-flurry" cx={cx} cy={cy} r={r} fill={def.url('yuki-flurry')} style={{ '--i': k } as CSSProperties} />)}
                   {!lure && s < 4 && ['sleeve', 'hand'].map((from) => <path key={from} data-r={`drip.${from}`} fill="#BFE3FF" stroke="#7FB4DE" strokeWidth={0.3} />)}

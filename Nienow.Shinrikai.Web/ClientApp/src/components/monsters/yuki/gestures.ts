@@ -126,7 +126,7 @@ const MELTED: Record<Side, Pose> = {
   near: read('near', clip(1, [[0, 309.6, 60, 10, 0.05, 0, 1, -90, 12, 0], [1, 309.6, 60, 10, 0.05, 0, 1, -90, 12, 0]], [[0, 'limp'], [1, 'limp']]), 0),
   far: read('far', clip(1, [[0, 333, 136, 40, 0.1, 1, 0.3, 10, 24, 0], [1, 333, 136, 40, 0.1, 1, 0.3, 10, 24, 0]], [[0, 'limp'], [1, 'limp']]), 0),
 }
-/** O tombo do tronco, de 0 a 1, no ritmo da queda do cabelo (YukiOnna.tsx, fallingHair). */
+/** O tombo do tronco, de 0 a 1, no ritmo da queda do cabelo (hair/mass.ts). */
 export const fallenAt = ({ s, marks }: Act, t: number) => (s === 4 ? clamp((t - marks.dead - 0.3) / 0.9) ** 1.7 : 0)
 
 const IDLE: Record<Side, Clip[]> = { near: [CALLING, CALLING, CRACKED_NEAR, SPENT_NEAR, SPENT_NEAR], far: [STORM, STORM, CRACKED_FAR, SPENT_FAR, SPENT_FAR] }

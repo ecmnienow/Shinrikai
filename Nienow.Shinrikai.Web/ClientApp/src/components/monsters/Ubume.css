@@ -10,7 +10,13 @@
 .ubume .hit .ubume-lift { animation: ubume-flinch 1.3s ease-out 0.3s; }
 @keyframes ubume-flinch { 8% { rotate: 6deg; } 26% { rotate: 2.4deg; } 40% { rotate: 3.4deg; } }
 .ubume .hit .face-hurt { animation: face-react 1.4s ease-out 0.3s; }
-.ubume .attack .face-shout { animation: face-react 1.6s ease-out; }
+.ubume .attack .face-shout, .ubume .attack .ubume-gape { animation: face-react 1.6s ease-out; }
+/* No grito, o sangue da boca em repouso dá lugar ao da boca aberta, e a mandíbula sem pele desce junto. */
+.ubume .attack .ubume-lips { animation: ubume-lips 1.6s ease-out; }
+@keyframes ubume-lips { 0%, 75% { opacity: 0; } 100% { opacity: 1; } }
+.ubume-jaw { transform-box: view-box; transform-origin: 151px 144px; }
+.ubume .attack .ubume-jaw { animation: ubume-jaw 1.6s ease-out; }
+@keyframes ubume-jaw { 10%, 75% { rotate: -9deg; } }
 .ubume-ladle, .ubume-pour, .ubume-fly path, .ubume-jet, .ubume-surge, .ubume-smears, .ubume-gush, .ubume-mend, .ubume-column, .ubume-mote { opacity: 0; }
 .ubume-ladle { transform-box: view-box; transform-origin: -130px 66px; }
 .ubume .hit .ubume-ladle { animation: ubume-ladle 1.2s ease-out; }

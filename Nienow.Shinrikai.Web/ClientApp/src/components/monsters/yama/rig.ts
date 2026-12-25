@@ -8,12 +8,14 @@ import { fix, lerp, plateau, ramp, type Pen } from '../body/kin'
 import { sinceLast } from '../body/pose'
 import { LIGHTS, limbOf, useClock } from '../body/rig'
 import type { Mood } from '../nure/gestures'
-import { drawHair, headToBody } from '../nure/strands'
+import { closed } from '../face/pen'
+import { drawHair } from '../nure/strands'
 import { drawTorso } from '../nure/torso'
 import { caressOf, combOf, drumming, fallenAt, gestureOf, headOf, holdOf, joltOf, laughOf, lickOf, lureFaceOf, releasedOf, tossOf, trembling, type Act } from './gestures'
 import { drawLegs } from './leg'
 import { COMB_SPOT } from './look'
-import { drawTresses } from './tresses'
+import { drawNeck } from './Neck'
+import { drawTresses, onBody, seat } from './tresses'
 
 /*
  * Rig da yamahime: os braços e as mãos em 3D são os comuns (body/), e o tronco e as mechas da frente, os da Nure-onna
@@ -23,7 +25,7 @@ import { drawTresses } from './tresses'
 const ROCK_TOP = 236
 const CLAW = [0.25, 0.4, 0.55, 0.3, 0]
 /** Boca no espaço da cabeça, de onde sai a língua. */
-const MOUTH: Pt = [351.4, 100.8]
+const MOUTH: Pt = [350, 95.6]
 const CENTERS: Record<Side, Pt> = { near: [345, 157], far: [379, 157] }
 
 const COMB_SIZE = 0.95
@@ -39,13 +41,13 @@ function placeComb(ink: Pen, hand: HandPose, head: number, held: number) {
   const [along, across] = hand.axes
   const inHand = [across[0], across[1], along[0], along[1]].map((v) => v * COMB_SIZE).concat([x, y])
   const [a, b, c, d, e, f] = COMB_SPOT
-  const [o, ex, ey] = [headToBody([e, f], head), headToBody([e + a, f + b], head), headToBody([e + c, f + d], head)]
+  const [o, ex, ey] = [onBody([e, f], head), onBody([e + a, f + b], head), onBody([e + c, f + d], head)]
   const inHair = [ex[0] - o[0], ex[1] - o[1], ey[0] - o[0], ey[1] - o[1], o[0], o[1]]
   ink.move('comb.hand', matrix(inHair.map((v, i) => lerp(v, inHand[i], held))))
   ink.move('comb.veil', matrix(inHair))
 }
 
-/** A língua que passa nos lábios: sai pelo canto da boca e varre o lábio de cima, no espaço da cabeça. */
+/** A língua que lambe os dedos, no espaço da cabeça: sai entre os lábios, deita no de baixo e varre de lado. */
 function lick(ink: Pen, out: number, t: number) {
   if (out <= 0.01) {
     ink.d('tongue', '')
@@ -53,16 +55,17 @@ function lick(ink: Pen, out: number, t: number) {
   }
   const [x, y] = MOUTH
   const sweep = Math.sin(t * 5.4)
-  const [tx, ty] = [x - 2.4 - 5.6 * out, y - 0.4 + 1.6 * sweep * out]
-  ink.d('tongue', `M${fix(x + 1.8)} ${fix(y + 0.6)}C${fix(x - 1)} ${fix(y + 2.2)} ${fix(tx + 2)} ${fix(ty + 2.6)} ${fix(tx)} ${fix(ty + 0.8)}C${fix(tx - 1.2)} ${fix(ty - 0.4)} ${fix(tx + 0.6)} ${fix(ty - 1.6)} ${fix(tx + 2.4)} ${fix(ty - 0.6)}C${fix(x - 1.4)} ${fix(y - 0.2)} ${fix(x)} ${fix(y - 0.4)} ${fix(x + 1.8)} ${fix(y + 0.6)}Z`)
+  const [tx, ty] = [x - 0.8 - 2.8 * out, y + 1 + (1.2 + 0.7 * sweep) * out]
+  ink.d('tongue', closed([[x + 1.7, y - 0.2], [x + 1, y + 1.5], [tx + 1.9, ty + 1.3], [tx + 0.2, ty + 1], [tx - 0.6, ty - 0.2], [tx + 0.4, ty - 1], [x - 1.6, y - 0.3]]))
 }
 
 /** Expressões que cruzam o rosto de base: na isca, as da coreografia; no combate, a gargalhada e o piscar. */
 function face(ink: Pen, act: Act, t: number) {
+  // A careta do golpe (.face-hurt) tem o queixo mais alto que o do riso, que sobraria por baixo dela.
+  const laugh = ramp(laughOf(act, t), 0.4, 0.6) * (1 - plateau(t - act.marks.hit, 0.2, 0.25, 1.7, 1.9))
   if (act.lure) {
     const looks = lureFaceOf(act, t)
     // O bote também ri: o riso cobre o rosto da coreografia, e a piscadela e o lábio mordido, por cima dele, saem enquanto dura.
-    const laugh = ramp(laughOf(act, t), 0.4, 0.6)
     looks.laugh = Math.max(looks.laugh, laugh)
     ;(['wink', 'bite', 'blink'] as const).forEach((key) => (looks[key] *= 1 - laugh))
     Object.entries(looks).forEach(([key, o]) => ink.fade(`face.${key}`, o))
@@ -72,7 +75,7 @@ function face(ink: Pen, act: Act, t: number) {
   ;['sing', 'sultry', 'wink', 'bite'].forEach((key) => ink.fade(`face.${key}`, 0))
   ink.fade('face.blink', blink)
   // O riso sobe e desce devagar (os seios e a cabeça vão com ele), mas o rosto troca em poucos quadros.
-  ink.fade('face.laugh', ramp(laughOf(act, t), 0.4, 0.6))
+  ink.fade('face.laugh', laugh)
 }
 
 function draw(ink: Pen, act: Act, mood: Mood, t: number, turn: number) {
@@ -100,7 +103,7 @@ function draw(ink: Pen, act: Act, mood: Mood, t: number, turn: number) {
   }
   // Fora dos trancos, a cabeleira anda menos de um décimo de unidade por quadro: vai em quadros alternados.
   const busy = turn === 0 || sinceLast(marks, t) < 3
-  const { frame } = drawHair(ink, mood, t, grips, busy || turn % 2 === 0)
+  const { frame } = drawHair(ink, mood, t, grips, busy || turn % 2 === 0, seat)
   // Os trancos de uma vez entram no giro do tronco e na raiz da cabeleira juntos.
   const sway = frame.sway + joltOf(act, t)
   ink.turn('torso', sway)
@@ -113,6 +116,7 @@ function draw(ink: Pen, act: Act, mood: Mood, t: number, turn: number) {
   ink.fade('comb.veil', 1 - ramp(held, 0, 0.3))
   // O tronco respira como o de uma moça viva também no combate e, calada, devagar.
   const warp = drawTorso(ink, { ...mood, s: s === 4 ? 0 : s, lure }, t, frame, shrugs)
+  drawNeck(ink, warp)
   // Os seios vão com a respiração e com os ombros (o mesmo campo do tronco), pulam no riso e cedem sob a mão da carícia.
   const laugh = laughOf(act, t)
   const press = caressOf(act, t).press

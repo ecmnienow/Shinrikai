@@ -10,12 +10,12 @@ import { CHITIN, line, pick } from './look'
 type Eye = { at: Pt; r: number; tilt: number; from: number }
 // from: faixa em que o olho começa a abrir. Os dois do meio são os maiores, como os medianos da aranha.
 const EYES: Eye[] = [
-  { at: [349.6, 69.6], r: 1.75, tilt: -8, from: 1 },
-  { at: [356, 68.6], r: 1.9, tilt: 8, from: 1 },
-  { at: [345, 73.4], r: 1.2, tilt: -30, from: 2 },
-  { at: [361.4, 71.2], r: 1.35, tilt: 28, from: 2 },
-  { at: [343, 78.4], r: 0.9, tilt: -58, from: 3 },
-  { at: [366, 75.8], r: 1.05, tilt: 52, from: 3 },
+  { at: [349.8, 68.1], r: 1.75, tilt: -8, from: 1 },
+  { at: [356.2, 67.6], r: 1.9, tilt: 8, from: 1 },
+  { at: [345.6, 69.8], r: 1.2, tilt: -30, from: 2 },
+  { at: [361.6, 69.2], r: 1.35, tilt: 28, from: 2 },
+  { at: [343.2, 72.6], r: 0.9, tilt: -58, from: 3 },
+  { at: [364.6, 71.6], r: 1.05, tilt: 52, from: 3 },
 ]
 const OPENING = [0, 0.38, 0.72, 1, 0.55]
 
@@ -45,21 +45,21 @@ const crackle = (a: Pt, b: Pt, w: number, seed: number) => {
   return { body: ribbon(c, (t) => w * (1 - 0.85 * t)) + ribbon(twig, (t) => w * 0.55 * (1 - 0.9 * t), undefined, 6), lit: line([0.05, 0.25, 0.45, 0.65].map((t) => add(at(c, t), [w * 0.7, 0]))) }
 }
 const VEINS: { hits: number; art: ReturnType<typeof crackle> }[] = [
-  { hits: 3, art: crackle([370.4, 82], [364, 86.6], 0.42, 3) },
-  { hits: 5, art: crackle([339.4, 88.6], [344.8, 91.6], 0.42, 7) },
-  { hits: 6, art: crackle([369.6, 88], [361.6, 94.4], 0.52, 11) },
-  { hits: 8, art: crackle([347, 104.2], [348.4, 95.6], 0.5, 13) },
-  { hits: 9, art: crackle([364.4, 66.4], [357.4, 73.4], 0.5, 17) },
-  { hits: 10, art: crackle([341.6, 95.6], [346.6, 88.4], 0.55, 23) },
-  { hits: 11, art: crackle([358.4, 101.6], [357, 91.6], 0.6, 29) },
+  { hits: 3, art: crackle([371, 80.6], [365.4, 84], 0.42, 3) },
+  { hits: 5, art: crackle([342.6, 84.4], [345.8, 88.2], 0.42, 7) },
+  { hits: 6, art: crackle([370.6, 86.6], [362.6, 92.2], 0.52, 11) },
+  { hits: 8, art: crackle([355.8, 101.8], [356.8, 95.8], 0.5, 13) },
+  { hits: 9, art: crackle([353, 63.6], [352.4, 73], 0.5, 17) },
+  { hits: 10, art: crackle([346, 94.2], [346.2, 89.2], 0.45, 23) },
+  { hits: 11, art: crackle([362.2, 99.4], [359, 90], 0.6, 29) },
 ]
 // Lascas da pele de porcelana que caíram, com a quitina por baixo.
 const CHIPS: { hits: number; d: string; lit: string }[] = [
-  { hits: 7, d: 'M368.8 84.4L370.6 81.4L370.8 87.4L368.6 90.8L366.6 88.6Z', lit: 'M366.6 88.6L368.8 84.4L370.6 81.4' },
-  { hits: 10, d: 'M341.4 94.4L343.8 95.6L344.6 99.4L343.2 100.2Z', lit: 'M341.4 94.4L343.8 95.6L344.6 99.4' },
+  { hits: 7, d: 'M369.6 82.2L371.4 79.4L371.6 85.2L369.4 88.4L367.4 86.4Z', lit: 'M367.4 86.4L369.6 82.2L371.4 79.4' },
+  { hits: 10, d: 'M345 90.4L346.8 91L347.4 92.8L346.6 93.8Z', lit: 'M345 90.4L346.8 91L347.4 92.8' },
 ]
 // Corte no lábio e o fio de sangue até o queixo: é a metade humana que sangra vermelho.
-const SPLIT_LIP = 'M350.5 99.3C351.1 100.4 350.8 101.6 351.1 103.4'
+const SPLIT_LIP = 'M352.3 95.9C353 97.6 352.6 99.4 352.8 101.6'
 
 export function Mask({ s, hits }: { s: number; hits: number }) {
   return (

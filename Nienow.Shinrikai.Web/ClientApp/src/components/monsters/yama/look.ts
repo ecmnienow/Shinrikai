@@ -1,4 +1,15 @@
+import { features } from '../face/features'
 import type { FacePalette } from '../parts/Face'
+
+/** Moça do mato: mandíbula larga e baixa, queixo firme, nariz largo e sobrancelha cheia. */
+export const YAMA_FACE = features({
+  eyeH: 0.8, eyeW: 1.04, tilt: 3.4, browLift: -3, brow: 1.3, browArch: 0.7, browTail: -0.8, browTilt: -1, lipW: 1.16, lashes: 1, blush: 0.6,
+  cheek: 0.6, jaw: 0.6, angle: 2.4, chinW: 1.8,
+  nose: { len: 1, root: 0.6, bridge: 0.1, hump: 0.2, ball: 0.4, wing: 2.4, wingH: 0.9, open: 1.1, line: 0.9 },
+})
+/** Espaço da cabeça no do tronco: recuada até HEAD_X, ela assenta sobre o eixo dele (x 362), com o queixo adiante do pescoço. */
+export const HEAD_X = 345
+export const HEAD = `translate(${HEAD_X} 109) scale(1.14) translate(-350 -104)`
 
 // Pele da yamahime: na isca, mais branca que a das moças da aldeia e morna; no combate ela perde o sangue que não bebeu e
 // esfria a cada faixa. Derrotada, volta a ser só uma moça pálida.
@@ -30,4 +41,4 @@ export const COLD_FACE: FacePalette = { skin: SKIN[0], lid: '#6E4A5E', iris: ['#
  * Pente preso no alto da cabeça, do lado de cá, no espaço do rosto (matriz do svg): os dentes entram no cabelo para cima, sob as
  * mechas, e a lombada fica de fora. É onde a mão o deixa no fim do pente e de onde o tira no fim do sorriso.
  */
-export const COMB_SPOT = [-0.2, -0.34, 0.61, -0.56, 346.2, 61.4]
+export const COMB_SPOT = [-0.2, -0.34, 0.61, -0.56, 346.2, 62.3]

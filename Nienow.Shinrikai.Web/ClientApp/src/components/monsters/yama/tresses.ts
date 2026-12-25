@@ -2,8 +2,10 @@ import { add, angleOf, dist, noise, polar, type Pt } from '../../battle/art'
 import { WATER } from '../../scenes/shiratani/layout'
 import { clamp, cos, lerp, mixPt, p2, plateau, ramp, ring, sin, smooth, type Pen } from '../body/kin'
 import { settled, type Band } from '../body/pose'
+import { toSkull } from '../face/skull'
 import { headToBody, type Frame } from '../nure/strands'
 import type { Act } from './gestures'
+import { HEAD_X } from './look'
 
 /*
  * Cabeleira da yamahime, mais comprida que ela: sai da nuca, desce pelas costas, deita no alto da pedra, escorre pela quina
@@ -16,6 +18,11 @@ import type { Act } from './gestures'
  * Tudo no espaço do cenário: só a raiz acompanha a cabeça e o tronco, que o rig gira em volta da cintura.
  */
 const WAIST: Pt = [362, 192]
+/** Ponto do espaço da cabeça dela levado ao do tronco: headToBody põe a cabeça em x 350. */
+const recede = ([x, y]: Pt): Pt => [x + (HEAD_X - 350) / 1.14, y]
+export const onBody = (p: Pt, tilt: number) => headToBody(recede(p), tilt)
+/** Assenta no crânio dela as raízes do cabelo da Nure-onna: só a altura muda, senão a nuca cresce com a massa solta das costas. */
+export const seat = ([x, y]: Pt) => recede([x, toSkull([x, y])[1]])
 const turnAt = (c: Pt, q: Pt, deg: number) => add(c, polar(dist(c, q), angleOf(c, q) + deg))
 const NODES = 36
 const COUNT = 9
@@ -44,7 +51,7 @@ const BEDS: Pt[][] = Array.from({ length: COUNT }, (_, i) => [
 ])
 /** Raiz na nuca, no espaço da cabeça; o rumo do leque (graus, -90 para cima), a largura e quanto do leito a mecha alcança. */
 const ROOTS = Array.from({ length: COUNT }, (_, i) => ({
-  root: [372 + 1.4 * i, 70 + 2 * i] as Pt,
+  root: [372 + 1.4 * i, 68.6 + 1.8 * i] as Pt,
   fan: -160 + (136 * i) / (COUNT - 1) + 8 * (noise(i * 3.1) - 0.5),
   reach: 150 + 40 * noise(i * 5.7 + 2),
   width: 5.4 + 3 * noise(i * 2.3 + 1),
@@ -201,7 +208,7 @@ const pinch = (u: number, knots: number[], tight: number) => knots.reduce((k, c)
 const liftOf = ({ s, lure }: Band, i: number) => (lure ? 0 : RISE.indexOf(i) < LIFTED[s] ? 1 : 0)
 
 /** Raiz da mecha no cenário, com a cabeça e o tronco do quadro. */
-const rootOf = (head: Pt, frame: Frame) => turnAt(WAIST, headToBody(head, frame.head), frame.sway)
+const rootOf = (head: Pt, frame: Frame) => turnAt(WAIST, onBody(head, frame.head), frame.sway)
 
 function bedLine(i: number, root: Pt, t: number, share: number) {
   const p = resample([root, ...BEDS[i]], NODES, share)

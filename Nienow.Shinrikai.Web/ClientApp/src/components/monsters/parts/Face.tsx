@@ -3,9 +3,9 @@ import './Face.css'
 
 /**
  * Rosto feminino em três quartos, virado para a esquerda, na estética moe dos animes atuais: crânio grande, olhos
- * grandes e baixos com íris em degradê e dois brilhos, nariz de um traço, boca pequena e queixo curto e fino. É o
- * padrão das mulheres das batalhas: desenhado num espaço de 200×240 e encaixado no lugar do rosto da Tamamo-no-Mae
- * por FACE_FIT, entre o cabelo de trás e a franja de cada uma.
+ * grandes e baixos com íris em degradê e dois brilhos, nariz de um traço, boca pequena e queixo curto e fino. Deu
+ * lugar ao de face/Face.tsx nas batalhas, que ainda usam daqui os tipos. Desenhado num espaço de 200×240 e encaixado
+ * na cabeça por FACE_FIT, entre o cabelo de trás e a franja.
  */
 type Mouth = 'smile' | 'smirk' | 'open' | 'flat' | 'cat' | 'o' | 'pant' | 'grit' | 'shout' | 'pout' | 'bite'
 type Eyes = 'open' | 'heavy' | 'closed' | 'squeeze' | 'wink'

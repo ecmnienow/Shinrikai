@@ -33,8 +33,8 @@ export function Barnacles() {
  * maçã de lá, miúdas e quase da cor da pele nas bordas.
  */
 const FACE_PATCHES: { at: [number, number]; r: [number, number]; from: number }[] = [
-  { at: [368.4, 86], r: [2.6, 7], from: 2 },
-  { at: [341.4, 88], r: [1.6, 6], from: 3 },
+  { at: [367.6, 82.6], r: [2.6, 6.4], from: 2 },
+  { at: [344.6, 84.6], r: [1.6, 5], from: 3 },
 ]
 export function FaceScales({ s }: { s: number }) {
   const scales = FACE_PATCHES.filter(({ from }) => s >= from).flatMap(({ at: [cx, cy], r: [rx, ry] }) =>

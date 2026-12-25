@@ -19,7 +19,7 @@ const HELD: ArmKey = [0, 268, 151, 32, 0, 1, -0.2, -10, 0, -30]
 const HIP: ArmKey = [0, 413, 205, 18, 1, 0.05, -0.5, 31, 36, 0]
 /** A mão que junta as duas golas no peito, e a que esconde o riso. */
 const COLLAR: ArmKey = [0, 374, 151, 46, 1, 0.6, -0.2, 34, 6, 10]
-const LIPS: ArmKey = [0, 372, 106, 46, 1, 0.7, -0.2, 20, 14, 0]
+const LIPS: ArmKey = [0, 370, 101, 46, 1, 0.7, -0.2, 20, 14, 0]
 
 /** Balança a lanterna, ergue-a para ver quem vem, resiste ao vento e, no fim, acena com ela. */
 const LANTERN = clip(CYCLE, [
@@ -90,7 +90,7 @@ const HIT: Beat = {
 /** O aluno errou: ela lhe estende a lanterna no rosto e ri por trás da manga. */
 const LAUGH: Beat = {
   near: clip(2.4, [[0, 274, 146, 32, 0, 1, -0.2, -8, 4, -22], [0.26, 274, 140, 31, -0.1, 1, -0.2, 0, -4, -42], [0.6, 251, 118, 38, -0.1, 1, -0.2, 6, -8, -38], [1.5, 253, 114, 38, -0.1, 1, -0.2, 4, 0, -38], at(2.4, HELD)], HOLD, false),
-  far: clip(2.4, [[0, 422, 160, 28, 1, 0.5, -0.4, 40, 0, 0], at(0.55, LIPS), [0.75, 371, 103.6, 46, 1, 0.7, -0.2, 22, 18, 0], at(0.95, LIPS), [1.15, 371, 103.8, 46, 1, 0.7, -0.2, 22, 18, 0], at(1.35, LIPS), [1.6, 373, 107, 46, 1, 0.7, -0.2, 20, 12, 0], [2.4, 424, 166, 28, 1, 0.4, -0.4, 38, 0, 0]],
+  far: clip(2.4, [[0, 422, 160, 28, 1, 0.5, -0.4, 40, 0, 0], at(0.55, LIPS), [0.75, 369, 98.6, 46, 1, 0.7, -0.2, 22, 18, 0], at(0.95, LIPS), [1.15, 369, 98.8, 46, 1, 0.7, -0.2, 22, 18, 0], at(1.35, LIPS), [1.6, 371, 102, 46, 1, 0.7, -0.2, 20, 12, 0], [2.4, 424, 166, 28, 1, 0.4, -0.4, 38, 0, 0]],
     [[0, 'rest'], [0.5, 'rest'], [1.5, 'rest'], [2.4, 'rest']], false),
   weight: (t) => plateau(t, 0, 0.35, 1.6, 2.4),
 }
@@ -104,7 +104,7 @@ const REVEAL: Beat = {
 /** De volta: sai da fumaça com o riso atrás da manga e a lanterna baixa, que ela ergue como se nada tivesse acontecido. */
 const RETURN: Beat = {
   near: clip(3.4, [[0, 284, 178, 28, -0.2, 1, -0.2, -10, 4, -34], [1.3, 280, 174, 30, -0.1, 1, -0.2, -10, 4, -34], [2.3, 260, 122, 30, -0.1, 1, -0.2, 0, -8, -36], at(3.4, HELD)], HOLD, false),
-  far: clip(3.4, [at(0, LIPS), [1.5, 371, 104, 46, 1, 0.7, -0.2, 22, 18, 0], at(1.7, LIPS), [1.9, 371, 104, 46, 1, 0.7, -0.2, 22, 18, 0], at(2.1, LIPS), [2.7, 408, 154, 42, 1, 0.5, -0.3, 40, -6, 0], at(3.4, HIP)], [[0, 'rest'], [2.1, 'rest'], [2.7, 'open'], [3.4, 'press']], false),
+  far: clip(3.4, [at(0, LIPS), [1.5, 369, 99, 46, 1, 0.7, -0.2, 22, 18, 0], at(1.7, LIPS), [1.9, 369, 99, 46, 1, 0.7, -0.2, 22, 18, 0], at(2.1, LIPS), [2.7, 408, 154, 42, 1, 0.5, -0.3, 40, -6, 0], at(3.4, HIP)], [[0, 'rest'], [2.1, 'rest'], [2.7, 'open'], [3.4, 'press']], false),
   weight: (t) => plateau(t, -1, 0, 2.8, 3.4),
 }
 
