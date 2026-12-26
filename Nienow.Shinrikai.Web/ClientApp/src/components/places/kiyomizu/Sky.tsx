@@ -22,7 +22,7 @@ import { H, HILL_LINE, HORIZON, lineAt, PALETTE, W, type Season } from './layout
  * - outono: o sol baixo com a auréola e os raios, barras de estrato em contraluz, o céu de escamas (uroko-gumo), cirros,
  *   o rastro velho de um avião e um novo passando; os corvos voltando ao monte, a garça-real;
  * - inverno: teto de rolos cinzentos, a fresta clara com o disco e a escada de luz, as faixas de nuvem de neve com as
- *   cortinas caindo sobre o Atago; as gaivotas (yurikamome) do Kamo subindo em coluna para voltar ao lago Biwa, patos,
+ *   cortinas caindo sobre o Atago; as gaivotas (yurikamome) do Kamo cruzando o céu rumo ao lago Biwa, patos,
  *   corvos.
  * Os milhafres (tobi) rodam sobre Higashiyama o ano inteiro.
  *
@@ -584,7 +584,7 @@ const CROW_CROSSINGS = [
 
 /*
  * Gaivota-de-cabeça-preta (yurikamome), a "ave da capital" (miyako-dori) dos poemas: passa o inverno no rio Kamo e ao fim
- * da tarde sobe em espiral numa coluna (kamome-bashira) até pegar altura para cruzar Higashiyama e dormir no lago Biwa.
+ * da tarde cruza Higashiyama para dormir no lago Biwa.
  * Asas compridas e pontudas dobradas no punho, brancas por baixo com as primárias escuras e a ponta preta, a cunha branca
  * na borda da frente; cauda curta e reta; no inverno a cabeça é branca com a pinta escura atrás do olho; bico e pés
  * vermelhos.
@@ -599,20 +599,16 @@ const GULL = {
   bill: 'M6.8 -0.5L9.4 0L6.8 0.5Z',
   feet: 'M-7.6 -0.7H-10M-7.6 0.7H-10',
 }
-// A coluna: cada gaivota num círculo de raio e altura próprios em volta do mesmo eixo, todas rodando para o mesmo lado, as
-// de cima já miúdas; e as que já pegaram altura e saem em fila para o leste, por cima do monte.
-const GULL_COLUMN = Array.from({ length: 13 }, (_, k) => ({
-  at: [372 + (noise(k + 5500) - 0.5) * 24 + k * 3, 206 - k * 13.5] as Pt,
-  r: 20 + noise(k + 5501) * 26 + k * 1.2, dur: 11 + noise(k + 5502) * 6, size: 0.62 - k * 0.026, phase: noise(k + 5503), cw: true,
-}))
-const GULL_CROSSINGS = Array.from({ length: 6 }, (_, k) => ({
-  from: [430 + k * 6, 40 - k * 3] as Pt, to: [1340, -20 - k * 4] as Pt, dur: 26, delay: 4 + k * 1.1 + noise(k + 5510) * 0.6, size: 0.34 - k * 0.01,
+// O bando: cruza o céu em fila solta, some atrás do monte e volta pelo mesmo caminho; as de trás vêm mais alto e miúdas.
+const GULL_FLOCK = Array.from({ length: 11 }, (_, k) => ({
+  from: [-70 - noise(k + 5500) * 40, 196 - k * 9 + (noise(k + 5501) - 0.5) * 22] as Pt, to: [1350, 60 - k * 7 + (noise(k + 5502) - 0.5) * 18] as Pt,
+  dur: 84, delay: 6 + k * 1.3 + noise(k + 5503) * 1.2, size: 0.52 - k * 0.018,
 }))
 
 /*
  * Pombo (dobato) dos templos: corpo roliço, cabeça pequena, asas largas na base e pontudas, claras por baixo com a borda
- * de trás escura, cauda em leque com a faixa escura na ponta. O bando do recinto levanta dos telhados e roda junto por
- * cima do salão, virando todo de uma vez.
+ * de trás escura, cauda em leque com a faixa escura na ponta. O bando do recinto levanta dos telhados e passa junto por
+ * cima do salão.
  */
 const PIGEON = {
   wings: pair([[3, -2], [4, -5.8], [3.2, -9.8], [1, -13], [-2.2, -15.4], [-3.8, -13.4], [-4.8, -9.8], [-5.2, -5.6], [-4.6, -2]]),
@@ -630,7 +626,6 @@ const PIGEONS = Array.from({ length: 15 }, (_, k) => ({
   size: 0.44 + noise(k + 5602) * 0.16,
   ink: k === 6 ? ['#F2F0EA', '#FFFFFF', '#D8D6D0'] : k % 5 === 2 ? ['#8A7468', '#C6B4A6', '#5A4A42'] : ['#7C8490', '#C2C8D0', '#4A505C'],
 }))
-const PIGEON_LOOPS = loops([[[640, 62], [150, 34], 15, 1]], 5650)
 
 /*
  * Pato-real (magamo), que inverna no Kamo e nos lagos dos templos: corpo pesado, pescoço comprido esticado, asas pontudas
@@ -1090,6 +1085,18 @@ function Cross({ from, to, dur, delay, size, children }: { from: Pt; to: Pt; dur
   )
 }
 
+// Ida e volta: atravessa de from a to, espera fora da tela, dá meia-volta e refaz o caminho (dur é o ciclo inteiro).
+function Sweep({ from, to, dur, delay, size, children }: { from: Pt; to: Pt; dur: number; delay: number; size: number; children: ReactNode }) {
+  const style = { '--from': `${num(from[0])}px ${num(from[1])}px`, '--to': `${num(to[0])}px ${num(to[1])}px`, animationDuration: `${num(dur)}s`, animationDelay: `${num(-delay)}s` }
+  return (
+    <g className="kz-sky-sweep" style={style as CSSProperties}>
+      <g className="kz-sky-sweep-turn" style={{ animationDuration: style.animationDuration, animationDelay: style.animationDelay }}>
+        <g transform={`rotate(${num(angleOf(from, to))}) scale(${num(size)})`}>{children}</g>
+      </g>
+    </g>
+  )
+}
+
 // Asas que batem: encolhem até flap da altura, a cada beat segundos.
 const flap = (beat: number, lag: number, depth: number) => ({ '--flap': depth, animationDuration: `${num(beat)}s`, animationDelay: `${num(-lag)}s` }) as CSSProperties
 
@@ -1236,11 +1243,11 @@ function Crows({ s }: { s: Season }) {
   )
 }
 
-// Uma gaivota: as asas (que batem, ou só inclinam quando ela plana na térmica), o corpo branco, a pinta, o bico e os pés.
-function Gull({ soaring, lag }: { soaring: boolean; lag: number }) {
+// Uma gaivota: as asas que batem, o corpo branco, a pinta, o bico e os pés.
+function Gull({ lag }: { lag: number }) {
   return (
     <g>
-      <g className={soaring ? 'kz-sky-bank' : 'kz-sky-flap'} style={soaring ? { animationDuration: '6s', animationDelay: `${num(-lag * 9)}s` } : flap(0.44, lag, 0.35)}>
+      <g className="kz-sky-flap" style={flap(0.44, lag, 0.35)}>
         <path d={GULL.wings} fill="#F2F4F6" />
         <path d={GULL.dusky} fill="#8A9098" opacity={0.75} />
         <path d={GULL.wedge} fill="#FFFFFF" />
@@ -1254,30 +1261,23 @@ function Gull({ soaring, lag }: { soaring: boolean; lag: number }) {
   )
 }
 
-// Gaivotas do inverno: a coluna que sobe em espiral e as que já saem em fila por cima do monte, rumo ao lago.
+// Gaivotas do inverno, indo e voltando entre o rio e o lago.
 function Gulls() {
   return (
     <g>
-      {GULL_COLUMN.map(({ size, ...orbit }, k) => (
-        <Orbit key={k} flat={0.42} {...orbit}>
-          <g transform={`scale(${num(size)})`}>
-            <Gull soaring lag={orbit.phase} />
-          </g>
-        </Orbit>
-      ))}
-      {GULL_CROSSINGS.map((cross, k) => (
-        <Cross key={k} {...cross}>
-          <Gull soaring={false} lag={k * 0.13} />
-        </Cross>
+      {GULL_FLOCK.map((sweep, k) => (
+        <Sweep key={k} {...sweep}>
+          <Gull lag={k * 0.13} />
+        </Sweep>
       ))}
     </g>
   )
 }
 
-// Bando de pombos do templo rodando por cima do salão: a formação inteira vira com o rumo e cada um bate no seu tempo.
+// Bando de pombos do templo: cruza o céu por cima do salão, some fora da tela e volta; cada um bate no seu tempo.
 function Pigeons() {
   return (
-    <g className="kz-sky-loop" style={PIGEON_LOOPS[0].style}>
+    <Sweep from={[-110, 128]} to={[1390, 44]} dur={56} delay={9} size={1}>
       {PIGEONS.map(({ at: [x, y], size, ink: [dark, pale, edge] }, k) => (
         <g key={k} transform={`translate(${pt([x, y])}) scale(${num(size)})`}>
           <g className="kz-sky-flap" style={flap(0.2 + (k % 3) * 0.015, k * 0.07, 0.3)}>
@@ -1291,7 +1291,7 @@ function Pigeons() {
           <path d={PIGEON.bill} fill="#3A3634" />
         </g>
       ))}
-    </g>
+    </Sweep>
   )
 }
 

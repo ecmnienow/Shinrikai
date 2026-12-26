@@ -41,7 +41,7 @@
 .kz-sky-beat { transform-box: fill-box; transform-origin: center; animation: kz-sky-beat 1.3s ease-in-out infinite; }
 @keyframes kz-sky-beat { 0%, 45%, 59%, 73%, 100% { scale: 1 1; } 52%, 66% { scale: 1 0.2; } }
 
-/* Voo em círculo (milhafres, a coluna de gaivotas): x e y em vaivém senoidal, defasados de um quarto; o corpo gira junto. */
+/* Voo em círculo (milhafres): x e y em vaivém senoidal, defasados de um quarto; o corpo gira junto. */
 .kz-sky-orbit-x { animation: kz-sky-orbit-x 10s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
 .kz-sky-orbit-y { animation: kz-sky-orbit-y 10s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; }
 .kz-sky-turn { animation: kz-sky-turn 20s linear infinite; }
@@ -57,14 +57,19 @@
 /* Travessia de fora a fora (garças, corvos, gaivotas, patos, o avião) e a batida de asas. */
 .kz-sky-cross { animation: kz-sky-cross 40s linear infinite; }
 @keyframes kz-sky-cross { from { translate: var(--from); } to { translate: var(--to); } }
+/* Ida e volta (gaivotas e pombos): atravessa, espera fora da tela, dá meia-volta ali e refaz o caminho. */
+.kz-sky-sweep { animation: kz-sky-sweep 80s linear infinite; }
+@keyframes kz-sky-sweep { 0%, 95%, 100% { translate: var(--from); } 45%, 50% { translate: var(--to); } }
+.kz-sky-sweep-turn { animation: kz-sky-sweep-turn 80s steps(1) infinite; }
+@keyframes kz-sky-sweep-turn { 0%, 97.5% { rotate: 0deg; } 47.5% { rotate: 180deg; } }
 .kz-sky-flap { transform-box: fill-box; transform-origin: center; animation: kz-sky-flap 0.5s ease-in-out infinite alternate; }
 @keyframes kz-sky-flap { to { scale: 1 var(--flap, 0.22); } }
 
-/* Sem movimento, nuvens, raios, milhafres e gaivotas da coluna ficam onde estão desenhados; as aves sem
+/* Sem movimento, nuvens, raios e milhafres ficam onde estão desenhados; as aves sem
    posição fixa somem. */
 @media (prefers-reduced-motion: reduce) {
   :is(.kz-sky-drift, .kz-sky-breathe, .kz-sky-swell, .kz-sky-flash, .kz-sky-orbit-x, .kz-sky-orbit-y, .kz-sky-turn, .kz-sky-bank, .kz-sky-tail, .kz-sky-flap, .kz-sky-beat) { animation: none; }
-  .kz-sky-loop, .kz-sky-cross { visibility: hidden; }
+  .kz-sky-loop, .kz-sky-cross, .kz-sky-sweep { visibility: hidden; }
 }
 /* Kiyomizu-dera: visitantes do palco, do raidō e do terraço (People.tsx). Só translate, rotate, scale e opacity. */
 

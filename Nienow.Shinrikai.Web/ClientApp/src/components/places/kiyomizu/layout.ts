@@ -52,7 +52,7 @@ export const ground = (n: number) => -13 + 1.2 * Math.min(10, Math.max(0, n))
 export const HORIZON = 262
 export const PRECINCT_LINE: Pt[] = [[0, 338], [120, 330], [250, 336], [380, 348], [470, 356]]
 export const HILL_LINE: Pt[] = [[380, 300], [470, 262], [560, 226], [700, 172], [860, 120], [1000, 84], [1140, 52], [1280, 30]]
-export const VALLEY_LINE: Pt[] = [[0, 452], [140, 446], [300, 470], [430, 512], [560, 548], [690, 572], [900, 566], [1010, 520], [1110, 470], [1200, 430], [1280, 404]]
+export const VALLEY_LINE: Pt[] = [[0, 430], [140, 420], [300, 424], [430, 414], [520, 428], [600, 448], [700, 466], [780, 462], [900, 446], [1010, 430], [1110, 420], [1200, 412], [1280, 396]]
 export const lineAt = (line: Pt[], x: number) => {
   const k = Math.max(1, line.findIndex(([px]) => px >= x) < 0 ? line.length - 1 : line.findIndex(([px]) => px >= x))
   const [[x0, y0], [x1, y1]] = [line[k - 1], line[k]]

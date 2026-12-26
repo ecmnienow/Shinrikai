@@ -349,7 +349,7 @@ const CLOUD_SHADE_SHOWN = [0.14, 0.24, 0.14, 0]
  */
 type Kind = 'maple' | 'sakura' | 'kashi' | 'kusu' | 'sugi' | 'hinoki' | 'pine'
 type Tree = { base: Pt; c: Pt; r: number; kind: Kind; hue: number; seed: number; band: number }
-type Art = Record<'shade' | 'wood' | 'cedar' | 'red' | 'sheen' | 'bark' | 'moss' | 'limbs' | 'twigs' | 'frost' | 'body' | 'light' | 'rim' | 'under' | 'marks' | 'leaves' | 'snow', string>
+type Art = Record<'shade' | 'wood' | 'cedar' | 'red' | 'sheen' | 'bark' | 'moss' | 'limbs' | 'twigs' | 'frost' | 'body' | 'light' | 'rim' | 'under' | 'marks' | 'leaves' | 'snow' | 'clumps', string>
 /*
  * Cor da copa por espécie, cada uma em variantes, cada variante por estação. Os bordos viram cada um a seu tempo e a
  * seu tom (vermelho, laranja, ouro, carmim, e os que ainda estão no amarelo-esverdeado); uns brotam vermelhos em abril.
@@ -461,6 +461,8 @@ const broadleaf = ({ base, c: [cx, cy], r, kind, seed }: Tree): Art => {
     snow: each(pads.filter(({ n }) => noise(n * 1.3 + 9) < (dense ? 0.78 : 0.3)), ({ x, y, w, h, n }) => maple
       ? layer([x, y - h * 0.5], w * 0.62, h * 0.42, n + 5)
       : tuft([x - w * 0.05, y - h * 0.55], w * 0.62, h * 0.3, n + 5, 6)),
+    // Caducas no inverno: só uns punhados de neve presos nas forquilhas das pontas.
+    clumps: each(tips.filter((_, i) => noise(seed + i * 4.7) < 0.3), ([x, y], i) => oval([x, y - r * 0.02], r * (0.05 + noise(seed + i) * 0.04), r * 0.022)),
   }
 }
 
@@ -499,6 +501,7 @@ const spire = ({ base: [bx, by], c: [cx, cy], r, kind, seed }: Tree): Art => {
     // Ramos que pendem em arco na borda de cada andar.
     marks: each(({ y, l, rt, i }) => i < 2 ? '' : `M${num(cx - l * 0.85)} ${num(y - 1)}q${num(l * 0.3)} ${num(-dh * 0.3)} ${num(l * 0.6)} ${num(-dh * 0.36)}M${num(cx + rt * 0.2)} ${num(y - dh * 0.4)}q${num(rt * 0.3)} ${num(dh * 0.04)} ${num(rt * 0.6)} ${num(dh * 0.34)}`),
     leaves: '',
+    clumps: '',
     // A divisa de neve em cada andar, da borda à linha do tronco.
     snow: each(({ y, l, rt, i }) => noise(seed + i * 9) > 0.82 ? '' :
       `M${num(cx - l * 0.92)} ${num(y - 1)}Q${num(cx - l * 0.4)} ${num(y - dh * 0.72)} ${num(cx)} ${num(y - dh * 0.98)}Q${num(cx + rt * 0.4)} ${num(y - dh * 0.72)} ${num(cx + rt * 0.92)} ${num(y - 1)}Q${num(cx)} ${num(y - dh * 0.5)} ${num(cx - l * 0.92)} ${num(y - 1)}Z`),
@@ -540,12 +543,13 @@ const redPine = ({ base, c: [cx, cy], r, seed }: Tree): Art => {
     // Agulhas: tufos de traços curtos espetados no dorso da almofada.
     marks: each(({ x, y, w, h, n }) => [-0.6, -0.3, 0, 0.3, 0.6].map((u, j) => `M${num(x + u * w)} ${num(y - h * 0.5)}l${num((u + noise(n + j) - 0.5) * w * 0.2)} ${num(-h * (0.7 + noise(n + j * 3) * 0.5))}`).join('')),
     leaves: '',
+    clumps: '',
     snow: each(({ x, y, w, h, n }) => noise(n * 1.7) > 0.8 ? '' : pad([x, y - h * 0.62], w * 0.72, h * 0.45, n + 2)),
   }
 }
 const ART: Record<Kind, (t: Tree) => Art> = { maple: broadleaf, sakura: broadleaf, kashi: broadleaf, kusu: broadleaf, sugi: spire, hinoki: spire, pine: redPine }
 const ART_KEYS: (keyof Art)[] = ['shade', 'wood', 'cedar', 'red', 'sheen', 'bark', 'moss', 'limbs', 'twigs', 'frost']
-const PAINT_KEYS: (keyof Art)[] = ['body', 'light', 'rim', 'under', 'marks', 'leaves', 'snow']
+const PAINT_KEYS: (keyof Art)[] = ['body', 'light', 'rim', 'under', 'marks', 'leaves', 'snow', 'clumps']
 
 /*
  * Um arvoredo pronto para pintar: por fileira, a madeira de todas as árvores junta e a folhagem agrupada por cor (um
@@ -966,10 +970,13 @@ const frontKind = (x: number, y: number, n: number): Kind => {
   const kind = pick<Kind>(['maple', 'maple', 'maple', 'maple', 'sakura', 'maple', 'maple', 'kashi', 'maple', 'sugi', 'maple', 'kusu', 'maple', 'hinoki', 'maple', 'sakura', 'maple', 'pine'], n)
   return y - valleyY(x) < 40 && (kind === 'sugi' || kind === 'hinoki' || kind === 'pine') ? 'maple' : kind
 }
-// Fora da clareira (as copas só passam um pouco da borda dela), do corredor da escada e do caminho de baixo.
+// Eixo da escada na tela, que desce em diagonal do terraço à clareira.
+const stairX = (y: number) => 872 - (y - 410) * 0.42
+// Fora da clareira (as copas só passam um pouco da borda dela), do caminho de baixo e do eixo da escada: as copas
+// encostam nela pelos dois lados e cobrem o pé do muro e da base do palco.
 const frontKeep = ([x, y]: Pt, r: number) => {
   if (x + r * 0.8 > OTOWA.x0 + 12 && x - r * 0.8 < OTOWA.x1 - 8 && y + r * 0.7 > OTOWA.y0 + 10 && y - r * 0.7 < OTOWA.y1 - 14) return false
-  if (x + r * 0.9 > 764 && x - r * 0.9 < 904 && y - r < 604) return false
+  if (y - r < 604 && Math.abs(x - stairX(y)) < 26 + r * 0.45) return false
   return !(x > 370 && x < 700 && y + r * 1.25 > trailY(x) - 4 && y - r * 0.55 < trailY(x) + trailW(x) + 14)
 }
 const FRONT_TREES = rowsOf(9, -40, 1320, (x, row) => valleyY(x) + FRONT_DEPTH[row], frontSize, frontKind, frontKeep, 60000)
@@ -1148,17 +1155,17 @@ function Grove({ s, grove, haze = 0 }: { s: Season; grove: GrovePaths; haze?: nu
           <path d={band.moss} fill="none" stroke={tint(s === 3 ? SNOW : PALETTE.moss[s])} strokeWidth={band.r * 0.06} strokeLinecap="round" opacity={0.7} />
           <path d={band.limbs} fill="none" stroke={bark} strokeWidth={band.r * 0.022} strokeLinecap="round" />
           {s === 3 && <path d={band.twigs} fill="none" stroke={tint(TWIG)} strokeWidth={0.5 + band.r * 0.005} strokeLinecap="round" opacity={0.85} />}
-          {s === 3 && <path d={band.frost} fill="none" stroke={tint(SNOW)} strokeWidth={band.r * 0.024} strokeLinecap="round" opacity={0.92} />}
+          {s === 3 && <path d={band.frost} fill="none" stroke={tint(SNOW)} strokeWidth={0.6 + band.r * 0.026} strokeLinecap="round" opacity={0.95} />}
           {PAINTS.map(({ kind, hue }, k) => {
             const paint = band.paints[k]
             if (!paint.body) return null
             const color = tint(TINT[kind][hue][s])
-            // Caduca no inverno: da copa fica o véu acinzentado dos raminhos e a neve que se prende neles.
+            // Caduca no inverno: sem copa, para deixar ver através; ficam os galhos e raminhos com a neve pousada neles.
             if (s === 3 && BARE.includes(kind)) {
               return (
                 <g key={k}>
-                  <path d={paint.body} fill={color} opacity={0.13} />
-                  <path d={paint.snow} fill={tint(SNOW)} opacity={0.9} />
+                  <path d={paint.body} fill={color} opacity={0.05} />
+                  <path d={paint.clumps} fill={tint(SNOW)} opacity={0.9} />
                 </g>
               )
             }
