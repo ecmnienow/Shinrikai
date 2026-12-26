@@ -365,6 +365,14 @@ database/import/
 
 # Segredos do Shinrikai no Azure (gerados por infra/deploy.ps1)
 infra/.azure.env
+infra/.azure.deployed
 
-# Servidores de preview do Claude Code: cada máquina ajusta os seus
-.claude/launch.json
+# Configuração local do Claude Code (subagentes, servidores de preview, permissões e hooks)
+.claude/
+
+# Arquivos temporários que o Vite deixa para trás quando o servidor de dev é interrompido
+vite.config.*.timestamp*
+
+# Bancada local para renderizar criaturas em quadros congelados (zz.html carrega src/zz.tsx)
+Nienow.Shinrikai.Web/ClientApp/zz.html
+Nienow.Shinrikai.Web/ClientApp/src/zz.tsx
