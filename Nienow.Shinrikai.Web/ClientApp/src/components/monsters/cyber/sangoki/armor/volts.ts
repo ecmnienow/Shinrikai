@@ -23,7 +23,7 @@ export const HORN_VOLTS = {
   crest: horn(5, [250, 60], [287, 39]),
 }
 
-const WAVE = { every: 3.2, step: 0.08 }
+const WAVE = { every: 3.2, step: 0.08, snap: 0.06 }
 /** Trechos acesos de cada forma do raio, em segundos desde a vez do espinho: as duas se revezam, e um estalo solto vem depois. */
 const FLICKER = [[[0, 0.07], [0.15, 0.2], [0.3, 0.37]], [[0.07, 0.15], [0.2, 0.27]]]
 
@@ -44,8 +44,9 @@ export const electric = (volt: Volt) => {
   const { turn, to } = volt
   const start = 0.02 + turn * WAVE.step
   const shapes = FLICKER.map((spans, k) => {
-    const late = 1.5 + noise(turn * 7 + k) * 1.1
-    const steps = [...spans, [late, late + 0.06]].flatMap(([on, off]) => [[start + on, 1], [start + off, 0]])
+    // O estalo que passaria do fim do laço cai no começo dele, antes da vez do espinho.
+    const late = (start + 1.5 + noise(turn * 7 + k) * 1.1) % (WAVE.every - WAVE.snap)
+    const steps = [...spans.map(([on, off]) => [start + on, start + off]), [late, late + WAVE.snap]].sort(([a], [b]) => a - b).flatMap(([on, off]) => [[on, 1], [off, 0]])
     const d = boltOf(volt, turn * 31 + k * 13)
     return `<g opacity="0"><animate attributeName="opacity" calcMode="discrete" values="0;${steps.map(([, v]) => v).join(';')}" keyTimes="0;${steps.map(([t]) => (t / WAVE.every).toFixed(4)).join(';')}" dur="${WAVE.every}s" repeatCount="indefinite"/>`
       + `<circle cx="${num(to[0])}" cy="${num(to[1])}" r="${k ? 7 : 10}" fill="url(#sango-flare)"/>`

@@ -142,7 +142,8 @@ export function Passage({ s }: { s: Season }) {
  * de papel (shide) dobradas em ziguezague.
  */
 const ropeAt = (t: number): Pt => R(lerp(-1.72, 1.72, t), 3.92 - 0.46 * (1 - (2 * t - 1) ** 2))
-const thick = (t: number) => 1.5 + 2 * Math.sin(Math.PI * t) ** 0.8
+// A última volta da palha passa um pouco da ponta (t > 1), onde o seno fica negativo.
+const thick = (t: number) => 1.5 + 2 * Math.max(0, Math.sin(Math.PI * t)) ** 0.8
 const edgeOf = (d: number) => samples(28).map((t): Pt => [ropeAt(t)[0], ropeAt(t)[1] + d * thick(t)])
 const strands = (from: number, to: number) => many(samples(24).slice(0, -1), (t) => {
   const [a, b] = [t + 0.012, t + 0.05]
