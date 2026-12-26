@@ -12,7 +12,8 @@ COPY global.json Directory.Build.props ./
 COPY --parents */*.csproj ./
 RUN dotnet restore Nienow.Shinrikai.Api/Nienow.Shinrikai.Api.csproj
 
-COPY . .
+# Sem a interface: mudar o React ou um SVG não invalida a publicação da API.
+COPY --exclude=Nienow.Shinrikai.Web . .
 RUN dotnet publish Nienow.Shinrikai.Api/Nienow.Shinrikai.Api.csproj -c Release -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final

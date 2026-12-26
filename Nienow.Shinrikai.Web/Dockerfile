@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Imagem da interface: build do React + host Kestrel que serve o SPA e encaminha /api (YARP).
 # Contexto de build: a raiz do repositório.
 #   docker build -f Nienow.Shinrikai.Web/Dockerfile -t shinrikai-web .
@@ -7,7 +8,8 @@
 FROM node:22-bookworm-slim AS client
 WORKDIR /src/Nienow.Shinrikai.Web/ClientApp
 COPY Nienow.Shinrikai.Web/ClientApp/package.json Nienow.Shinrikai.Web/ClientApp/package-lock.json ./
-RUN npm ci
+# Cache do npm fora da imagem: quando o package-lock muda, só baixa os pacotes novos.
+RUN --mount=type=cache,target=/root/.npm npm ci
 COPY Nienow.Shinrikai.Web/ClientApp/ ./
 # O Node limita o heap a uma fração da memória da VM, e o build das criaturas e lugares em SVG usa ~2 GB:
 # o WSL precisa de uns 5 GB (memory no .wslconfig), senão o build roda em swap e leva meia hora.
@@ -25,7 +27,7 @@ WORKDIR /src
 COPY global.json Directory.Build.props ./
 COPY Nienow.Shinrikai.Web/Nienow.Shinrikai.Web.csproj Nienow.Shinrikai.Web/
 RUN dotnet restore Nienow.Shinrikai.Web/Nienow.Shinrikai.Web.csproj
-COPY Nienow.Shinrikai.Web/ Nienow.Shinrikai.Web/
+COPY --exclude=ClientApp Nienow.Shinrikai.Web/ Nienow.Shinrikai.Web/
 COPY --from=wwwroot / Nienow.Shinrikai.Web/wwwroot
 RUN dotnet publish Nienow.Shinrikai.Web/Nienow.Shinrikai.Web.csproj -c Release -o /app --no-restore -p:SkipClientApp=true
 

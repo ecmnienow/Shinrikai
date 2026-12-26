@@ -5,10 +5,11 @@
 .DESCRIPTION
   1. Gera, na primeira vez, os segredos em infra/.azure.env (ignorado pelo git) e a chave SSH da VM
      em ~/.ssh/shinrikai-azure.
-  2. Implanta a infraestrutura mantendo as imagens que os Container Apps já usam.
-  3. Monta as imagens com o Docker local, envia ao registry e implanta de novo com elas
-     (pule com -SkipImages; no dia a dia quem faz isso é o workflow .github/workflows/deploy.yml).
-  4. Grava no GitHub as variáveis AZURE_* do login OIDC do workflow.
+  2. Implanta a infraestrutura mantendo as imagens que os Container Apps já usam. Só quando o Bicep, o
+     cloud-init, os segredos ou os parâmetros mudaram desde a última vez (infra/.azure.deployed), ou com -Infra.
+  3. Monta as imagens com o Docker local e envia ao registry só as que mudaram, atualizando o Container App
+     de cada uma (pule com -SkipImages).
+  4. Grava no GitHub as variáveis AZURE_* do login OIDC do workflow (junto com a infraestrutura).
 
   Requer: az login, gh auth login, Docker em execução e o repositório como pasta atual ou pai.
 
@@ -16,6 +17,7 @@
   .\infra\deploy.ps1 -Preview        # só mostra o que seria criado ou alterado (what-if)
   .\infra\deploy.ps1
   .\infra\deploy.ps1 -SkipImages
+  .\infra\deploy.ps1 -Infra          # reimplanta a infraestrutura mesmo sem mudanças
   .\infra\deploy.ps1 -Location chilecentral
 #>
 param(
@@ -23,6 +25,7 @@ param(
     [string]$ResourceGroup = 'rg-shinrikai',
     [string]$Repository = 'ecmnienow/Shinrikai',
     [switch]$SkipImages,
+    [switch]$Infra,
     [switch]$Preview
 )
 
@@ -114,6 +117,7 @@ function Deploy-Infra([string]$ApiImage, [string]$WebImage) {
         $json = Invoke-Az deployment sub create --name shinrikai --location $Location `
             --template-file (Join-Path $PSScriptRoot 'main.bicep') --parameters "@$file" --query properties.outputs -o json
         $script:vmExists = $true
+        [IO.File]::WriteAllText($stateFile, $infraHash)
         return ($json | Out-String | ConvertFrom-Json)
     }
     finally {
@@ -123,38 +127,72 @@ function Deploy-Infra([string]$ApiImage, [string]$WebImage) {
 
 # ------------------------------------------------------------ Implantação
 
-$outputs = Deploy-Infra $images.api $images.web
-if ($Preview) { return }
+# Cada implantação do Bicep leva cerca de um minuto: sem mudança no que ela recebe, só as imagens são trocadas.
+$stateFile = Join-Path $PSScriptRoot '.azure.deployed'
+$infraInput = (Get-Content (Join-Path $PSScriptRoot '*.bicep'), (Join-Path $PSScriptRoot 'cloud-init.yaml'), $secretsFile -Raw) -join "`n"
+$sha = [Security.Cryptography.SHA256]::Create()
+$infraHash = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes("$infraInput`n$Location`n$ResourceGroup`n$Repository`n$sshPublicKey")))
+$appsExist = $images.api -and $images.web
+$deployInfra = $Infra -or $Preview -or -not $appsExist -or -not (Test-Path $stateFile) -or (Get-Content $stateFile -Raw) -ne $infraHash
+
+if ($deployInfra) {
+    $outputs = Deploy-Infra $images.api $images.web
+    if ($Preview) { return }
+}
+else {
+    Write-Host 'Infraestrutura sem mudanças desde a última implantação (use -Infra para forçar).'
+    $outputs = Invoke-Az deployment sub show --name shinrikai --query properties.outputs -o json | Out-String | ConvertFrom-Json
+}
 
 if (-not $SkipImages) {
     $registry = $outputs.registryName.value
     $server = $outputs.registryServer.value
     $tag = (git rev-parse --short HEAD).Trim()
-    if (git status --porcelain) { $tag += '-local' }
+    # Com mudanças não commitadas o commit não identifica a imagem; repetir a tag não criaria revisão nova no app.
+    if (git status --porcelain) { $tag += "-local$(Get-Date -Format yyyyMMddHHmm)" }
 
     # Fora do Docker, onde o build do React pediria uns 5 GB para o WSL.
     npm --prefix Nienow.Shinrikai.Web/ClientApp run build
     if ($LASTEXITCODE -ne 0) { throw 'Falha no build do React.' }
 
     Invoke-Az acr login --name $registry | Out-Null
+    $changed = @()
     foreach ($app in 'api', 'web') {
         $image = "$server/shinrikai-${app}:$tag"
         $dockerfile = if ($app -eq 'api') { 'Nienow.Shinrikai.Api/Dockerfile' } else { 'Nienow.Shinrikai.Web/Dockerfile' }
-        Write-Host "Montando e enviando $image..."
-        docker build --build-context wwwroot=Nienow.Shinrikai.Web/wwwroot -f $dockerfile -t $image .
+        Write-Host "Montando $image..."
+        # Sem provenance: o atestado traz a hora do build e mudaria o Id mesmo com tudo em cache.
+        docker build --provenance=false --build-context wwwroot=Nienow.Shinrikai.Web/wwwroot -f $dockerfile -t $image .
         if ($LASTEXITCODE -ne 0) { throw "Falha ao montar $image." }
+        # Build todo em cache devolve a mesma imagem (mesmo Id) que o app já roda: nada a enviar.
+        $running = if ($images[$app]) { docker images -q --no-trunc $images[$app] }
+        if ($running -and $running -eq (docker images -q --no-trunc $image)) {
+            Write-Host "shinrikai-$app sem mudanças: continua com $($images[$app])."
+            continue
+        }
         docker push $image
         if ($LASTEXITCODE -ne 0) { throw "Falha ao enviar $image." }
         $images[$app] = $image
+        $changed += $app
     }
-    $outputs = Deploy-Infra $images.api $images.web
+    if (-not $appsExist) {
+        $outputs = Deploy-Infra $images.api $images.web
+    }
+    else {
+        foreach ($app in $changed) {
+            Write-Host "Atualizando shinrikai-$app..."
+            Invoke-Az containerapp update -g $ResourceGroup -n "shinrikai-$app" --image $images[$app] --query properties.latestRevisionName -o tsv | Out-Null
+        }
+    }
 }
 
-# Ids para o deploy.yml entrar no Azure por OIDC. Não são segredos: vão como variáveis do repositório.
-$account = Invoke-Az account show -o json | Out-String | ConvertFrom-Json
-foreach ($variable in @(@('AZURE_CLIENT_ID', $outputs.githubClientId.value), @('AZURE_TENANT_ID', $account.tenantId), @('AZURE_SUBSCRIPTION_ID', $account.id))) {
-    gh variable set $variable[0] --repo $Repository --body $variable[1]
-    if ($LASTEXITCODE -ne 0) { throw "Falha ao gravar $($variable[0]) em $Repository (gh auth status)." }
+if ($deployInfra) {
+    # Ids para o deploy.yml entrar no Azure por OIDC. Não são segredos: vão como variáveis do repositório.
+    $account = Invoke-Az account show -o json | Out-String | ConvertFrom-Json
+    foreach ($variable in @(@('AZURE_CLIENT_ID', $outputs.githubClientId.value), @('AZURE_TENANT_ID', $account.tenantId), @('AZURE_SUBSCRIPTION_ID', $account.id))) {
+        gh variable set $variable[0] --repo $Repository --body $variable[1]
+        if ($LASTEXITCODE -ne 0) { throw "Falha ao gravar $($variable[0]) em $Repository (gh auth status)." }
+    }
 }
 
 if ($outputs.webUrl.value) {
