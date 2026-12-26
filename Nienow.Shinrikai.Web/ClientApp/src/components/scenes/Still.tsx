@@ -53,10 +53,14 @@ async function raster(source: string, width: number, height: number) {
 export function Still({ name, box, children }: { name: string; box: Box; children: ReactNode }) {
   const live = useRef<SVGGElement>(null)
   const [drawn, setDrawn] = useState<{ name: string; href: string }>()
+  const [loaded, setLoaded] = useState<string>()
   const [x, y, w, h] = box
 
   useEffect(() => {
-    const redraw = () => setDrawn(undefined)
+    const redraw = () => {
+      setDrawn(undefined)
+      setLoaded(undefined)
+    }
     window.addEventListener('resize', redraw)
     return () => window.removeEventListener('resize', redraw)
   }, [])
@@ -85,7 +89,11 @@ export function Still({ name, box, children }: { name: string; box: Box; childre
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name, waiting])
 
-  return waiting
-    ? <g ref={live}>{children}</g>
-    : <image href={drawn?.href} x={x} y={y} width={w} height={h} preserveAspectRatio="none" />
+  // O trecho vivo só sai depois que a imagem carregou: trocados de uma vez, o cenário some por um quadro.
+  return (
+    <>
+      {!waiting && <image href={drawn?.href} x={x} y={y} width={w} height={h} preserveAspectRatio="none" onLoad={() => setLoaded(drawn?.href)} />}
+      {(waiting || loaded !== drawn?.href) && <g ref={live}>{children}</g>}
+    </>
+  )
 }
