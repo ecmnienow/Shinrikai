@@ -118,6 +118,32 @@
 @keyframes colony-peck { 0%, 60% { rotate: 0deg; } 100% { rotate: -40deg; } }
 .colony-furin { animation: colony-furin 2.6s ease-in-out infinite alternate; }
 @keyframes colony-furin { from { rotate: -6deg; } to { rotate: 8deg; } }
+.colony-streamer { animation: colony-streamer 2.2s ease-in-out infinite alternate; }
+@keyframes colony-streamer { from { rotate: -4deg; } to { rotate: 6deg; } }
+/* Colônia (colony/Wreck): cacos que piscam, cinza caindo e as gotas dos beirais com o respingo no mesmo compasso. */
+.colony-glint { opacity: 0; animation: colony-glint 3.4s ease-in-out calc(var(--i) * -1s) infinite; }
+.colony-ash { opacity: 0; animation: colony-ash 7s linear calc(var(--i) * -0.8s) infinite; }
+.colony-drip { opacity: 0; animation: colony-drip 1.6s ease-in calc(var(--i) * -1s) infinite; }
+.colony-drop-ring { opacity: 0; transform-box: fill-box; transform-origin: center; animation: colony-drop-ring 1.6s ease-out calc(var(--i) * -1s) infinite; }
+@keyframes colony-glint { 0%, 70%, 100% { opacity: 0; } 80% { opacity: 0.9; } }
+@keyframes colony-ash { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 0.7; } 100% { opacity: 0; translate: 18px 62px; } }
+@keyframes colony-drip { 0% { opacity: 0; translate: 0 0; } 20% { opacity: 0.9; translate: 0 0; } 96% { opacity: 0.9; } 100% { opacity: 0; translate: 0 var(--d); } }
+@keyframes colony-drop-ring { 0%, 96% { opacity: 0; scale: 0.2; } 97% { opacity: 0.8; scale: 0.3; } 100% { opacity: 0; scale: 1.4; } }
+.colony-plume { animation: colony-plume 9s ease-in-out calc(var(--i) * -3s) infinite alternate; }
+@keyframes colony-plume { to { translate: -5px 1px; } }
+.colony-flyer { transform-box: fill-box; transform-origin: center; animation: colony-flyer 6s linear calc(var(--i) * -1s) infinite; }
+.colony-cinder { animation: colony-cinder 2.2s ease-in-out calc(var(--i) * -0.4s) infinite alternate; }
+@keyframes colony-flyer { 0% { opacity: 0; translate: 40px 0; rotate: 0deg; } 10%, 85% { opacity: 1; } 50% { translate: -20px -3px; rotate: 160deg; } 100% { opacity: 0; translate: -80px 1px; rotate: 340deg; } }
+@keyframes colony-cinder { from { opacity: 0.25; } to { opacity: 1; } }
+/* Colônia (colony/): fachos dos outros bairros, névoa à deriva, ondulação na poça e os raios da manhã pulsando na fumaça. */
+.colony-far-beam { animation: colony-far-beam calc(5s + var(--i) * 1.3s) ease-in-out calc(var(--i) * -1.7s) infinite alternate; }
+.colony-drift { animation: colony-drift 26s ease-in-out infinite alternate; }
+.colony-ripple { animation: colony-ripple 3.2s ease-in-out infinite alternate; }
+.colony-ray { animation: colony-ray 7s ease-in-out calc(var(--i) * -1.9s) infinite alternate; }
+@keyframes colony-far-beam { from { rotate: -22deg; } to { rotate: 22deg; } }
+@keyframes colony-drift { to { translate: -36px 1px; } }
+@keyframes colony-ripple { from { translate: -2px 0; opacity: 0.4; } to { translate: 2px 0.3px; opacity: 1; } }
+@keyframes colony-ray { from { opacity: 0.55; } to { opacity: 1; } }
 /* O arco-íris parte do opaco e só o keyframe o esconde, para continuar visível com o movimento reduzido. */
 .colony-rainbow { opacity: 1; animation-name: colony-rainbow-in; }
 @keyframes colony-rainbow-in { from { opacity: 0; } }
