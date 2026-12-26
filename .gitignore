@@ -372,7 +372,3 @@ infra/.azure.deployed
 
 # Arquivos temporários que o Vite deixa para trás quando o servidor de dev é interrompido
 vite.config.*.timestamp*
-
-# Bancada local para renderizar criaturas em quadros congelados (zz.html carrega src/zz.tsx)
-Nienow.Shinrikai.Web/ClientApp/zz.html
-Nienow.Shinrikai.Web/ClientApp/src/zz.tsx
