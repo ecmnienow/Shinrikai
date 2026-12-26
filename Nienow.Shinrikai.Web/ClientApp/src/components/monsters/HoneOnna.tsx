@@ -2111,8 +2111,9 @@ export function HoneOnna({ hp, max, event, censored = false }: { hp: number; max
   const def = scoped(scope)
   const stage = stageOf(hp, max)
   // Derrotada, o corpo ainda fica de pé por 2,6 s com a cara de 25% (s), desabando enquanto o monte se forma embaixo; o
-  // cenário já é o da manhã (stage) e o véu do amanhecer (Daybreak) leva 10 s para sair de cima dele.
-  const dying = useTurnOn(stage === 4, 2600)
+  // cenário já é o da manhã (stage) e o véu do amanhecer (Daybreak) leva 10 s para sair de cima dele. Com movimento reduzido ela já
+  // aparece no monte.
+  const dying = useTurnOn(stage === 4, 2600) && !STILL
   const dawning = useTurnOn(stage === 4, 10000)
   const s = dying ? 3 : stage
   const lure = hp > max * LURE

@@ -51,8 +51,8 @@ type Paint = (ink: Pen, t: number, turn: number) => void
 /**
  * Liga um rig ao svg. Os marcos (golpe, ataque, revelação, troca de faixa e queda) são anotados no próprio render em que
  * chegam, para o primeiro quadro já sair certo; montada já derrotada, ela aparece caída. Com movimento reduzido, desenha
- * um quadro só por render. pose recebe a luta a cada render e devolve quem pinta; end é quantos segundos depois da derrota
- * não há mais o que mover.
+ * um quadro só por render, já na pose final da faixa: o que aconteceu conta como passado. pose recebe a luta a cada render e
+ * devolve quem pinta; end é quantos segundos depois da derrota não há mais o que mover.
  */
 export function useClock<B extends Band>(svg: RefObject<SVGSVGElement | null>, band: B, { event, end = Infinity }: { event: DragonEvent | null; end?: number }, pose: (act: Fight<B>) => Paint) {
   const marks = useRef<Marks>(RESTING)
@@ -77,7 +77,7 @@ export function useClock<B extends Band>(svg: RefObject<SVGSVGElement | null>, b
     const from = turned || moved ? was : origin
     seen.current = { band, from, id: event?.id }
     // Os elementos mudam a cada render (o golpe remonta o grupo): os traços são recolhidos de novo e já saem preenchidos.
-    live.current = { ink: pen(root), paint: pose({ ...band, marks: next, strike: strikes.current, from }) }
+    live.current = { ink: pen(root), paint: pose({ ...band, marks: STILL ? RESTING : next, strike: strikes.current, from }) }
     live.current.paint(live.current.ink, STILL ? 0 : now, 0)
   })
   useEffect(() => {
